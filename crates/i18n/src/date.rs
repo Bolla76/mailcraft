@@ -103,7 +103,7 @@ impl Lang {
                 };
                 Conventions { twelve_hour, week_start, pad_numeric: true, day_first: true }
             }
-            Lang::French | Lang::German | Lang::Spanish | Lang::Italian | Lang::Dutch | Lang::Romanian | Lang::Georgian | Lang::Turkish => {
+            Lang::French | Lang::German | Lang::Spanish | Lang::Italian | Lang::Dutch | Lang::Romanian | Lang::Georgian | Lang::Turkish | Lang::Norwegian => {
                 Conventions { twelve_hour: false, week_start: 0, pad_numeric: true, day_first: true }
             }
             Lang::Hebrew => Conventions { twelve_hour: false, week_start: 6, pad_numeric: true, day_first: true },

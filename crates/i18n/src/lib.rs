@@ -92,6 +92,7 @@ pub enum Lang {
     /// European Portuguese, as spoken in Portugal (`pt_PT`).
     PortuguesePortugal,
     Turkish,
+    Norwegian,
     /// Accented look-alikes of the English text, for finding text that skips translation. Set by
     /// command only; never offered.
     Pseudo,
@@ -99,7 +100,7 @@ pub enum Lang {
 
 impl Lang {
     /// Every language there is a name for (whether or not it has a catalogue yet).
-    pub const ALL: [Lang; 19] = [
+    pub const ALL: [Lang; 20] = [
         Lang::English,
         Lang::French,
         Lang::German,
@@ -118,6 +119,7 @@ impl Lang {
         Lang::PortugueseBrazil,
         Lang::PortuguesePortugal,
         Lang::Turkish,
+        Lang::Norwegian,
         Lang::Pseudo,
     ];
 
@@ -147,6 +149,7 @@ impl Lang {
             Lang::PortugueseBrazil => "pt_BR",
             Lang::PortuguesePortugal => "pt_PT",
             Lang::Turkish => "tr",
+            Lang::Norwegian => "no",
             Lang::Pseudo => "pseudo",
         }
     }
@@ -199,6 +202,9 @@ impl Lang {
                 Lang::PortugueseBrazil
             }),
             "tr" => Some(Lang::Turkish),
+            // Bokmal. `nn` is Nynorsk: a different written language, and no catalogue is
+            // served to a reader who asked for it.
+            "no" | "nb" => Some(Lang::Norwegian),
             _ => None,
         }
     }
@@ -224,6 +230,7 @@ impl Lang {
             Lang::PortugueseBrazil => "Português do Brasil",
             Lang::PortuguesePortugal => "Português europeu",
             Lang::Turkish => "Türkçe",
+            Lang::Norwegian => "Norsk bokmål",
             Lang::Pseudo => "Pseudo",
         }
     }
@@ -249,6 +256,7 @@ impl Lang {
                 | Lang::PortugueseBrazil
                 | Lang::PortuguesePortugal
                 | Lang::Turkish
+                | Lang::Norwegian
         )
     }
 
@@ -558,6 +566,7 @@ mod tests {
         expected.push("Português do Brasil (pré-visualização)");
         expected.push("Português europeu (pré-visualização)");
         expected.push("Türkçe (önizleme)");
+        expected.push("Norsk bokmål (forhåndsvisning)");
         assert_eq!(names, expected);
         assert_eq!(Lang::from_pref("auto", Some("de_AT.UTF-8")), Lang::German);
         assert_eq!(Lang::from_pref("auto", Some("es-MX")), Lang::Spanish);
