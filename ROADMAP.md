@@ -77,7 +77,7 @@ How far each side of MailCraft has come against Outlook (estimated, [how](#metho
 | File formats | 60% |
 | Performance at scale (200,000 messages) | 80% |
 | Platforms and signed builds | 60% |
-| Languages (one complete, seventeen previews) | 20% |
+| Languages (one complete, eighteen previews) | 20% |
 | Privacy and safety by default | 100% |
 | Agent control | 100% |
 
@@ -204,7 +204,7 @@ the first people MailCraft is for. Each is a shortfall in [`docs/gaps.md`](docs/
 13. Answering read receipts, unsubscribing from a selection or many senders at once (one message has Unsubscribe, #1207) (gap 17); the attached messages and rich text inside `winmail.dat` (its files are read).
 14. Free/busy across the organisation, rooms (gaps 9, 17).
 15. Grammar checking (gap 7; spelling is on every platform with the built-in US English dictionary, #1797); further review of the French, German, Spanish, Italian, Dutch,
-    Romanian, Hungarian, Polish, Slovenian, Czech, Simplified Chinese, Georgian, Japanese, Hebrew, Brazilian Portuguese, European Portuguese and Turkish previews, more languages, right-to-left layout (gap 14). Partly done: the seventeen ship as previews.
+    Romanian, Hungarian, Polish, Slovenian, Czech, Simplified Chinese, Georgian, Japanese, Hebrew, Brazilian Portuguese, European Portuguese, Turkish and Norwegian previews, more languages, right-to-left layout (gap 14). Partly done: the eighteen ship as previews.
 16. With several accounts, combined folders (All Inboxes, Sent, Drafts, Archive, Trash) ([#625](https://github.com/UCSLabs/mailcraft/issues/625)); attachments dragged out of a message into other programs ([#626](https://github.com/UCSLabs/mailcraft/issues/626)), and on macOS looked at with Quick Look ([#627](https://github.com/UCSLabs/mailcraft/issues/627)). Partly done: All Accounts in the folder pane (All Inboxes, All Drafts, All Sent Items, All Deleted Items, All Archives, #625).
 17. Colour schemes of the owner's own: a whole palette (light, dark and high contrast) read from a file and chosen by name, checked so that text stays readable. Today there are four accents and high contrast, chosen in File › Options (gap 17).
 
@@ -240,7 +240,7 @@ follows:
 | M4 | **Schedules** | Invitations by mail, answers from the reading pane, time zones, reminders that fire | Done for Microsoft 365, desktop alerts included (R7.1); what is left is in gaps 9–11 |
 | M5 | **Scales** | A large mailbox stays quick | Became R6, for 200,000 messages (B8): met on the reference machine; every message's headers are still held in memory (gap 8) |
 | M6 | **Beyond IMAP** | JMAP and Microsoft Graph over HTTPS, which also gives the browser build a server connection | Graph for Microsoft accounts done (R3); JMAP accounts read in the browser build (#226) and the desktop app (#1014), the marks, moves and deletions made in them go up and their mail is sent (#1074) |
-| M7 | **Switchers** | `.pst`/`.msg` import, languages, printing, Action Shortcuts and the long tail of the catalog | After beta (items 3, 4, 12 and 15 above); languages partly done: seventeen preview languages |
+| M7 | **Switchers** | `.pst`/`.msg` import, languages, printing, Action Shortcuts and the long tail of the catalog | After beta (items 3, 4, 12 and 15 above); languages partly done: eighteen preview languages |
 
 ## Progress log
 
@@ -428,7 +428,7 @@ follows:
 | 2026-11-13 | MB3.3: the Android app can add a Microsoft account (sign-in on Microsoft's own page in a browser tab, coming back to the app's own address), asks for To Do, shared mailboxes and sending from them by themselves, explains an organisation's approval and Conditional Access in plain words, and removes an account with its sign-in |
 | 2026-11-13 | MB3.13: the Today, People and Tasks tabs on Android: Today cards (next events, tasks due, unread), people read-only with search, windowed reading, and mail or call a person through the phone's own programs, To Do tasks grouped by account (make, edit, complete, delete, a window at a time with show more; nothing local goes to an account until the owner says so, and then at the next sync), screenshot-tested; the binding gains `person`, `task` and `task_setup` |
 | 2026-11-13 | MB3.10: Android system integration. The `mailto:` intent filters start a message through the core's own mailto reader; sharing text, a link or one or several files to MailCraft starts a message (the core gains a Shared start: text cleaned of control and direction-override characters, capped, web addresses made links). Shared files are only taken from other programs' `content:` addresses, read off the main thread under the composer's caps with a progress dialog, with safe names and kinds from their bytes; whatever a share could not bring is said in words and the message still opens, whatever a provider throws. A share or link that arrives while a message is open is said in a dialog |
-| 2026-11-13 | #1010 part 2: Georgian as a preview language: every interface text translated and marked as not yet reviewed, ქართული (საცდელი) in File › Options, Automatic following `ka-GE`, dates day first with a 24-hour clock and Monday first, the same two plural forms as English; after beta item 15 names ten preview languages |
+| 2026-11-13 | #1010 part 2: Georgian as a preview language: every interface text translated and marked as not yet reviewed, ქართული (საცდელი) in File › Options, Automatic following `ka-GE`, dates day first with a 24-hour clock and Monday first, the same two plural forms as English; after beta item 15 names sixteen preview languages |
 | 2026-11-13 | Sender warnings, #1208: the name of a brand phishing impersonates most on an address none of its own (a warning), a domain made to look like a brand's, a name that is another organisation's domain, and a domain that looks machine-made or can't exist (cautions). The brands are those Check Point Research ranks among the ten most impersonated in 2026, each with the domains its mail comes from, every one checked as the brand's and as publishing a DMARC policy of quarantine or reject; how to add a country's own brands is in `crates/model/src/brands.rs`. Tests cover the brands' own mail, their subdomains, and names that are a brand's word without being the brand ("Apple Valley Farm"). |
 | 2026-11-13 | Unsubscribe from one message, #1207 part 1: a bar above mail from a list and an item in its right-click menu, from its `List-Unsubscribe` headers (RFC 2369) and only for mail its own server vouches for, outside Junk E-mail and with no sender warning. One click (RFC 8058, only when the DKIM signature covers both headers) posts to the list's public `https` address through the host, with no redirect followed and size and time capped; a list that unsubscribes by mail gets a request in the Outbox from the account that received the message; a web page opens in the browser. Each after a question saying what is sent and to whom; agents are asked first. PRIVACY.md has its row. |
 | 2026-11-13 | The dark theme is neutral greys, as in the other Craft programs, in place of blue-tinted ones, in normal and high contrast; the accents' washes (a selected row, a selected folder, today) were moved onto the new greys and every pair still meets its contrast |
@@ -838,7 +838,7 @@ follows:
 | 2026-11-16 | #544: Red unread-mail badge for Inboxes of the owner’s own server accounts on the optional system tray icon (progress log) |
 | 2026-11-16 | Headline numbers gain the essentials, mainstream and full-target estimates with hours left, and the catalog row is named feature breadth (251 / 316); a By dimension table; the areas gain Ready and Hours columns; Parity themes is headed Upcoming |
 | 2026-11-16 | Server calendars: the account settings and command skeleton for CalDAV and CardDAV are in, switched off (#209 D4). |
-| 2026-11-16 | Languages: Czech is in as a preview language, and the row counts eleven previews. |
+| 2026-11-16 | Languages: Czech is in as a preview language, and the row counts twelve previews. |
 | 2026-11-15 | MB3.14: progress log: Settings on Android (storage cap, Remove local data, notification privacy switch) |
 | 2026-11-15 | Headline numbers recomputed (parity 247 / 315, 344 commands, 27 crates, 8,413 tests, twenty-two releases to v0.13.0); beta checklist rows B2, B4, B6, B9 and steps R2, R7 brought to what testers reported; after-beta items 1, 2, 3, 6, 7 and 13 brought to the code |
 | 2026-11-15 | Languages: Polish is in as a preview language, and the row counts nine previews (#1357). |
