@@ -2744,12 +2744,6 @@ msgstr "Kalender og kontakter"
 msgid "Calendar and contacts need your permission: File › Info › Connect calendar and contacts"
 msgstr "Kalender og kontakter trenger tillatelse fra deg: Fil › Info › Koble til kalender og kontakter"
 
-#. what a command says
-#: crates/engine/src/cmd/dav_sync.rs
-#, fuzzy
-msgid "Calendars and contacts on a server are not read or written yet in this version."
-msgstr "Kalendere og kontakter på en server leses eller skrives ikke ennå i denne versjonen."
-
 #. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
@@ -7639,12 +7633,6 @@ msgstr "Ligger bare på denne datamaskinen"
 msgid "Kept on this computer only: invitations and repeating events aren't sent to the server yet"
 msgstr "Ligger bare på denne datamaskinen: invitasjoner og gjentatte hendelser sendes ikke til serveren ennå"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt
-#, fuzzy
-msgid "Kept on this phone only: it is not sent to your account."
-msgstr "Ligger bare på denne telefonen: det sendes ikke til kontoen din."
-
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
@@ -12063,12 +12051,6 @@ msgstr "Lesestatus"
 #, fuzzy
 msgid "Read the Favorites from Outlook again now"
 msgstr "Les favorittene fra Outlook igjen nå"
-
-#. interface
-#: crates/ui-egui/src/people_view.rs
-#, fuzzy
-msgid "Read-only"
-msgstr "Skrivebeskyttet"
 
 #. command label, ribbon, ribbon location
 #: crates/engine/src/cmd/mail.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
@@ -19947,12 +19929,6 @@ msgstr "samlet inn fra e-post"
 msgid "confidential"
 msgstr "fortrolig"
 
-#. what a command says
-#: crates/engine/src/cmd/people.rs
-#, fuzzy
-msgid "contact"
-msgstr "kontakt"
-
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
@@ -24926,6 +24902,7 @@ msgstr "en kalender som heter \"{name}\" finnes allerede"
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
+msgctxt "between e-mail addresses"
 msgid "{others}, {last}"
 msgstr "{others}, {last}"
 
@@ -25226,11 +25203,6 @@ msgstr "Favorittene til denne kontoen kommer fra Outlook og endres der (Fil › 
 #, fuzzy
 msgid "This account's calendar can't be asked yet: Send/Receive signs it in first."
 msgstr "Kalenderen til denne kontoen kan ikke spørres ennå: send/motta logger den inn først."
-
-#. interface
-#: crates/ui-egui/src/people_view.rs
-msgid "This account's server keeps this contact. Changes made here aren't sent back yet, so it can't be edited or deleted here. Favorite and categories are kept on this computer."
-msgstr "Serveren til denne kontoen holder denne kontakten. Endringer som gjøres her, er ikke sendt tilbake ennå, så den kan ikke redigeres eller slettes her. Favoritt og kategorier lagres på denne datamaskinen."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/meeting.rs
@@ -27300,3 +27272,4 @@ msgid "{n} word"
 msgid_plural "{n} words"
 msgstr[0] "{n} ord"
 msgstr[1] "{n} ord"
+
