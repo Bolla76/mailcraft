@@ -161,9 +161,8 @@ msgstr "'{subject}' blir liggende i Utsatt-mappen: serveren ville ikke flytte de
 
 #. what a command says
 #: crates/engine/src/undo.rs
-#, fuzzy
 msgid "'{subject}' stays where it was moved: it is Digitally signed or Encrypted, and its copy in the mailbox it came from was removed while the copy it was first moved out of keeps the bytes it came as. Move it back to put it there again."
-msgstr "'{subject}' blir liggende der den ble flyttet: den er digitalt signert eller kryptert, og kopien i postboksen den kom fra ble fjernet mens kopien den først ble flyttet ut av beholder bytene den kom som. Flytt den tilbake for å legge den der igjen."
+msgstr "«{subject}» blir liggende der den ble flyttet: den er digitalt signert eller kryptert, og kopien i postboksen den kom fra ble fjernet mens kopien den først ble flyttet ut av beholder bytene den kom som. Flytt den tilbake for å legge den der igjen."
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarSpeech.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarWeek.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/calendar_view.rs
@@ -485,7 +484,6 @@ msgstr "En kalender som bare viser når folk er opptatt, har ingenting som kan s
 
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
-#, fuzzy
 msgid "A change to a shared mailbox's calendar was refused: this account may not edit it. It is tried once more, and then put back."
 msgstr "En endring i kalenderen til en delt postkasse ble avvist: denne kontoen har ikke rett til å redigere den. Det gjøres ett forsøk til, og så settes den tilbake."
 
@@ -617,13 +615,11 @@ msgstr "Et møtesvar eller en invitasjon fra denne delte postkassen venter: å s
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/meeting.rs
-#, fuzzy
 msgid "A meeting can't be moved to another calendar: the account's server has no way of moving one, and making it again there would send everyone invited a cancellation and a new invitation."
 msgstr "Et møte kan ikke flyttes til en annen kalender: serveren til kontoen har ingen måte å flytte ett, og å lage det på nytt der ville sende alle inviterte en avlysning og en ny invitasjon."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/meeting.rs
-#, fuzzy
 msgid "A meeting can't be moved to another mailbox's calendar: that would send everyone invited a cancellation, and their replies would no longer reach it. Forward the meeting, or create it again in that calendar."
 msgstr "Et møte kan ikke flyttes til kalenderen til en annen postkasse: det ville sende alle inviterte en avlysning, og svarene deres ville ikke nå fram lenger. Videresend møtet, eller lag det på nytt i den kalenderen."
 
@@ -647,15 +643,13 @@ msgstr "Et møte noen andre arrangerer, tas bare ut av kalenderen din, og arrang
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
 msgid "A meeting somebody else organizes is taken out of your calendar only, and its organizer is not told unless you choose to decline it and tell them: the cancellation that is sent is of the meeting you organize."
 msgstr "Et møte noen andre arrangerer, tas bare ut av kalenderen din, og arrangøren får ikke vite det med mindre du velger å avslå og si fra: avlysningen som sendes, gjelder møtet du arrangerer."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs
-#, fuzzy
 msgid "A meeting that repeats and skips some days can't be put on the server's calendar from here: everyone invited would get a cancellation for each skipped day. Keep it in a calendar on this computer, or make it again without the skipped days."
-msgstr "Et møte som gjentas og hopper over enkelte dager, kan ikke legges i kalenderen på serveren herfra: alle inviterte ville få en avlysning for hver dag som hoppes over. Behold det i en kalender på denne datamaskinen, eller lag det på nytt uten de overhoppede dagene."
+msgstr "Et møte som gjentas og hopper over enkelte dager, kan ikke legges i kalenderen på serveren herfra: alle inviterte ville få en avlysning for hver dag som hoppes over. Behold det i en kalender på denne datamaskinen, eller lag det på nytt uten dagene som hoppes over."
 
 #. interface
 #: crates/ui-egui/src/reading/unsubscribe.rs
@@ -695,7 +689,6 @@ msgstr "A øverst"
 
 #. what a command says
 #: crates/engine/src/private_keys.rs
-#, fuzzy
 msgid "A part of this key is RSA (a subkey for encryption, perhaps), which MailCraft doesn't use by itself: keep the key in GnuPG, whose agent MailCraft signs with, and leave it out of here."
 msgstr "En del av denne nøkkelen er RSA (kanskje en undernøkkel for kryptering), som MailCraft ikke bruker på egen hånd: behold nøkkelen i GnuPG, hvis agent MailCraft signerer med, og la den være utenfor her."
 
@@ -713,7 +706,6 @@ msgstr "Et bilde på nettet forteller avsenderen at du åpnet meldingen, og når
 
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
-#, fuzzy
 msgid "A picture you asked for is kept for a month, so that reading the message again doesn't ask its sender's server again. Nothing kept is ever run, and it is checked like a new download before it is shown."
 msgstr "Et bilde du har bedt om, beholdes i en måned, slik at det ikke spør serveren til avsenderen på nytt når du leser meldingen igjen. Ingenting som beholdes, kjøres, og det sjekkes som en ny nedlasting før det vises."
 
@@ -773,7 +765,6 @@ msgstr "En serie og en av dagene i den er begge navngitt; ingenting ble endret."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/meeting.rs
-#, fuzzy
 msgid "A series that the account's server keeps can't be moved to another calendar from here: the server has no way of moving one, and days of it that were changed on their own could be lost in making it again."
 msgstr "En serie som serveren til kontoen holder, kan ikke flyttes til en annen kalender herfra: serveren har ingen måte å flytte en, og dager i den som er endret hver for seg, kan gå tapt når den lages på nytt."
 
@@ -1295,7 +1286,6 @@ msgstr "Etter Send venter en melding i utboksen så lenge og viser Angre. Når d
 
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
-#, fuzzy
 msgid "After you accept, tentatively accept or decline a meeting request in the mail, or take a cancelled meeting out of your calendar, the message goes to Deleted Items. Left off, it stays where it is and says what you answered."
 msgstr "Når du godtar, foreløpig godtar eller avslår en møteforespørsel i e-posten, eller tar et avlyst møte ut av kalenderen din, går meldingen til Slettet. Når dette er av, blir den liggende der den er og sier hva du svarte."
 
@@ -1397,9 +1387,8 @@ msgstr "All e-post"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
-#, fuzzy
 msgid "All mail and every account kept on this phone are removed, with every sign-in. Nothing is deleted from your mail provider's servers. This can't be undone."
-msgstr "All e-post og alle kontoer som ligger på denne telefonen fjernes, sammen med alle pålogginger. Ingenting slettes fra serverne til e-postleverandøren din. Dette kan ikke angres."
+msgstr "All e-post og alle kontoer som ligger på denne telefonen, fjernes sammen med alle pålogginger. Ingenting slettes fra serverne til e-postleverandøren din. Dette kan ikke angres."
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -1637,7 +1626,6 @@ msgstr "En myndighet på veien til en klarert myndighet tillater ikke at sertifi
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
 msgid "An https:// or webcal:// address. Nothing is read until you press Subscribe. The calendar is listed under Other Calendars, read-only, and brought up to date from the web every hour and when you press Send/Receive; you can choose another time in File › Info. Its address is asked for over an encrypted connection, with nothing that says who you are. A private address holds a secret: it is kept like a password, in your system's credential store when you let MailCraft remember sign-ins, and otherwise until you quit."
 msgstr "En https://- eller webcal://-adresse. Ingenting leses før du trykker Abonner. Kalenderen listes under Andre kalendere, skrivebeskyttet, og oppdateres fra nettet hver time og når du trykker Send/motta; du kan velge en annen tid i Fil › Info. Adressen bes om over en kryptert forbindelse, uten noe som sier hvem du er. En privat adresse inneholder en hemmelighet: den oppbevares som et passord, i systemets legitimasjonslager når du lar MailCraft huske pålogginger, og ellers til du avslutter."
 
@@ -1649,7 +1637,6 @@ msgstr "En import pågår"
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
-#, fuzzy
 msgid "An item that repeats can't be taken to another calendar this way. Hold Ctrl to copy this occurrence there, or use Move to Calendar in its menu for the whole series."
 msgstr "Et element som gjentas, kan ikke tas med til en annen kalender på denne måten. Hold Ctrl for å kopiere denne forekomsten dit, eller bruk Flytt til kalender i menyen for hele serien."
 
@@ -1733,9 +1720,8 @@ msgstr "En hvilken som helst annen e-postserver"
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
-#, fuzzy
 msgid "Anything still waiting to go to the server goes first: mail in the Outbox, and flags and moves made while you were offline. If MailCraft can't reach the server, the switch waits until it can."
-msgstr "Alt som fortsatt venter på å gå til serveren, går først: e-post i utboksen, og flagg og flyttinger gjort mens du var frakoblet. Hvis MailCraft ikke når serveren, venter byttet til det får kontakt."
+msgstr "Alt som fortsatt venter på å gå til serveren, går først: e-post i Utboks, og flagg og flyttinger gjort mens du var frakoblet. Hvis MailCraft ikke når serveren, venter byttet til det får kontakt."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -2045,7 +2031,6 @@ msgstr "Be om tillatelse til å holde de automatiske svarene dine i takt med Out
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
 msgid "Ask for permission to keep your rules, automatic replies and categories in step with Outlook: Microsoft's page opens in your browser. Without it, rules stay on this computer and the categories can't be changed here."
 msgstr "Be om tillatelse til å holde reglene, de automatiske svarene og kategoriene dine i takt med Outlook: Microsoft-siden åpnes i nettleseren din. Uten den blir reglene liggende på denne datamaskinen, og kategoriene kan ikke endres her."
 
@@ -2057,7 +2042,6 @@ msgstr "Be om tillatelse til å holde oppgavene og de automatiske svarene dine i
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
 msgid "Ask for permission to keep your tasks, rules, automatic replies and categories in step with Outlook: Microsoft's page opens in your browser. Without it, tasks and rules stay on this computer and the categories can't be changed here."
 msgstr "Be om tillatelse til å holde oppgavene, reglene, de automatiske svarene og kategoriene dine i takt med Outlook: Microsoft-siden åpnes i nettleseren din. Uten den blir oppgavene og reglene liggende på denne datamaskinen, og kategoriene kan ikke endres her."
 
@@ -2069,7 +2053,6 @@ msgstr "Be om tillatelse til å lese og endre lister og oppgaver i To Do: Micros
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
 msgid "Ask for permission to read and send from shared mailboxes and to read the calendars shared with you: Microsoft's page opens in your browser. Without it, nothing of them is read or sent."
 msgstr "Be om tillatelse til å lese og sende fra delte postkasser og til å lese kalenderne som er delt med deg: Microsoft-siden åpnes i nettleseren din. Uten den leses eller sendes ingenting av det."
 
@@ -2345,7 +2328,6 @@ msgstr "Automatiske svar sendes for {address}"
 
 #. what a command says
 #: crates/engine/src/cmd/auto_replies.rs
-#, fuzzy
 msgid "Automatic replies are kept on the mail server, and MailCraft can set them only for accounts that sign in with Microsoft so far: IMAP has no standard way to set them (Sieve vacation replies may come later)"
 msgstr "Automatiske svar ligger på e-postserveren, og MailCraft kan så langt bare sette dem for kontoer som logger inn med Microsoft: IMAP har ingen standard måte å sette dem på (Sieve-feriesvar kan komme senere)"
 
@@ -2459,7 +2441,6 @@ msgstr "Automatisk oppsett (Autodiscover)"
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
-#, fuzzy
 msgid "Automatic setup can't sign in to this server. Type its address in Server settings and MailCraft will sign in with NTLM."
 msgstr "Automatisk oppsett kan ikke logge inn på denne serveren. Skriv adressen i Serverinnstillinger, så logger MailCraft inn med NTLM."
 
@@ -3833,7 +3814,6 @@ msgstr "Kopiert. Lim det inn i e-post eller chat til administratoren din."
 
 #. name
 #: crates/engine/src/sync_driver/favorites.rs
-#, fuzzy
 msgid "Copies a short message with the address of Microsoft's page where an administrator of your organisation approves MailCraft, once for everybody. Nothing is sent: paste it into mail or chat yourself."
 msgstr "Kopierer en kort melding med adressen til Microsoft-siden der en administrator i organisasjonen din godkjenner MailCraft, én gang for alle. Ingenting sendes: lim det inn i e-post eller chat selv."
 
@@ -4421,7 +4401,6 @@ msgstr "Sletter"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
 msgid "Deleting it takes it out of your calendar only. The organizer is not told that you won't come, and the other people invited still have the meeting. An update from the organizer can put it back. Declining it tells the organizer, if you choose."
 msgstr "Å slette det tar det bare ut av kalenderen din. Arrangøren får ikke vite at du ikke kommer, og de andre inviterte har fortsatt møtet. En oppdatering fra arrangøren kan sette det tilbake. Avslår du det, får arrangøren vite det hvis du velger det."
 
@@ -4817,7 +4796,6 @@ msgstr "Lastet ned automatisk"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
 msgid "Downloaded pictures and opened attachments can't be told apart by account: File › Info › Remove MailCraft's data from this computer clears them."
 msgstr "Nedlastede bilder og åpnede vedlegg kan ikke skilles fra hverandre per konto: Fil › Info › Fjern MailCrafts data fra denne datamaskinen tømmer dem."
 
@@ -4889,7 +4867,6 @@ msgstr "Utkast"
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
-#, fuzzy
 msgid "Drafts you haven't sent go to your Drafts on the server. Folders and messages that are only on this computer stay on this computer, in a folder called \"Kept from {account}\". Your folders in Favorites stay there."
 msgstr "Utkast du ikke har sendt, går til Utkast på serveren. Mapper og meldinger som bare finnes på denne datamaskinen, blir liggende her, i en mappe som heter «Beholdt fra {account}». Mappene dine i Favoritter blir liggende der."
 
@@ -5315,7 +5292,6 @@ msgstr "Alt som lå på denne telefonen, er fjernet."
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
-#, fuzzy
 msgid "Everything the interface does is a command: {commands} of them, covering {percent}% of the feature catalog. The command line, the control channel and the MCP server run the same commands."
 msgstr "Alt grensesnittet gjør, er en kommando: {commands} av dem, som dekker {percent} % av funksjonskatalogen. Kommandolinjen, kontrollkanalen og MCP-serveren kjører de samme kommandoene."
 
@@ -5783,7 +5759,6 @@ msgstr "For IMAP-kontoer. Microsoft- og Exchange-serverkontoer holder e-post via
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
-#, fuzzy
 msgid "For a mail server your organisation runs itself. MailCraft looks for the server from your address, or you can type its address in Server settings. Nothing is sent until you press Connect."
 msgstr "For en e-postserver organisasjonen din driver selv. MailCraft leter etter serveren ut fra adressen din, eller du kan skrive adressen i Serverinnstillinger. Ingenting sendes før du trykker Koble til."
 
@@ -5795,7 +5770,6 @@ msgstr "For en relay som tar imot e-post uten passord: den får aldri ditt."
 
 #. interface
 #: crates/ui-egui/src/favorites_sync.rs
-#, fuzzy
 msgid "For an account that signs in with Microsoft: the folders you keep under Favorites in Outlook, in the same order. They are read from the server and never changed there. Without this, the favourites you mark in MailCraft are shown."
 msgstr "For en konto som logger inn med Microsoft: mappene du har under Favoritter i Outlook, i samme rekkefølge. De leses fra serveren og endres aldri der. Uten dette vises favorittene du merker i MailCraft."
 
@@ -5807,13 +5781,11 @@ msgstr "Foreløpig leses eller sendes ingenting fra delte postkasser: {error}"
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
 msgid "For now, rules stay on this computer, your automatic replies aren't changed and the categories can't be changed here: {error}"
 msgstr "Foreløpig blir reglene liggende på denne datamaskinen, de automatiske svarene dine endres ikke, og kategoriene kan ikke endres her: {error}"
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
 msgid "For now, tasks and rules stay on this computer, your automatic replies aren't changed and the categories can't be changed here: {error}"
 msgstr "Foreløpig blir oppgavene og reglene liggende på denne datamaskinen, de automatiske svarene dine endres ikke, og kategoriene kan ikke endres her: {error}"
 
@@ -6293,13 +6265,11 @@ msgstr "Google bekreftet ikke denne uendrede kontoen. Den forrige påloggingen o
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
-#, fuzzy
 msgid "Google did not return to MailCraft. If you saw Error 403 or Access blocked because the app is in testing, ask the developer to add you as a test user. If your organization blocked it, ask its Workspace administrator. Otherwise, retry. Mail and settings are unchanged."
 msgstr "Google kom ikke tilbake til MailCraft. Hvis du så Feil 403 eller Tilgang blokkert fordi appen er under testing, be utvikleren legge deg til som testbruker. Hvis organisasjonen din blokkerte den, spør Workspace-administratoren deres. Ellers kan du prøve igjen. E-post og innstillinger er uendret."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "Google didn't accept the password. An account with 2-Step Verification needs an app password: make one on Google's App passwords page, then paste it here in place of your usual password."
 msgstr "Google godtok ikke passordet. En konto med totrinnsbekreftelse trenger et app-passord: lag ett på Googles side for app-passord, og lim det inn her i stedet for det vanlige passordet ditt."
 
@@ -6365,7 +6335,6 @@ msgstr "Grafitt"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt crates/ui-egui/src/sender_images.rs
-#, fuzzy
 msgid "Gravatar is asked for the sender's picture and told a hash of their address; else favicon.im, then Google, are asked for their website's icon and told the sender's domain. This tells those services whose pictures you look at. Only for the people you know (your contacts, and whoever you have written to) and the mail whose pictures you download, never for Junk E-mail, and a sender's picture only when your mail server confirms the mail is from them."
 msgstr "Gravatar spørres om bildet av avsenderen og får en hash av adressen deres; ellers spørres favicon.im, og så Google, om ikonet til nettstedet deres og får domenet til avsenderen. Dette forteller tjenestene hvilke bilder du ser på. Bare for folk du kjenner (kontaktene dine, og alle du har skrevet til) og for e-posten du laster ned bilder for, aldri for Søppelpost, og et avsenderbilde bare når e-postserveren din bekrefter at e-posten er fra dem."
 
@@ -6593,7 +6562,6 @@ msgstr "Hvor langt tilbake e-post holdes i sin helhet på denne datamaskinen. El
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt
-#, fuzzy
 msgid "How far back mail is kept in full on this phone, by the date it arrived. Older mail keeps its sender, subject and a preview, and is fetched again when you open it. A shorter window frees space; a longer one fetches more mail, and asks first when the phone is short of room."
 msgstr "Hvor langt tilbake e-post holdes i sin helhet på denne telefonen, etter datoen den kom. Eldre e-post beholder avsender, emne og en forhåndsvisning, og hentes igjen når du åpner den. Et kortere vindu frigjør plass; et lengre henter mer e-post, og spør først når telefonen har lite plass."
 
@@ -6629,13 +6597,11 @@ msgstr "Ikoner"
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
-#, fuzzy
 msgid "If Google says the app is in testing, ask the developer to add your email as a test user. If your organization blocks MailCraft, ask its Workspace administrator. Those pages may not return here: cancel, then retry when access is granted or use an app password if allowed."
 msgstr "Hvis Google sier at appen er under testing, be utvikleren legge e-postadressen din til som testbruker. Hvis organisasjonen din blokkerer MailCraft, spør Workspace-administratoren deres. De sidene kommer kanskje ikke tilbake hit: avbryt, og prøv igjen når tilgang er gitt, eller bruk et app-passord hvis det er tillatt."
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
-#, fuzzy
 msgid "If MailCraft is still in Google's testing mode, ask its developer to add this address to the Test users list. If your organization blocked access, ask your Google Workspace administrator. Your mailbox was not changed."
 msgstr "Hvis MailCraft fortsatt er i Googles testmodus, be utvikleren legge denne adressen til i listen over testbrukere. Hvis organisasjonen din blokkerte tilgangen, spør Google Workspace-administratoren din. Postkassen din ble ikke endret."
 
@@ -6659,7 +6625,6 @@ msgstr "Hvis den siden sa at du trenger administratorens godkjenning"
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
-#, fuzzy
 msgid "If that page says the account is not an administrator, press Cancel here and copy the message for an administrator instead."
 msgstr "Hvis den siden sier at kontoen ikke er administrator, trykk Avbryt her og kopier meldingen til en administrator i stedet."
 
@@ -6701,7 +6666,6 @@ msgstr "Hvis du har en egen administratorkonto, lar det første valget deg logge
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "If you have one, paste its application (client) ID here. It comes from a Microsoft Entra app registration: a public client with the redirect URI http://localhost, for accounts in any directory and personal accounts."
 msgstr "Hvis du har en, lim inn applikasjons-ID-en (klient) her. Den kommer fra en appregistrering i Microsoft Entra: en offentlig klient med omdirigerings-URI-en http://localhost, for kontoer i hvilken som helst katalog og personlige kontoer."
 
@@ -7523,9 +7487,8 @@ msgstr "Hold e-posten innenfor grensene til denne enheten"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
-#, fuzzy
 msgid "Keep MailCraft running for mail and reminders when you close its window. Click its icon beside the clock to show it again, or choose Quit from the icon's menu. If no system tray is available, closing exits MailCraft."
-msgstr "La MailCraft fortsette å kjøre for e-post og påminnelser når du lukker vinduet. Klikk på ikonet ved klokken for å vise det igjen, eller velg Avslutt i ikonmenyen. Hvis det ikke finnes noen systemkurv, avsluttes MailCraft når du lukker det."
+msgstr "La MailCraft fortsette å kjøre for e-post og påminnelser når du lukker vinduet. Klikk på ikonet ved klokken for å vise det igjen, eller velg Avslutt i ikonmenyen. Hvis det ikke finnes noe systemstatusfelt, avsluttes MailCraft når du lukker det."
 
 #. command label
 #: crates/engine/src/cmd/rules.rs
@@ -7613,7 +7576,6 @@ msgstr "Behold denne versjonen"
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
-#, fuzzy
 msgid "Keep waiting, and the switch goes ahead by itself once MailCraft can reach the server. Or switch without them, if the server can't be reached any more (for example, your organisation has turned IMAP off):"
 msgstr "Vent videre, så går byttet av seg selv så snart MailCraft når serveren. Eller bytt uten dem, hvis serveren ikke kan nås lenger (for eksempel at organisasjonen din har slått av IMAP):"
 
@@ -8099,9 +8061,8 @@ msgstr "E-post som ligger på denne enheten"
 
 #. interface
 #: crates/ui-egui/src/close_to_tray.rs
-#, fuzzy
 msgid "Mail and reminders will keep running. To bring the window back, click MailCraft's system tray icon and choose Show MailCraft. On Windows, the icon may be under the arrow for hidden icons beside the clock. On macOS, use the menu-bar icon or click MailCraft in the Dock. Choose Quit MailCraft from the icon's menu to exit."
-msgstr "E-post og påminnelser fortsetter å kjøre. For å hente vinduet fram igjen, klikk på systemkurv-ikonet til MailCraft og velg Vis MailCraft. På Windows kan ikonet ligge under pilen for skjulte ikoner ved klokken. På macOS bruker du menylinjeikonet eller klikker på MailCraft i Dock. Velg Avslutt MailCraft i ikonmenyen for å avslutte."
+msgstr "E-post og påminnelser fortsetter å kjøre. For å hente vinduet fram igjen, klikk på systemstatusfelt-ikonet til MailCraft og velg Vis MailCraft. På Windows kan ikonet ligge under pilen for skjulte ikoner ved klokken. På macOS bruker du menylinjeikonet eller klikker på MailCraft i Dock. Velg Avslutt MailCraft i ikonmenyen for å avslutte."
 
 #. what a command says
 #: crates/engine/src/io.rs
@@ -8225,7 +8186,6 @@ msgstr "E-post, kalender, personer og oppgaver, skrevet fra grunnen av i Rust. D
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
-#, fuzzy
 msgid "MailCraft can now keep {account} in step with Microsoft through Microsoft Graph, the way Outlook on the web does, instead of IMAP. Your folders, flags, categories and drafts then match what you see in Outlook, and your mail keeps coming even where your organisation has turned IMAP off."
 msgstr "MailCraft kan nå holde {account} i takt med Microsoft gjennom Microsoft Graph, slik Outlook på nettet gjør, i stedet for IMAP. Mappene, flaggene, kategoriene og utkastene dine samsvarer da med det du ser i Outlook, og e-posten fortsetter å komme selv der organisasjonen din har slått av IMAP."
 
@@ -8237,7 +8197,6 @@ msgstr "MailCraft kan ikke holde reglene til denne kontoen på serveren"
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
-#, fuzzy
 msgid "MailCraft can't sign in to this server this way yet (it wants Kerberos). Ask your administrator whether it can take a user name and password over an encrypted connection."
 msgstr "MailCraft kan ikke logge inn på denne serveren på denne måten ennå (den vil ha Kerberos). Spør administratoren din om den kan ta brukernavn og passord over en kryptert forbindelse."
 
@@ -8261,7 +8220,6 @@ msgstr "MailCraft kunne ikke åpne en nettleser for Microsoft-siden. Installer e
 
 #. interface
 #: crates/ui-egui/src/approval.rs
-#, fuzzy
 msgid "MailCraft couldn't open your browser for Microsoft's approval page. Copy the message instead: the link in it opens the same page."
 msgstr "MailCraft kunne ikke åpne nettleseren din for godkjenningssiden til Microsoft. Kopier meldingen i stedet: lenken i den åpner samme side."
 
@@ -8273,7 +8231,6 @@ msgstr "MailCraft kunne ikke lagre de siste endringene dine ennå. Det prøver i
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
-#, fuzzy
 msgid "MailCraft couldn't set aside the saved mailbox it couldn't read, so changes aren't saved this time. Free up space and restart the app."
 msgstr "MailCraft kunne ikke legge til side den lagrede postkassen den ikke kunne lese, så endringene lagres ikke denne gangen. Frigjør plass og start appen på nytt."
 
@@ -8285,7 +8242,6 @@ msgstr "MailCraft sletter ikke mappene til en JMAP-konto ennå: neste send/motta
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "MailCraft doesn't know the settings for this address. The servers below are only a guess made from its domain: check them with your provider or administrator before you connect."
 msgstr "MailCraft kjenner ikke innstillingene for denne adressen. Serverne nedenfor er bare et anslag gjort ut fra domenet: sjekk dem med leverandøren eller administratoren din før du kobler til."
 
@@ -8351,7 +8307,6 @@ msgstr "MailCraft holder den i minnet til du lukker appen. Den skrives aldri til
 
 #. interface
 #: crates/ui-egui/src/security.rs
-#, fuzzy
 msgid "MailCraft keeps the file, still protected by its passphrase, in the system's credential store. Only an ECDSA certificate (P-256 or P-384) is kept this way: an RSA one belongs on a smartcard or token (PKCS#11)."
 msgstr "MailCraft oppbevarer filen, fortsatt beskyttet av passfrasen, i systemets legitimasjonslager. Bare et ECDSA-sertifikat (P-256 eller P-384) oppbevares slik: et RSA-sertifikat hører hjemme på et smartkort eller en token (PKCS#11)."
 
@@ -8399,13 +8354,11 @@ msgstr "MailCraft når reglene til denne kontoen på serveren når den bytter ti
 
 #. interface
 #: crates/ui-egui/src/security.rs
-#, fuzzy
 msgid "MailCraft reads the key without its passphrase and keeps the file, still protected by it, in the system's credential store. The key must have a passphrase and sign with Ed25519 or ECDSA; MailCraft asks for the passphrase when you sign."
 msgstr "MailCraft leser nøkkelen uten passfrasen og oppbevarer filen, fortsatt beskyttet av den, i systemets legitimasjonslager. Nøkkelen må ha en passfrase og signere med Ed25519 eller ECDSA; MailCraft spør etter passfrasen når du signerer."
 
 #. interface
 #: crates/ui-egui/src/reading/unsubscribe.rs
-#, fuzzy
 msgid "MailCraft sends {host} the address this list gave for unsubscribing, which may identify you to it, and nothing else: no cookies, no sign-in. Like any connection, it also shows your internet address."
 msgstr "MailCraft sender {host} adressen denne listen oppgav for avmelding, som kan identifisere deg overfor den, og ingenting annet: ingen informasjonskapsler, ingen pålogging. Som enhver forbindelse viser den også internettadressen din."
 
@@ -8747,7 +8700,6 @@ msgstr "Meldinger som allerede ligger i den mappen, utelates."
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
-#, fuzzy
 msgid "Messages are shown without running anything in them, and the pictures a message keeps on the web are downloaded only when you ask. Passwords are kept in memory only while the app is open."
 msgstr "Meldinger vises uten å kjøre noe i dem, og bildene en melding har på nettet, lastes bare ned når du ber om det. Passord holdes i minnet bare mens appen er åpen."
 
@@ -10745,7 +10697,6 @@ msgstr "Én forekomst av en serie kan ikke være i en annen kalender enn resten 
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs
-#, fuzzy
 msgid "One occurrence of a series can't be moved to another calendar than the rest of the series. Cut the whole series, or copy this day instead."
 msgstr "Én forekomst av en serie kan ikke flyttes til en annen kalender enn resten av serien. Klipp ut hele serien, eller kopier denne dagen i stedet."
 
@@ -11087,7 +11038,6 @@ msgstr "Åpen kildekode under MIT-lisensen eller Apache-lisensen 2.0, etter ditt
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
 msgid "Open source under the MIT License or the Apache License 2.0, at your option. The interface fonts are Inter, Source Sans 3 and JetBrains Mono (SIL Open Font License). Every icon is drawn in code."
 msgstr "Åpen kildekode under MIT-lisensen eller Apache-lisensen 2.0, etter ditt valg. Grensesnittskriftene er Inter, Source Sans 3 og JetBrains Mono (SIL Open Font License). Hvert ikon er tegnet i kode."
 
@@ -11363,7 +11313,6 @@ msgstr "Favorittene i Outlook"
 
 #. interface
 #: crates/ui-egui/src
-#, fuzzy
 msgid "Outlook's Favorites are now read through Microsoft Graph. To show MailCraft's own instead, turn them off in File › Options."
 msgstr "Favorittene i Outlook leses nå gjennom Microsoft Graph. For å vise MailCrafts egne i stedet, slå dem av i Fil › Innstillinger."
 
@@ -11375,7 +11324,6 @@ msgstr "Favorittene i Outlook er slått av i Fil › Innstillinger"
 
 #. interface
 #: crates/ui-egui/src/nav.rs
-#, fuzzy
 msgid "Outlook's Favorites can't be shown for this account, so the ones kept in MailCraft are. File › Options can ask again."
 msgstr "Favorittene i Outlook kan ikke vises for denne kontoen, så de som ligger i MailCraft, vises. Fil › Innstillinger kan spørre igjen."
 
@@ -11909,9 +11857,8 @@ msgstr "Privat"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt crates/ui-egui/src/attachment_open.rs
-#, fuzzy
 msgid "Programs that open files like this act on what is in them: they can show web content in it, or take in the keys and certificates it holds. Open it only if you know who sent it and expect it."
-msgstr "Programmer som åpner filer som dette, handler ut fra det som er i dem: de kan vise nettninnhold i den, eller ta inn nøklene og sertifikatene den inneholder. Åpne den bare hvis du vet hvem som sendte den og forventer den."
+msgstr "Programmer som åpner filer som dette, handler ut fra det som er i dem: de kan vise nettinnhold i den, eller ta inn nøklene og sertifikatene den inneholder. Åpne den bare hvis du vet hvem som sendte den og forventer den."
 
 #. interface
 #: crates/ui-egui/src/nav.rs
@@ -12581,7 +12528,6 @@ msgstr "Fjern {name}"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt
-#, fuzzy
 msgid "Removes the mail, calendars, contacts and tasks kept on this phone, your accounts, and every sign-in. Nothing is deleted from your mail provider's servers, and you can add your accounts again later."
 msgstr "Fjerner e-posten, kalenderne, kontaktene og oppgavene som ligger på denne telefonen, kontoene dine og alle pålogginger. Ingenting slettes fra serverne til e-postleverandøren din, og du kan legge til kontoene igjen senere."
 
@@ -13973,7 +13919,6 @@ msgstr "Sendt"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
-#, fuzzy
 msgid "Sent as written, without anything that runs or tracks. Pictures come from their web address, and recipients' programs decide whether to load them. A message you write shows a simpler copy of this signature; if you edit it there, that copy is sent instead."
 msgstr "Sendes som skrevet, uten noe som kjøres eller sporer. Bilder hentes fra nettadressen sin, og programmene til mottakerne bestemmer om de lastes. I en melding du skriver, vises en enklere kopi av denne signaturen; redigerer du den der, sendes den kopien i stedet."
 
@@ -13991,7 +13936,6 @@ msgstr "Sendt til"
 
 #. interface
 #: crates/ui-egui/src/report_problem.rs
-#, fuzzy
 msgid "Sent to the MailCraft team privately. If it's a real problem we may make it public on GitHub, with what you wrote and the diagnostics, so we can track it. Leave out anything private."
 msgstr "Sendt til MailCraft-teamet privat. Er det et reelt problem, kan vi gjøre det offentlig på GitHub, med det du skrev og diagnosen, så vi kan følge det opp. Utelat alt privat."
 
@@ -14291,7 +14235,6 @@ msgstr "Vis et skrivebordsvarsel når ny e-post kommer"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt
-#, fuzzy
 msgid "Show a notification when a calendar or task reminder falls due, even when the app is closed. Off, none is shown; the reminders themselves stay in the calendar and in Tasks."
 msgstr "Vis et varsel når en kalender- eller oppgavepåminnelse forfaller, selv når appen er lukket. Når dette er av, vises ingen; påminnelsene blir liggende i kalenderen og i Oppgaver."
 
@@ -14645,7 +14588,6 @@ msgstr "Logg inn med Microsoft"
 
 #. interface
 #: crates/ui-egui/src/favorites_sync.rs crates/ui-egui/src/nav.rs
-#, fuzzy
 msgid "Sign in with Microsoft once more to let MailCraft read the folders you keep under Favorites in Outlook. They are only read, never changed, and everything else stays as it is."
 msgstr "Logg inn hos Microsoft én gang til for at MailCraft kan lese mappene du har under Favoritter i Outlook. De leses bare, endres aldri, og alt annet blir som det er."
 
@@ -14687,7 +14629,6 @@ msgstr "Signaturer"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
-#, fuzzy
 msgid "Signatures are kept on this computer. They can't be kept in step with Outlook: on another device set them up there, or paste one from Outlook on the web (Settings › Signatures)."
 msgstr "Signaturer ligger på denne datamaskinen. De kan ikke holdes i takt med Outlook: på en annen enhet setter du dem opp der, eller limer inn en fra Outlook på nettet (Innstillinger › Signaturer)."
 
@@ -14917,7 +14858,7 @@ msgstr "Noen av disse er i kalenderne som vises der tiden ble valgt, og noen i a
 #: crates/engine/src/cmd/calendar/selection.rs
 #, fuzzy
 msgid "Some of these invite the people to a new meeting and some tell them of a change: cut them one at a time, so that each is asked about on its own. Nothing was changed."
-msgstr "Noen av disse inviterer folk til et nytt møte, og noen sier fra om en endring: klipp dem ut én om gangen, så hver blir spurt om for seg. Ingenting ble endret."
+msgstr "Noen av disse inviterer folk til et nytt møte, og noen sier fra om en endring: klipp dem ut én av gangen, så hver blir spurt om for seg. Ingenting ble endret."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/reading/invitation.rs
@@ -15899,7 +15840,6 @@ msgstr "Kontoen er borte"
 
 #. interface
 #: crates/ui-egui/src/approval.rs
-#, fuzzy
 msgid "The account that signed in on Microsoft's page is not an administrator of your organisation, so it could not approve MailCraft. Copy the message for an administrator instead."
 msgstr "Kontoen som logget inn på Microsoft-siden, er ikke administrator i organisasjonen din, så den kunne ikke godkjenne MailCraft. Kopier meldingen til en administrator i stedet."
 
@@ -16109,7 +16049,6 @@ msgstr "Kalenderen til {address} ble ikke åpnet via adresse."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
 msgid "The calendar {name} and its events kept on this computer will be removed, and so will the address kept for it. Nothing is sent anywhere; you can subscribe again with the address."
 msgstr "Kalenderen {name} og hendelsene som ligger på denne datamaskinen, blir fjernet, og det samme blir adressen som er beholdt for den. Ingenting sendes noe sted; du kan abonnere på nytt med adressen."
 
@@ -16169,7 +16108,6 @@ msgstr "Sertifikatet har signert seg selv, og denne datamaskinen stoler ikke på
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
-#, fuzzy
 msgid "The certificate the server at {host} shows is not the one you trusted for this account, and this computer doesn't trust it. Trust it only if your administrator has changed it."
 msgstr "Sertifikatet serveren på {host} viser, er ikke det du stolte på for denne kontoen, og denne datamaskinen stoler ikke på det. Stol på det bare hvis administratoren din har byttet det."
 
@@ -16373,7 +16311,6 @@ msgstr "E-postserveren for innkommende e-post er ikke et vertsnavn (bokstaver, t
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
-#, fuzzy
 msgid "The interface fonts are Inter, Source Sans 3 and JetBrains Mono (SIL Open Font License 1.1). Every icon is drawn in code and is original work. No artwork, fonts or text from other mail programs are included."
 msgstr "Grensesnittskriftene er Inter, Source Sans 3 og JetBrains Mono (SIL Open Font License 1.1). Hvert ikon er tegnet i kode og er eget arbeid. Ingen grafikk, skrifter eller tekst fra andre e-postprogrammer er tatt med."
 
@@ -16597,7 +16534,7 @@ msgstr "Meldingene i mappen som vises, som .mbox"
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt
 #, fuzzy
 msgid "The most mail this phone keeps, all accounts together. Past it the oldest mail goes back to its headers, then off the phone. Nothing is deleted from the server."
-msgstr "Det meste e-post denne telefonen beholder, alle kontoer til sammen. Utover det går den eldste e-posten tilbake til hodene sine, og så av telefonen. Ingenting slettes fra serveren."
+msgstr "Så mye e-post denne telefonen beholder, alle kontoer til sammen. Utover det går den eldste e-posten tilbake til hodene sine, og så av telefonen. Ingenting slettes fra serveren."
 
 #. interface
 #: crates/ui-egui/src/reading/warnings.rs
@@ -17069,19 +17006,16 @@ msgstr "Serverne nedenfor ble funnet i DNS-oppføringene til {domain} (SRV-oppf�
 
 #. interface
 #: crates/ui-egui/src/settings_notice.rs
-#, fuzzy
 msgid "The settings file (ui.json) couldn't be read, so the default settings were restored. It couldn't be renamed, so it was left as it is and won't be overwritten."
-msgstr "Innstillingsfilen (ui.json) kunne ikke leses, så standardinnstillingene ble gjenopprettet. Den kunne ikke gis nytt navn, så den ble latt som den er og blir ikke overskrevet."
+msgstr "Innstillingsfilen (ui.json) kunne ikke leses, så standardinnstillingene ble gjenopprettet. Den kunne ikke gis nytt navn, så den ble stående urørt og blir ikke overskrevet."
 
 #. interface
 #: crates/ui-egui/src/settings_notice.rs
-#, fuzzy
 msgid "The settings file (ui.json) couldn't be read, so the default settings were restored. It was left as it is and won't be overwritten."
-msgstr "Innstillingsfilen (ui.json) kunne ikke leses, så standardinnstillingene ble gjenopprettet. Den ble latt som den er og blir ikke overskrevet."
+msgstr "Innstillingsfilen (ui.json) kunne ikke leses, så standardinnstillingene ble gjenopprettet. Den ble stående urørt og blir ikke overskrevet."
 
 #. interface
 #: crates/ui-egui/src/settings_notice.rs
-#, fuzzy
 msgid "The settings file (ui.json) couldn't be read, so the default settings were restored. The old file was renamed {file}."
 msgstr "Innstillingsfilen (ui.json) kunne ikke leses, så standardinnstillingene ble gjenopprettet. Den gamle filen fikk nytt navn {file}."
 
@@ -17381,7 +17315,6 @@ msgstr "Begrepsordbok"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
 msgid "These are meetings somebody else organizes; you are invited to them. Deleting them takes them out of your calendar only, and the organizer is not told that you won't come. Declining them tells the organizer, if you choose."
 msgstr "Dette er møter noen andre arrangerer; du er invitert til dem. Å slette dem tar dem bare ut av kalenderen din, og arrangøren får ikke vite at du ikke kommer. Avslår du dem, får arrangøren vite det hvis du velger det."
 
@@ -17417,7 +17350,6 @@ msgstr "Disse oppgavene finnes bare på denne datamaskinen. Velg Microsoft-konto
 
 #. interface
 #: crates/ui-egui/src/task_sync.rs
-#, fuzzy
 msgid "These tasks exist only on this computer. If you send them, they are kept in step with Microsoft To Do. Until you do, they stay here and nothing of them is sent. File › Info offers this again."
 msgstr "Disse oppgavene finnes bare på denne datamaskinen. Sender du dem, holdes de i takt med Microsoft To Do. Til du gjør det, blir de liggende her og ingenting av dem sendes. Fil › Info tilbyr dette igjen."
 
@@ -17525,7 +17457,6 @@ msgstr "Denne kontoen bruker ikke app-passord lenger"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "This account was added by a newer version of MailCraft. This version keeps it as it is and doesn't send or receive with it: use the newer version for that, and to change its settings."
 msgstr "Denne kontoen ble lagt til av en nyere versjon av MailCraft. Denne versjonen beholder den som den er og sender eller mottar ikke med den: bruk den nyere versjonen til det, og til å endre innstillingene."
 
@@ -17573,13 +17504,11 @@ msgstr "Denne byggingen kan ikke koble til e-postservere"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
-#, fuzzy
 msgid "This build can't connect to mail servers (a browser can't open mail connections). Use the desktop app, or bring mail in with File › Import."
 msgstr "Denne byggingen kan ikke koble til e-postservere (en nettleser kan ikke åpne e-postforbindelser). Bruk skrivebordsappen, eller hent inn e-post med Fil › Importer."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "This build can't connect to mail servers, so the settings were kept without being tried. Bring mail in with File › Import, or use the desktop app."
 msgstr "Denne byggingen kan ikke koble til e-postservere, så innstillingene ble beholdt uten å prøves. Hent inn e-post med Fil › Importer, eller bruk skrivebordsappen."
 
@@ -17735,7 +17664,6 @@ msgstr "Denne kopien av MailCraft oppdaterer ikke seg selv."
 
 #. interface
 #: crates/ui-egui/src/attachment_open.rs
-#, fuzzy
 msgid "This copy of MailCraft runs in a Flatpak sandbox, where it can't make sure that a file of this kind opens with the right program. Save it with Save As and open it yourself."
 msgstr "Denne kopien av MailCraft kjører i en Flatpak-sandkasse, der den ikke kan sørge for at en fil av dette slaget åpnes med riktig program. Lagre den med Lagre som og åpne den selv."
 
@@ -17957,7 +17885,6 @@ msgstr "Dette møtet ble avlyst av arrangøren."
 
 #. what a command says
 #: crates/engine/src/sync_driver/free_busy.rs
-#, fuzzy
 msgid "This meeting's calendar is kept on this computer, which can't tell when other people are busy: only your own calendar is shown."
 msgstr "Kalenderen til dette møtet ligger på denne datamaskinen, som ikke kan si når andre er opptatt: bare din egen kalender vises."
 
@@ -18059,7 +17986,6 @@ msgstr "Denne meldingen er ikke en invitasjon som kan besvares."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/invitation.rs
-#, fuzzy
 msgid "This message isn't from the organizer of that meeting, so it can't call it off: take the meeting out of the calendar yourself."
 msgstr "Denne meldingen er ikke fra arrangøren av det møtet, så den kan ikke avlyse det: ta møtet ut av kalenderen selv."
 
@@ -18161,7 +18087,6 @@ msgstr "Dette bildet ble lastet ned, men kan ikke vises."
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
-#, fuzzy
 msgid "This removes everything MailCraft keeps on this computer: every account's mail, attachments, contacts, calendar and settings, the sign-ins remembered in the system's credential store, downloaded pictures, opened attachments and logs."
 msgstr "Dette fjerner alt MailCraft har på denne datamaskinen: e-posten, vedleggene, kontaktene, kalenderen og innstillingene til alle kontoer, påloggingene som huskes i systemets legitimasjonslager, nedlastede bilder, åpnede vedlegg og logger."
 
@@ -18845,7 +18770,6 @@ msgstr "Bruk systeminnstillingen"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
-#, fuzzy
 msgid "Use system setting follows Animation effects in Windows' settings. Where MailCraft can't read the system's setting yet, animations play until you choose Never play."
 msgstr "Bruk systeminnstilling følger animasjonseffekter i Windows-innstillingene. Der MailCraft ikke kan lese systeminnstillingen ennå, spilles animasjoner av til du velger Spill aldri av."
 
@@ -19139,7 +19063,6 @@ msgstr "Det som ventet på at skjemaet skulle lukkes, ble avbrutt: en annen nedl
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
 msgid "What you change is changed in your calendar only. The organizer and the other people invited are not told and still have the meeting as it was, so you could miss it. An update from the organizer can replace your change."
 msgstr "Det du endrer, endres bare i kalenderen din. Arrangøren og de andre inviterte får ikke vite det og har fortsatt møtet slik det var, så du kan gå glipp av det. En oppdatering fra arrangøren kan erstatte endringen din."
 
@@ -19631,7 +19554,6 @@ msgstr "E-posten din lastes ned nå. Første gang kan ta noen minutter."
 
 #. interface
 #: crates/ui-egui/src/reading/warnings.rs
-#, fuzzy
 msgid "Your mail server checked where this message came from, and the check failed, though the sender's domain asks for nothing to be done about it: the sender's address may be forged."
 msgstr "E-postserveren din sjekket hvor denne meldingen kom fra, og sjekken mislyktes, selv om domenet til avsenderen ikke ber om at noe gjøres med det: adressen til avsenderen kan være forfalsket."
 
@@ -21377,7 +21299,6 @@ msgstr "nedlastingen stoppet før den var ferdig"
 
 #. why a mail server couldn't be used
 #: crates/proto/src/line.rs
-#, fuzzy
 msgid "the encrypted connection was damaged on the way (this is usually antivirus or firewall software that scans mail connections: turn off its mail or SSL scanning for MailCraft, or ask the mail provider)"
 msgstr "den krypterte forbindelsen ble skadet underveis (dette er vanligvis antivirus- eller brannmurprogramvare som skanner e-postforbindelser: slå av e-post- eller SSL-skanningen for MailCraft, eller spør e-postleverandøren)"
 
@@ -21725,7 +21646,6 @@ msgstr "serveren godtok et passord som ikke ble sendt"
 
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
-#, fuzzy
 msgid "the server and MailCraft found no encryption in common; often the server offers only older encryption (CBC suites) that MailCraft doesn't use, and its administrator can turn on the AES-GCM suites"
 msgstr "serveren og MailCraft fant ingen felles kryptering; ofte tilbyr serveren bare eldre kryptering (CBC-suitene) som MailCraft ikke bruker, og administratoren kan slå på AES-GCM-suitene"
 
@@ -23296,7 +23216,6 @@ msgstr[1] "til {n} personer"
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
-#, fuzzy
 msgid "{account} now uses Microsoft Graph, and its mail is downloading again. {n} change that didn't reach the IMAP server is in the copy of your mailbox from before the switch: {backup}."
 msgid_plural "{account} now uses Microsoft Graph, and its mail is downloading again. {n} changes that didn't reach the IMAP server are in the copy of your mailbox from before the switch: {backup}."
 msgstr[0] "{account} bruker nå Microsoft Graph, og e-posten lastes ned på nytt. {n} endring som ikke nådde IMAP-serveren, ligger i kopien av postkassen din fra før byttet: {backup}."
@@ -23628,7 +23547,7 @@ msgstr[1] "{n} timer før"
 msgid "{n} in one click: its server is sent the address it gave, nothing else."
 msgid_plural "{n} in one click: each list's server is sent the address it gave, nothing else, one at a time."
 msgstr[0] "{n} med ett klikk: serveren til listen får adressen den oppgav, ingenting annet."
-msgstr[1] "{n} med ett klikk: serveren til hver liste får adressen den oppgav, ingenting annet, én om gangen."
+msgstr[1] "{n} med ett klikk: serveren til hver liste får adressen den oppgav, ingenting annet, én av gangen."
 
 #. interface
 #: crates/ui-egui/src/chrome.rs crates/ui-egui/src/import_pst.rs
@@ -23744,7 +23663,6 @@ msgstr[1] "{n} meldinger kopiert inn i kontoen: send/motta legger dem på Micros
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
-#, fuzzy
 msgid "{n} message couldn't be moved between Gmail's categories this run: Gmail refused {m} of them; the rest wait for the next run"
 msgid_plural "{n} messages couldn't be moved between Gmail's categories this run: Gmail refused {m} of them; the rest wait for the next run"
 msgstr[0] "{n} melding kunne ikke flyttes mellom Gmails kategorier denne kjøringen: Gmail nektet {m} av dem; resten venter til neste kjøring"
@@ -23840,7 +23758,6 @@ msgstr[1] "{n} meldinger fjernet"
 
 #. what a command says
 #: crates/engine/src/undo.rs
-#, fuzzy
 msgid "{n} message stays where it was moved: it is Digitally signed or Encrypted, and its copy in the mailbox it came from was removed while the copy it was first moved out of keeps the bytes it came as. Move it back to put it there again."
 msgid_plural "{n} messages stay where they were moved: they are Digitally signed or Encrypted, and their copies in the mailbox they came from were removed while the copies they were first moved out of keep the bytes they came as. Move them back to put them there again."
 msgstr[0] "{n} melding blir liggende der den ble flyttet: den er digitalt signert eller kryptert, og kopien i postkassen den kom fra ble fjernet mens kopien den først ble flyttet ut av beholder bytene den kom som. Flytt den tilbake for å legge den der igjen."
@@ -24961,7 +24878,6 @@ msgstr "Meldinger flyttet fra \"{name}\" til \"{to}\" ligger fortsatt i \"{name}
 
 #. interface
 #: crates/ui-egui/src/security.rs
-#, fuzzy
 msgid "Remove your {format} key for {who} from this computer? It is deleted from the system's credential store, and MailCraft can't sign with it any more. Keep a copy of the file if you may need it again."
 msgstr "Fjerne {format}-nøkkelen din for {who} fra denne datamaskinen? Den slettes fra systemets legitimasjonslager, og MailCraft kan ikke signere med den lenger. Ta vare på en kopi av filen hvis du kan få bruk for den igjen."
 
@@ -25081,9 +24997,8 @@ msgstr "{name} arrangerer \"{title}\"."
 
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
-#, fuzzy
 msgid "{n} changes to the calendar \"{name}\" are held here, not sent: this account may no longer change it. They are sent if it may again."
-msgstr "{n} endringer i kalenderen \"{name}\" holdes her, ikke sendt: denne kontoen kan ikke endre den lenger. De sendes hvis den kan igjen."
+msgstr "{n} endringer i kalenderen «{name}» holdes her, ikke sendt: denne kontoen kan ikke endre den lenger. De sendes hvis den kan igjen."
 
 #. interface
 #: crates/ui-egui/src/calendar_sync.rs
@@ -25201,13 +25116,11 @@ msgstr "Utelater 1 melding fra «{name}» som ikke kunne lastes ned i {tries} kj
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
-#, fuzzy
 msgid "Leaving out {count} messages of \"{name}\" that failed to download in {tries} runs; Retry Skipped Messages tries them again"
 msgstr "Utelater {count} meldinger fra «{name}» som ikke kunne lastes ned i {tries} kjøringer; Prøv overhoppede meldinger igjen gjør et nytt forsøk"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
 msgid "MailCraft will make one appointment called \"MailCraft connection check\" in the calendar of {account}, a year from today. It reads it back, changes its time twice (the second time said in this computer's time zone), reads it back each time, and deletes it again. Nothing else in your calendar is read or changed, nobody is invited or written to, and no reminder is set. Afterwards you see what the server answered at each step, and whether what was sent is what the server has."
 msgstr "MailCraft lager én avtale som heter «MailCraft connection check» i kalenderen til {account}, ett år fra i dag. Den leses tilbake, tiden endres to ganger (den andre gangen oppgitt i denne datamaskinens tidssone), den leses tilbake hver gang, og den slettes igjen. Ingenting annet i kalenderen din leses eller endres, ingen inviteres eller får noe, og ingen påminnelse settes. Etterpå ser du hva serveren svarte ved hvert trinn, og om det som ble sendt, er det serveren har."
 
@@ -25219,13 +25132,11 @@ msgstr "Lager én testavtale ett år fra i dag i kalenderen til kontoen din, end
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
 msgid "Opened with {owner}'s sign-in. It needs Full Access to the mailbox, which your organisation's administrator gives. Microsoft asks you once to let MailCraft read and change shared mailboxes. What you change in it goes to it. Mail you write in it is from its address, and sending as it needs Send As or Send on Behalf permission: Microsoft asks you once more at your first send."
 msgstr "Åpnet med påloggingen til {owner}. Det krever full tilgang til postkassen, som administratoren i organisasjonen din gir. Microsoft spør deg én gang om å la MailCraft lese og endre delte postkasser. Det du endrer i den, går til den. E-post du skriver der, er fra adressen dens, og å sende som den krever rettigheten Send som eller Send på vegne av: Microsoft spør deg én gang til ved din første sending."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
-#, fuzzy
 msgid "Read with {owner}'s sign-in, for as long as you keep it: the person has to have shared their calendar with you. It is kept on this computer only: it won't appear in Outlook or on your other devices. Microsoft asks you once to let MailCraft read other people's calendars."
 msgstr "Lest med påloggingen til {owner}, så lenge du beholder den: personen må ha delt kalenderen sin med deg. Den ligger bare på denne datamaskinen: den vises ikke i Outlook eller på de andre enhetene dine. Microsoft spør deg én gang om å la MailCraft lese andres kalendere."
 
@@ -25237,13 +25148,11 @@ msgstr "Si hva som skal åpnes: `message` eller `event` med id-en, `compose` (en
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
-#, fuzzy
 msgid "The domain {domain} names a server for Exchange's automatic setup (Autodiscover), so this looks like an Exchange server account. Type your password and press Connect: MailCraft looks for the server and checks the account. Nothing is sent until then."
 msgstr "Domenet {domain} oppgir en server for Exchange sitt automatiske oppsett (Autodiscover), så dette ser ut som en Exchange-serverkonto. Skriv passordet og trykk Koble til: MailCraft leter etter serveren og sjekker kontoen. Ingenting sendes før det."
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
-#, fuzzy
 msgid "The domain {domain} names a server for automatic setup (Autodiscover). Exchange servers are found that way, and some hosting providers use it for their IMAP mail too. Which is yours? Only the DNS was asked to find it, never the server itself."
 msgstr "Domenet {domain} oppgir en server for automatisk oppsett (Autodiscover). Exchange-servere finnes slik, og noen webhoteller bruker det for IMAP-e-posten sin også. Hvilken er din? Bare DNS-en er spurt for å finne den, aldri serveren selv."
 
@@ -25309,7 +25218,6 @@ msgstr "De {n} delte postkassene som åpnes gjennom den, fjernes fra denne enhet
 
 #. what a command says
 #: crates/engine/src/cmd/folder.rs
-#, fuzzy
 msgid "This account's Favorites come from Outlook and are changed there (File › Options can show the ones kept in MailCraft instead)"
 msgstr "Favorittene til denne kontoen kommer fra Outlook og endres der (Fil › Innstillinger kan vise dem som ligger i MailCraft i stedet)"
 
@@ -25321,9 +25229,8 @@ msgstr "Kalenderen til denne kontoen kan ikke spørres ennå: send/motta logger 
 
 #. interface
 #: crates/ui-egui/src/people_view.rs
-#, fuzzy
 msgid "This account's server keeps this contact. Changes made here aren't sent back yet, so it can't be edited or deleted here. Favorite and categories are kept on this computer."
-msgstr "Serveren til denne kontoen holder denne kontakten. Endringer som gjøres her, er ikke sendt tilbake ennå, så den kan ikke redigeres eller slettes her. Favoritt og kategorier holdes på denne datamaskinen."
+msgstr "Serveren til denne kontoen holder denne kontakten. Endringer som gjøres her, er ikke sendt tilbake ennå, så den kan ikke redigeres eller slettes her. Favoritt og kategorier lagres på denne datamaskinen."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/meeting.rs
@@ -25333,25 +25240,21 @@ msgstr "Denne hendelsen holdes av serveren til {who}. Den kan flyttes til en ann
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/invitation.rs
-#, fuzzy
 msgid "This invitation has the ID of a meeting on your calendar but isn't from its organizer, so it can't change that meeting. To answer, open the meeting on your calendar and answer there."
 msgstr "Denne invitasjonen har ID-en til et møte i kalenderen din, men er ikke fra arrangøren, så den kan ikke endre det møtet. For å svare, åpne møtet i kalenderen din og svar der."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/invitation.rs
-#, fuzzy
 msgid "This invitation has the ID of a meeting on your calendar but names another organizer, so it can't change that meeting."
 msgstr "Denne invitasjonen har ID-en til et møte i kalenderen din, men navngir en annen arrangør, så den kan ikke endre det møtet."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_extra.rs
-#, fuzzy
 msgid "This item has files attached, which only the server keeps and which a copy would be without: it can't be copied from here."
 msgstr "Dette elementet har filer vedlagt, som bare serveren holder og som en kopi ville mangle: det kan ikke kopieres herfra."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar/meeting.rs
-#, fuzzy
 msgid "This item has files attached, which only the server keeps and which would be lost: it can't be moved to another calendar from here."
 msgstr "Dette elementet har filer vedlagt, som bare serveren holder og som ville gå tapt: det kan ikke flyttes til en annen kalender herfra."
 
@@ -25393,13 +25296,11 @@ msgstr "Dette bildet er på vei, eller ble utelatt: en melding får bare så man
 
 #. what a command says
 #: crates/engine/src/cmd/remote.rs
-#, fuzzy
 msgid "This {what} is kept by the server of {who}. Changes made here are not sent back yet, so it can't be changed or deleted here."
-msgstr "Denne {what} holdes av serveren til {who}. Endringer som gjøres her, er ikke sendt tilbake ennå, så det kan ikke endres eller slettes her."
+msgstr "Dette elementet ({what}) ligger på serveren til {who}. Endringer som gjøres her, sendes ikke tilbake ennå, så det kan ikke endres eller slettes her."
 
 #. interface
 #: crates/ui-egui/src/attachment_open.rs
-#, fuzzy
 msgid "To open an attachment, MailCraft first asks the desktop what kind of file it is, and neither gio (from GLib) nor kmimetypefinder (from KDE) is installed. Install one of them, or save the attachment with Save As."
 msgstr "For å åpne et vedlegg spør MailCraft først skrivebordet hva slags fil det er, og verken gio (fra GLib) eller kmimetypefinder (fra KDE) er installert. Installer en av dem, eller lagre vedlegget med Lagre som."
 
@@ -25435,13 +25336,11 @@ msgstr "Hvilke nøkler GnuPG-en din stoler fullt på, sist lest: {when}. Det les
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
-#, fuzzy
 msgid "Your domain's DNS points its autodiscover name at {host}, but doesn't name it in the record for Exchange's automatic setup. It may be a web host rather than your organisation's mail server."
 msgstr "DNS-en til domenet ditt peker autodiscover-navnet sitt på {host}, men navngir det ikke i oppføringen for Exchange sitt automatiske oppsett. Det kan være et webhotell snarere enn e-postserveren til organisasjonen din."
 
 #. interface
 #: crates/ui-egui/src/nav.rs
-#, fuzzy
 msgid "Your organisation keeps this permission for its administrators to give. Once one of them has approved it, choose it again here. Until then the Favorites kept in MailCraft are shown."
 msgstr "Organisasjonen din holder denne tillatelsen for at administratorene skal gi den. Når en av dem har godkjent den, velg den igjen her. Til da vises favorittene som ligger i MailCraft."
 
@@ -25459,7 +25358,6 @@ msgstr "Administratoren i organisasjonen din må godkjenne at MailCraft leser de
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
-#, fuzzy
 msgid "Your organisation's rules (Conditional Access) don't allow MailCraft to sign you in on this phone. This is your organisation's policy, not a fault in MailCraft or in your phone. Ask the people who run your organisation's mail whether sign-in from this kind of app can be allowed."
 msgstr "Reglene til organisasjonen din (betinget tilgang) tillater ikke at MailCraft logger deg inn på denne telefonen. Dette er retningslinjen til organisasjonen din, ikke en feil i MailCraft eller i telefonen din. Spør dem som drifter e-posten til organisasjonen din om pålogging fra denne typen app kan tillates."
 
@@ -25693,7 +25591,6 @@ msgstr "legg til en Exchange-serverkonto først: adresselisten til organisasjone
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
-#, fuzzy
 msgid "an Exchange server account's server, address and user name can't be changed once its mail is here: remove it and add the other one"
 msgstr "serveren, adressen og brukernavnet til en Exchange-serverkonto kan ikke endres når e-posten er her: fjern den og legg til den andre"
 
@@ -25981,7 +25878,6 @@ msgstr "denne kontoen sender ingen e-post, så en melding kan ikke vente på et 
 
 #. what a command says
 #: crates/engine/src/cmd/file.rs
-#, fuzzy
 msgid "this mailbox is too large ({mb} MB) to save as one self-contained file: save it to another folder instead, which keeps its content in a folder beside the file"
 msgstr "denne postkassen er for stor ({mb} MB) til å lagres som én selvstendig fil: lagre den til en annen mappe i stedet, som holder innholdet i en mappe ved siden av filen"
 
@@ -26033,7 +25929,6 @@ msgstr "du har allerede reagert på denne meldingen med {emoji}"
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
-#, fuzzy
 msgid "{account} is switching to Microsoft Graph, but MailCraft can't reach its IMAP server to send what is waiting there first."
 msgstr "{account} bytter til Microsoft Graph, men MailCraft når ikke IMAP-serveren for å sende det som venter der først."
 
