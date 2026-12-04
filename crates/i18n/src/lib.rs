@@ -40,6 +40,7 @@ mod chinese_tests;
 mod czech_tests;
 #[cfg(test)]
 mod japanese_tests;
+#[cfg(test)]
 mod nb_tests;
 #[cfg(test)]
 mod polish_tests;
