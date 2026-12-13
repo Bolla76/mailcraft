@@ -518,10 +518,16 @@ fn rules_due(s: &mut Session) -> Vec<Id> {
 /// ([`mail::mark_opened`]). Only while Mail is in view, as for the seconds waited
 /// (`mail.markShownRead`): with another module in view (a message deleted in a window of its
 /// own, or by an agent), no reading pane shows it. As a click's, the mark is no part of the
-/// command's step ([`Session::run`]): Undo leaves the message read.
+/// command's step ([`Session::run`]): Undo leaves the message read. While a message is being
+/// written, which may have the reading pane, it waits for the window to say the pane shows it
+/// ([`mail::mark_when_shown`]).
 pub(crate) fn select_after_removal(s: &mut Session, before: &[Row], removed: &[Id]) {
     if select_after_removal_unopened(s, before, removed) && s.view.module == crate::Module::Mail {
-        mail::mark_opened(s, false);
+        if s.compose_id().is_some() {
+            mail::mark_when_shown(s);
+        } else {
+            mail::mark_opened(s, false);
+        }
     }
 }
 

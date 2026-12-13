@@ -300,3 +300,59 @@ fn with_mail_out_of_view_the_message_gone_to_is_not_marked_read() {
     assert_eq!(s.sel.messages, [rows[3]]);
     assert!(!read(&s, rows[3]));
 }
+
+/// A reply written in the reading pane hides the message the Delete of its source goes to (the
+/// trash icon of its row leaves the reply open). Whether the pane shows a message being written
+/// is the window's to say, as for File › Options' seconds: the message is not marked at once but
+/// waits for `mail.markShownRead`, which the window runs once the pane shows it, with no seconds
+/// to wait too.
+#[test]
+fn with_a_message_being_written_the_message_gone_to_waits_for_the_pane() {
+    let (mut s, rows) = inbox();
+    run(&mut s, "mail.select", json!({"id": rows[2]}));
+    run(&mut s, "mail.reply", json!({}));
+    assert!(s.compose.is_some());
+    run(&mut s, "mail.delete", json!({"ids": [rows[2]]}));
+    assert_eq!(s.sel.messages, [rows[3]]);
+    assert!(s.compose.is_some(), "the reply stays open");
+    assert!(!read(&s, rows[3]), "not marked while the reply may hide it");
+    assert_eq!(s.read_waiting().map(|(id, _)| id), Some(rows[3]), "it waits for the window");
+    // The reply sent, discarded or in a window of its own, the pane shows the message.
+    run(&mut s, "compose.discard", json!({}));
+    assert_eq!(run(&mut s, "mail.markShownRead", json!({})), json!({"marked": true}));
+    assert!(read(&s, rows[3]));
+    // With nothing being written, it is marked at once, as before.
+    run(&mut s, "mail.delete", json!({}));
+    assert_eq!(s.sel.messages, [rows[4]]);
+    assert!(read(&s, rows[4]));
+}
+
+/// Undo and Redo put a selection back; they open nothing. A message that waited its seconds in
+/// the reading pane waits no more once the selection put back is another, so a Redo that selects
+/// it again doesn't mark it read on the seconds counted before the Undo.
+#[test]
+fn undo_and_redo_end_the_wait_when_they_change_the_selection() {
+    let (mut s, rows) = inbox();
+    run(&mut s, "file.options", json!({"readDelay": 10}));
+    run(&mut s, "mail.select", json!({"id": rows[2]}));
+    run(&mut s, "mail.delete", json!({}));
+    assert_eq!(s.read_waiting().map(|(id, _)| id), Some(rows[3]));
+    run(&mut s, "edit.undo", json!({}));
+    assert_eq!(s.sel.messages, [rows[2]]);
+    assert_eq!(s.read_waiting(), None, "the message deleted is selected again: the next one waits no more");
+    run(&mut s, "edit.redo", json!({}));
+    assert_eq!(s.sel.messages, [rows[3]]);
+    assert_eq!(s.read_waiting(), None, "no wait carried over from before the Undo");
+    run(&mut s, "mail.markShownRead", json!({}));
+    assert!(!read(&s, rows[3]));
+    // An Undo that leaves the selection as it is leaves its wait alone.
+    let (mut s, rows) = inbox();
+    run(&mut s, "file.options", json!({"readDelay": 10}));
+    run(&mut s, "mail.select", json!({"id": rows[2]}));
+    run(&mut s, "mail.toggleFlag", json!({"ids": [rows[4]]}));
+    let waiting = s.read_waiting();
+    assert_eq!(waiting.map(|(id, _)| id), Some(rows[2]));
+    run(&mut s, "edit.undo", json!({}));
+    assert_eq!(s.sel.messages, [rows[2]]);
+    assert_eq!(s.read_waiting(), waiting);
+}

@@ -305,9 +305,25 @@ pub(crate) fn mark_opened(s: &mut Session, open: bool) {
     if open || s.prefs.read_delay == 0 {
         s.opened = Some(unread);
     } else {
-        s.read_waits = s.read_waits.wrapping_add(1);
-        s.waiting_read = Some((unread, s.read_waits));
+        wait_to_read(s, unread);
     }
+}
+
+/// [`mark_opened`], for a message the reading pane may not show yet: what a removal selects while
+/// a message is being written (#2004), which may have the reading pane (a reply written there,
+/// its message deleted by the trash icon of its row). Whether it does is the window's to say, so
+/// the message is not marked now but waits ([`Session::read_waiting`]), with no seconds to wait
+/// too, for the window to run `mail.markShownRead` once the pane shows it.
+pub(crate) fn mark_when_shown(s: &mut Session) {
+    mark_opened(s, false);
+    if let Some(unread) = s.opened.take() {
+        wait_to_read(s, unread);
+    }
+}
+
+fn wait_to_read(s: &mut Session, unread: Id) {
+    s.read_waits = s.read_waits.wrapping_add(1);
+    s.waiting_read = Some((unread, s.read_waits));
 }
 
 /// The one message selected, when it is unread and the reading pane shows it (or `open` says it

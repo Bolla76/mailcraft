@@ -2198,7 +2198,9 @@ impl Session {
     /// The unread message the reading pane shows while File › Options waits a number of seconds
     /// before marking it read (#1757): the host counts them from when this first names it, and
     /// then runs `mail.markShownRead`. With it, a number that changes each time a message starts
-    /// waiting, the same one selected again too. None when nothing waits.
+    /// waiting, the same one selected again too. None when nothing waits. With no seconds to
+    /// wait too, for a message a removal selected while a message is being written (#2004): the
+    /// pane may show that one instead.
     pub fn read_waiting(&self) -> Option<(Id, u64)> {
         self.waiting_read
     }
@@ -4762,6 +4764,13 @@ impl Session {
             crate::cmd::people::reveal(self, contact);
         }
         self.normalize();
+        // Undo and Redo put a selection back and open nothing. A message waiting for File ›
+        // Options' seconds (#1757) waits no more once the selection is another: the window would
+        // go on with the seconds it counted, and a Redo that selects it again would have it marked
+        // read early (#2004).
+        if self.sel.messages != cur.sel.messages {
+            self.waiting_read = None;
+        }
         cur
     }
 
