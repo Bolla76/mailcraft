@@ -994,8 +994,7 @@ fn delete(s: &mut Session, v: &Value) -> CmdResult {
         remote::note_responded(&mut s.mailbox, &before, Response::Declined, send, &note)?;
     } else {
         // Its server is to delete it too.
-        let sent = super::dav_sync::as_sent(s, before.id);
-        remote::note_deleted(&mut s.mailbox, &before, sent)?;
+        remote::note_deleted(&mut s.mailbox, &before)?;
         if send {
             remote::approve_mail(&mut s.mailbox, before.origin.account, id, &before.origin.id, &note);
         }

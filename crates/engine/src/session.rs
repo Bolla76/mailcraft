@@ -1719,10 +1719,9 @@ pub struct Session {
     /// D6): one changed or taken back while the request was out is settled once the answer comes. Never
     /// saved: a request out when the program ends brings no answer.
     pub dav_sent: std::collections::HashMap<Id, mailcraft_model::Event>,
-    /// Each new event sent again before an answer to an earlier try came, as that earlier try sent
-    /// it (#209 D6): the server may have made it from that one, and says so by having it already.
-    /// Never saved.
-    pub dav_first_sent: std::collections::HashMap<Id, mailcraft_model::Event>,
+    /// The events of [`Session::dav_sent`] that had gone before without an answer (#209 D6): a
+    /// server that says they changed there may mean that earlier try. Never saved.
+    pub dav_again: std::collections::HashSet<Id>,
     /// The width and theme each message was last read at in each place (the reading pane, a window
     /// of its own), whether its text part was shown instead of its HTML, and when it was last said
     /// ([`Session::read_at`]): a reply or forward quotes it as it was read where it was asked for,
@@ -1974,7 +1973,7 @@ impl Session {
             dav_seen: Default::default(),
             dav_generation: Default::default(),
             dav_sent: Default::default(),
-            dav_first_sent: Default::default(),
+            dav_again: Default::default(),
             read_at: HashMap::new(),
             drawn_checked: HashSet::new(),
             read_count: 0,
@@ -2106,7 +2105,7 @@ impl Session {
         // What was sent to a calendar server and is still to be answered (#209 D6) moves as the
         // events do, so that its answer finds only what really changed here since.
         if let Some(from) = from.filter(|from| *from != zone && !zone.is_local()) {
-            for sent in self.dav_sent.values_mut().chain(self.dav_first_sent.values_mut()) {
+            for sent in self.dav_sent.values_mut() {
                 if let Some((fresh, _)) = sent.rebased(from, zone) {
                     *sent = fresh;
                 }
@@ -4522,7 +4521,7 @@ impl Session {
         self.dav_asked.clear();
         self.dav_seen.clear();
         self.dav_sent.clear();
-        self.dav_first_sent.clear();
+        self.dav_again.clear();
         // The background fetch's waits and offline flag were the old mailbox's.
         self.driver.fetch.forget();
         self.openings = self.openings.wrapping_add(1);
@@ -4805,6 +4804,7 @@ impl Session {
             .and_then(|(_, mut counts)| Arc::make_mut(&mut counts).apply(&changes).then_some((after, counts)));
         self.undo_said = said;
         self.tell_events_again(&now, &u.touched);
+        crate::cmd::dav_sync::after_undo(&mut self.mailbox, &now);
         // The contacts it puts back go to their servers as such (#1917): undone after a change
         // went up, the server is told the opposite.
         let (no_room, read_only) = crate::cmd::contacts_remote::after_undo(&mut self.mailbox, &now, &u.touched);
