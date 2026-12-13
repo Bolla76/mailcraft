@@ -1368,3 +1368,16 @@ fn a_change_that_cannot_be_sent_to_one_origin_leaves_the_others_read_and_a_wrong
         assert_eq!(out.created.iter().map(|c| c.outcome).collect::<Vec<_>>(), vec![mailcraft_model::DavPut::NotNow; 2], "{password:?}");
     }
 }
+
+/// A new event for a calendar that isn't on the server any more is refused, so that it is kept on
+/// this computer and the owner told, not tried for good (#209 D6).
+#[test]
+fn a_new_event_for_a_calendar_that_is_gone_is_refused() {
+    for status in [404u16, 410] {
+        let x = Scripted::new(move |r| if r.url().ends_with("new-1.ics") { HttpResponse::new(status, Vec::new()) } else { multistatus("") });
+        let mut ask = collection_ask();
+        ask.creates = vec![create(1, format!("{ORIGIN}/cal/work/"), "new-1")];
+        let out = run(&ask, &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default());
+        assert_eq!(out.created.iter().map(|c| c.outcome).collect::<Vec<_>>(), [mailcraft_model::DavPut::Refused], "{status}");
+    }
+}

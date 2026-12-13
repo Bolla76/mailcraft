@@ -367,7 +367,8 @@ impl Run<'_> {
                     answer.outcome = match status::classify(&response, self.now) {
                         Verdict::Done => DavPut::Created,
                         Verdict::PreconditionFailed => DavPut::Exists,
-                        Verdict::Forbidden | Verdict::InsufficientStorage | Verdict::PreconditionRequired => DavPut::Refused,
+                        // (Gone: the calendar itself isn't there any more.)
+                        Verdict::Gone | Verdict::Forbidden | Verdict::InsufficientStorage | Verdict::PreconditionRequired => DavPut::Refused,
                         Verdict::Other(code) if (400..500).contains(&code) => DavPut::Refused,
                         _ => DavPut::NotNow,
                     };
