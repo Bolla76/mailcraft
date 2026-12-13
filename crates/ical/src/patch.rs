@@ -5,6 +5,8 @@
 //! attachments, another program's own properties, the zones it names) is kept as it came, folded
 //! as it came (RFC 5545 section 3.1).
 
+use crate::values::When;
+
 /// The properties of the event that are always written anew: the stamps of a change.
 const STAMPS: [&str; 2] = ["DTSTAMP", "LAST-MODIFIED"];
 
@@ -116,9 +118,8 @@ fn zones(groups: &[Group<'_>], paths: &[Vec<String>]) -> Vec<(String, std::ops::
     out
 }
 
-/// The groups of the alarm of `groups` that MailCraft shows as the event's reminder: the first
-/// the reader takes one from. Each is read by itself, with the event's times and the zones.
-fn reminder_alarm(groups: &[Group<'_>], paths: &[Vec<String>]) -> Option<std::ops::Range<usize>> {
+/// The groups of each of the event's alarms, [`MAX_ALARMS`] at most.
+fn alarms(groups: &[Group<'_>], paths: &[Vec<String>]) -> Vec<std::ops::Range<usize>> {
     let mut alarms: Vec<std::ops::Range<usize>> = Vec::new();
     let mut start = None;
     for (at, (g, p)) in groups.iter().zip(paths).enumerate() {
@@ -134,17 +135,58 @@ fn reminder_alarm(groups: &[Group<'_>], paths: &[Vec<String>]) -> Option<std::op
             }
         }
     }
+    alarms
+}
+
+/// A group's line without its folds.
+fn unfolded(g: &Group<'_>) -> String {
+    g.lines.iter().enumerate().map(|(n, l)| if n == 0 { *l } else { l.get(1..).unwrap_or_default() }).collect()
+}
+
+/// Whether a `TRIGGER` goes by the event's end.
+fn from_end(g: &Group<'_>) -> bool {
+    unfolded(g).to_ascii_uppercase().replace('"', "").split(':').next().is_some_and(|head| head.contains("RELATED=END"))
+}
+
+/// A `TRIGGER` that names a moment, `minutes` later; `None` for one that doesn't.
+fn moved_trigger(g: &Group<'_>, minutes: i64) -> Option<String> {
+    let line = unfolded(g);
+    let value = value_at(&line)?;
+    let at = When::parse(line.get(value..)?)?;
+    let utc = match at {
+        When::Date(_) => return None,
+        When::Local(_) => "",
+        When::Utc(_) => "Z",
+    };
+    let (head, at) = (line.get(..value)?, at.wall().add_minutes(minutes));
+    let d = at.date;
+    // (A moment the form has no room for stays as it was.)
+    (1..=9999).contains(&d.year).then(|| format!("{head}{:04}{:02}{:02}T{:02}{:02}{:02}{utc}", d.year, d.month, d.day, at.hour, at.minute, at.second))
+}
+
+/// Where the value of a content line begins: after the first colon outside quotes.
+fn value_at(line: &str) -> Option<usize> {
+    let mut quoted = false;
+    line.char_indices().find_map(|(at, c)| {
+        quoted ^= c == '"';
+        (c == ':' && !quoted).then(|| at.saturating_add(1))
+    })
+}
+
+/// The groups of the alarm of `groups` that MailCraft shows as the event's reminder: the first
+/// the reader takes one from. Each is read by itself, with the event's times and the zones.
+fn reminder_alarm(groups: &[Group<'_>], paths: &[Vec<String>], offset_at: &dyn Fn(i64) -> i32) -> Option<std::ops::Range<usize>> {
     let lines = |range: std::ops::Range<usize>| groups.get(range).into_iter().flatten().flat_map(|g| g.lines.iter().copied());
     let times = groups.iter().zip(paths).filter(|(g, p)| is_event(p) && TIMES.contains(&g.name.as_str())).flat_map(|(g, _)| g.lines.iter().copied());
     let mut head: Vec<&str> = vec!["BEGIN:VCALENDAR"];
     head.extend(zones(groups, paths).into_iter().flat_map(|(_, range)| lines(range)));
     head.push("BEGIN:VEVENT");
     head.extend(times);
-    alarms.into_iter().find(|alarm| {
+    alarms(groups, paths).into_iter().find(|alarm| {
         let mut doc = head.clone();
         doc.extend(lines(alarm.clone()));
         doc.extend(["END:VEVENT", "END:VCALENDAR", ""]);
-        crate::parse(&doc.join("\r\n"), &|_| 0).events.first().is_some_and(|e| e.reminder_minutes.is_some())
+        crate::parse(&doc.join("\r\n"), offset_at).events.first().is_some_and(|e| e.reminder_minutes.is_some())
     })
 }
 
@@ -190,9 +232,13 @@ pub const TIMES: [&str; 3] = ["DTSTART", "DTEND", "DURATION"];
 /// as it is now), its stamps new, its `SEQUENCE` one higher, and, with the times, the zones `fresh`
 /// names that `raw` lacks added; everything else as it came. `VALARM` gives the alarm that is the
 /// reminder the trigger of `fresh`'s (added when there is none, dropped when `fresh` has none);
-/// every other alarm stays. `None` when either is not a whole calendar of exactly one event (a
-/// series with changed occurrences is not changed this way).
-pub fn patch_event(raw: &str, fresh: &str, changed: &[&str]) -> Option<String> {
+/// every other alarm stays. With the times, the reminder gets that trigger too when its own names
+/// a moment or goes by the event's end, or it would go off at another time than it says here; and
+/// every other alarm that names a moment is put off by `later` minutes, as the event's start is
+/// (but for an `ACTION:NONE`, which is no alarm). `None` when either is not a whole calendar of
+/// exactly one event (a series with changed occurrences is not changed this way). `offset_at` is the
+/// zone the event is shown in, as for [`crate::parse`].
+pub fn patch_event(raw: &str, fresh: &str, changed: &[&str], later: i64, offset_at: &dyn Fn(i64) -> i32) -> Option<String> {
     let (old, new) = (groups(raw)?, groups(fresh)?);
     let (old_paths, new_paths) = (paths(&old)?, paths(&new)?);
     let top = |p: &Vec<String>| is_event(p);
@@ -200,11 +246,21 @@ pub fn patch_event(raw: &str, fresh: &str, changed: &[&str]) -> Option<String> {
         return None;
     }
     let wanted = |g: &Group<'_>, p: &[String]| is_event(p) && (STAMPS.contains(&g.name.as_str()) || changed.contains(&g.name.as_str()));
-    let alarms = changed.contains(&"VALARM");
-    let new_alarm: Vec<&Group<'_>> = new.iter().zip(&new_paths).filter(|(g, p)| alarms && in_alarm(g, p)).map(|(g, _)| g).collect();
+    let timed = changed.contains(&"DTSTART");
+    let shown = if timed || changed.contains(&"VALARM") { reminder_alarm(&old, &old_paths, offset_at) } else { None };
+    let trigger_of = |r: &std::ops::Range<usize>| old.get(r.clone()).into_iter().flatten().find(|g| g.name == "TRIGGER");
+    let stuck = timed
+        && shown.as_ref().and_then(trigger_of).is_some_and(|t| from_end(t) || (later != 0 && moved_trigger(t, later).is_some()))
+        && new.iter().zip(&new_paths).any(|(g, p)| in_alarm(g, p) && g.name == "TRIGGER");
+    let alarms_change = changed.contains(&"VALARM") || stuck;
+    let silent =
+        |r: &std::ops::Range<usize>| old.get(r.clone()).into_iter().flatten().any(|g| g.name == "ACTION" && value(g).eq_ignore_ascii_case("NONE"));
+    let put_off: Vec<std::ops::Range<usize>> =
+        if timed && later != 0 { alarms(&old, &old_paths).into_iter().filter(|r| !silent(r)).collect() } else { Vec::new() };
+    let new_alarm: Vec<&Group<'_>> = new.iter().zip(&new_paths).filter(|(g, p)| alarms_change && in_alarm(g, p)).map(|(g, _)| g).collect();
     let mut trigger = new_alarm.iter().find(|g| g.name == "TRIGGER");
     let stays = trigger.is_some();
-    let reminder = if alarms { reminder_alarm(&old, &old_paths) } else { None };
+    let reminder = shown.filter(|_| alarms_change);
     // (A new one goes before the others: the reader takes the first as the reminder.)
     let mut adding = if reminder.is_none() { new_alarm.as_slice() } else { &[] };
     let taken: Vec<&Group<'_>> = new.iter().zip(&new_paths).filter(|(g, p)| wanted(g, p)).map(|(g, _)| g).collect();
@@ -249,7 +305,8 @@ pub fn patch_event(raw: &str, fresh: &str, changed: &[&str]) -> Option<String> {
         }
         if reminder.as_ref().is_some_and(|r| r.contains(&at)) {
             // The reminder: all of it stays but when it goes off, and that it was seen.
-            if !stays || (path.len() == 3 && g.name == "ACKNOWLEDGED") {
+            // (Seen already, and no other moment: it stays seen.)
+            if !stays || (path.len() == 3 && g.name == "ACKNOWLEDGED" && (later != 0 || changed.contains(&"VALARM"))) {
                 continue;
             }
             if path.len() == 3 && g.name == "TRIGGER" {
@@ -258,6 +315,14 @@ pub fn patch_event(raw: &str, fresh: &str, changed: &[&str]) -> Option<String> {
                 }
                 continue;
             }
+        }
+        if path.len() == 3
+            && g.name == "TRIGGER"
+            && put_off.iter().any(|r| r.contains(&at))
+            && let Some(line) = moved_trigger(g, later)
+        {
+            push(&line);
+            continue;
         }
         let replaced = wanted(g, path) || (is_event(path) && g.name == "SEQUENCE");
         if !replaced {

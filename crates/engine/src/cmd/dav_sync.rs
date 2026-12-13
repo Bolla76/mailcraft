@@ -339,7 +339,10 @@ fn body_of(s: &Session, raw: &str, change: &EventChange) -> Option<String> {
     }
     let opts = mailcraft_ical::WriteOptions { method: String::new(), now: s.now() };
     let fresh = mailcraft_ical::write_in(&[event], &[], &opts, Some(s.zone()));
-    mailcraft_ical::patch_event(raw, &fresh, &properties_changed(change.base.as_deref(), event))
+    let offset_at = super::remote::offset_of(s);
+    let start = |e: &Event| e.instants(&offset_at).0;
+    let later = change.base.as_deref().map_or(0, |base| start(event).saturating_sub(start(base)) / 60);
+    mailcraft_ical::patch_event(raw, &fresh, &properties_changed(change.base.as_deref(), event), later, &offset_at)
 }
 
 /// The properties of the event that differ from what its server has (`base`): only those are taken

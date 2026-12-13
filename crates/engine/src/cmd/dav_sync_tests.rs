@@ -2538,6 +2538,24 @@ fn a_change_goes_into_a_marked_document_and_is_given_up_for_one_that_can_not_tak
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// A moved appointment goes off at the time it says here: a reminder the server's document gives
+/// as a moment is moved along, and every other alarm of that kind as far as the appointment.
+#[test]
+fn a_moved_appointment_takes_its_alarms_along() {
+    let (mut s, id, e, dir) = theirs_kept("alarms");
+    let alarm = |at: &str| format!("BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:x\r\nTRIGGER;VALUE=DATE-TIME:{at}\r\nEND:VALARM\r\n");
+    let doc = event("a", 22, "Zug").replace("END:VEVENT", &format!("{}{}END:VEVENT", alarm("20261122T093000Z"), alarm("20261121T180000Z")));
+    apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"8\"", &doc)], false, true, "t2")]);
+    assert_eq!(s.mailbox.event(e).unwrap().reminder_minutes, Some(30));
+    s.run("calendar.move", &json!({"id": e, "start": "2026-11-23T12:00"})).unwrap();
+    let body = updates(&mut s, id)[0].body.clone();
+    assert!(body.contains("TRIGGER:-PT30M") && body.contains("20261122T200000Z") && !body.contains("20261121T180000Z"), "{body}");
+    update_answer(&mut s, id, mailcraft_model::DavPutOver::Done);
+    apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"9\"", &body)], false, true, "t3")]);
+    assert_eq!(s.mailbox.event(e).unwrap().reminder_minutes, Some(30), "as it said here");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// What is cut away of a text on its way in (two spaces in a title, a joiner in a note) makes no
 /// conflict: an appointment made with it, changed or deleted before the first read, is the one
 /// the server has.
