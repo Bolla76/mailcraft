@@ -990,8 +990,12 @@ pub(crate) fn dav_shown(s: &Session, e: &Event) -> Result<(), CmdError> {
 }
 
 /// Whether the calendar server's document `raw` holds no more than `e`, read from it, shows
-/// ([`dav_shown`]).
+/// ([`dav_shown`]), and came whole.
 pub(super) fn shown_whole(raw: &str, e: &Event) -> bool {
+    // (Bytes that were no UTF-8 came as U+FFFD: written back, they would be lost on the server.)
+    if raw.contains('\u{FFFD}') {
+        return false;
+    }
     let rules = usize::from(e.recurrence.is_some());
     mailcraft_ical::shape(raw).is_some_and(|d| d.events == 1 && !d.people && !d.own_days && d.rules == rules)
 }

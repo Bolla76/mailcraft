@@ -2756,6 +2756,18 @@ fn an_event_whose_etag_moved_while_something_waited_can_be_changed_again() {
 
 /// A document whose bytes were no UTF-8 is shown, and neither changed nor deleted from here: its
 /// letters would be lost on the server.
+#[test]
+fn a_document_that_was_no_utf_8_is_not_changed_from_here() {
+    let (mut s, id, e, dir) = theirs_kept("latin");
+    let doc = event("a", 22, "B\u{FFFD}ro");
+    apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"8\"", &doc)], false, true, "t2")]);
+    assert_eq!(titles(&s), ["B\u{FFFD}ro"]);
+    assert!(s.run("calendar.edit", &json!({"id": e, "location": "Raum 1"})).is_err());
+    assert!(s.run("calendar.delete", &json!({"id": e})).is_err());
+    assert!(s.mailbox.event_changes.is_empty());
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// What still waited for a server that is put away, or changed for another, goes with it: an edit,
 /// and a deletion, whose event is here no more. The owner is told of which events; nothing is left
 /// that could go to the account's other server.
