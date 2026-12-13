@@ -590,6 +590,13 @@ msgstr "空き時間情報 (予定ありの時間帯) のみを表示する予�
 msgid "A certificate or key to sign with is chosen"
 msgstr "署名に使う証明書または鍵が選択されています"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
+msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+msgstr[0] "以前のカレンダー サーバーへの送信待ちだった {n} 件の予定の変更は失われました: {titles}。"
+
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy

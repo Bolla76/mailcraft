@@ -594,6 +594,16 @@ msgstr "Koledar, ki prikazuje samo zasedenost, nima ničesar, kar bi bilo mogoč
 msgid "A certificate or key to sign with is chosen"
 msgstr "Izbrano je potrdilo ali ključ za podpisovanje"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
+msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+msgstr[0] "Spremembe {n} dogodka, ki so še čakale na pošiljanje prejšnjemu strežniku koledarja, so izgubljene: {titles}."
+msgstr[1] "Spremembe {n} dogodkov, ki so še čakale na pošiljanje prejšnjemu strežniku koledarja, so izgubljene: {titles}."
+msgstr[2] "Spremembe {n} dogodkov, ki so še čakale na pošiljanje prejšnjemu strežniku koledarja, so izgubljene: {titles}."
+msgstr[3] "Spremembe {n} dogodkov, ki so še čakale na pošiljanje prejšnjemu strežniku koledarja, so izgubljene: {titles}."
+
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy

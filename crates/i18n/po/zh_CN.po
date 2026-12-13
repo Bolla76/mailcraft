@@ -588,6 +588,13 @@ msgstr "只显示他人忙闲状态的日历中没有可以删除的内容。"
 msgid "A certificate or key to sign with is chosen"
 msgstr "已选择用于签名的证书或密钥"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
+msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+msgstr[0] "仍在等待发送到以前的日历服务器的 {n} 个日程的更改已丢失：{titles}。"
+
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy

@@ -592,6 +592,15 @@ msgstr "Un calendar care arată doar când sunt ocupați oamenii nu are nimic ce
 msgid "A certificate or key to sign with is chosen"
 msgstr "Este ales un certificat sau o cheie pentru semnare"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
+msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+msgstr[0] "O modificare care încă aștepta să fie trimisă la serverul de calendar anterior s-a pierdut: {titles}."
+msgstr[1] "Modificările a {n} evenimente care încă așteptau să fie trimise la serverul de calendar anterior s-au pierdut: {titles}."
+msgstr[2] "Modificările a {n} de evenimente care încă așteptau să fie trimise la serverul de calendar anterior s-au pierdut: {titles}."
+
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy

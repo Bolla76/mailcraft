@@ -507,6 +507,14 @@ msgstr "Un calendrier qui n'affiche que les moments où les personnes sont occup
 msgid "A certificate or key to sign with is chosen"
 msgstr "Un certificat ou une clé de signature est choisi"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
+msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+msgstr[0] "Une modification qui attendait encore d'être envoyée au serveur de calendrier précédent est perdue : {titles}."
+msgstr[1] "Les modifications de {n} événements qui attendaient encore d'être envoyées au serveur de calendrier précédent sont perdues : {titles}."
+
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 msgid "A change to a shared mailbox's calendar was refused: this account may not edit it. It is tried once more, and then put back."

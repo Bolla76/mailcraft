@@ -593,6 +593,14 @@ msgstr "Egy naptárban, amely csak azt mutatja, mikor foglaltak az emberek, ninc
 msgid "A certificate or key to sign with is chosen"
 msgstr "Ki van választva az aláíráshoz használt tanúsítvány vagy kulcs"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
+msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+msgstr[0] "Elveszett egy módosítás, amely még az előző naptárkiszolgálóra való küldésre várt: {titles}."
+msgstr[1] "Elveszett {n} esemény módosítása, amely még az előző naptárkiszolgálóra való küldésre várt: {titles}."
+
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy

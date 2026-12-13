@@ -382,6 +382,20 @@ impl DavSettings {
         self.homes(app).1
     }
 
+    /// Stops using the account's servers. Whether it did.
+    pub(crate) fn stop(&mut self, app: &mut MailApp) -> bool {
+        match app.execute("account.davOff", json!({"id": self.account})) {
+            Ok(said) => {
+                say_lost(app, &said);
+                true
+            }
+            Err(e) => {
+                self.error = e;
+                false
+            }
+        }
+    }
+
     /// Keep the settings, and hold the password typed for its origin. False, with the reason in
     /// [`DavSettings::error`], when the command refused them.
     pub(crate) fn save(&mut self, app: &mut MailApp) -> bool {
@@ -415,9 +429,12 @@ impl DavSettings {
             "username": self.username.trim(),
             "separatePassword": self.own_password(),
         });
-        if let Err(e) = app.execute("account.davSet", params) {
-            self.error = e;
-            return false;
+        match app.execute("account.davSet", params) {
+            Ok(said) => say_lost(app, &said),
+            Err(e) => {
+                self.error = e;
+                return false;
+            }
         }
         // (A change of the rule drops what was held under the old one now, not at the next tick,
         // which would take the password typed with it for an old one.)
@@ -437,6 +454,29 @@ impl DavSettings {
         app.dav.next = 0.0;
         true
     }
+}
+
+/// The most events named in one line of the status bar.
+const LOST_NAMED: usize = 5;
+
+/// The changes that still waited for the server that was put away are lost: the owner is told of which
+/// events.
+fn say_lost(app: &mut MailApp, said: &serde_json::Value) {
+    let lost: Vec<&str> =
+        said.get("lost").and_then(serde_json::Value::as_array).map(|l| l.iter().filter_map(serde_json::Value::as_str).collect()).unwrap_or_default();
+    if lost.is_empty() {
+        return;
+    }
+    let mut titles = lost.iter().take(LOST_NAMED).map(|t| format!("\"{t}\"")).collect::<Vec<_>>().join(", ");
+    if lost.len() > LOST_NAMED {
+        titles.push_str(", …");
+    }
+    let text = tln!(
+        lost.len(),
+        "A change still waiting to be sent to the previous calendar server is lost: {titles}.",
+        "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+    );
+    app.status(crate::i18n::fmt(&text, &[("titles", &titles)]));
 }
 
 /// A small dim line under a field.
@@ -648,13 +688,7 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
         d.find(app);
     }
     if stop {
-        return match app.execute("account.davOff", json!({"id": d.account})) {
-            Ok(_) => Outcome::Close,
-            Err(e) => {
-                d.error = e;
-                Outcome::Open
-            }
-        };
+        return if d.stop(app) { Outcome::Close } else { Outcome::Open };
     }
     if submit && d.save(app) {
         return Outcome::Close;

@@ -589,6 +589,14 @@ msgstr "בלוח שנה שמציג רק מתי אנשים תפוסים אין ד
 msgid "A certificate or key to sign with is chosen"
 msgstr "נבחרה תעודה או מפתח לחתימה"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
+msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+msgstr[0] "שינוי שעדיין המתין לשליחה לשרת היומן הקודם אבד: {titles}."
+msgstr[1] "שינויים ב-{n} אירועים שעדיין המתינו לשליחה לשרת היומן הקודם אבדו: {titles}."
+
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy

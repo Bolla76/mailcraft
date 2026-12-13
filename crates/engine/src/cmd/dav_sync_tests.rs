@@ -2771,6 +2771,31 @@ fn a_document_that_was_no_utf_8_is_not_changed_from_here() {
 /// What still waited for a server that is put away, or changed for another, goes with it: an edit,
 /// and a deletion, whose event is here no more. The owner is told of which events; nothing is left
 /// that could go to the account's other server.
+#[test]
+fn what_waited_for_a_server_that_is_put_away_is_named_and_goes_nowhere() {
+    for (command, params) in [("account.davOff", json!({})), ("account.davSet", json!({"contactHomes": ["https://dav.example.org/card/ada/"]}))] {
+        let (mut s, id) = session();
+        let _folder = kept(&mut s);
+        let docs =
+            ["Bleibt", "Anders", "Weg"].iter().zip(["a", "b", "c"]).map(|(title, n)| change(&format!("{n}.ics"), "\"1\"", &event(n, 22, title)));
+        apply(&mut s, id, Some(listing()), vec![read(docs.collect(), true, true, "t1")]);
+        let of = |s: &Session, title: &str| s.mailbox.events.values().find(|e| e.title == title).unwrap().id;
+        let (edited, deleted) = (of(&s, "Anders"), of(&s, "Weg"));
+        s.run("calendar.edit", &json!({"id": edited, "title": "Meins"})).unwrap();
+        s.run("calendar.delete", &json!({"id": deleted})).unwrap();
+        // Another account's waits on.
+        let other = mailcraft_model::remote::EventChange { account: 77, remote: format!("{COLLECTION}z.ics"), ..Default::default() };
+        s.mailbox.event_changes.push(other);
+        let mut params = params;
+        params["id"] = json!(id);
+        let said = s.run(command, &params).unwrap();
+        assert_eq!(said["lost"], json!(["Meins", "Weg"]), "{command}");
+        assert_eq!(s.mailbox.event_changes.iter().map(|c| c.account).collect::<Vec<_>>(), [77], "{command}");
+        // Nothing waited: nothing is said.
+        assert_eq!(s.run(command, &params).unwrap()["lost"], json!([]), "{command}");
+    }
+}
+
 /// Paste puts appointments into a calendar server's calendar as Copy does, a cut one from this
 /// computer moves there, and one of the server's moves within its calendar; what can't go there is
 /// refused before anything is changed.

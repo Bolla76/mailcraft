@@ -590,6 +590,14 @@ msgstr "Um calendário que só mostra quando as pessoas estão ocupadas não tem
 msgid "A certificate or key to sign with is chosen"
 msgstr "Está escolhido um certificado ou uma chave para assinar"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
+msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+msgstr[0] "Perdeu-se uma alteração que ainda aguardava envio para o servidor de calendário anterior: {titles}."
+msgstr[1] "Perderam-se as alterações de {n} eventos que ainda aguardavam envio para o servidor de calendário anterior: {titles}."
+
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy

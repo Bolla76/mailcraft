@@ -1081,3 +1081,40 @@ fn the_window_goes_when_another_mailbox_takes_the_place_of_this_one() {
     a.drop_secrets_if_replaced();
     assert!(a.dialog.is_none());
 }
+
+/// Changes that still waited for the server before are lost with it, and the owner reads of which
+/// events, whether the settings change or the servers are put away.
+#[test]
+fn changes_lost_with_the_server_before_are_named() {
+    let home = format!("{CAL}/calendars/ada/");
+    let waiting = |n: usize| {
+        let (mut a, id) = app();
+        a.execute("account.davSet", json!({"id": id, "calendarHomes": [home]})).unwrap();
+        let state = mailcraft_model::DavCollectionState { href: format!("{home}work/"), ..Default::default() };
+        a.session.mailbox.account_mut(id).unwrap().dav.as_mut().unwrap().collections.push(state);
+        for n in 1..=n {
+            let base = mailcraft_model::Event { title: format!("Termin {n}"), ..Default::default() };
+            a.session.mailbox.event_changes.push(mailcraft_model::remote::EventChange {
+                account: id,
+                kind: mailcraft_model::remote::EventChangeKind::Delete,
+                remote: format!("{home}work/{n}.ics"),
+                base: Some(Box::new(base)),
+                ..Default::default()
+            });
+        }
+        a.status_msg = None;
+        (a, id)
+    };
+    for (n, named) in [(0, ""), (1, "\"Termin 1\"."), (7, "\"Termin 5\", ….")] {
+        let (mut a, id) = waiting(n);
+        let mut d = DavSettings::open(&a, id).unwrap();
+        d.contacts = format!("{CARD}/ada/");
+        assert!(d.save(&mut a));
+        let said = a.status_msg.clone().map(|(text, _)| text).unwrap_or_default();
+        assert!(said.ends_with(named) && said.contains("lost") == (n > 0), "{n}: {said}");
+    }
+    // So they are when the servers aren't used any more.
+    let (mut a, id) = waiting(1);
+    assert!(DavSettings::open(&a, id).unwrap().stop(&mut a));
+    assert!(a.status_msg.clone().is_some_and(|(said, _)| said.contains("lost") && said.contains("Termin 1")));
+}

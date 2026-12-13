@@ -752,9 +752,15 @@ fn uploaded(_: &mut Session, _: &Value) -> CmdResult {
 /// calendars, named by `collections`, their events and the documents kept as they came), and the
 /// homes are listed afresh. Nothing else of the account is touched: what a Graph sign-in gave it
 /// (calendars, events, to-dos, contacts) and what waits to be sent to it stay, as does whatever
-/// was made here.
-pub(super) fn forget_account(s: &mut Session, account: Id, collections: &[String]) {
+/// was made here. Answers the titles of the events whose change or deletion still waited for the old
+/// server, which are lost: the owner is told.
+pub(super) fn forget_account(s: &mut Session, account: Id, collections: &[String]) -> Vec<String> {
     forget_server(s, account);
+    // (By address: a deletion's event is here no more.)
+    let theirs = |c: &EventChange| c.account == account && collections.iter().any(|home| within(home, resource_of(&c.remote)));
+    let title = |c: &EventChange| s.mailbox.event(c.event).or(c.base.as_deref()).map(|e| e.title.clone()).unwrap_or_default();
+    let lost: Vec<String> = s.mailbox.event_changes.iter().filter(|c| theirs(c)).map(title).collect();
+    s.mailbox.event_changes.retain(|c| !theirs(c));
     let hrefs: HashSet<&str> = collections.iter().map(String::as_str).collect();
     let followed: Vec<Id> =
         s.mailbox.calendars.iter().filter(|c| c.origin.account == account && hrefs.contains(c.origin.id.as_str())).map(|c| c.id).collect();
@@ -805,10 +811,11 @@ pub(super) fn forget_account(s: &mut Session, account: Id, collections: &[String
         c.rights = Rights::default();
     }
     s.mailbox.calendars.retain(|c| !followed_set.contains(&c.id) || stays.contains(&c.id));
-    if !followed.is_empty() {
+    if !followed.is_empty() || !lost.is_empty() {
         s.dirty = true;
         s.mailbox_changed();
     }
+    lost
 }
 
 /// What the session knows of the account's calendar server goes, whatever becomes of what it gave:

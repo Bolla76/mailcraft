@@ -592,6 +592,15 @@ msgstr "Kalendář, který ukazuje jen to, kdy jsou lidé zaneprázdnění, neob
 msgid "A certificate or key to sign with is chosen"
 msgstr "Je vybrán certifikát nebo klíč pro podepisování"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
+msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+msgstr[0] "Změna, která ještě čekala na odeslání na předchozí kalendářový server, je ztracena: {titles}."
+msgstr[1] "Změny {n} událostí, které ještě čekaly na odeslání na předchozí kalendářový server, jsou ztraceny: {titles}."
+msgstr[2] "Změny {n} událostí, které ještě čekaly na odeslání na předchozí kalendářový server, jsou ztraceny: {titles}."
+
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy

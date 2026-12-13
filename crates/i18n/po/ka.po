@@ -590,6 +590,14 @@ msgstr "კალენდარში, რომელიც მხოლოდ
 msgid "A certificate or key to sign with is chosen"
 msgstr "არჩეულია სერტიფიკატი ან გასაღები ხელმოსაწერად"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
+msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+msgstr[0] "დაიკარგა ცვლილება, რომელიც ჯერ კიდევ ელოდა წინა კალენდრის სერვერზე გაგზავნას: {titles}."
+msgstr[1] "დაიკარგა {n} მოვლენის ცვლილებები, რომლებიც ჯერ კიდევ ელოდა წინა კალენდრის სერვერზე გაგზავნას: {titles}."
+
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy

@@ -587,6 +587,14 @@ msgstr "Een agenda die alleen laat zien wanneer mensen bezet zijn, bevat niets w
 msgid "A certificate or key to sign with is chosen"
 msgstr "Er is een certificaat of sleutel om mee te ondertekenen gekozen"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
+msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+msgstr[0] "Een wijziging die nog naar de vorige agendaserver moest worden verzonden, is verloren: {titles}."
+msgstr[1] "Wijzigingen in {n} afspraken die nog naar de vorige agendaserver moesten worden verzonden, zijn verloren: {titles}."
+
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy
