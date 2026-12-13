@@ -20560,17 +20560,19 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server didn't take \"{title}\": it is kept in a calendar on this computer."
 msgid_plural "The calendar server didn't take {n} new events: they are kept in a calendar on this computer."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Takvim sunucusu \"{title}\" etkinliğini kabul etmedi: bu bilgisayardaki bir takvimde tutuluyor."
+msgstr[1] "Takvim sunucusu {n} yeni etkinliği kabul etmedi: bu bilgisayardaki bir takvimde tutuluyorlar."
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server kept \"{title}\": it was changed there, or can't be changed or deleted from here. It is shown again."
 msgid_plural "The calendar server kept {n} events: they were changed there, or can't be changed or deleted from here. They are shown again."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Takvim sunucusu \"{title}\" etkinliğini olduğu gibi bıraktı: orada değiştirilmiş veya buradan değiştirilemiyor ya da silinemiyor. Yeniden gösteriliyor."
+msgstr[1] "Takvim sunucusu {n} etkinliği olduğu gibi bıraktı: orada değiştirilmişler veya buradan değiştirilemiyor ya da silinemiyorlar. Yeniden gösteriliyorlar."
 
 #. interface
 #: crates/ui-egui/src/dav_password_ask.rs

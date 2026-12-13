@@ -20513,15 +20513,17 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server didn't take \"{title}\": it is kept in a calendar on this computer."
 msgid_plural "The calendar server didn't take {n} new events: they are kept in a calendar on this computer."
-msgstr[0] ""
+msgstr[0] "日历服务器未接受“{title}”：它保留在此计算机上的日历中。"
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server kept \"{title}\": it was changed there, or can't be changed or deleted from here. It is shown again."
 msgid_plural "The calendar server kept {n} events: they were changed there, or can't be changed or deleted from here. They are shown again."
-msgstr[0] ""
+msgstr[0] "日历服务器保留了“{title}”：它已在服务器上被更改，或无法从这里更改或删除。它会重新显示。"
 
 #. interface
 #: crates/ui-egui/src/dav_password_ask.rs

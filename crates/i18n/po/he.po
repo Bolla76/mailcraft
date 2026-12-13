@@ -20557,17 +20557,19 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server didn't take \"{title}\": it is kept in a calendar on this computer."
 msgid_plural "The calendar server didn't take {n} new events: they are kept in a calendar on this computer."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "שרת לוח השנה לא קיבל את \"{title}\": האירוע נשמר בלוח שנה במחשב זה."
+msgstr[1] "שרת לוח השנה לא קיבל {n} אירועים חדשים: הם נשמרים בלוח שנה במחשב זה."
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server kept \"{title}\": it was changed there, or can't be changed or deleted from here. It is shown again."
 msgid_plural "The calendar server kept {n} events: they were changed there, or can't be changed or deleted from here. They are shown again."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "שרת לוח השנה השאיר את \"{title}\": האירוע השתנה שם, או שלא ניתן לשנות או למחוק אותו מכאן. הוא מוצג שוב."
+msgstr[1] "שרת לוח השנה השאיר {n} אירועים: הם השתנו שם, או שלא ניתן לשנות או למחוק אותם מכאן. הם מוצגים שוב."
 
 #. interface
 #: crates/ui-egui/src/dav_password_ask.rs

@@ -20622,21 +20622,23 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server didn't take \"{title}\": it is kept in a calendar on this computer."
 msgid_plural "The calendar server didn't take {n} new events: they are kept in a calendar on this computer."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "Koledarski strežnik ni sprejel „{title}“: hrani se v koledarju na tem računalniku."
+msgstr[1] "Koledarski strežnik ni sprejel {n} novih dogodkov: hranita se v koledarju na tem računalniku."
+msgstr[2] "Koledarski strežnik ni sprejel {n} novih dogodkov: hranijo se v koledarju na tem računalniku."
+msgstr[3] "Koledarski strežnik ni sprejel {n} novih dogodkov: hranijo se v koledarju na tem računalniku."
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
+#, fuzzy
 msgid "The calendar server kept \"{title}\": it was changed there, or can't be changed or deleted from here. It is shown again."
 msgid_plural "The calendar server kept {n} events: they were changed there, or can't be changed or deleted from here. They are shown again."
-msgstr[0] ""
-msgstr[1] ""
-msgstr[2] ""
-msgstr[3] ""
+msgstr[0] "Koledarski strežnik je obdržal „{title}“: tam je bil spremenjen ali pa ga od tod ni mogoče spremeniti ali izbrisati. Znova je prikazan."
+msgstr[1] "Koledarski strežnik je obdržal {n} dogodka: tam sta bila spremenjena ali pa ju od tod ni mogoče spremeniti ali izbrisati. Znova sta prikazana."
+msgstr[2] "Koledarski strežnik je obdržal {n} dogodke: tam so bili spremenjeni ali pa jih od tod ni mogoče spremeniti ali izbrisati. Znova so prikazani."
+msgstr[3] "Koledarski strežnik je obdržal {n} dogodkov: tam so bili spremenjeni ali pa jih od tod ni mogoče spremeniti ali izbrisati. Znova so prikazani."
 
 #. interface
 #: crates/ui-egui/src/dav_password_ask.rs
