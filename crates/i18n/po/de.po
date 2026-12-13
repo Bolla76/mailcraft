@@ -555,7 +555,6 @@ msgstr "Ein Zertifikat oder Schlüssel zum Signieren ist ausgewählt"
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
-#, fuzzy
 msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
 msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
 msgstr[0] "Eine Änderung, die noch an den bisherigen Kalenderserver gesendet werden sollte, ist verloren: {titles}."
@@ -19511,7 +19510,6 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
-#, fuzzy
 msgid "The calendar server didn't take \"{title}\": it is kept in a calendar on this computer."
 msgid_plural "The calendar server didn't take {n} new events: they are kept in a calendar on this computer."
 msgstr[0] "Der Kalenderserver hat \"{title}\" nicht angenommen: Der Termin bleibt in einem Kalender auf diesem Computer."
@@ -19519,7 +19517,6 @@ msgstr[1] "Der Kalenderserver hat {n} neue Termine nicht angenommen: Sie bleiben
 
 #. interface
 #: crates/ui-egui/src/dav_job.rs
-#, fuzzy
 msgid "The calendar server kept \"{title}\": it was changed there, or can't be changed or deleted from here. It is shown again."
 msgid_plural "The calendar server kept {n} events: they were changed there, or can't be changed or deleted from here. They are shown again."
 msgstr[0] "Der Kalenderserver hat \"{title}\" behalten: Der Termin wurde dort geändert oder kann von hier aus nicht geändert oder gelöscht werden. Er wird wieder angezeigt."
@@ -21654,13 +21651,11 @@ msgstr "Die Anmeldedaten dieses Kontos werden nie an diese Server gesendet: Sie 
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs
-#, fuzzy
 msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be changed from here now. It is read again: try again in a few minutes, or change it on the server."
 msgstr "Das Dokument dieses Termins vom Kalenderserver ist auf diesem Computer nicht gespeichert, daher kann er hier im Moment nicht geändert werden. Es wird neu gelesen: Versuchen Sie es in ein paar Minuten erneut, oder ändern Sie ihn auf dem Server."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs
-#, fuzzy
 msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be deleted from here now. It is read again: try again in a few minutes, or delete it on the server."
 msgstr "Das Dokument dieses Termins vom Kalenderserver ist auf diesem Computer nicht gespeichert, daher kann er hier im Moment nicht gelöscht werden. Es wird neu gelesen: Versuchen Sie es in ein paar Minuten erneut, oder löschen Sie ihn auf dem Server."
 
