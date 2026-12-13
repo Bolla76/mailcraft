@@ -2514,3 +2514,36 @@ fn an_appointment_refused_at_the_retry_but_made_before_is_not_there_twice() {
     assert_eq!((said["refused"].clone(), titles(&s)), (json!([]), vec!["Zahnarzt".to_string()]));
     assert!(s.mailbox.event_changes.is_empty());
 }
+
+// ----- Changes that can't be written, alarms, and texts as they come back (#209 D6) -----
+
+/// What is cut away of a text on its way in (two spaces in a title, a joiner in a note) makes no
+/// conflict: an appointment made with it, changed or deleted before the first read, is the one
+/// the server has.
+#[test]
+fn texts_that_come_back_tidied_are_no_conflict() {
+    for what in ["change", "deletion", "nothing"] {
+        let (mut s, id) = session();
+        let _kept = kept(&mut s);
+        apply(&mut s, id, Some(listing()), vec![read(vec![], true, true, "t1")]);
+        let cal = s.mailbox.calendars.iter().find(|c| c.origin.id == COLLECTION).unwrap().id;
+        let new = json!({"title": "Zahnarzt", "start": "2026-11-20T10:00", "end": "2026-11-20T11:00", "calendar": cal});
+        let event = s.run("calendar.new", &new).unwrap()["id"].as_u64().unwrap();
+        {
+            let e = s.mailbox.event_mut(event).unwrap();
+            (e.title, e.description) = ("Zahnarzt  mit  Kind".into(), "Familie 👨\u{200d}👩\u{200d}👧".into());
+        }
+        let up = creates(&mut s, id);
+        answered(&mut s, id, vec![answer(event, &up[0].name, mailcraft_model::DavPut::Created)]);
+        match what {
+            "change" => drop(s.run("calendar.edit", &json!({"id": event, "location": "Raum 2"})).unwrap()),
+            "deletion" => drop(s.run("calendar.delete", &json!({"id": event})).unwrap()),
+            _ => {}
+        }
+        let name = format!("{}.ics", up[0].name);
+        let said = apply(&mut s, id, None, vec![read(vec![change(&name, "\"e2\"", &up[0].body)], false, true, "t2")]);
+        assert_eq!(said["kept"], json!([]), "{what}");
+        assert_eq!(updates(&mut s, id).iter().filter(|u| u.body.contains("LOCATION:Raum 2")).count(), usize::from(what == "change"), "{what}");
+        assert_eq!(deletes(&mut s, id).len(), usize::from(what == "deletion"), "{what}");
+    }
+}

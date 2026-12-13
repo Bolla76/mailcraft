@@ -533,7 +533,7 @@ fn changed_while_out(s: &mut Session, account: Id, id: Id, origin: Origin, offse
 fn settle_update(s: &mut Session, account: Id, id: Id, theirs: &Event, offset_at: &dyn Fn(i64) -> i32, took: &mut Took) -> bool {
     let waiting = |c: &EventChange| c.account == account && c.kind == EventChangeKind::Update && c.event == id;
     let Some(at) = s.mailbox.event_changes.iter().position(waiting) else { return false };
-    let has = |e: &Event| super::remote::changed_fields(e, theirs, offset_at).is_empty();
+    let has = |e: &Event| super::remote::changed_fields(&tidied(e), theirs, offset_at).is_empty();
     let same_here = s.mailbox.event(id).is_some_and(has);
     let Some(change) = s.mailbox.event_changes.get_mut(at) else { return false };
     let Some(base) = change.base.as_deref_mut() else { return false };
@@ -613,7 +613,8 @@ fn settle_delete(
     let same = fresh
         .iter()
         .find(|(key, _)| *key == remote)
-        .is_some_and(|(_, e)| std::iter::once(&*base).chain(&c.tried).any(|b| super::remote::changed_fields(b, e, offset_at).is_empty()))
+        .map(|(_, e)| tidied(e))
+        .is_some_and(|e| std::iter::once(&*base).chain(&c.tried).any(|b| super::remote::changed_fields(&tidied(b), &e, offset_at).is_empty()))
         // (And nothing was put into its document since that isn't shown: it would go unseen.)
         && change.raw.as_deref().is_some_and(|raw| super::remote::shown_whole(raw, base));
     if same && !change.etag.is_empty() {
@@ -1682,6 +1683,14 @@ fn tidy(event: &mut Event) {
         online.join_url = plain(&online.join_url, MAX_KEY);
     }
     event.exceptions.truncate(MAX_EXCEPTIONS);
+}
+
+/// `event` as it comes back from the server ([`tidy`]): what was made here may hold what is cut
+/// away on the way in (two spaces in a title, a joiner in a note), and is the same event all the same.
+fn tidied(event: &Event) -> Event {
+    let mut event = event.clone();
+    tidy(&mut event);
+    event
 }
 
 /// The bytes of text an event of the server's takes up here, counted against [`MAX_ACCOUNT_TEXT`]
