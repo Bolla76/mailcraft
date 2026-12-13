@@ -978,7 +978,9 @@ pub(crate) fn dav_shown(s: &Session, e: &Event) -> Result<(), CmdError> {
     if e.origin.id.is_empty() || !dav_addable(&s.mailbox, e.calendar) {
         return Ok(());
     }
-    let Some(raw) = s.path.as_deref().and_then(|file| super::dav_sync::raw::read(file, e.origin.account, &e.origin.id)) else { return Ok(()) };
+    let Some(raw) = s.path.as_deref().and_then(|file| super::dav_sync::raw::read(file, e.origin.account, &e.origin.id, &e.origin.change_key)) else {
+        return Ok(());
+    };
     if shown_whole(&raw, e) {
         return Ok(());
     }
