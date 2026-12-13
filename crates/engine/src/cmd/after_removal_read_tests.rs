@@ -356,3 +356,41 @@ fn undo_and_redo_end_the_wait_when_they_change_the_selection() {
     assert_eq!(s.sel.messages, [rows[2]]);
     assert_eq!(s.read_waiting(), waiting);
 }
+
+/// An Undo refused once it ran (an agent's that would take away the appointment the owner is
+/// changing, #767) leaves the selection as it was, and the wait of the message selected with it:
+/// that message is still marked read once its seconds are up.
+#[test]
+fn a_refused_undo_leaves_the_wait_as_it_was() {
+    let (mut s, request, next) = request_and_next();
+    run(&mut s, "file.options", json!({"readDelay": 10}));
+    run(&mut s, "calendar.respond", json!({"message": request, "response": "accept"}));
+    assert_eq!(s.sel.messages, [next]);
+    let waiting = s.read_waiting();
+    assert_eq!(waiting.map(|(id, _)| id), Some(next));
+    let event = s.mailbox.events.values().find(|e| e.uid == "uid-2004").map(|e| e.id).unwrap();
+    s.owner_changing = vec![event];
+    s.agent = Some(crate::agent::Class::ALL.to_vec());
+    let refused = s.run("edit.undo", &json!({}));
+    s.agent = None;
+    s.owner_changing = Vec::new();
+    assert!(refused.unwrap_err().to_string().contains("the owner is changing in the window"));
+    assert_eq!(s.sel.messages, [next]);
+    assert_eq!(s.read_waiting(), waiting, "the same wait as before the Undo");
+    assert_eq!(run(&mut s, "mail.markShownRead", json!({})), json!({"marked": true}));
+    assert!(read(&s, next));
+    // A removal refused once it ran (an agent's move into the Outbox, which it may not send
+    // from) leaves the message selected waiting, not the one it went to.
+    let (mut s, rows) = inbox();
+    run(&mut s, "file.options", json!({"readDelay": 10}));
+    run(&mut s, "mail.select", json!({"id": rows[2]}));
+    let waiting = s.read_waiting();
+    assert_eq!(waiting.map(|(id, _)| id), Some(rows[2]));
+    let outbox = s.mailbox.folder_of_kind(s.mailbox.message(rows[2]).unwrap().account, FolderKind::Outbox).unwrap();
+    s.agent = Some(Vec::new());
+    let refused = s.run("mail.move", &json!({"folder": outbox}));
+    s.agent = None;
+    assert!(refused.is_err());
+    assert_eq!(s.sel.messages, [rows[2]]);
+    assert_eq!(s.read_waiting(), waiting, "the same wait as before the move");
+}

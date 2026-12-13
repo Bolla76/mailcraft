@@ -5348,6 +5348,7 @@ impl Session {
         let composing = self.composing.clone();
         let signature_edit = self.signature_edit.clone();
         let view = self.view.clone();
+        let waiting_read = self.waiting_read;
         let list_before = self.list_of();
         // The counts as they stand before the command: only those are carried through read marks
         // alone ([`Session::keep_through_read_marks`]). Counts the command builds as it runs
@@ -5555,6 +5556,10 @@ impl Session {
                     self.list_cache = None;
                 }
                 self.sel = before.sel;
+                // The message selected waits File › Options' seconds as it did: what the command
+                // did to the wait goes with the selection it made (an Undo refused after it ran
+                // had ended it, the message a removal went to had started one, #2004).
+                self.waiting_read = waiting_read;
                 if let Some((history, redo, step)) = stacks {
                     self.put_back_step(id == "edit.redo", history, redo, step);
                 }
