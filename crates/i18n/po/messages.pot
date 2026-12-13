@@ -12580,6 +12580,11 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
+msgid "Preview: appointments can be changed here too where the server allows it, and contacts aren't read yet."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
 msgid "Preview: calendars are read-only for now, and contacts aren't read yet."
 msgstr ""
 
@@ -17295,6 +17300,13 @@ msgstr ""
 #: crates/ui-egui/src/reading/invitation.rs
 msgid "The day of this meeting is not one the account's calendar can be asked about."
 msgstr ""
+
+#. what a command says
+#: crates/engine/src/session.rs
+msgid "The deletion of {n} event had been sent to its calendar server before it was undone: if the server took it, the event is gone."
+msgid_plural "The deletions of {n} events had been sent to their calendar server before they were undone: those it took are gone."
+msgstr[0] ""
+msgstr[1] ""
 
 #. interface
 #: crates/ui-egui/src/report_problem.rs

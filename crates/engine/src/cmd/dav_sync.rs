@@ -1041,11 +1041,12 @@ fn note_going(s: &mut Session, ask: &DavAsk) {
 /// before, an appointment whose making is undone is deleted, one whose deletion is undone is put
 /// again. One whose event `out` merely hasn't is deleted nowhere: only where a deletion waits
 /// already, in `now` or in `out`. And nothing goes over to an account that has no calendar server in `out`, or
-/// another one.
-pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) {
-    let server = |mb: &Mailbox, id: Id| mb.account(id).and_then(|a| a.dav.clone());
+/// another one. Answers how many events `out` hasn't whose deletion, undone before, may have
+/// reached the server: those may be gone in both places.
+pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) -> usize {
     // (Contacts' servers aside: nothing of those waits here.)
-    let same = |out: &Mailbox, id: Id| matches!((server(now, id), server(out, id)), (Some(is), Some(was)) if is.identity("") == was.identity(""));
+    let server = |mb: &Mailbox, id: Id| mb.account(id).and_then(|a| a.dav.clone()).map(|dav| DavServer { contact_homes: Vec::new(), ..dav });
+    let same = |out: &Mailbox, id: Id| matches!((server(now, id), server(out, id)), (Some(is), Some(was)) if !is.is_another_server(&was));
     let left: HashSet<Id> = now.accounts.iter().filter(|a| a.dav.is_some() && !same(out, a.id)).map(|a| a.id).collect();
     if !left.is_empty() {
         // (What waited for the server that isn't there now, by its address or its new event's calendar.)
@@ -1064,12 +1065,24 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) {
             *e = fresh;
         }
     };
+    // (A calendar read anew since, under another server's settings, has another id in `out`.)
+    let by_its_calendar = |e: &mut Event, out: &Mailbox| {
+        if let Some(is) = now.calendar(e.calendar).filter(|_| out.calendar(e.calendar).is_none())
+            && let Some(was) = out.calendars.iter().find(|k| (k.origin.account, &k.origin.id) == (is.origin.account, &is.origin.id))
+        {
+            e.calendar = was.id;
+        }
+    };
+    let mut gone = 0usize;
     for c in now.event_changes.iter().filter(|c| c.unsettled()) {
         if !same(out, c.account) {
             continue;
         }
         let mut c = c.clone();
-        c.base.as_deref_mut().into_iter().chain(&mut c.tried).for_each(by_its_clock);
+        c.base.as_deref_mut().into_iter().chain(&mut c.tried).for_each(|e| {
+            by_its_clock(e);
+            by_its_calendar(e, out);
+        });
         let of_it = |o: &EventChange| o.account == c.account && o.event == c.event;
         let here = out.event(c.event).map(|e| e.origin.id.clone());
         match here {
@@ -1110,6 +1123,7 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) {
             }
             // (It came after the step undone: a read brings it again.)
             None => {
+                gone = gone.saturating_add(usize::from(c.asked));
                 read_whole(out, c.account, resource_of(&c.remote));
                 continue;
             }
@@ -1124,6 +1138,7 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) {
         }
     }
     read_since(out, now);
+    gone
 }
 
 /// The appointment whose put `made` may have reached the server isn't to be there after an undo:

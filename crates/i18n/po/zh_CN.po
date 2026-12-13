@@ -15136,6 +15136,12 @@ msgstr "邮件列表中的预览行数"
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
+msgid "Preview: appointments can be changed here too where the server allows it, and contacts aren't read yet."
+msgstr "预览：在服务器允许的情况下，也可以在此更改约会；联系人尚未读取。"
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "Preview: calendars are read-only for now, and contacts aren't read yet."
 msgstr "预览版：日历目前为只读，联系人尚不读取。"
 
@@ -20821,6 +20827,13 @@ msgstr "前一天"
 #, fuzzy
 msgid "The day of this meeting is not one the account's calendar can be asked about."
 msgstr "无法向账户日历查询此会议所在的日期。"
+
+#. what a command says
+#: crates/engine/src/session.rs
+#, fuzzy
+msgid "The deletion of {n} event had been sent to its calendar server before it was undone: if the server took it, the event is gone."
+msgid_plural "The deletions of {n} events had been sent to their calendar server before they were undone: those it took are gone."
+msgstr[0] "{n} 个事件的删除在撤消之前已发送到日历服务器：如果服务器已执行删除，该事件就不存在了。"
 
 #. interface
 #: crates/ui-egui/src/report_problem.rs

@@ -14369,6 +14369,12 @@ msgstr "Vorschauzeilen in der Nachrichtenliste"
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
+msgid "Preview: appointments can be changed here too where the server allows it, and contacts aren't read yet."
+msgstr "Vorschau: Termine können auch hier geändert werden, wo der Server es zulässt. Kontakte werden noch nicht gelesen."
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "Preview: calendars are read-only for now, and contacts aren't read yet."
 msgstr "Vorschau: Kalender sind vorerst schreibgeschützt, und Kontakte werden noch nicht gelesen."
 
@@ -19801,6 +19807,14 @@ msgstr "Am Tag davor"
 #, fuzzy
 msgid "The day of this meeting is not one the account's calendar can be asked about."
 msgstr "Zum Tag dieser Besprechung kann der Kalender des Kontos nicht abgefragt werden."
+
+#. what a command says
+#: crates/engine/src/session.rs
+#, fuzzy
+msgid "The deletion of {n} event had been sent to its calendar server before it was undone: if the server took it, the event is gone."
+msgid_plural "The deletions of {n} events had been sent to their calendar server before they were undone: those it took are gone."
+msgstr[0] "Die Löschung von {n} Termin war schon an den Kalenderserver gesendet, bevor sie rückgängig gemacht wurde: Hat der Server sie ausgeführt, ist der Termin weg."
+msgstr[1] "Die Löschungen von {n} Terminen waren schon an den Kalenderserver gesendet, bevor sie rückgängig gemacht wurden: Die er ausgeführt hat, sind weg."
 
 #. interface
 #: crates/ui-egui/src/report_problem.rs

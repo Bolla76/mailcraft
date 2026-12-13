@@ -14732,6 +14732,12 @@ msgstr "Voorbeeldregels in de berichtenlijst"
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
+msgid "Preview: appointments can be changed here too where the server allows it, and contacts aren't read yet."
+msgstr "Voorbeeld: afspraken kunnen ook hier worden gewijzigd waar de server dat toestaat; contactpersonen worden nog niet gelezen."
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "Preview: calendars are read-only for now, and contacts aren't read yet."
 msgstr "Proefversie: agenda's zijn voorlopig alleen-lezen en contactpersonen worden nog niet gelezen."
 
@@ -20273,6 +20279,14 @@ msgstr "De dag ervoor"
 #, fuzzy
 msgid "The day of this meeting is not one the account's calendar can be asked about."
 msgstr "De dag van deze vergadering is geen dag waarover de agenda van het account kan worden bevraagd."
+
+#. what a command says
+#: crates/engine/src/session.rs
+#, fuzzy
+msgid "The deletion of {n} event had been sent to its calendar server before it was undone: if the server took it, the event is gone."
+msgid_plural "The deletions of {n} events had been sent to their calendar server before they were undone: those it took are gone."
+msgstr[0] "De verwijdering van {n} gebeurtenis was al naar de agendaserver gestuurd voordat die ongedaan werd gemaakt: als de server die heeft uitgevoerd, is de gebeurtenis weg."
+msgstr[1] "De verwijderingen van {n} gebeurtenissen waren al naar de agendaserver gestuurd voordat ze ongedaan werden gemaakt: wat die heeft verwijderd, is weg."
 
 #. interface
 #: crates/ui-egui/src/report_problem.rs

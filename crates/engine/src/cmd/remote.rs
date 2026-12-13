@@ -1548,10 +1548,11 @@ pub fn event_upload(s: &Session, account: Id) -> Result<EventsUpload, CmdError> 
         .event_changes
         .iter()
         .filter(|change| change.account == account && change.retry_at <= now && holds(mailbox, change, &here) && !lacks_rights(mailbox, change))
-        // (One made in a calendar server's calendar goes there, not to Microsoft: `sync.davRequest`.)
+        // (What belongs to a calendar server goes there, not to Microsoft (`sync.davRequest`),
+        // whether its calendar is still here or not: it is known by its web address.)
         .filter(|change| {
             let calendar = mailbox.event(change.event).map(|e| e.calendar).or_else(|| change.base.as_ref().map(|b| b.calendar));
-            calendar.is_none_or(|c| !dav_addable(mailbox, c))
+            mailcraft_model::origin_of(&change.remote).is_none() && calendar.and_then(|c| mailbox.calendar(c)).is_none_or(|c| !from_dav(mailbox, c))
         })
     {
         if ops.len() >= MAX_EVENT_OPS {

@@ -15144,6 +15144,12 @@ msgstr "メッセージ一覧のプレビュー行数"
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
+msgid "Preview: appointments can be changed here too where the server allows it, and contacts aren't read yet."
+msgstr "プレビュー: サーバーが許可している場合は、ここでも予定を変更できます。連絡先はまだ読み込まれません。"
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "Preview: calendars are read-only for now, and contacts aren't read yet."
 msgstr "プレビュー版: 予定表は今のところ読み取り専用で、連絡先はまだ読み取りません。"
 
@@ -20834,6 +20840,13 @@ msgstr "前日"
 #, fuzzy
 msgid "The day of this meeting is not one the account's calendar can be asked about."
 msgstr "この会議の日付は、アカウントの予定表に問い合わせできる日付ではありません。"
+
+#. what a command says
+#: crates/engine/src/session.rs
+#, fuzzy
+msgid "The deletion of {n} event had been sent to its calendar server before it was undone: if the server took it, the event is gone."
+msgid_plural "The deletions of {n} events had been sent to their calendar server before they were undone: those it took are gone."
+msgstr[0] "{n} 件の予定の削除は、元に戻す前にカレンダー サーバーへ送信されていました。サーバーが削除した場合、その予定は失われています。"
 
 #. interface
 #: crates/ui-egui/src/report_problem.rs

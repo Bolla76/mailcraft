@@ -15170,6 +15170,12 @@ msgstr "שורות תצוגה מקדימה ברשימת ההודעות"
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
+msgid "Preview: appointments can be changed here too where the server allows it, and contacts aren't read yet."
+msgstr "תצוגה מקדימה: אפשר לשנות פגישות גם כאן היכן שהשרת מאפשר, ואנשי הקשר עדיין אינם נקראים."
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
 msgid "Preview: calendars are read-only for now, and contacts aren't read yet."
 msgstr "גרסת ניסיון: לוחות השנה הם לקריאה בלבד בינתיים, ואנשי הקשר עדיין לא נקראים."
 
@@ -20870,6 +20876,14 @@ msgstr "ביום שלפני כן"
 #, fuzzy
 msgid "The day of this meeting is not one the account's calendar can be asked about."
 msgstr "לא ניתן לתשאל את לוח השנה של החשבון לגבי היום של פגישה זו."
+
+#. what a command says
+#: crates/engine/src/session.rs
+#, fuzzy
+msgid "The deletion of {n} event had been sent to its calendar server before it was undone: if the server took it, the event is gone."
+msgid_plural "The deletions of {n} events had been sent to their calendar server before they were undone: those it took are gone."
+msgstr[0] "המחיקה של אירוע {n} כבר נשלחה לשרת היומן לפני שבוטלה: אם השרת ביצע אותה, האירוע איננו."
+msgstr[1] "המחיקות של {n} אירועים כבר נשלחו לשרת היומן לפני שבוטלו: אלה שהשרת מחק אינם."
 
 #. interface
 #: crates/ui-egui/src/report_problem.rs
