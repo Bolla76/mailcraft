@@ -22216,14 +22216,14 @@ msgstr "L'identification de ce compte n'est jamais envoyée à ces serveurs : il
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs
 #, fuzzy
-msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be changed from here: change it on the server."
-msgstr "Le document de ce rendez-vous provenant du serveur de calendrier n'est pas conservé sur cet ordinateur ; il ne peut donc pas être modifié d'ici : modifiez-le sur le serveur."
+msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be changed from here now. It is read again: try again in a few minutes, or change it on the server."
+msgstr "Le document de ce rendez-vous provenant du serveur de calendrier n'est pas conservé sur cet ordinateur ; il ne peut donc pas être modifié d'ici pour le moment. Il est relu : réessayez dans quelques minutes, ou modifiez-le sur le serveur."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs
 #, fuzzy
-msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be deleted from here: delete it on the server."
-msgstr "Le document de ce rendez-vous provenant du serveur de calendrier n'est pas conservé sur cet ordinateur ; il ne peut donc pas être supprimé d'ici : supprimez-le sur le serveur."
+msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be deleted from here now. It is read again: try again in a few minutes, or delete it on the server."
+msgstr "Le document de ce rendez-vous provenant du serveur de calendrier n'est pas conservé sur cet ordinateur ; il ne peut donc pas être supprimé d'ici pour le moment. Il est relu : réessayez dans quelques minutes, ou supprimez-le sur le serveur."
 
 #. what a command says
 #: crates/engine/src/cmd/remote.rs
@@ -32089,6 +32089,14 @@ msgstr "−Bin"
 #: crates/ui-egui/src/credits.rs
 msgid "−Lines"
 msgstr "−Lignes"
+
+#, fuzzy
+#~ msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be changed from here: change it on the server."
+#~ msgstr "Le document de ce rendez-vous provenant du serveur de calendrier n'est pas conservé sur cet ordinateur ; il ne peut donc pas être modifié d'ici : modifiez-le sur le serveur."
+
+#, fuzzy
+#~ msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be deleted from here: delete it on the server."
+#~ msgstr "Le document de ce rendez-vous provenant du serveur de calendrier n'est pas conservé sur cet ordinateur ; il ne peut donc pas être supprimé d'ici : supprimez-le sur le serveur."
 
 #, fuzzy
 #~ msgid "The calendar \"{name}\" is on a calendar server: this version reads it but can't send changes to it yet."

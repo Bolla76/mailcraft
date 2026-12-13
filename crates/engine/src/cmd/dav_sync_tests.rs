@@ -1749,6 +1749,7 @@ fn a_servers_event_without_its_document_kept_is_not_changed_or_deleted_from_here
     s.path = None;
     let refused = s.run("calendar.edit", &json!({"id": e, "title": "Meins"})).unwrap_err().to_string();
     assert!(refused.contains("isn't kept on this computer"), "{refused}");
+    assert!(s.dav_wanted.lock().unwrap().is_empty(), "no place to keep it");
     s.path = Some(file.clone());
     crate::dav_raw::drop_one(&file, id, &href);
     assert!(s.run("calendar.edit", &json!({"id": e, "title": "Meins"})).is_err());
@@ -2990,4 +2991,50 @@ fn an_undo_leaves_the_etag_of_what_another_server_of_the_account_gave() {
     }
     super::dav_sync::after_undo(&mut was, &now);
     assert_eq!(was.event(e).unwrap().origin.change_key, "k1");
+}
+
+#[test]
+fn a_document_a_crash_left_old_or_missing_is_fetched_again_once_the_owner_goes_to_change_its_event() {
+    for (n, (command, missing)) in [("calendar.edit", false), ("calendar.edit", true), ("calendar.delete", false)].into_iter().enumerate() {
+        let (mut s, id, e, dir) = theirs_kept(&format!("crash-{n}"));
+        let (file, href) = (s.path.clone().unwrap(), format!("{COLLECTION}a.ics"));
+        let on_disk = crate::store::dav_dir(&file).join(id.to_string()).join(crate::dav_raw::name_of(&href));
+        crate::dav_raw::settle();
+        let old = std::fs::read(&on_disk).unwrap();
+        let new = event("a", 22, "Vom Server");
+        let other = change("b.ics", "\"1\"", &event("b", 23, "Anderes"));
+        apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"8\"", &new), other], false, true, "t2")]);
+        // The mailbox was saved with the new ETag, and the document never reached the disk.
+        crate::dav_raw::settle();
+        if missing {
+            std::fs::remove_file(&on_disk).unwrap()
+        } else {
+            std::fs::write(&on_disk, &old).unwrap()
+        }
+        let ask = |s: &mut Session| s.run("sync.davRequest", &json!({"account": id})).unwrap()["ask"]["collections"][0].clone();
+        let known = |ask: &Value| ask["known"].as_array().map_or(0, Vec::len);
+        let quiet = ask(&mut s);
+        assert_eq!((quiet["syncToken"].as_str(), known(&quiet)), (Some("t2"), 2), "nothing is asked for before");
+        let params = json!({"id": e, "title": "Meins"});
+        let said = s.run(command, &params).unwrap_err().to_string();
+        assert!(said.contains("try again in a few minutes"), "{said}");
+        let asked = ask(&mut s);
+        assert!(asked["syncToken"].as_str().unwrap_or("").is_empty() && asked["ctag"].as_str().unwrap_or("").is_empty(), "{asked}");
+        assert_eq!((known(&asked), asked["known"][0]["href"].as_str()), (1, Some(format!("{COLLECTION}b.ics").as_str())), "it alone is fetched");
+        assert_eq!(from(&s, id).0, "t2", "the mailbox is as it was");
+        // The server wasn't reached: asked for again, a few times.
+        apply(&mut s, id, None, vec![]);
+        for _ in 2..=super::dav_sync::WANTED_READS {
+            assert_eq!(known(&ask(&mut s)), 1, "still wanted");
+        }
+        assert_eq!(known(&ask(&mut s)), 2, "not for good");
+        s.run(command, &params).unwrap_err();
+        assert_eq!(known(&ask(&mut s)), 1);
+        apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"8\"", &new)], false, true, "t3")]);
+        let next = ask(&mut s);
+        assert_eq!((next["syncToken"].as_str(), known(&next)), (Some("t2"), 2), "asked for once, and what changed since t2 still to come");
+        s.run(command, &params).unwrap();
+        assert_eq!(updates(&mut s, id).len() + deletes(&mut s, id).len(), 1, "{command}");
+        let _ = std::fs::remove_dir_all(dir);
+    }
 }

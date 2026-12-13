@@ -22873,14 +22873,14 @@ msgstr "Přihlašovací údaje tohoto účtu se na tyto servery nikdy neposílaj
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs
 #, fuzzy
-msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be changed from here: change it on the server."
-msgstr "Dokument této schůzky ze serveru kalendáře není v tomto počítači uložen, proto ji odsud nelze změnit: změňte ji na serveru."
+msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be changed from here now. It is read again: try again in a few minutes, or change it on the server."
+msgstr "Dokument této schůzky z kalendářového serveru není v tomto počítači uložen, takže ji odsud teď nelze změnit. Načítá se znovu: zkuste to za několik minut, nebo ji změňte na serveru."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs
 #, fuzzy
-msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be deleted from here: delete it on the server."
-msgstr "Dokument této schůzky ze serveru kalendáře není v tomto počítači uložen, proto ji odsud nelze smazat: smažte ji na serveru."
+msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be deleted from here now. It is read again: try again in a few minutes, or delete it on the server."
+msgstr "Dokument této schůzky z kalendářového serveru není v tomto počítači uložen, takže ji odsud teď nelze odstranit. Načítá se znovu: zkuste to za několik minut, nebo ji odstraňte na serveru."
 
 #. what a command says
 #: crates/engine/src/cmd/remote.rs
@@ -32985,6 +32985,14 @@ msgstr "−Binární"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Řádky"
+
+#, fuzzy
+#~ msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be changed from here: change it on the server."
+#~ msgstr "Dokument této schůzky ze serveru kalendáře není v tomto počítači uložen, proto ji odsud nelze změnit: změňte ji na serveru."
+
+#, fuzzy
+#~ msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be deleted from here: delete it on the server."
+#~ msgstr "Dokument této schůzky ze serveru kalendáře není v tomto počítači uložen, proto ji odsud nelze smazat: smažte ji na serveru."
 
 #, fuzzy
 #~ msgid "The calendar \"{name}\" is on a calendar server: this version reads it but can't send changes to it yet."

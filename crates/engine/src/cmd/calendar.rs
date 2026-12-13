@@ -122,7 +122,7 @@ fn changing(s: &Session, v: &Value) -> Result<Event, CmdError> {
 
 /// A calendar server's event is changed in the document the server sent (#209 D6): without that
 /// document kept here (no mailbox file, too large, let go of for room, or cleared), a change could
-/// never go up, so it is refused. One just made here, waiting for the read that brings its document
+/// never go up, so it is refused, and the document asked for with the next read. One just made here, waiting for the read that brings its document
 /// and its ETag, is not: its change waits for that read. Nor is it deleted (`deleting`): only the
 /// document tells whether it holds more than the event shows ([`remote::dav_shown`]).
 pub(super) fn document_kept(s: &Session, e: &Event, deleting: bool) -> Result<(), CmdError> {
@@ -132,13 +132,14 @@ pub(super) fn document_kept(s: &Session, e: &Event, deleting: bool) -> Result<()
     if s.path.as_deref().is_some_and(|file| super::dav_sync::raw::has(file, e.origin.account, &e.origin.id, &e.origin.change_key)) {
         return Ok(());
     }
+    s.want_document(e);
     if deleting {
         return Err(fail(
-            "This appointment's document from the calendar server isn't kept on this computer, so it can't be deleted from here: delete it on the server.",
+            "This appointment's document from the calendar server isn't kept on this computer, so it can't be deleted from here now. It is read again: try again in a few minutes, or delete it on the server.",
         ));
     }
     Err(fail(
-        "This appointment's document from the calendar server isn't kept on this computer, so it can't be changed from here: change it on the server.",
+        "This appointment's document from the calendar server isn't kept on this computer, so it can't be changed from here now. It is read again: try again in a few minutes, or change it on the server.",
     ))
 }
 

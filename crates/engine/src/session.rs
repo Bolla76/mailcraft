@@ -1421,6 +1421,10 @@ pub struct Session {
     /// Messages whose original (#30) couldn't be read when they were written whole, each once:
     /// looked at again at the next command ([`Session::ask_for_lost_originals`]).
     pub(crate) lost_originals: std::sync::Mutex<Vec<Id>>,
+    /// The calendar servers' events whose document wasn't here, or was another version's, when the
+    /// owner went to change them (#209 D6): each account and address, and how many more reads ask
+    /// for it, until its calendar was read. Never saved.
+    pub(crate) dav_wanted: std::sync::Mutex<std::collections::HashMap<(Id, String), u8>>,
     /// The messages said to wait for the bytes they came as (#30), each said once
     /// ([`Session::first_told_held`]).
     told_held: std::sync::Mutex<HashSet<(Id, Held)>>,
@@ -1879,6 +1883,7 @@ impl Session {
             view: ViewState::default(),
             sel: Selection::default(),
             lost_originals: std::sync::Mutex::default(),
+            dav_wanted: std::sync::Mutex::default(),
             told_held: std::sync::Mutex::default(),
             send_counts: std::sync::Mutex::default(),
             compose: None,
@@ -3314,6 +3319,18 @@ impl Session {
         held
     }
 
+    /// The document of the calendar server's event `e` isn't here: it is fetched again with the
+    /// account's next reads, whatever its ETag ([`crate::cmd::dav_sync`]).
+    pub(crate) fn want_document(&self, e: &mailcraft_model::Event) {
+        // (Without a mailbox file there is no place to keep it.)
+        if self.path.is_some()
+            && let Ok(mut wanted) = self.dav_wanted.lock()
+            && wanted.len() < mailcraft_model::dav_down::MAX_KNOWN
+        {
+            wanted.insert((e.origin.account, crate::cmd::dav_sync::resource_of(&e.origin.id).to_string()), crate::cmd::dav_sync::WANTED_READS);
+        }
+    }
+
     /// Message `id`'s original couldn't be read (#30): it is asked for again at the next command
     /// ([`Session::ask_for_lost_originals`]).
     pub(crate) fn want_original(&self, id: Id) {
@@ -4506,6 +4523,9 @@ impl Session {
         self.rules_unread.clear();
         if let Ok(lost) = self.lost_originals.get_mut() {
             lost.clear();
+        }
+        if let Ok(wanted) = self.dav_wanted.get_mut() {
+            wanted.clear();
         }
         if let Ok(told) = self.told_held.get_mut() {
             told.clear();

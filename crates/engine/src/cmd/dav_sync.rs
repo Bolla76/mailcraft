@@ -828,6 +828,9 @@ pub(super) fn forget_server(s: &mut Session, account: Id) {
     s.dav_listed.remove(&account);
     s.dav_asked.remove(&account);
     s.dav_asked_from.remove(&account);
+    if let Ok(wanted) = s.dav_wanted.get_mut() {
+        wanted.retain(|(id, _), _| *id != account);
+    }
     s.dav_seen.remove(&account);
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(file) = s.path.clone() {
@@ -835,8 +838,12 @@ pub(super) fn forget_server(s: &mut Session, account: Id) {
     }
 }
 
+/// How many reads ask for a document that wasn't here ([`Session::want_document`]) while the server
+/// can't be reached: not for good, for one that fails whole listings would never be read again.
+pub(crate) const WANTED_READS: u8 = 5;
+
 /// The part of an item's key that is its resource's address.
-fn resource_of(key: &str) -> &str {
+pub(crate) fn resource_of(key: &str) -> &str {
     key.split('#').next().unwrap_or(key)
 }
 
@@ -888,6 +895,27 @@ fn request(s: &mut Session, v: &Value) -> CmdResult {
     let due = |href: &str, etag: &str| {
         etag.is_empty() && read_in.and_then(|f| f.get(href)).is_none_or(|r| now.saturating_sub(r.at) >= REREAD_AFTER || r.at > now)
     };
+    // A document the owner's change needed and that wasn't here: its collection is read whole, and
+    // it alone isn't named as known, so that it is all that is fetched. (Its answer, asked from
+    // nothing, doesn't move the token: what changed since that is asked for as ever.)
+    let mut wanted: HashSet<String> = HashSet::new();
+    if let Ok(all) = s.dav_wanted.get_mut() {
+        all.retain(|(id, href), left| {
+            if *id != account.id {
+                return true;
+            }
+            let ask = *left > 0;
+            if ask {
+                wanted.insert(href.clone());
+            }
+            *left = left.saturating_sub(1);
+            ask
+        });
+    }
+    for ask in collections.iter_mut().filter(|ask| wanted.iter().any(|href| within(&ask.href, href))) {
+        ask.sync_token.clear();
+        ask.ctag.clear();
+    }
     let mut seen: Vec<HashSet<&str>> = vec![HashSet::new(); collections.len()];
     // What was read in without giving an event here: it is here too, as far as fetching goes. It
     // is named first: a new version that gave no event (a document that can't be read) is what
@@ -908,7 +936,7 @@ fn request(s: &mut Session, v: &Value) -> CmdResult {
             continue;
         }
         let etag = &event.origin.change_key;
-        if !due(href, etag) {
+        if !due(href, etag) && !wanted.contains(href) {
             ask.known.push(DavKnown { href: href.to_string(), etag: etag.clone() });
         }
     }
@@ -1273,6 +1301,10 @@ fn take_in(s: &mut Session, download: &DavDownload) -> Result<Took, CmdError> {
         };
         if state.contacts || !ok_collection(&state.href) || read.state != DavReadState::Read {
             continue;
+        }
+        // (Read: a document that was wanted came, or won't.)
+        if let Ok(wanted) = s.dav_wanted.get_mut() {
+            wanted.retain(|(id, href), _| *id != account || !within(&read.href, href));
         }
         reads += 1;
         if reads > DavServer::MAX_COLLECTIONS {

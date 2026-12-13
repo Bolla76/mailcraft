@@ -20,8 +20,8 @@
 //! saved durably; a document here is written without waiting for the disk (the folder is flushed
 //! once for a whole taking-in), so a crash or a full disk may leave one missing, or the folder may
 //! be cleared by hand. That is expected: [`read`] and [`has`] answer "none", and whatever edits a
-//! server's event (D6) must then treat it as read-only or read the document from the server again
-//! before it writes. Nothing may assume that an event from a calendar server has its document.
+//! server's event (D6) refuses then, and has the document read from the server again
+//! ([`crate::Session::want_document`]). Nothing may assume that an event from a calendar server has its document.
 //!
 //! **The disk work is not done on the caller's thread** (the window's, when a read is taken in):
 //! writes, removals, the sweep and the flush go, in order, to one thread of their own
