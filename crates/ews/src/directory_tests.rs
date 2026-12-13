@@ -534,7 +534,7 @@ fn an_empty_dictionary_member_is_deleted_not_written_empty() {
     }
     // The parts the business address leaves empty (a blank state and a postal code that is only a
     // line break among them) are deleted too.
-    for uri in ["contacts:PhysicalAddress:State", "contacts:PhysicalAddress:PostalCode", "contacts:PhysicalAddress:Country"] {
+    for uri in ["contacts:PhysicalAddress:State", "contacts:PhysicalAddress:PostalCode", "contacts:PhysicalAddress:CountryOrRegion"] {
         assert!(written.contains(&deleted(uri, "Business")), "{uri}: {written}");
     }
     // Nothing else: the four values above are the only ones set, so none is set empty.

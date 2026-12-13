@@ -1547,14 +1547,17 @@ fn delete_indexed(uri: &str, index: &str) -> Element {
     Element::new("t:DeleteItemField").child(Element::new("t:IndexedFieldURI").attr("FieldURI", uri).attr("FieldIndex", index))
 }
 
-/// The five parts of a postal address: the dictionary URI the server writes each under, and the
-/// element it is named in the entry.
+/// The five parts of a postal address: the dictionary URI the server writes each under
+/// ([MS-OXWSCDATA] `DictionaryURIType`), and the element it is named in the entry. The country's
+/// URI is `contacts:PhysicalAddress:CountryOrRegion`, as its element is: the shorter
+/// `contacts:PhysicalAddress:Country` the `IndexedFieldURI` reference page lists isn't in the
+/// schema, and a server that checks requests against the schema would refuse the change.
 const ADDRESS_PARTS: [(&str, &str); 5] = [
     ("contacts:PhysicalAddress:Street", "t:Street"),
     ("contacts:PhysicalAddress:City", "t:City"),
     ("contacts:PhysicalAddress:State", "t:State"),
     ("contacts:PhysicalAddress:PostalCode", "t:PostalCode"),
-    ("contacts:PhysicalAddress:Country", "t:CountryOrRegion"),
+    ("contacts:PhysicalAddress:CountryOrRegion", "t:CountryOrRegion"),
 ];
 
 /// `UpdateItem` of a contact, with only the fields the change names: a field it doesn't name is
