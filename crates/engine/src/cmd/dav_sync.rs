@@ -188,9 +188,12 @@ pub(crate) fn resource_at(home: &str, token: &str) -> String {
 
 /// The events made here that still wait though the read brings them: an earlier put of each made
 /// it, its answer lost. Taken in as if the server had said so, whatever it says to a later try,
-/// or the read would bring each a second time.
+/// or the read would bring each a second time. Not one the server says it made just now: what the
+/// read brings of that is what it made of it, and no other's change.
 fn found_there(s: &Session, account: Id, download: &DavDownload) -> Vec<DavCreated> {
-    let waiting = s.mailbox.event_changes.iter().filter(|c| c.account == account && c.kind == EventChangeKind::Create && !c.tried.is_empty());
+    let made = |id: Id| download.created.iter().any(|a| a.event == id && a.outcome == DavPut::Created);
+    let untold = |c: &&EventChange| c.account == account && c.kind == EventChangeKind::Create && !c.tried.is_empty() && !made(c.event);
+    let waiting = s.mailbox.event_changes.iter().filter(untold);
     let hrefs: HashMap<String, Id> = waiting
         .filter_map(|c| {
             let home = &s.mailbox.calendar(s.mailbox.event(c.event)?.calendar)?.origin.id;
@@ -627,7 +630,11 @@ fn gone_there(s: &mut Session, account: Id, id: Id, took: &mut Took) -> bool {
 
 /// What the server has now (`change`) isn't taken in while a change or a deletion made on another
 /// version of it waits: its collection is read whole next, so that it comes should that be undone.
+/// (Only while changes go up: nothing would settle what waits, and it would be read again for good.)
 fn read_again(s: &Session, account: Id, change: &DavChange, took: &mut Took) {
+    if !s.dav_writes_on() {
+        return;
+    }
     let other = |c: &EventChange| {
         c.account == account
             && resource_of(&c.remote) == change.href
@@ -1032,8 +1039,24 @@ fn note_going(s: &mut Session, ask: &DavAsk) {
 /// made here, its answer lost, is there whatever is undone here. So each such change goes on
 /// waiting, as what brings the server to what is here now: an edit taken back goes up as it was
 /// before, an appointment whose making is undone is deleted, one whose deletion is undone is put
-/// again.
+/// again. One whose event `out` merely hasn't is deleted nowhere: only where a deletion waits
+/// already, in `now` or in `out`. And nothing goes over to an account that has no calendar server in `out`, or
+/// another one.
 pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) {
+    let server = |mb: &Mailbox, id: Id| mb.account(id).and_then(|a| a.dav.clone());
+    // (Contacts' servers aside: nothing of those waits here.)
+    let same = |out: &Mailbox, id: Id| matches!((server(now, id), server(out, id)), (Some(is), Some(was)) if is.identity("") == was.identity(""));
+    let left: HashSet<Id> = now.accounts.iter().filter(|a| a.dav.is_some() && !same(out, a.id)).map(|a| a.id).collect();
+    if !left.is_empty() {
+        // (What waited for the server that isn't there now, by its address or its new event's calendar.)
+        let theirs = |c: &EventChange| {
+            left.contains(&c.account)
+                && now.event_changes.contains(c)
+                && (server(now, c.account).is_some_and(|d| d.collections.iter().any(|k| !k.contacts && within(&k.href, resource_of(&c.remote))))
+                    || now.event(c.event).and_then(|e| now.calendar(e.calendar)).is_some_and(|k| super::remote::from_dav(now, k)))
+        };
+        out.event_changes.retain(|c| !theirs(c));
+    }
     // (When the clock was moved since, `out` is still by the one before.)
     let clocks = now.written_in().zip(out.written_in()).filter(|(from, to)| from != to);
     let by_its_clock = |e: &mut Event| {
@@ -1042,7 +1065,7 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) {
         }
     };
     for c in now.event_changes.iter().filter(|c| c.unsettled()) {
-        if out.account(c.account).is_none() {
+        if !same(out, c.account) {
             continue;
         }
         let mut c = c.clone();
@@ -1082,7 +1105,14 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) {
                 taken_out(out, now, c, &by_its_clock);
                 continue;
             }
-            None => c.kind = EventChangeKind::Delete,
+            None if c.kind == EventChangeKind::Delete || out.event_changes.iter().any(|o| of_it(o) && o.kind == EventChangeKind::Delete) => {
+                c.kind = EventChangeKind::Delete;
+            }
+            // (It came after the step undone: a read brings it again.)
+            None => {
+                read_whole(out, c.account, resource_of(&c.remote));
+                continue;
+            }
         }
         match out.event_changes.iter().position(of_it) {
             Some(at) => {
@@ -1313,9 +1343,11 @@ fn take_in(s: &mut Session, download: &DavDownload) -> Result<Took, CmdError> {
         if state.contacts || !ok_collection(&state.href) || read.state != DavReadState::Read {
             continue;
         }
-        // (Read: a document that was wanted came, or won't.)
+        // (A document that was wanted came, or won't: not where the read stopped short of it.)
         if let Ok(wanted) = s.dav_wanted.get_mut() {
-            wanted.retain(|(id, href), _| *id != account || !within(&read.href, href));
+            wanted.retain(|(id, href), _| {
+                *id != account || !within(&read.href, href) || !(read.complete || read.changes.iter().any(|c| c.href == *href))
+            });
         }
         reads += 1;
         if reads > DavServer::MAX_COLLECTIONS {

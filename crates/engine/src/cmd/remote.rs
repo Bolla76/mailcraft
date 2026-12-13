@@ -1280,10 +1280,11 @@ fn lacks_rights(mailbox: &Mailbox, change: &EventChange) -> bool {
 
 /// The calendars of `account` that changes are held back for, because the account may no longer
 /// change them (#70), with how many each: for the window to tell the owner, by the calendar's name.
+/// (Not a calendar server's, #209, whose rights are kept as read whatever may be sent there.)
 pub fn held_for_rights(mailbox: &Mailbox, account: Id) -> Vec<(Id, String, usize)> {
     let mut held: Vec<(Id, String, usize)> = Vec::new();
     for change in mailbox.event_changes.iter().filter(|change| change.account == account && lacks_rights(mailbox, change)) {
-        let Some(calendar) = change_calendar(mailbox, change).and_then(|id| mailbox.calendar(id)) else { continue };
+        let Some(calendar) = change_calendar(mailbox, change).and_then(|id| mailbox.calendar(id)).filter(|c| !from_dav(mailbox, c)) else { continue };
         match held.iter_mut().find(|(id, ..)| *id == calendar.id) {
             Some((.., n)) => *n += 1,
             None => held.push((calendar.id, calendar.name.clone(), 1)),
@@ -1338,7 +1339,7 @@ fn events_here(mailbox: &Mailbox) -> HashSet<(Id, &str)> {
 /// them goes without a word: what each changed here is put back to what the server has, and
 /// what became of it is said ([`Dropped`]), for the owner and for the log. A note that says
 /// nothing any more (the event is as the server has it again) just goes: there was nothing to send.
-fn tidy_changes(mailbox: &mut Mailbox) -> Vec<Dropped> {
+pub(super) fn tidy_changes(mailbox: &mut Mailbox) -> Vec<Dropped> {
     if mailbox.event_changes.is_empty() {
         return Vec::new();
     }
@@ -1382,9 +1383,10 @@ fn tidy_changes(mailbox: &mut Mailbox) -> Vec<Dropped> {
 
 /// Whether a noted change has nothing to tell the server any more: the event is, in everything
 /// a server is told, as the server has it (it was changed back some other way than by a
-/// command, which would have taken the note away).
+/// command, which would have taken the note away). Not one that went without an answer: what it
+/// said before may be on the server, and is to be taken back there ([`note_changed`]).
 fn says_nothing(mailbox: &Mailbox, change: &EventChange) -> bool {
-    if change.kind != EventChangeKind::Update {
+    if change.kind != EventChangeKind::Update || change.unsettled() {
         return false;
     }
     match (change.base.as_deref(), mailbox.event(change.event)) {

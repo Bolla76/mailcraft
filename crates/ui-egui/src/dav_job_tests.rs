@@ -550,12 +550,14 @@ fn a_calendar_servers_calendar_that_takes_new_events_shows_no_lock() {
         ..Default::default()
     };
     a.execute("sync.applyDav", json!({"result": download})).unwrap();
-    let lock = |name: &str| {
+    let lock = |a: &MailApp, name: &str| {
         let c = a.session.mailbox.calendars.iter().find(|c| c.name == name).unwrap();
-        crate::calendar_view::read_only(&a, c.id)
+        crate::calendar_view::read_only(a, c.id)
     };
-    assert!(!lock("work"), "new events go into it");
-    assert!(lock("shared"), "it can only be read");
+    assert!(lock(&a, "work"), "nothing goes up");
+    a.session.switch_dav(Some("1"));
+    assert!(!lock(&a, "work"), "new events go into it");
+    assert!(lock(&a, "shared"), "it can only be read");
 }
 
 /// A job whose answer, `problem` and the origins that took their password, waits until the test
@@ -585,7 +587,7 @@ fn held_job(a: &mut MailApp, problem: mailcraft_model::DavProblem, took: &[&str]
             generation: job.ask.generation,
             problem,
             signed_in: took.clone(),
-            refused: job.passwords.keys().filter(|origin| !took.contains(origin)).cloned().collect(),
+            refused: refused.clone(),
             ..Default::default()
         };
         waiting.lock().unwrap().push((send, download));

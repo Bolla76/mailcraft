@@ -1630,6 +1630,28 @@ fn a_change_no_request_can_be_made_of_is_refused_at_once() {
     assert!(x.seen.borrow().iter().all(|(url, _)| !url.ends_with(".ics")), "{:?}", x.seen.borrow());
 }
 
+/// A change the server failed at (a plain 500) is tried again, and the owner told of the server's errors.
+#[test]
+fn a_change_the_server_fails_at_is_said() {
+    let work = format!("{ORIGIN}/cal/work/");
+    let href = format!("{work}a.ics");
+    for what in ["create", "update", "delete"] {
+        let x = Scripted::new(|r| if r.url().ends_with(".ics") { HttpResponse::new(500, Vec::new()) } else { multistatus("") });
+        let mut ask = collection_ask();
+        match what {
+            "create" => ask.creates = vec![create(1, work.clone(), "a")],
+            "update" => {
+                ask.updates =
+                    vec![mailcraft_model::DavUpdate { collection: work.clone(), href: href.clone(), etag: "\"1\"".into(), body: event_doc("a") }]
+            }
+            _ => ask.deletes = vec![mailcraft_model::DavDelete { collection: work.clone(), href: href.clone(), etag: "\"1\"".into() }],
+        }
+        let out = run(&ask, &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default());
+        assert_eq!(out.problem, DavProblem::ServerErrors, "{what}");
+        assert_eq!(out.collections.len(), 1, "{what}: read all the same");
+    }
+}
+
 /// A password one origin refused is said even when the read of another stops for something else
 /// (its limits, a server that is busy): unsaid, it would be sent again at every run.
 #[test]

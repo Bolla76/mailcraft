@@ -416,7 +416,11 @@ impl Run<'_> {
                         // (Gone: the calendar itself isn't there any more.)
                         Verdict::Gone | Verdict::Forbidden | Verdict::InsufficientStorage | Verdict::PreconditionRequired => DavPut::Refused,
                         Verdict::Other(code) if (400..500).contains(&code) => DavPut::Refused,
-                        _ => DavPut::NotNow,
+                        // (The server failed: said, as it is tried again.)
+                        _ => {
+                            self.errors = true;
+                            DavPut::NotNow
+                        }
                     };
                     if answer.outcome == DavPut::Created {
                         answer.etag = usable(response.header("etag"));
@@ -466,7 +470,11 @@ impl Run<'_> {
                         Verdict::PreconditionFailed => DavGone::Changed,
                         Verdict::Forbidden | Verdict::PreconditionRequired => DavGone::Refused,
                         Verdict::Other(code) if (400..500).contains(&code) => DavGone::Refused,
-                        _ => DavGone::NotNow,
+                        // (The server failed: said, as it is tried again.)
+                        _ => {
+                            self.errors = true;
+                            DavGone::NotNow
+                        }
                     };
                     out.deleted.push(answer);
                 }
@@ -510,7 +518,11 @@ impl Run<'_> {
                         Verdict::PreconditionFailed | Verdict::Gone => DavPutOver::Conflict,
                         Verdict::Forbidden | Verdict::InsufficientStorage | Verdict::PreconditionRequired => DavPutOver::Refused,
                         Verdict::Other(code) if (400..500).contains(&code) => DavPutOver::Refused,
-                        _ => DavPutOver::NotNow,
+                        // (The server failed: said, as it is tried again.)
+                        _ => {
+                            self.errors = true;
+                            DavPutOver::NotNow
+                        }
                     };
                     out.updated.push(answer);
                 }

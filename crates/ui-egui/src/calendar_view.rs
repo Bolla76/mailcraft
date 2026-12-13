@@ -2607,8 +2607,9 @@ fn event_input(app: &mut MailApp, resp: Response, item: &Item, items: &[Item], t
         calendars.filter(fits).map(|c| (c.id, calendar_label(&app.session, c))).collect()
     };
     let importance = item.ev.importance;
-    let takes = item.ev.response_options.allow_proposals && mailcraft_engine::cmd::calendar::may_alter(&app.session, &item.ev).is_ok();
-    let proposable = !own && item.ev.origin.guest && takes;
+    // (`may_alter` last: for an appointment it may read a file, and this is drawn at every frame.)
+    let takes = !own && item.ev.origin.guest && item.ev.response_options.allow_proposals;
+    let proposable = takes && mailcraft_engine::cmd::calendar::may_alter(&app.session, &item.ev).is_ok();
     // The link to join an online meeting by, when its server gave one that is one.
     let join = item.ev.join_link().and_then(mailcraft_model::OnlineMeeting::clean_link);
     let online = item.ev.online.as_ref().map(|online| online.provider.label());
