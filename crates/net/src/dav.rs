@@ -236,6 +236,13 @@ enum Got {
     NotNow,
 }
 
+/// Which of two problems of one run is said. A refused password is whatever else happened: unsaid, it
+/// would be sent again at every run, and the account could be locked. The run's own limits never
+/// hide what a server said. Else it is `first`.
+fn worse(first: DavProblem, other: DavProblem) -> DavProblem {
+    if first == DavProblem::Limits || other == DavProblem::WrongPassword { other } else { first }
+}
+
 struct Run<'a> {
     x: &'a dyn HttpExchange,
     user: String,
@@ -247,6 +254,7 @@ struct Run<'a> {
     requests: usize,
     raw: usize,
     signed_in: Vec<String>,
+    refused: Vec<String>,
     skipped: u32,
     wait: u64,
     /// The last request ([`Run::call`]) was answered at another address than the one it was
@@ -275,6 +283,7 @@ pub fn run(ask: &DavAsk, passwords: Passwords<'_>, x: &dyn HttpExchange, now: i6
         requests: 0,
         raw: 0,
         signed_in: Vec::new(),
+        refused: Vec::new(),
         skipped: 0,
         wait: 0,
         redirected: false,
@@ -310,6 +319,7 @@ pub fn run(ask: &DavAsk, passwords: Passwords<'_>, x: &dyn HttpExchange, now: i6
     }
     out.wait = run.wait;
     out.signed_in = run.signed_in;
+    out.refused = run.refused;
     out.skipped = run.skipped;
     out
 }
@@ -383,7 +393,7 @@ impl Run<'_> {
                 }
                 Err(Fail::Stop(problem)) => {
                     out.created.push(answer);
-                    self.write_stop.get_or_insert(problem);
+                    self.write_stopped(problem);
                 }
                 Err(_) => out.created.push(answer),
             }
@@ -427,7 +437,7 @@ impl Run<'_> {
                 }
                 Err(Fail::Stop(problem)) => {
                     out.deleted.push(answer);
-                    self.write_stop.get_or_insert(problem);
+                    self.write_stopped(problem);
                 }
                 Err(_) => out.deleted.push(answer),
             }
@@ -471,7 +481,7 @@ impl Run<'_> {
                 }
                 Err(Fail::Stop(problem)) => {
                     out.updated.push(answer);
-                    self.write_stop.get_or_insert(problem);
+                    self.write_stopped(problem);
                 }
                 Err(_) => out.updated.push(answer),
             }
@@ -522,7 +532,7 @@ impl Run<'_> {
             out.listing = Some(listing);
         }
         if let Some(problem) = stopped {
-            return Err(Fail::Stop(problem));
+            return Err(self.ends_with(problem));
         }
         // None of the homes holds a calendar, and none is kept here from them: the address is likely
         // wrong (a server's root, #2689), and that is said rather than the server's errors. (An
@@ -562,10 +572,20 @@ impl Run<'_> {
                 out.collections.push(read);
             }
             if let Err(Fail::Stop(problem)) = ended {
-                return Err(Fail::Stop(problem));
+                return Err(self.ends_with(problem));
             }
         }
         self.write_stop.map_or(Ok(()), |problem| Err(Fail::Stop(problem)))
+    }
+
+    /// A change couldn't be sent, for `problem`.
+    fn write_stopped(&mut self, problem: DavProblem) {
+        self.write_stop = Some(self.write_stop.map_or(problem, |first| worse(first, problem)));
+    }
+
+    /// What ends a run whose reading stopped for `problem`: that, or what stopped a change before.
+    fn ends_with(&self, problem: DavProblem) -> Fail {
+        Fail::Stop(self.write_stop.map_or(problem, |first| worse(problem, first)))
     }
 
     /// One request, with its challenge and its redirects. `build` makes the request for an address
@@ -631,6 +651,8 @@ impl Run<'_> {
             match status::classify(&response, self.now) {
                 Verdict::Unauthorized => {
                     if sent_credential {
+                        let key = self.sites.get(site).map(|held| held.key.clone());
+                        self.refused.extend(key.filter(|key| !self.refused.contains(key)));
                         return Err(Fail::Stop(DavProblem::WrongPassword));
                     }
                     if !self.sites.get(site).is_some_and(|held| status::basic_may_answer(&response, &held.origin)) {
@@ -671,7 +693,10 @@ impl Run<'_> {
     fn answer_challenge(&mut self, site: usize) -> Result<(), Fail> {
         let Some(held) = self.sites.get(site) else { return Err(Fail::Skip) };
         let Some(password) = (self.passwords)(&held.key) else { return Err(Fail::Stop(DavProblem::NeedsPassword)) };
-        let Ok(secret) = Secret::basic(&self.user, &password) else { return Err(Fail::Stop(DavProblem::WrongPassword)) };
+        let Ok(secret) = Secret::basic(&self.user, &password) else {
+            self.refused.push(held.key.clone());
+            return Err(Fail::Stop(DavProblem::WrongPassword));
+        };
         let authed = Endpoint::new(held.trusted.clone(), Some(secret));
         if let Some(held) = self.sites.get_mut(site) {
             held.authed = Some(authed);

@@ -150,6 +150,7 @@ fn failing_job(a: &mut MailApp, problem: mailcraft_model::DavProblem) -> Arc<Mut
             server: job.ask.server.clone(),
             generation: job.ask.generation,
             problem,
+            refused: if problem == mailcraft_model::DavProblem::WrongPassword { job.passwords.keys().cloned().collect() } else { Vec::new() },
             ..Default::default()
         };
         send.send(DavDone { download }).unwrap();
@@ -250,6 +251,7 @@ fn one_account_in_trouble_does_not_hold_up_another() {
             server: job.ask.server.clone(),
             generation: job.ask.generation,
             problem,
+            refused: if problem == mailcraft_model::DavProblem::WrongPassword { job.passwords.keys().cloned().collect() } else { Vec::new() },
             ..Default::default()
         };
         send.send(DavDone { download }).unwrap();
@@ -440,13 +442,13 @@ fn a_calendar_servers_calendar_that_takes_new_events_shows_no_lock() {
 
 /// A job whose answer, `problem` and the origins that took their password, waits until the test
 /// lets it go; and the passwords each job was given.
-fn held_job(a: &mut MailApp, problem: mailcraft_model::DavProblem, took: &[&str]) -> (Jobs, std::sync::mpsc::Sender<()>) {
+fn held_job(a: &mut MailApp, problem: mailcraft_model::DavProblem, took: &[&str], refused: &[&str]) -> (Jobs, std::sync::mpsc::Sender<()>) {
     type Answer = (std::sync::mpsc::Sender<DavDone>, DavDownload);
     let jobs: Jobs = Arc::default();
     let seen = jobs.clone();
     let (go, wait) = std::sync::mpsc::channel::<()>();
     let waiting: Arc<Mutex<Vec<Answer>>> = Arc::default();
-    let took: Vec<String> = took.iter().map(|o| o.to_string()).collect();
+    let [took, refused] = [took, refused].map(|list| list.iter().map(|o| o.to_string()).collect::<Vec<_>>());
     let answers = waiting.clone();
     std::thread::spawn(move || {
         while wait.recv().is_ok() {
@@ -465,6 +467,7 @@ fn held_job(a: &mut MailApp, problem: mailcraft_model::DavProblem, took: &[&str]
             generation: job.ask.generation,
             problem,
             signed_in: took.clone(),
+            refused: refused.clone(),
             ..Default::default()
         };
         waiting.lock().unwrap().push((send, download));
@@ -490,7 +493,7 @@ fn until_taken_in(a: &mut MailApp, id: Id) {
 #[test]
 fn a_password_given_while_the_refused_job_was_out_is_kept() {
     let (mut a, id) = app(true);
-    let (jobs, go) = held_job(&mut a, mailcraft_model::DavProblem::WrongPassword, &[]);
+    let (jobs, go) = held_job(&mut a, mailcraft_model::DavProblem::WrongPassword, &[], &[HOME]);
     a.dav_passwords.insert((id, HOME.into()), "old".into());
     a.dav_tick();
     assert_eq!(jobs.lock().unwrap().len(), 1, "the job is out with the old password");
@@ -505,7 +508,7 @@ fn a_password_given_while_the_refused_job_was_out_is_kept() {
 fn a_server_that_took_its_password_keeps_it_when_another_refuses() {
     let (mut a, id) = app(true);
     a.execute("account.davSet", json!({"id": id, "contactHomes": [format!("{OTHER}/card/ada/")]})).unwrap();
-    let (_, go) = held_job(&mut a, mailcraft_model::DavProblem::WrongPassword, &[HOME]);
+    let (_, go) = held_job(&mut a, mailcraft_model::DavProblem::WrongPassword, &[HOME], &[OTHER]);
     a.dav_passwords.insert((id, HOME.into()), "calendars".into());
     a.dav_passwords.insert((id, OTHER.into()), "contacts".into());
     a.dav_tick();
@@ -513,6 +516,20 @@ fn a_server_that_took_its_password_keeps_it_when_another_refuses() {
     until_taken_in(&mut a, id);
     assert_eq!(a.dav_password(id, HOME).as_deref(), Some("calendars"), "taken, and still held");
     assert_eq!(a.dav_password(id, OTHER), None, "refused: not held");
+}
+
+#[test]
+fn a_server_the_job_never_signed_in_to_keeps_its_password_when_another_refuses() {
+    let (mut a, id) = app(true);
+    a.execute("account.davSet", json!({"id": id, "contactHomes": [format!("{OTHER}/card/ada/")]})).unwrap();
+    let (_, go) = held_job(&mut a, mailcraft_model::DavProblem::WrongPassword, &[], &[HOME]);
+    a.dav_passwords.insert((id, HOME.into()), "calendars".into());
+    a.dav_passwords.insert((id, OTHER.into()), "contacts".into());
+    a.dav_tick();
+    go.send(()).unwrap();
+    until_taken_in(&mut a, id);
+    assert_eq!(a.dav_password(id, HOME), None, "refused: not held");
+    assert_eq!(a.dav_password(id, OTHER).as_deref(), Some("contacts"), "nothing is known of it");
 }
 
 /// #2689: an address with no calendars is said once, in the status bar too, and is asked again at

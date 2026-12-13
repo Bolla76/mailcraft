@@ -1473,3 +1473,51 @@ fn a_change_no_request_can_be_made_of_is_refused_at_once() {
     assert_eq!(out.deleted.iter().map(|d| d.outcome).collect::<Vec<_>>(), [mailcraft_model::DavGone::Refused]);
     assert!(x.seen.borrow().iter().all(|(url, _)| !url.ends_with(".ics")), "{:?}", x.seen.borrow());
 }
+
+/// A password one origin refused is said even when the read of another stops for something else
+/// (its limits, a server that is busy): unsaid, it would be sent again at every run.
+#[test]
+fn a_refused_password_is_said_whatever_stops_the_read_of_another_server() {
+    let refusing = "https://cal.example.org";
+    let limits = [Limits { raw_bytes: 10, ..Limits::default() }, Limits::default(), Limits::default()];
+    for (n, limits) in limits.iter().enumerate() {
+        for list_homes in [false, true] {
+            let x = Scripted::new(move |request| {
+                if request.url().starts_with(refusing) {
+                    HttpResponse::new(401, Vec::new()).with_field("www-authenticate", "Basic realm=\"x\"")
+                } else if n == 1 {
+                    HttpResponse::new(503, Vec::new()).with_field("retry-after", "60")
+                } else if n == 2 {
+                    HttpResponse::new(302, Vec::new()).with_field("location", "https://elsewhere.example.net/")
+                } else {
+                    multistatus(&format!(
+                        "<d:response><d:href>/cal/work/a.ics</d:href><d:propstat><d:prop><d:getetag>\"1\"</d:getetag><c:calendar-data>{}</c:calendar-data></d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response>",
+                        event_doc("a")
+                    ))
+                }
+            });
+            let mut ask = collection_ask();
+            ask.list_homes = list_homes;
+            ask.homes = vec![format!("{ORIGIN}/cal/"), format!("{refusing}/cal/")];
+            ask.creates = vec![create(1, format!("{refusing}/cal/home/"), "a")];
+            let out = run(&ask, &Held::new(Some("wrong")).lookup(), &x, NOW, limits);
+            assert_eq!(out.problem, DavProblem::WrongPassword, "case {n}, listing {list_homes}");
+            assert_eq!(out.refused, [refusing], "case {n}, listing {list_homes}: the other server refused nothing");
+            // Nor does another change hide it that stopped before.
+            ask.creates.insert(0, create(2, format!("{ORIGIN}/cal/work/"), "b"));
+            let out = run(&ask, &Held::new(Some("wrong")).lookup(), &x, NOW, limits);
+            assert_eq!(out.problem, DavProblem::WrongPassword, "case {n}, listing {list_homes}, two changes");
+        }
+    }
+    // The run's limits hide nothing a server said; of two other problems the first is said.
+    use DavProblem::{Busy, Limits as Spent, NeedsPassword, Unreachable, WrongPassword};
+    for (first, other, said) in [
+        (Spent, Busy, Busy),
+        (Busy, Spent, Busy),
+        (Busy, Unreachable, Busy),
+        (WrongPassword, Busy, WrongPassword),
+        (NeedsPassword, WrongPassword, WrongPassword),
+    ] {
+        assert_eq!(super::worse(first, other), said, "{first:?}, {other:?}");
+    }
+}

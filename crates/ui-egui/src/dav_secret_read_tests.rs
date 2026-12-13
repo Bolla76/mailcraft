@@ -183,6 +183,7 @@ fn signing_in(store: &Arc<Store>, separate: bool, took: bool) -> (MailApp, Id, S
             email: job.ask.email.clone(),
             server: job.ask.server.clone(),
             signed_in,
+            refused: if took { vec![] } else { vec![HOME.to_string()] },
             problem,
             ..Default::default()
         };

@@ -384,6 +384,9 @@ pub struct DavDownload {
     pub wait: u64,
     /// The origins that took the credential: it is known good there, for this session.
     pub signed_in: Vec<String>,
+    /// The origins that refused the credential, or that it can't be sent to as it is. Nothing is known of the password
+    /// of one in neither list: the run never came to it, or it never asked.
+    pub refused: Vec<String>,
     /// Addresses of the server's that were left unread: off its origin, or not inside the
     /// collection they were named under.
     pub skipped: u32,
