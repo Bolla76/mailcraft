@@ -1035,6 +1035,13 @@ fn note_going(s: &mut Session, ask: &DavAsk) {
     }
 }
 
+/// Whether the account `id` has the same calendar server in both mailboxes, whatever its address
+/// books are on.
+pub(crate) fn same_calendar_server(a: &Mailbox, b: &Mailbox, id: Id) -> bool {
+    let server = |mb: &Mailbox| mb.account(id).and_then(|a| a.dav.clone()).map(|dav| DavServer { contact_homes: Vec::new(), ..dav });
+    matches!((server(a), server(b)), (Some(a), Some(b)) if !a.is_another_server(&b))
+}
+
 /// After an undo (or redo) from `now` to `out`: what a calendar server may have taken of a change
 /// made here, its answer lost, is there whatever is undone here. So each such change goes on
 /// waiting, as what brings the server to what is here now: an edit taken back goes up as it was
@@ -1044,9 +1051,8 @@ fn note_going(s: &mut Session, ask: &DavAsk) {
 /// another one. Answers how many events `out` hasn't whose deletion, undone before, may have
 /// reached the server: those may be gone in both places.
 pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) -> usize {
-    // (Contacts' servers aside: nothing of those waits here.)
-    let server = |mb: &Mailbox, id: Id| mb.account(id).and_then(|a| a.dav.clone()).map(|dav| DavServer { contact_homes: Vec::new(), ..dav });
-    let same = |out: &Mailbox, id: Id| matches!((server(now, id), server(out, id)), (Some(is), Some(was)) if !is.is_another_server(&was));
+    let server = |mb: &Mailbox, id: Id| mb.account(id).and_then(|a| a.dav.clone());
+    let same = |out: &Mailbox, id: Id| same_calendar_server(now, out, id);
     let left: HashSet<Id> = now.accounts.iter().filter(|a| a.dav.is_some() && !same(out, a.id)).map(|a| a.id).collect();
     if !left.is_empty() {
         // (What waited for the server that isn't there now, by its address or its new event's calendar.)
@@ -1075,10 +1081,19 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) -> usize {
     };
     let mut gone = 0usize;
     for c in now.event_changes.iter().filter(|c| c.unsettled()) {
+        let (then, mut c) = (c.event, c.clone());
+        // (An event read anew since, under another server's settings, has another id in `out`.)
+        if out.event(c.event).is_none()
+            && !c.remote.is_empty()
+            && let Some(was) = out.events.values().find(|e| e.origin.account == c.account && e.origin.id == c.remote)
+        {
+            c.event = was.id;
+            out.event_changes.retain(|o| o.account != c.account || o.event != then);
+        }
         if !same(out, c.account) {
+            gone = gone.saturating_add(usize::from(c.asked && c.kind != EventChangeKind::Delete && out.event(c.event).is_none()));
             continue;
         }
-        let mut c = c.clone();
         c.base.as_deref_mut().into_iter().chain(&mut c.tried).for_each(|e| {
             by_its_clock(e);
             by_its_calendar(e, out);
@@ -1109,7 +1124,7 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) -> usize {
             Some(_) => {
                 c.kind = EventChangeKind::Update;
                 // (Its ETag is the server's word, not the owner's to undo.)
-                if let (Some(is), Ok(e)) = (now.event(c.event), out.event_mut(c.event)) {
+                if let (Some(is), Ok(e)) = (now.event(then), out.event_mut(c.event)) {
                     e.origin.change_key.clone_from(&is.origin.change_key);
                 }
             }
