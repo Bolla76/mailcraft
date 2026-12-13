@@ -394,3 +394,38 @@ fn a_refused_undo_leaves_the_wait_as_it_was() {
     assert_eq!(s.sel.messages, [rows[2]]);
     assert_eq!(s.read_waiting(), waiting, "the same wait as before the move");
 }
+
+/// A search of every folder lists two unread messages, and a Move takes both to a folder of the
+/// owner's, where the search still lists them. The selection falls on one of the two, which the
+/// Move moved too, and it is marked read. That mark is no part of the Move either: Undo puts the
+/// message back where it was and leaves it read.
+#[test]
+fn a_message_the_move_moved_too_stays_read_after_undo() {
+    for selected in [1, 2] {
+        let mut s = Session::at(sample::mailbox(now(), 0), now(), 0);
+        let account = s.mailbox.accounts[0].id;
+        let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
+        let (early, late) = (now() - 7_200, now() - 3_600);
+        let first = Message { account, folder: inbox, subject: "Zebrafish tank one".into(), date: late, received: late, ..Default::default() };
+        let first = s.mailbox.add_message(first).unwrap();
+        let second = Message { account, folder: inbox, subject: "Zebrafish tank two".into(), date: early, received: early, ..Default::default() };
+        let second = s.mailbox.add_message(second).unwrap();
+        s.mailbox_changed();
+        let projects = run(&mut s, "folder.new", json!({"name": "Projects", "account": account, "parent": null}))["id"].as_u64().unwrap();
+        run(&mut s, "folder.select", json!({"id": inbox}));
+        run(&mut s, "view.search", json!({"query": "zebrafish", "scope": "everywhere"}));
+        assert_eq!(s.rows().iter().map(|r| r.id).collect::<Vec<_>>(), [first, second]);
+        // The first alone (read once clicked), both moved by their ids; or both selected and moved.
+        let picked = &[first, second][..selected];
+        run(&mut s, "mail.select", json!({"ids": picked}));
+        run(&mut s, "mail.move", json!({"ids": [first, second], "folder": projects}));
+        assert!([first, second].iter().all(|id| s.mailbox.message(*id).unwrap().folder == projects));
+        assert_eq!(s.rows().iter().map(|r| r.id).collect::<Vec<_>>(), [first, second], "the search still lists both");
+        assert_eq!(s.sel.messages, [second], "{selected} selected");
+        assert!(read(&s, second), "{selected} selected: the message the selection fell on is read");
+        run(&mut s, "edit.undo", json!({}));
+        assert!([first, second].iter().all(|id| s.mailbox.message(*id).unwrap().folder == inbox), "{selected} selected: both back");
+        assert!(read(&s, second), "{selected} selected: Undo leaves the one the Move went to read");
+        assert_eq!(read(&s, first), selected == 1, "{selected} selected: the first as it was before the Move");
+    }
+}

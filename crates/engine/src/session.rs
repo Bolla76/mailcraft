@@ -5405,8 +5405,9 @@ impl Session {
         let opened = self.opened.take().filter(|_| result.is_ok());
         let shown = self.shown.take().filter(|_| result.is_ok());
         // A step that selected it (the message a removal goes to, #2004) holds neither the mark
-        // nor the header lines lifted: as after a click, its Undo leaves them. Each message as
-        // the command left it, to be put in the step's `before` as it is after them.
+        // nor the header lines lifted: as after a click, its Undo leaves them (only the mark, of
+        // a message the step changed too). Each message as the command left it, to be put in the
+        // step's `before` as it is after them.
         let read_after: Vec<(Id, Arc<Message>)> = if history {
             opened.iter().chain(&shown).filter_map(|id| Some((*id, self.mailbox.messages.get(id)?.clone()))).collect()
         } else {
@@ -5518,12 +5519,18 @@ impl Session {
                     } else if history {
                         self.dirty = true;
                         let mut before = before;
-                        // (Only one the command itself left alone: what it changed of it is the step's.)
+                        // One the command itself left alone goes in as it is now. One it changed too
+                        // (moved along with the message removed, and still listed where the
+                        // selection fell) keeps the step's change, with the read mark as it is now
+                        // unless the command changed that mark itself.
                         for (id, left) in &read_after {
-                            if before.mailbox.messages.get(id).is_some_and(|m| Arc::ptr_eq(m, left))
-                                && let Some(now) = self.mailbox.messages.get(id).cloned()
-                            {
+                            let (Some(was), Some(now)) = (before.mailbox.messages.get(id), self.mailbox.messages.get(id).cloned()) else { continue };
+                            if Arc::ptr_eq(was, left) {
                                 before.mailbox.messages.insert(*id, now);
+                            } else if was.read == left.read && was.read != now.read {
+                                let mut was = Message::clone(was);
+                                was.read = now.read;
+                                before.mailbox.messages.insert(*id, Arc::new(was));
                             }
                         }
                         before.touched = crate::undo::touched(&before.mailbox, &self.mailbox);
