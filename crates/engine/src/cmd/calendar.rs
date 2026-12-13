@@ -342,14 +342,16 @@ pub(crate) fn own_calendar_or_new(s: &mut Session) -> Result<Id, CmdError> {
 
 /// Refuse to put into a calendar that a server keeps what would not arrive there as it is here:
 /// a meeting that repeats and skips days (each skipped day would be a cancellation in the mail of
-/// everyone invited), and anything into a calendar the account may only read.
+/// everyone invited), anything but an appointment into a calendar server's ([`remote::dav_new_fits`]),
+/// and anything into a calendar the account may only read.
 fn fits_server(s: &Session, e: &Event) -> Result<(), CmdError> {
     if !e.attendees.is_empty() && e.recurrence.is_some() && !e.exceptions.is_empty() {
         return Err(fail(
             "A meeting that repeats and skips some days can't be put on the server's calendar from here: everyone invited would get a cancellation for each skipped day. Keep it in a calendar on this computer, or make it again without the skipped days.",
         ));
     }
-    writable(s, e.calendar)
+    remote::writable_for_new(s, e.calendar)?;
+    if remote::dav_addable(&s.mailbox, e.calendar) { remote::dav_new_fits(e) } else { Ok(()) }
 }
 
 /// Refuse to change what is in a calendar the account may only read.

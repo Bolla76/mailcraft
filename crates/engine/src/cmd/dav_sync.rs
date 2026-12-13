@@ -1014,6 +1014,12 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) {
         let of_it = |o: &EventChange| o.account == c.account && o.event == c.event;
         let here = out.event(c.event).map(|e| e.origin.id.clone());
         match here {
+            // It was moved into the server's calendar from this computer, and is here again: what went
+            // there is to be deleted.
+            Some(id) if id.is_empty() && c.kind == EventChangeKind::Create && !out.event_changes.iter().any(of_it) => {
+                taken_out(out, now, c, &by_its_clock);
+                continue;
+            }
             // Still to be made: under the mark it went with.
             Some(id) if id.is_empty() => {
                 if let Some(o) = out.event_changes.iter_mut().find(|o| of_it(o) && o.kind == EventChangeKind::Create) {
@@ -1022,6 +1028,9 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) {
                             o.tried.push(e);
                         }
                     }
+                } else if c.kind == EventChangeKind::Delete && !out.event_changes.iter().any(of_it) {
+                    // (An undo before this one left it, for what may have gone to the server.)
+                    out.event_changes.push(c);
                 }
                 continue;
             }
@@ -1033,11 +1042,8 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) {
                 }
             }
             None if c.kind == EventChangeKind::Create => {
-                let Some(mut made) = now.event(c.event).cloned() else { continue };
-                by_its_clock(&mut made);
                 out.event_changes.retain(|o| !of_it(o));
-                out.event_changes.push(c);
-                let _ = super::remote::note_deleted(out, &made);
+                taken_out(out, now, c, &by_its_clock);
                 continue;
             }
             None => c.kind = EventChangeKind::Delete,
@@ -1052,6 +1058,15 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) {
         }
     }
     read_since(out, now);
+}
+
+/// The appointment whose put `made` may have reached the server isn't to be there after an undo:
+/// the deletion of what went waits, as when it is deleted here.
+fn taken_out(out: &mut Mailbox, now: &Mailbox, made: EventChange, by_its_clock: &dyn Fn(&mut Event)) {
+    let Some(mut event) = now.event(made.event).cloned() else { return };
+    by_its_clock(&mut event);
+    out.event_changes.push(made);
+    let _ = super::remote::note_deleted(out, &event);
 }
 
 /// What an undo puts back of a calendar server's event that was read again since has an older ETag

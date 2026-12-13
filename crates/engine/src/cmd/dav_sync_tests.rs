@@ -2799,6 +2799,54 @@ fn what_waited_for_a_server_that_is_put_away_is_named_and_goes_nowhere() {
 /// Paste puts appointments into a calendar server's calendar as Copy does, a cut one from this
 /// computer moves there, and one of the server's moves within its calendar; what can't go there is
 /// refused before anything is changed.
+#[test]
+fn appointments_are_pasted_and_moved_into_a_calendar_servers_calendar() {
+    use mailcraft_model::remote::EventChangeKind::{Create, Update};
+    let (mut s, id, e, _kept) = theirs();
+    let cal = s.mailbox.event(e).unwrap().calendar;
+    let own = s.mailbox.calendars.iter().find(|c| c.origin.account == 0).map(|c| c.id).unwrap();
+    let new = |s: &mut Session, more: Value| {
+        let mut v = json!({"title": "Hier", "start": "2026-11-24T10:00", "end": "2026-11-24T11:00", "calendar": own});
+        v.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        s.run("calendar.new", &v).unwrap()["id"].as_u64().unwrap()
+    };
+    let waits = |s: &Session| s.mailbox.event_changes.iter().map(|c| (c.kind, c.event)).collect::<Vec<_>>();
+    let (here, cut, moved) = (new(&mut s, json!({})), new(&mut s, json!({"title": "Ausgeschnitten"})), new(&mut s, json!({"title": "Umgezogen"})));
+    let at = |item: Id, cut: bool, calendar: Id| json!({"items": [{"id": item}], "start": "2026-11-25T10:00", "calendar": calendar, "cut": cut});
+    let copy = s.run("calendar.paste", &at(here, false, cal)).unwrap()["ids"][0].as_u64().unwrap();
+    s.run("calendar.paste", &at(cut, true, cal)).unwrap();
+    s.run("calendar.edit", &json!({"id": moved, "calendar": cal})).unwrap();
+    assert_eq!(waits(&s), [(Create, copy), (Create, cut), (Create, moved)]);
+    assert_eq!(creates(&mut s, id).len(), 3);
+    s.run("calendar.paste", &at(e, true, cal)).unwrap();
+    assert_eq!(waits(&s).last(), Some(&(Update, e)));
+    assert_eq!(s.mailbox.event(e).unwrap().start.iso(), "2026-11-25T10:00:00");
+    // Not a series or a meeting, nor one of the server's out of its calendar; nor with writes off.
+    let series = new(&mut s, json!({"title": "Serie", "recurrence": {"freq": "weekly"}}));
+    let meeting = new(&mut s, json!({"title": "Treffen", "attendees": "bo@example.org"}));
+    let before = s.mailbox.clone();
+    let refused = |s: &mut Session, command: &str, v: Value, why: &str| {
+        let said = s.run(command, &v).unwrap_err().to_string();
+        assert!(said.contains(why), "{command} {v}: {said}");
+        assert!(s.mailbox.events == before.events && s.mailbox.event_changes == before.event_changes, "{command} {v}");
+    };
+    refused(&mut s, "calendar.edit", json!({"id": series, "calendar": cal}), "not series yet");
+    refused(&mut s, "calendar.edit", json!({"id": meeting, "calendar": cal, "send": true}), "not meetings yet");
+    refused(&mut s, "calendar.paste", at(meeting, true, cal), "not meetings yet");
+    refused(&mut s, "calendar.paste", at(e, true, own), "can't send that change");
+    s.dav_enabled = false;
+    refused(&mut s, "calendar.paste", at(here, false, cal), "can't send that change");
+    refused(&mut s, "calendar.paste", at(here, true, cal), "can't send that change");
+    refused(&mut s, "calendar.edit", json!({"id": here, "calendar": cal}), "can't send that change");
+    // Nor a time change of one whose document isn't kept here.
+    s.dav_enabled = true;
+    let file = s.path.clone().unwrap();
+    crate::dav_raw::drop_one(&file, id, &format!("{COLLECTION}a.ics"));
+    let mut v = at(e, true, cal);
+    v["start"] = json!("2026-11-26T10:00");
+    refused(&mut s, "calendar.paste", v, "isn't kept on this computer");
+}
+
 /// The token and change tag the calendar is asked from next.
 fn from(s: &Session, id: Id) -> (String, String) {
     let c = &s.mailbox.account(id).unwrap().dav.as_ref().unwrap().collections[0];
@@ -2849,6 +2897,36 @@ fn what_a_read_brought_while_something_else_waited_comes_once_that_is_undone() {
 }
 
 #[test]
+fn an_appointment_moved_up_and_back_by_an_undo_after_a_lost_answer_is_not_there_twice() {
+    use mailcraft_model::DavPut;
+    let (mut s, id, _, _kept) = theirs();
+    let cal = s.mailbox.calendars.iter().find(|c| c.origin.account == id).unwrap().id;
+    let own = s.mailbox.calendars.iter().find(|c| c.origin.account == 0).unwrap().id;
+    let new = json!({"title": "Hier", "start": "2026-11-24T10:00", "end": "2026-11-24T11:00", "calendar": own});
+    let e = s.run("calendar.new", &new).unwrap()["id"].as_u64().unwrap();
+    s.run("calendar.edit", &json!({"id": e, "calendar": cal})).unwrap();
+    let up = creates(&mut s, id);
+    answered(&mut s, id, vec![answer(e, &up[0].name, DavPut::NotNow)]);
+    assert!(s.undo());
+    assert_eq!(s.mailbox.event(e).unwrap().calendar, own);
+    let name = format!("{}.ics", up[0].name);
+    apply(&mut s, id, None, vec![read(vec![change(&name, "\"e2\"", &up[0].body)], false, true, "t2")]);
+    assert_eq!(s.mailbox.events.values().filter(|e| e.title == "Hier").count(), 1);
+    assert_eq!(deletes(&mut s, id).iter().map(|d| d.etag.as_str()).collect::<Vec<_>>(), ["\"e2\""]);
+    // Nor when the change before that is undone too.
+    let e = s.run("calendar.new", &new).unwrap()["id"].as_u64().unwrap();
+    s.run("calendar.edit", &json!({"id": e, "title": "Dort"})).unwrap();
+    s.run("calendar.edit", &json!({"id": e, "calendar": cal})).unwrap();
+    let up = creates(&mut s, id);
+    answered(&mut s, id, vec![answer(e, &up[0].name, DavPut::NotNow)]);
+    assert!(s.undo() && s.undo());
+    let name = format!("{}.ics", up[0].name);
+    apply(&mut s, id, None, vec![read(vec![change(&name, "\"e3\"", &up[0].body)], false, true, "t3")]);
+    assert!(s.mailbox.events.values().all(|e| e.title != "Dort"), "{:?}", titles(&s));
+    assert!(deletes(&mut s, id).iter().any(|d| d.etag == "\"e3\""));
+}
+
+#[test]
 fn an_undone_second_change_leaves_the_first_to_go_over_what_was_read_since() {
     let (mut s, id, e, dir) = theirs_kept("undone-second");
     let doc = crate::dav_raw::read(s.path.as_deref().unwrap(), id, &format!("{COLLECTION}a.ics"), "").unwrap();
@@ -2862,6 +2940,19 @@ fn an_undone_second_change_leaves_the_first_to_go_over_what_was_read_since() {
     let up = updates(&mut s, id);
     assert!(up.len() == 1 && up[0].etag == "\"8\"" && up[0].body.contains("SUMMARY:Eins"), "{up:?}");
     let _ = std::fs::remove_dir_all(dir);
+}
+
+#[test]
+fn a_day_of_a_servers_series_is_not_cut_and_pasted_at_another_time() {
+    let (mut s, id, _, _kept) = theirs();
+    let cal = s.mailbox.calendars.iter().find(|c| c.origin.account == id).unwrap().id;
+    let series = event("s", 23, "Serie").replace("SUMMARY", "RRULE:FREQ=DAILY;COUNT=5\r\nSUMMARY");
+    apply(&mut s, id, None, vec![read(vec![change("s.ics", "\"8\"", &series)], false, true, "t2")]);
+    let serie = s.mailbox.events.values().find(|e| e.title == "Serie").unwrap().id;
+    let before = s.mailbox.events.clone();
+    let v = json!({"items": [{"id": serie, "day": "2026-11-24"}], "start": "2026-11-24T15:00", "cut": true, "calendar": cal});
+    assert!(s.run("calendar.paste", &v).is_err());
+    assert!(s.mailbox.events == before && s.mailbox.event_changes.is_empty());
 }
 
 #[test]
