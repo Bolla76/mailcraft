@@ -41,7 +41,7 @@
 //! server kept as it had it (`kept`). A change is written into the document the server sent, so
 //! an event whose document isn't kept here isn't changed from here.
 //!
-//! The commands are the host's, never an agent's, and ship switched off (`MAILCRAFT_DAV=1`).
+//! The commands are the host's, never an agent's, and disabled while [`Session::dav_enabled`] is off.
 
 use std::collections::{HashMap, HashSet};
 
@@ -82,9 +82,9 @@ pub struct Seen {
     pub bare: bool,
 }
 /// Most events one resource is taken to hold (a series with its changed occurrences).
-const MAX_PER_RESOURCE: usize = 1_000;
+pub(super) const MAX_PER_RESOURCE: usize = 1_000;
 /// Most calendars a mailbox has (as for those made elsewhere).
-const MAX_CALENDARS: usize = 200;
+pub(crate) const MAX_CALENDARS: usize = 200;
 /// Longest line (a title, a place, a name, a category) and note kept of a server's event, and
 /// most categories, attendees and skipped days: as for a subscribed calendar.
 const MAX_LINE: usize = 500;
@@ -267,7 +267,7 @@ fn anew(s: &mut Session, account: Id, href: &str, took: &mut Took) {
     let of_it = |e: &&std::sync::Arc<Event>| e.origin.account == account && !e.origin.id.is_empty() && resource_of(&e.origin.id) == href;
     let here: Vec<Id> = s.mailbox.events.values().filter(of_it).map(|e| e.id).collect();
     s.mailbox.event_changes.retain(|c| !(c.account == account && resource_of(&c.remote) == href));
-    let single = here.len() == 1 && s.mailbox.event_changes.len() < MAX_EVENT_CHANGES;
+    let single = s.dav_writes_on() && here.len() == 1 && s.mailbox.event_changes.len() < MAX_EVENT_CHANGES;
     for id in here {
         let Some(e) = s.mailbox.event(id) else { continue };
         let title = e.title.clone();
@@ -865,7 +865,7 @@ fn request(s: &mut Session, v: &Value) -> CmdResult {
                 && wanted.is_none_or(|id| id == a.id)
                 && !skip.contains(&a.id)
         })
-        .min_by_key(|a| (s.dav_asked.get(&a.id).copied().unwrap_or(i64::MIN), a.id))
+        .min_by_key(|a| (s.dav_asked.get(&a.id).map_or(i64::MIN, |(at, _)| *at), a.id))
         .ok_or_else(|| fail("no account has a calendar server"))?;
     let Some(server) = account.dav.as_ref() else { return Err(fail("no account has a calendar server")) };
     let now = s.now();
@@ -880,6 +880,11 @@ fn request(s: &mut Session, v: &Value) -> CmdResult {
         .filter(|state| held.contains(state.href.as_str()))
         .map(|state| DavAskCollection { href: state.href.clone(), sync_token: state.sync_token.clone(), ctag: state.ctag.clone(), known: Vec::new() })
         .collect();
+    // (Each calendar in its turn is the first: one that uses up what a run brings, every time,
+    // keeps none of the others waiting for good.)
+    let times = s.dav_asked.get(&account.id).map_or(0, |(_, times)| *times);
+    let first = times.checked_rem(collections.len()).unwrap_or(0);
+    collections.rotate_left(first);
     // What is here, by collection, in one look at the events: a read (and one that goes on after a
     // read that stopped short) fetches only what is new or changed. A resource the server gave no
     // ETag for is left out once a day, so that it is read again.
@@ -940,9 +945,12 @@ fn request(s: &mut Session, v: &Value) -> CmdResult {
             ask.known.push(DavKnown { href: href.to_string(), etag: etag.clone() });
         }
     }
-    let creates = creates(s, account.id, &collections);
-    let deletes = deletes(s, account.id, &collections);
-    let updates = updates(s, account.id, &collections);
+    // (What waits from a session that sent changes goes on waiting in one that doesn't.)
+    let (creates, deletes, updates) = if s.dav_writes_on() {
+        (creates(s, account.id, &collections), deletes(s, account.id, &collections), updates(s, account.id, &collections))
+    } else {
+        Default::default()
+    };
     // What each event is as it goes, for its answer to be taken against; and kept with the change
     // that waits, for a read to settle it by when no answer comes ([`EventChange::tried`]).
     let changed = |href: &str| {
@@ -979,8 +987,8 @@ fn request(s: &mut Session, v: &Value) -> CmdResult {
         updates,
     };
     // (After every other, even within one second.)
-    let turn = now.max(s.dav_asked.values().copied().max().map_or(i64::MIN, |last| last.saturating_add(1)));
-    s.dav_asked.insert(ask.account, turn);
+    let turn = now.max(s.dav_asked.values().map(|(at, _)| *at).max().map_or(i64::MIN, |last| last.saturating_add(1)));
+    s.dav_asked.insert(ask.account, (turn, times.wrapping_add(1)));
     let from = ask.collections.iter().map(|c| (c.href.clone(), (c.sync_token.clone(), c.ctag.clone()))).collect();
     s.dav_asked_from.insert(ask.account, from);
     note_going(s, &ask);
@@ -1277,12 +1285,15 @@ fn take_in(s: &mut Session, download: &DavDownload) -> Result<Took, CmdError> {
     changed |= take_deleted(s, account, &download.deleted, &mut took);
     changed |= take_updated(s, account, &download.updated, &offset_at, &mut took);
     changed |= without_document(s, account, &server, file.as_deref(), &mut took);
-    // (Counted once: each read adds to it. What waits to be sent is looked at once, too.)
+    // (Counted once: each read adds to it. What waits to be sent is looked at once, too. Not what
+    // the account has from another server, Microsoft's say.)
+    let calendars: HashSet<Id> =
+        s.mailbox.calendars.iter().filter(|c| c.origin.account == account && super::remote::from_dav(&s.mailbox, c)).map(|c| c.id).collect();
     let mut room = s
         .mailbox
         .events
         .values()
-        .filter(|e| e.origin.account == account && !e.origin.id.is_empty())
+        .filter(|e| calendars.contains(&e.calendar) && e.origin.account == account && !e.origin.id.is_empty())
         .fold(Room::default(), |r, e| Room { total: r.total.saturating_add(1), text: r.text.saturating_add(text_size(e)) });
     let pending: HashSet<Id> = s.mailbox.event_changes.iter().map(|c| c.event).collect();
     let mut reads = 0usize;
@@ -1525,6 +1536,14 @@ fn take_listing(
                 }
             }
             None if mailbox.calendars.len() < MAX_CALENDARS => {
+                // (Read from the start, whatever one before it was read up to: its state may have
+                // been kept when that calendar went, as 0.17.1 could.)
+                if let Some(d) = mailbox.account_mut(account).ok().and_then(|a| a.dav.as_mut())
+                    && let Some(c) = d.collections.iter_mut().find(|c| c.href == item.href)
+                {
+                    c.sync_token.clear();
+                    c.ctag.clear();
+                }
                 let color = item.color.unwrap_or_else(|| super::calendar::next_color(mailbox));
                 let id = mailbox.alloc_id();
                 let origin = Origin { account, id: item.href.clone(), ..Default::default() };
@@ -1677,7 +1696,9 @@ fn take_read(
                 guest: !owner.is_empty()
                     && event.organizer.as_ref().is_some_and(|o| !o.email.trim().is_empty() && !o.email.trim().eq_ignore_ascii_case(&owner)),
                 occurrence: None,
-                original: None,
+                // (When its series has a changed day, as the reader made it out: an invitation to
+                // that day names it by it.)
+                original: event.origin.original,
             };
             tidy(&mut event);
             let size = text_size(&event);

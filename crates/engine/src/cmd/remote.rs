@@ -860,6 +860,15 @@ pub(super) fn new_token(event: Id, salt: u64) -> String {
     format!("{:08x}-{:04x}-4{:03x}-a{:03x}-{:012x}", a >> 32, (a >> 16) & 0xFFFF, a & 0xFFF, (b >> 48) & 0xFFF, b & 0xFFFF_FFFF_FFFF)
 }
 
+/// Whether a calendar comes from its account's calendar server (#209), not from the server the
+/// account's mail and other calendars are on: an account can have both (a Microsoft sign-in, an
+/// Exchange server, JMAP), and what that server lists, is asked for or answers is not about this one.
+pub fn from_dav(mailbox: &Mailbox, calendar: &Calendar) -> bool {
+    keeper(mailbox, &calendar.origin)
+        .and_then(|a| a.dav.as_ref())
+        .is_some_and(|d| d.collections.iter().any(|s| !s.contacts && s.href == calendar.origin.id))
+}
+
 /// Refuse to change what is in a calendar that an account's server keeps and the account may
 /// only read (somebody else's, a calendar of holidays): the server would refuse it anyway.
 pub(crate) fn writable(mailbox: &Mailbox, calendar: Id) -> Result<(), CmdError> {
@@ -884,11 +893,7 @@ pub(crate) fn writable(mailbox: &Mailbox, calendar: Id) -> Result<(), CmdError> 
         // A calendar on a calendar server (#209): one the server lets new events into takes
         // what [`writable_for_new`] and [`dav_changeable`] allow (D6), and nothing else yet; one
         // it doesn't is read only. (Whatever rights a file says it has: the server says them.)
-        Some(c)
-            if keeper(mailbox, &c.origin)
-                .and_then(|a| a.dav.as_ref())
-                .is_some_and(|d| d.collections.iter().any(|s| !s.contacts && s.href == c.origin.id)) =>
-        {
+        Some(c) if from_dav(mailbox, c) => {
             if dav_addable(mailbox, calendar) {
                 Err(failed!("The calendar \"{name}\" is on a calendar server: this version can't send that change to it yet.", name = c.name))
             } else {
@@ -1001,10 +1006,17 @@ pub(super) fn shown_whole(raw: &str, e: &Event) -> bool {
 }
 
 /// [`writable`] for an event about to be made in `calendar`: also a CalDAV calendar new events
-/// may go into ([`dav_addable`]), while the feature is switched on (`Session::dav_enabled`):
-/// switched off, nothing would send the change, so it is refused as before.
+/// may go into ([`dav_addable`]), while changes go up at all ([`Session::dav_writes_on`]):
+/// otherwise nothing would send the change, so it is refused.
 pub(crate) fn writable_for_new(s: &Session, calendar: Id) -> Result<(), CmdError> {
-    if s.dav_enabled && dav_addable(&s.mailbox, calendar) { Ok(()) } else { writable(&s.mailbox, calendar) }
+    if !dav_addable(&s.mailbox, calendar) {
+        return writable(&s.mailbox, calendar);
+    }
+    if s.dav_writes_on() {
+        return Ok(());
+    }
+    let name = s.mailbox.calendar(calendar).map(|c| c.name.as_str()).unwrap_or_default();
+    Err(failed!("The calendar \"{name}\" is on a calendar server: this version reads it but can't send changes to it yet.", name = name))
 }
 
 /// An event was made in (or put into) a calendar that a server keeps: it is that server's from
@@ -2944,10 +2956,11 @@ pub const LOCAL_CALENDAR: &str = "On this computer";
 /// was, is called what the server calls it.
 fn settle_calendars(mailbox: &mut Mailbox) {
     let server_kept = |mailbox: &Mailbox, calendar: &Calendar| keeper(mailbox, &calendar.origin).is_some();
-    // (A JMAP account's calendars are only read, #1072: new events still go to the mailbox's own,
-    // which stays as it is beside them.)
-    let takes_events =
-        |mailbox: &Mailbox, calendar: &Calendar| keeper(mailbox, &calendar.origin).is_some_and(|a| a.kind != mailcraft_model::AccountKind::Jmap);
+    // (A JMAP account's calendars, #1072, and those of a calendar server, #209, are only read: new
+    // events still go to the mailbox's own, which stays as it is beside them.)
+    let takes_events = |mailbox: &Mailbox, calendar: &Calendar| {
+        keeper(mailbox, &calendar.origin).is_some_and(|a| a.kind != mailcraft_model::AccountKind::Jmap) && !from_dav(mailbox, calendar)
+    };
     if !mailbox.calendars.iter().any(|calendar| takes_events(mailbox, calendar)) {
         return;
     }
@@ -3968,12 +3981,14 @@ pub fn apply_calendars(s: &mut Session, download: &CalendarsDownload) -> CmdResu
     // What the server no longer lists: never the main one, and only when the list is all of it.
     let gone: Vec<Id> = if download.complete {
         // (One opened by address goes only when the owner removes it: a list that hasn't it, for
-        // a calendar that couldn't be read just now, takes nothing away.)
+        // a calendar that couldn't be read just now, takes nothing away. And one from the account's
+        // calendar server (#209) is never on this list: that server's own says when it goes.)
         let followed = |calendar: &&Calendar| {
             calendar.origin.account == account
                 && !calendar.origin.id.is_empty()
                 && !listed.contains(&calendar.origin.id)
                 && !is_opened(&calendar.origin.id)
+                && !from_dav(mailbox, calendar)
         };
         mailbox.calendars.iter().filter(followed).map(|calendar| calendar.id).collect()
     } else {
@@ -4216,7 +4231,15 @@ fn apply_categories_command(s: &mut Session, v: &Value) -> CmdResult {
 }
 
 fn forget_command(s: &mut Session, v: &Value) -> CmdResult {
-    forget(s, p::req_id(v, "account")?)
+    let account = p::req_id(v, "account")?;
+    let gone = forget(s, account)?;
+    // Its calendar server's calendars went too (#209): they are read from the start again, not from
+    // where the last read stopped, which would bring only what changed since.
+    if let Some(server) = s.mailbox.account_mut(account).ok().and_then(|a| a.dav.as_mut()) {
+        server.collections.clear();
+        super::dav_sync::forget_server(s, account);
+    }
+    Ok(gone)
 }
 
 fn event_changes_command(s: &mut Session, v: &Value) -> CmdResult {
