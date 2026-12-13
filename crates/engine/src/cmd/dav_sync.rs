@@ -307,8 +307,8 @@ fn deletes(s: &Session, account: Id, collections: &[DavAskCollection]) -> Vec<Da
 /// The events of the account's calendar servers changed here (#209 D6), each as the server's own
 /// document with what changed written into it ([`mailcraft_ical::patch_event`]), to be put over
 /// the resource only while it has the ETag the change was made on; [`MAX_EVENT_OPS`] at most.
-// (A change whose document isn't kept here is refused when it is made, and given up when the
-// document goes later: [`without_document`].)
+// (A change that can't be written into the document is refused when it is made, and given up when
+// the document goes, or becomes one that can't take it, later: [`without_document`].)
 fn updates(s: &Session, account: Id, collections: &[DavAskCollection]) -> Vec<DavUpdate> {
     let Some(file) = s.path.as_deref() else { return Vec::new() };
     let now = s.now();
@@ -323,13 +323,23 @@ fn updates(s: &Session, account: Id, collections: &[DavAskCollection]) -> Vec<Da
         if etag.is_empty() || !super::remote::dav_addable(&s.mailbox, event.calendar) {
             continue;
         }
-        let Some(raw) = raw::read(file, account, &change.remote) else { continue };
-        let opts = mailcraft_ical::WriteOptions { method: String::new(), now };
-        let fresh = mailcraft_ical::write_in(&[event], &[], &opts, Some(s.zone()));
-        let Some(body) = mailcraft_ical::patch_event(&raw, &fresh, &properties_changed(change.base.as_deref(), event)) else { continue };
+        let Some(body) = raw::read(file, account, &change.remote).and_then(|raw| body_of(s, &raw, change)) else { continue };
         out.push(DavUpdate { collection: collection.href.clone(), href: change.remote.clone(), etag, body });
     }
     out
+}
+
+/// The document that brings the waiting `change` to the server: `raw`, the one kept here, with what
+/// changed written into it. `None` when it can't take the change (more than one event in it, or
+/// anything else MailCraft doesn't show: [`super::remote::shown_whole`]).
+fn body_of(s: &Session, raw: &str, change: &EventChange) -> Option<String> {
+    let event = s.mailbox.event(change.event).filter(|e| e.origin.id == change.remote)?;
+    if !super::remote::shown_whole(raw, event) {
+        return None;
+    }
+    let opts = mailcraft_ical::WriteOptions { method: String::new(), now: s.now() };
+    let fresh = mailcraft_ical::write_in(&[event], &[], &opts, Some(s.zone()));
+    mailcraft_ical::patch_event(raw, &fresh, &properties_changed(change.base.as_deref(), event))
 }
 
 /// The properties of the event that differ from what its server has (`base`): only those are taken
@@ -445,8 +455,9 @@ fn ask_the_read(s: &mut Session, at: usize, took: &mut Took) -> bool {
 }
 
 /// The changes waiting to go up whose server document is no longer kept here (let go of for room,
-/// or cleared, since they were made): they could never be written into it, and would hold back
-/// every read of their event. Each is given up and the owner told, its event loses its ETag and
+/// or cleared, since they were made), or can't take them ([`body_of`]), or whose calendar the
+/// server lets the account only read by now: they could never go, and would hold back every read
+/// of their event. (One that can't be read just now is no reason.) Each is given up and the owner told, its event loses its ETag and
 /// its collection is read whole again, which brings the event as the server has it, document and
 /// all. One still waiting for its ETag waits for the read that brings both. Whether any went.
 fn without_document(s: &mut Session, account: Id, server: &DavServer, file: Option<&std::path::Path>, took: &mut Took) -> bool {
@@ -457,7 +468,12 @@ fn without_document(s: &mut Session, account: Id, server: &DavServer, file: Opti
         .iter()
         .filter(|c| c.account == account && c.kind == EventChangeKind::Update && ours(&c.remote))
         .filter(|c| c.base.as_deref().is_some_and(|b| !b.origin.change_key.is_empty()))
-        .filter(|c| file.is_none_or(|file| !raw::has(file, account, &c.remote)))
+        .filter(|c| {
+            s.mailbox.event(c.event).is_some_and(|e| !super::remote::dav_addable(&s.mailbox, e.calendar))
+                || file.is_none_or(|file| {
+                    !raw::has(file, account, &c.remote) || raw::read(file, account, &c.remote).is_some_and(|raw| body_of(s, &raw, c).is_none())
+                })
+        })
         .map(|c| (c.event, c.remote.clone(), c.base.as_deref().map(|b| b.title.clone()).unwrap_or_default()))
         .collect();
     for (id, href, title) in &lost {
@@ -472,6 +488,20 @@ fn without_document(s: &mut Session, account: Id, server: &DavServer, file: Opti
         took.told = true;
     }
     !lost.is_empty()
+}
+
+/// The appointments waiting to be made in a calendar the server lets the account only read by now:
+/// refused, as if it had said so when asked.
+fn shut_out(s: &Session, account: Id, server: &DavServer) -> Vec<DavCreated> {
+    let shut = |e: &Event| {
+        let home = s.mailbox.calendar(e.calendar).map(|c| c.origin.id.as_str()).unwrap_or_default();
+        server.collections.iter().any(|c| c.href == home) && !super::remote::dav_addable(&s.mailbox, e.calendar)
+    };
+    let waiting = s.mailbox.event_changes.iter().filter(|c| c.account == account && c.kind == EventChangeKind::Create);
+    waiting
+        .filter(|c| s.mailbox.event(c.event).is_some_and(shut))
+        .map(|c| DavCreated { event: c.event, outcome: DavPut::Refused, ..Default::default() })
+        .collect()
 }
 
 /// The server took a change of `href` that no longer waits here. The event as it is here goes up
@@ -1108,6 +1138,8 @@ fn take_in(s: &mut Session, download: &DavDownload) -> Result<Took, CmdError> {
     let found = found_there(s, account, download);
     changed |= take_created(s, account, &found, &offset_at, &mut took);
     changed |= take_created(s, account, &download.created, &offset_at, &mut took);
+    let shut = shut_out(s, account, &server);
+    changed |= take_created(s, account, &shut, &offset_at, &mut took);
     changed |= take_deleted(s, account, &download.deleted, &mut took);
     changed |= take_updated(s, account, &download.updated, &offset_at, &mut took);
     changed |= without_document(s, account, &server, file.as_deref(), &mut took);
@@ -1225,8 +1257,22 @@ fn take_listing(
             .and_then(|a| a.dav.as_ref())
             .map(|d| d.collections.iter().filter(|c| !c.contacts && !keep.contains(c.href.as_str())).map(|c| c.href.clone()).collect())
             .unwrap_or_default();
-        let pending: HashSet<Id> = s.mailbox.event_changes.iter().map(|c| c.event).collect();
         for href in gone {
+            // (What waits for a read to show what the server has of it waits in vain, and what was
+            // to be deleted is gone.)
+            let mut kept = Vec::new();
+            s.mailbox.event_changes.retain(|c| {
+                let deleted = c.kind == EventChangeKind::Delete;
+                let asks = c.kind == EventChangeKind::Update && c.base.as_deref().is_some_and(|b| b.origin.change_key.is_empty());
+                let ends = c.account == account && within(&href, &c.remote) && (deleted || asks);
+                took.told |= ends;
+                if ends && asks {
+                    kept.push(c.base.as_deref().map(|b| b.title.clone()).unwrap_or_default());
+                }
+                !ends
+            });
+            took.kept.append(&mut kept);
+            let pending: HashSet<Id> = s.mailbox.event_changes.iter().map(|c| c.event).collect();
             let ids: HashSet<Id> = s.mailbox.calendars.iter().filter(|c| c.origin.account == account && c.origin.id == href).map(|c| c.id).collect();
             // (Only what the server gave goes, as when the server is put away: anything else in
             // the calendar stays, and the calendar with it, as the mailbox's own.)

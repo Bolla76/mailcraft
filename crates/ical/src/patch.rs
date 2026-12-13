@@ -22,6 +22,8 @@ struct Group<'a> {
 
 fn groups(doc: &str) -> Option<Vec<Group<'_>>> {
     let mut out: Vec<Group<'_>> = Vec::new();
+    // (The mark some servers begin a file with is no part of its first line.)
+    let doc = doc.strip_prefix('\u{feff}').unwrap_or(doc);
     for (n, line) in doc.split('\n').enumerate() {
         if n >= MAX_LINES {
             return None;

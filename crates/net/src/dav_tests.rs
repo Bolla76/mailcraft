@@ -1381,3 +1381,24 @@ fn a_new_event_for_a_calendar_that_is_gone_is_refused() {
         assert_eq!(out.created.iter().map(|c| c.outcome).collect::<Vec<_>>(), [mailcraft_model::DavPut::Refused], "{status}");
     }
 }
+
+/// A change or a deletion no request can be made of (an ETag the server gave without its quotes, a
+/// document too large to send) is refused without a word to the server, not tried for good.
+#[test]
+fn a_change_no_request_can_be_made_of_is_refused_at_once() {
+    let x = Scripted::new(|_| multistatus(""));
+    let mut ask = collection_ask();
+    let work = format!("{ORIGIN}/cal/work/");
+    let update = |name: &str, etag: &str, body: String| mailcraft_model::DavUpdate {
+        collection: work.clone(),
+        href: format!("{work}{name}.ics"),
+        etag: etag.into(),
+        body,
+    };
+    ask.updates = vec![update("a", "abc", event_doc("a")), update("b", "\"1\"", "x".repeat(16 * 1024 * 1024))];
+    ask.deletes = vec![mailcraft_model::DavDelete { collection: work.clone(), href: format!("{work}c.ics"), etag: "abc".into() }];
+    let out = run(&ask, &Held::new(Some(PASSWORD)).lookup(), &x, NOW, &Limits::default());
+    assert_eq!(out.updated.iter().map(|u| u.outcome).collect::<Vec<_>>(), [mailcraft_model::DavPutOver::Refused; 2]);
+    assert_eq!(out.deleted.iter().map(|d| d.outcome).collect::<Vec<_>>(), [mailcraft_model::DavGone::Refused]);
+    assert!(x.seen.borrow().iter().all(|(url, _)| !url.ends_with(".ics")), "{:?}", x.seen.borrow());
+}

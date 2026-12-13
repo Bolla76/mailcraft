@@ -153,3 +153,10 @@ fn a_documents_shape_is_what_it_says_not_what_is_read_of_it() {
     assert_eq!(shape(&RAW.replace("END:VCALENDAR", second)), Some(Shape { events: 2, ..one }));
     assert_eq!(shape(&RAW.replace("END:VEVENT\r\n", "")), None, "a component left open");
 }
+
+#[test]
+fn a_document_that_begins_with_a_byte_order_mark_is_changed_as_any_other() {
+    let raw = format!("\u{feff}{RAW}");
+    assert_eq!(shape(&raw), shape(RAW));
+    assert!(patch_event(&raw, FRESH, &["SUMMARY"]).unwrap().starts_with("BEGIN:VCALENDAR\r\n"));
+}

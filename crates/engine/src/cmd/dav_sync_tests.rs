@@ -2517,6 +2517,27 @@ fn an_appointment_refused_at_the_retry_but_made_before_is_not_there_twice() {
 
 // ----- Changes that can't be written, alarms, and texts as they come back (#209 D6) -----
 
+/// A document that begins with a byte order mark takes a change as any other does; one that
+/// becomes a document of two appointments while a change waits can't, so the change is given up
+/// and the owner told, not skipped for good.
+#[test]
+fn a_change_goes_into_a_marked_document_and_is_given_up_for_one_that_can_not_take_it() {
+    let (mut s, id, e, dir) = theirs_kept("mark");
+    let marked = format!("\u{feff}{}", event("a", 22, "Mit Marke"));
+    apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"8\"", &marked)], false, true, "t2")]);
+    s.run("calendar.edit", &json!({"id": e, "title": "Meins"})).unwrap();
+    assert!(updates(&mut s, id)[0].body.contains("SUMMARY:Meins"));
+    let two = event("a", 22, "Am Telefon")
+        .replace("END:VCALENDAR", "BEGIN:VEVENT\r\nUID:z\r\nDTSTART:20261128T100000Z\r\nSUMMARY:Zweiter\r\nEND:VEVENT\r\nEND:VCALENDAR");
+    apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"9\"", &two)], false, true, "t3")]);
+    let said = apply(&mut s, id, None, vec![]);
+    assert_eq!(said["kept"], json!(["Mit Marke"]), "told");
+    assert!(s.mailbox.event_changes.is_empty());
+    let state = &s.mailbox.account(id).unwrap().dav.as_ref().unwrap().collections[0];
+    assert_eq!(state.sync_token, "", "read whole next");
+    let _ = std::fs::remove_dir_all(dir);
+}
+
 /// What is cut away of a text on its way in (two spaces in a title, a joiner in a note) makes no
 /// conflict: an appointment made with it, changed or deleted before the first read, is the one
 /// the server has.
@@ -2546,4 +2567,89 @@ fn texts_that_come_back_tidied_are_no_conflict() {
         assert_eq!(updates(&mut s, id).iter().filter(|u| u.body.contains("LOCATION:Raum 2")).count(), usize::from(what == "change"), "{what}");
         assert_eq!(deletes(&mut s, id).len(), usize::from(what == "deletion"), "{what}");
     }
+}
+
+/// A calendar that is gone from the server takes along what waited for a read of it: nothing
+/// waits for good, and the owner is told of a change that got lost.
+#[test]
+fn what_waits_for_a_read_of_a_calendar_that_is_gone_ends_with_it() {
+    for what in ["calendar.edit", "calendar.delete"] {
+        let (mut s, id, e, _kept) = theirs();
+        s.run(what, &json!({"id": e, "title": "Meins"})).unwrap();
+        for outcome in [mailcraft_model::DavPutOver::NotNow, mailcraft_model::DavPutOver::Conflict] {
+            updates(&mut s, id);
+            update_answer(&mut s, id, outcome);
+        }
+        assert_eq!(s.mailbox.event_changes.len(), 1, "{what}: waits for the read");
+        let none = DavListing { calendars: vec![], ..listing() };
+        let said = apply(&mut s, id, Some(none), vec![]);
+        assert!(s.mailbox.event_changes.is_empty() && !s.can_undo(), "{what}");
+        assert!(s.mailbox.calendars.iter().all(|c| c.origin.id != COLLECTION), "{what}: the calendar goes");
+        assert_eq!(said["kept"], if what == "calendar.edit" { json!(["Vom Server"]) } else { json!([]) }, "{what}");
+    }
+}
+
+/// A calendar the server lets the account only read by now: a change that waits is given up and
+/// an appointment that waits stays on this computer, both told; neither waits for good.
+#[test]
+fn what_waits_for_a_calendar_that_may_only_be_read_by_now_is_given_up() {
+    let (mut s, id, e, _kept) = theirs();
+    let cal = s.mailbox.event(e).unwrap().calendar;
+    s.run("calendar.edit", &json!({"id": e, "title": "Meins"})).unwrap();
+    s.run("calendar.new", &json!({"title": "Neu", "start": "2026-11-20T10:00", "end": "2026-11-20T11:00", "calendar": cal})).unwrap();
+    let mut shut = listing();
+    shut.calendars[0].read_only = true;
+    let said = apply(&mut s, id, Some(shut), vec![]);
+    assert_eq!((&said["kept"], &said["refused"]), (&json!(["Vom Server"]), &json!(["Neu"])));
+    assert!(s.mailbox.event_changes.is_empty());
+    assert!(s.mailbox.events.values().any(|e| e.title == "Neu" && e.calendar != cal), "kept on this computer");
+}
+
+/// A document that can't be read just now is no reason to give a change up.
+#[test]
+fn a_document_that_can_not_be_read_just_now_keeps_the_change() {
+    let (mut s, id, e, dir) = theirs_kept("unreadable");
+    s.run("calendar.edit", &json!({"id": e, "title": "Meins"})).unwrap();
+    let mut files = vec![dir.clone()];
+    while let Some(at) = files.pop() {
+        if at.is_dir() {
+            files.extend(std::fs::read_dir(&at).unwrap().map(|f| f.unwrap().path()));
+        } else if std::fs::read_to_string(&at).is_ok_and(|t| t.contains("BEGIN:VCALENDAR")) {
+            std::fs::write(&at, [0xff, 0xfe]).unwrap();
+        }
+    }
+    let said = apply(&mut s, id, None, vec![]);
+    assert_eq!((said["kept"].clone(), s.mailbox.event_changes.len()), (json!([]), 1));
+    let _ = std::fs::remove_dir_all(dir);
+}
+
+/// Documents that came to hold what MailCraft doesn't show while a change waits: the change is
+/// given up, not written into them.
+#[test]
+fn a_change_is_given_up_for_a_document_that_holds_more_by_now() {
+    for more in ["ATTENDEE:mailto:bo@example.org", "RDATE:20261129T100000Z"] {
+        let (mut s, id, e, _kept) = theirs();
+        s.run("calendar.edit", &json!({"id": e, "title": "Meins"})).unwrap();
+        let doc = event("a", 22, "Am Telefon").replace("SUMMARY", &format!("{more}\r\nSUMMARY"));
+        let file = s.path.clone().unwrap();
+        assert!(crate::dav_raw::Store::open(&file, id).keep(&format!("{COLLECTION}a.ics"), &doc, i64::MAX, &Default::default));
+        assert!(updates(&mut s, id).is_empty(), "{more}");
+        let said = apply(&mut s, id, None, vec![]);
+        assert_eq!((&said["kept"], s.mailbox.event_changes.len()), (&json!(["Vom Server"]), 0), "{more}");
+    }
+}
+
+/// What waits in another calendar of the account stays when one is gone.
+#[test]
+fn a_calendar_that_is_gone_takes_nothing_of_another_along() {
+    const OTHER: &str = "https://dav.example.org/cal/ada/home/";
+    let (mut s, id, e, _kept) = theirs();
+    let other = || mailcraft_model::DavCalendar { href: OTHER.into(), name: "Home".into(), ..Default::default() };
+    let both = DavListing { calendars: vec![listing().calendars[0].clone(), other()], ..listing() };
+    apply(&mut s, id, Some(both), vec![]);
+    s.run("calendar.delete", &json!({"id": e})).unwrap();
+    assert_eq!(deletes(&mut s, id).len(), 1);
+    apply(&mut s, id, Some(listing()), vec![]);
+    assert!(s.mailbox.calendars.iter().all(|c| c.origin.id != OTHER), "gone");
+    assert_eq!(deletes(&mut s, id).len(), 1, "still to go");
 }

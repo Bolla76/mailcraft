@@ -401,6 +401,12 @@ impl Run<'_> {
                 out.deleted.push(answer);
                 continue;
             };
+            // (An ETag no precondition may name: it can't go now or later.)
+            if self.sites.get(site).is_some_and(|s| s.anon.delete(collection, href, etag).is_err()) {
+                answer.outcome = DavGone::Refused;
+                out.deleted.push(answer);
+                continue;
+            }
             let build = |e: &Endpoint, target: &str| {
                 if target != href {
                     return Err(RequestError::Invalid);
@@ -439,6 +445,12 @@ impl Run<'_> {
                 out.updated.push(answer);
                 continue;
             };
+            // (Such an ETag, or a document too large to send: it can't go now or later.)
+            if self.sites.get(site).is_some_and(|s| s.anon.put_change(Kind::Calendar, collection, href, etag, body).is_err()) {
+                answer.outcome = DavPutOver::Refused;
+                out.updated.push(answer);
+                continue;
+            }
             let build = |e: &Endpoint, target: &str| {
                 if target != href {
                     return Err(RequestError::Invalid);
