@@ -528,3 +528,42 @@ fn a_refused_removal_leaves_the_message_it_went_to_with_its_header_lines_to_lift
     run(&mut s, "mail.select", json!({"id": rows[3]}));
     assert_eq!(line(&s).as_deref(), Some("<mailto:leave@example.org>"), "lifted once shown");
 }
+
+/// The same Move with File › Options waiting some seconds, of two messages out of the Outbox. An
+/// agent's Undo, which would put them back in the Outbox (it may not send from there), is refused
+/// once it ran: the Move is the last step done again, and the message the selection fell on still
+/// waits. The mark made once its seconds are up goes into the Move as before: the owner's Undo
+/// puts the message back and leaves it read.
+#[test]
+fn after_a_refused_undo_a_mark_made_once_the_seconds_are_up_still_stays_through_undo() {
+    use crate::agent::Class;
+    let mut s = Session::at(sample::mailbox(now(), 0), now(), 0);
+    let account = s.mailbox.accounts[0].id;
+    let outbox = s.mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
+    let (early, late) = (now() - 7_200, now() - 3_600);
+    let first = Message { account, folder: outbox, subject: "Zebrafish tank one".into(), date: late, received: late, ..Default::default() };
+    let first = s.mailbox.add_message(first).unwrap();
+    let second = Message { account, folder: outbox, subject: "Zebrafish tank two".into(), date: early, received: early, ..Default::default() };
+    let second = s.mailbox.add_message(second).unwrap();
+    s.mailbox_changed();
+    let projects = run(&mut s, "folder.new", json!({"name": "Projects", "account": account, "parent": null}))["id"].as_u64().unwrap();
+    run(&mut s, "view.search", json!({"query": "zebrafish", "scope": "everywhere"}));
+    run(&mut s, "file.options", json!({"readDelay": 10}));
+    run(&mut s, "mail.select", json!({"id": first}));
+    run(&mut s, "mail.move", json!({"ids": [first, second], "folder": projects}));
+    assert_eq!(s.sel.messages, [second]);
+    let waiting = s.read_waiting();
+    assert_eq!(waiting.map(|(id, _)| id), Some(second));
+    s.agent = Some(Class::ALL.into_iter().filter(|c| *c != Class::Send).collect());
+    let refused = s.run("edit.undo", &json!({}));
+    s.agent = None;
+    assert!(refused.is_err(), "an agent without Send puts no mail in the Outbox");
+    assert!([first, second].iter().all(|id| s.mailbox.message(*id).unwrap().folder == projects), "the Move stands");
+    assert_eq!(s.read_waiting(), waiting, "the same wait as before the Undo");
+    assert_eq!(run(&mut s, "mail.markShownRead", json!({})), json!({"marked": true}));
+    assert!(read(&s, second));
+    run(&mut s, "edit.undo", json!({}));
+    assert!([first, second].iter().all(|id| s.mailbox.message(*id).unwrap().folder == outbox), "both back");
+    assert!(read(&s, second), "Undo leaves the one the Move went to read");
+    assert!(!read(&s, first), "the first as it was before the Move");
+}

@@ -1576,7 +1576,8 @@ pub struct Session {
     /// The wait a step's command started (the message a removal went to, #2004), by the second
     /// half of [`Session::waiting_read`], and the step count right after that step: while that
     /// wait and that count stand, the mark made once the seconds are up goes into the step, as
-    /// one made at once does ([`Session::read_into_step`]).
+    /// one made at once does ([`Session::read_into_step`]). (An Undo or Redo refused once it ran
+    /// puts that step back, and the count it moved on to with it.)
     read_wait_step: Option<(u64, u64)>,
     /// The known correspondents, and the sender warnings worked out against them
     /// ([`Session::sender_warnings`]). Never saved.
@@ -2637,11 +2638,16 @@ impl Session {
         if self.read_wait_step != Some((wait, self.steps_moved)) {
             return;
         }
+        let Some(was) = self.history.last().and_then(|step| step.mailbox.messages.get(&id)).filter(|m| !m.read) else { return };
+        let mut read = Message::clone(was);
+        read.read = true;
+        let read = Arc::new(read);
+        // What it keeps on disk (its header block, from before its lines were lifted) may be named
+        // by the copy it replaces alone: kept from the sweep before that copy is let go of, as
+        // [`Session::revise_step_messages`] keeps what it puts in a step.
+        self.hold([&read]);
         let Some(step) = self.history.last_mut() else { return };
-        let Some(was) = step.mailbox.messages.get(&id).filter(|m| !m.read) else { return };
-        let mut was = Message::clone(was);
-        was.read = true;
-        step.mailbox.messages.insert(id, Arc::new(was));
+        step.mailbox.messages.insert(id, read);
         // And read as the step left it, where that is noted (the message of a Microsoft, Exchange
         // or JMAP account): the mark is then no change of the step's, as one made at once isn't.
         if let Some(after) = step.touched.message_mut(id) {
@@ -5381,6 +5387,8 @@ impl Session {
         let signature_edit = self.signature_edit.clone();
         let view = self.view.clone();
         let waiting_read = self.waiting_read;
+        // A wait whose mark goes into the last step done ([`Session::read_into_step`]), while it does.
+        let wait_step = self.read_wait_step.filter(|(_, at)| *at == self.steps_moved);
         let list_before = self.list_of();
         // The counts as they stand before the command: only those are carried through read marks
         // alone ([`Session::keep_through_read_marks`]). Counts the command builds as it runs
@@ -5562,9 +5570,12 @@ impl Session {
                             if Arc::ptr_eq(was, left) {
                                 before.mailbox.messages.insert(*id, now);
                             } else if was.read == left.read && was.read != now.read {
-                                let mut was = Message::clone(was);
-                                was.read = now.read;
-                                before.mailbox.messages.insert(*id, Arc::new(was));
+                                let mut marked = Message::clone(was);
+                                marked.read = now.read;
+                                let marked = Arc::new(marked);
+                                // (Kept from the sweep, as [`Session::read_into_step`] keeps its copy.)
+                                self.hold([&marked]);
+                                before.mailbox.messages.insert(*id, marked);
                             }
                         }
                         before.touched = crate::undo::touched(&before.mailbox, &self.mailbox);
@@ -5615,6 +5626,11 @@ impl Session {
                 self.waiting_read = waiting_read;
                 if let Some((history, redo, step)) = stacks {
                     self.put_back_step(id == "edit.redo", history, redo, step);
+                    // That step is the last one done again, though the count moved on with the
+                    // Undo or Redo: the wait put back has its mark go into it still (#2004).
+                    if let Some((wait, _)) = wait_step {
+                        self.read_wait_step = Some((wait, self.steps_moved));
+                    }
                 }
                 self.compose = compose;
                 self.composing = composing;
