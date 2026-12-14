@@ -1090,8 +1090,16 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) -> usize {
         if out.account(c.account).is_none_or(|a| a.dav.is_none()) {
             continue;
         }
-        let mut c = c.clone();
+        let (then, mut c) = (c.event, c.clone());
         c.base.as_deref_mut().into_iter().chain(&mut c.tried).for_each(by_its_clock);
+        // (Read anew since, its calendar having been off the server's list for a while, it has another id in `out`.)
+        if out.event(then).is_none()
+            && !c.remote.is_empty()
+            && let Some(was) = out.events.values().find(|e| e.origin.account == c.account && e.origin.id == c.remote)
+        {
+            c.event = was.id;
+            out.event_changes.retain(|o| o.account != c.account || o.event != then);
+        }
         let of_it = |o: &EventChange| o.account == c.account && o.event == c.event;
         let here = out.event(c.event).map(|e| e.origin.id.clone());
         match here {
@@ -1118,7 +1126,7 @@ pub(crate) fn after_undo(out: &mut Mailbox, now: &Mailbox) -> usize {
             Some(_) => {
                 c.kind = EventChangeKind::Update;
                 // (Its ETag is the server's word, not the owner's to undo.)
-                if let (Some(is), Ok(e)) = (now.event(c.event), out.event_mut(c.event)) {
+                if let (Some(is), Ok(e)) = (now.event(then), out.event_mut(c.event)) {
                     e.origin.change_key.clone_from(&is.origin.change_key);
                 }
             }
@@ -1585,7 +1593,7 @@ fn take_listing(
                 continue;
             }
         }
-        // The calendar here. Read-only for now: nothing is sent up yet.
+        // The calendar here.
         let mailbox = &mut s.mailbox;
         match mailbox.calendars.iter().position(|c| c.origin.account == account && c.origin.id == item.href) {
             Some(at) => {

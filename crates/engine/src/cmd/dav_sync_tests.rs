@@ -3333,3 +3333,50 @@ fn a_home_that_goes_takes_only_what_waited_in_it() {
     assert!(crate::dav_raw::has(&file, id, &format!("{COLLECTION}b.ics"), "\"1\""), "the waiting deletion's");
     assert!(!crate::dav_raw::has(&file, id, &format!("{plan}c.ics"), "\"1\""));
 }
+
+/// The calendar was off the server's list for a while, so its event is here under another id: an edit of
+/// that whose answer was lost, undone past that, goes on as the change of the event there is.
+#[test]
+fn a_change_undone_past_a_calendar_read_anew_goes_on_for_the_event_there_is() {
+    let (mut s, id, first, _kept) = theirs();
+    s.run("calendar.edit", &json!({"id": first, "title": "B"})).unwrap();
+    s.run("calendar.edit", &json!({"id": first, "title": "Vom Server"})).unwrap();
+    apply(&mut s, id, Some(DavListing { calendars: vec![], ..listing() }), vec![]);
+    assert!(s.mailbox.event(first).is_none());
+    apply(&mut s, id, Some(listing()), vec![read(vec![change("a.ics", "\"7\"", &event("a", 22, "Vom Server"))], true, true, "t1")]);
+    let e = s.mailbox.events.values().find(|e| e.title == "Vom Server").unwrap().id;
+    assert_ne!(e, first);
+    s.run("calendar.edit", &json!({"id": e, "title": "X"})).unwrap();
+    let up = updates(&mut s, id);
+    update_answer(&mut s, id, mailcraft_model::DavPutOver::NotNow);
+    assert!(s.undo() && s.undo());
+    assert_eq!(titles(&s), ["B"]);
+    let here = s.mailbox.events.values().find(|e| e.title == "B").unwrap().id;
+    assert_eq!(s.mailbox.event_changes.iter().map(|c| c.event).collect::<Vec<_>>(), [here]);
+    // The server took X: B goes up over it.
+    assert_eq!(updates(&mut s, id).len(), 1);
+    update_answer(&mut s, id, mailcraft_model::DavPutOver::Conflict);
+    apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"8\"", &up[0].body)], true, true, "t2")]);
+    assert_eq!(titles(&s), ["B"]);
+    let again = updates(&mut s, id);
+    assert!(again.len() == 1 && again[0].etag == "\"8\"" && again[0].body.contains("SUMMARY:B"), "{again:?}");
+}
+
+/// The answer to a change that was out when a contacts server was added is not taken in, and the change is
+/// not lost by that: the next run settles it.
+#[test]
+fn an_answer_under_the_settings_before_is_made_up_for_by_the_next_run() {
+    let (mut s, id, e, _kept) = theirs();
+    s.run("calendar.edit", &json!({"id": e, "title": "Meins"})).unwrap();
+    let up = updates(&mut s, id);
+    let generation = s.dav_generation.get(&id).copied().unwrap_or(0);
+    let updated = vec![mailcraft_model::DavUpdated { href: format!("{COLLECTION}a.ics"), outcome: mailcraft_model::DavPutOver::Done }];
+    let late = DavDownload { account: id, email: "ada@example.org".into(), server: server_of(&s, id), generation, updated, ..Default::default() };
+    s.run("account.davSet", &json!({"id": id, "contactHomes": ["https://dav.example.org/card/ada/"]})).unwrap();
+    assert!(s.run("sync.applyDav", &json!({"result": late})).is_err());
+    assert_eq!(updates(&mut s, id).len(), 1, "it goes again");
+    update_answer(&mut s, id, mailcraft_model::DavPutOver::Conflict);
+    let said = apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"8\"", &up[0].body)], true, true, "t2")]);
+    assert_eq!((said["kept"].clone(), titles(&s)), (json!([]), vec!["Meins".to_string()]));
+    assert!(s.mailbox.event_changes.is_empty() && updates(&mut s, id).is_empty());
+}

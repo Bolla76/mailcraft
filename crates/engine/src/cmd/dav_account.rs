@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! An account's calendar and contacts servers (CalDAV and CardDAV, #209, spec C4): the settings
 //! ([`DavServer`], `Account::dav`) and the commands that set and clear them, and the host's side of
-//! a synchronisation, which for now only refuses ([`super::dav_sync`]).
+//! a synchronisation ([`super::dav_sync`]).
 //!
 //! The engine asks nothing of any server. `account.davSet` checks the settings as text, as
 //! `account.edit` does an Exchange server's, and keeps them; nothing is sent until a host with
@@ -11,7 +11,8 @@
 //! origin's to another.
 //!
 //! A preview ([`Session::dav_enabled`]): on in the desktop app unless it is started with
-//! `MAILCRAFT_DAV=0`, off everywhere else. Calendars are only read ([`Session::dav_writes_on`]).
+//! `MAILCRAFT_DAV=0`, off everywhere else. Calendars are
+//! only read unless it is started with `MAILCRAFT_DAV=1` ([`Session::dav_writes_on`]).
 
 use mailcraft_model::{Account, DavServer};
 use serde_json::{Value, json};
