@@ -1573,6 +1573,11 @@ pub struct Session {
     /// what [`Session::read_waiting`] names, so that the same message selected again starts its
     /// wait again.
     pub(crate) read_waits: u64,
+    /// The wait a step's command started (the message a removal went to, #2004), by the second
+    /// half of [`Session::waiting_read`], and the step count right after that step: while that
+    /// wait and that count stand, the mark made once the seconds are up goes into the step, as
+    /// one made at once does ([`Session::read_into_step`]).
+    read_wait_step: Option<(u64, u64)>,
     /// The known correspondents, and the sender warnings worked out against them
     /// ([`Session::sender_warnings`]). Never saved.
     pub(crate) sender_checks: crate::sender_warnings::SenderChecks,
@@ -1901,6 +1906,7 @@ impl Session {
             opened: None,
             waiting_read: None,
             read_waits: 0,
+            read_wait_step: None,
             sender_checks: Default::default(),
             lifted: Default::default(),
             shown: None,
@@ -2619,6 +2625,28 @@ impl Session {
             self.keep_through_read_marks(&[id], rev_before, counts_before, true);
         }
         self.keep_thread_index(rev_before);
+    }
+
+    /// Message `id`, waiting since `wait` ([`Session::waiting_read`]), is to be marked read now
+    /// that File › Options' seconds are up (`mail.markShownRead`). When a step's command started
+    /// that wait (the message a removal went to, #2004), and that step is still the last one
+    /// done (nothing done or undone since, as for [`Session::undo_send_latest`]), the step holds
+    /// the message read, as [`Session::run`] has it hold a mark made at once: its Undo leaves
+    /// the message read, one the step moved too included.
+    pub(crate) fn read_into_step(&mut self, id: Id, wait: u64) {
+        if self.read_wait_step != Some((wait, self.steps_moved)) {
+            return;
+        }
+        let Some(step) = self.history.last_mut() else { return };
+        let Some(was) = step.mailbox.messages.get(&id).filter(|m| !m.read) else { return };
+        let mut was = Message::clone(was);
+        was.read = true;
+        step.mailbox.messages.insert(id, Arc::new(was));
+        // And read as the step left it, where that is noted (the message of a Microsoft, Exchange
+        // or JMAP account): the mark is then no change of the step's, as one made at once isn't.
+        if let Some(after) = step.touched.message_mut(id) {
+            Arc::make_mut(after).read = true;
+        }
     }
 
     /// Message `id`, just opened: the header lines this version reads by name that an earlier
@@ -5420,6 +5448,8 @@ impl Session {
         if let Some(opened) = opened {
             self.mark_opened_read(opened, light, if light { counts_before.clone() } else { None });
         }
+        // (One first looked at here is looked at again if a refusal below puts back the mailbox.)
+        let lifting = shown.filter(|id| !self.lifted.contains(id));
         if let Some(shown) = shown {
             self.lift_working_headers(shown, light);
         }
@@ -5545,6 +5575,13 @@ impl Session {
                             self.history.remove(0);
                         }
                         self.redo.clear();
+                        // A wait the command started (the message a removal went to, #2004) has
+                        // its mark go into this step while it is the last one done.
+                        if self.waiting_read != waiting_read
+                            && let Some((_, wait)) = self.waiting_read
+                        {
+                            self.read_wait_step = Some((wait, self.steps_moved));
+                        }
                     } else if background {
                         // Not to undo, but to keep: the file is written.
                         self.dirty = true;
@@ -5561,6 +5598,11 @@ impl Session {
                         self.rev += 1;
                     }
                     self.mailbox = before.mailbox;
+                    // The message shown, put back from before its header lines were lifted
+                    // (#1751; the message a removal went to, #2004), has them lifted when next shown.
+                    if let Some(id) = lifting {
+                        self.lifted.remove(&id);
+                    }
                 }
                 // A list built for what the command kept may lack what was kept before it (#428).
                 if self.sel.stays != before.sel.stays {

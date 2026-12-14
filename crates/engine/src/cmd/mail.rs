@@ -343,9 +343,13 @@ fn shown_unread(s: &Session, open: bool) -> Option<Id> {
 /// pane still shows it, alone and unread, and File › Options still marks it. Otherwise nothing
 /// changes. Either way it waits no more.
 fn mark_shown_read(s: &mut Session, _: &Value) -> CmdResult {
-    let Some((waiting, _)) = s.waiting_read.take() else { return done() };
+    let Some((waiting, wait)) = s.waiting_read.take() else { return done() };
     let in_mail = s.view.module == crate::session::Module::Mail;
     let marked = shown_unread(s, false).filter(|id| in_mail && *id == waiting);
+    // (The message a removal went to: no part of its step, as when marked at once, #2004.)
+    if let Some(id) = marked {
+        s.read_into_step(id, wait);
+    }
     s.opened = marked;
     Ok(json!({"marked": marked.is_some()}))
 }

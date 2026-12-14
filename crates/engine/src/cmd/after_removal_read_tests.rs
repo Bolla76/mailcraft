@@ -469,3 +469,62 @@ fn a_message_the_move_moved_too_gets_its_header_lines_again_after_undo() {
     run(&mut s, "mail.select", json!({"id": second}));
     assert_eq!(line(&s).as_deref(), Some("<mailto:leave@example.org>"), "lifted again once shown again");
 }
+
+/// The same Move with File › Options waiting some seconds (#1757): the message the selection fell
+/// on is marked once they are up, by `mail.markShownRead`, after the Move was taken. While the Move
+/// is the last step done, that mark is no part of it either, as one made at once isn't: Undo puts
+/// the message back where it was and leaves it read.
+#[test]
+fn a_message_the_move_moved_too_stays_read_after_undo_once_its_seconds_are_up() {
+    let mut s = Session::at(sample::mailbox(now(), 0), now(), 0);
+    let account = s.mailbox.accounts[0].id;
+    let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
+    let (early, late) = (now() - 7_200, now() - 3_600);
+    let first = Message { account, folder: inbox, subject: "Zebrafish tank one".into(), date: late, received: late, ..Default::default() };
+    let first = s.mailbox.add_message(first).unwrap();
+    let second = Message { account, folder: inbox, subject: "Zebrafish tank two".into(), date: early, received: early, ..Default::default() };
+    let second = s.mailbox.add_message(second).unwrap();
+    s.mailbox_changed();
+    let projects = run(&mut s, "folder.new", json!({"name": "Projects", "account": account, "parent": null}))["id"].as_u64().unwrap();
+    run(&mut s, "folder.select", json!({"id": inbox}));
+    run(&mut s, "view.search", json!({"query": "zebrafish", "scope": "everywhere"}));
+    run(&mut s, "file.options", json!({"readDelay": 10}));
+    run(&mut s, "mail.select", json!({"id": first}));
+    run(&mut s, "mail.move", json!({"ids": [first, second], "folder": projects}));
+    assert_eq!(s.sel.messages, [second]);
+    assert!(!read(&s, second), "not marked before its seconds are up");
+    assert_eq!(s.read_waiting().map(|(id, _)| id), Some(second));
+    assert_eq!(run(&mut s, "mail.markShownRead", json!({})), json!({"marked": true}));
+    assert!(read(&s, second));
+    run(&mut s, "edit.undo", json!({}));
+    assert!([first, second].iter().all(|id| s.mailbox.message(*id).unwrap().folder == inbox), "both back");
+    assert!(read(&s, second), "Undo leaves the one the Move went to read");
+    assert!(!read(&s, first), "the first as it was before the Move");
+    run(&mut s, "edit.redo", json!({}));
+    assert!([first, second].iter().all(|id| s.mailbox.message(*id).unwrap().folder == projects));
+    assert!(read(&s, second));
+}
+
+/// A removal refused once it ran (an agent's move into the Outbox, which it may not send from)
+/// puts back the message it went to as it was, from before its header lines were lifted when it
+/// was shown (#1751). It gets them when it is shown.
+#[test]
+fn a_refused_removal_leaves_the_message_it_went_to_with_its_header_lines_to_lift() {
+    let (mut s, rows) = inbox();
+    let unsubscribe = HeaderLine { at: 0, name: "List-Unsubscribe".into(), value: "<mailto:leave@example.org>".into() };
+    s.mailbox.message_mut(rows[3]).unwrap().header_block = HeaderBlock::of(&[unsubscribe]);
+    s.mailbox_changed();
+    let line = |s: &Session| s.mailbox.message(rows[3]).unwrap().header("List-Unsubscribe").map(str::to_string);
+    assert_eq!(line(&s), None, "in the block until it is shown");
+    run(&mut s, "mail.select", json!({"id": rows[2]}));
+    let outbox = s.mailbox.folder_of_kind(s.mailbox.message(rows[2]).unwrap().account, FolderKind::Outbox).unwrap();
+    s.agent = Some(Vec::new());
+    let refused = s.run("mail.move", &json!({"folder": outbox}));
+    s.agent = None;
+    assert!(refused.is_err());
+    assert_eq!(s.sel.messages, [rows[2]]);
+    assert!(!read(&s, rows[3]), "the message the move went to is put back as it was");
+    assert_eq!(line(&s), None, "its line too");
+    run(&mut s, "mail.select", json!({"id": rows[3]}));
+    assert_eq!(line(&s).as_deref(), Some("<mailto:leave@example.org>"), "lifted once shown");
+}
