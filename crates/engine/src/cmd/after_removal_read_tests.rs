@@ -4,7 +4,7 @@
 //! Junk, snoozed) is read as one the owner steps to is (#2004, #2624): marked read when the
 //! reading pane shows it and File › Options marks opened mail read, or once its seconds are up.
 
-use mailcraft_model::{Address, Attachment, FolderKind, Id, Message};
+use mailcraft_model::{Address, Attachment, FolderKind, HeaderBlock, HeaderLine, Id, Message};
 use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
 
@@ -428,4 +428,44 @@ fn a_message_the_move_moved_too_stays_read_after_undo() {
         assert!(read(&s, second), "{selected} selected: Undo leaves the one the Move went to read");
         assert_eq!(read(&s, first), selected == 1, "{selected} selected: the first as it was before the Move");
     }
+}
+
+/// The same Move, of a message whose `List-Unsubscribe` line an earlier version left in its header
+/// block: shown once the selection falls on it, the line is lifted onto it (#1751). Undo puts the
+/// message back as the step holds it, from before that, and it gets the line again when shown.
+#[test]
+fn a_message_the_move_moved_too_gets_its_header_lines_again_after_undo() {
+    let mut s = Session::at(sample::mailbox(now(), 0), now(), 0);
+    let account = s.mailbox.accounts[0].id;
+    let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
+    let (early, late) = (now() - 7_200, now() - 3_600);
+    let first = Message { account, folder: inbox, subject: "Zebrafish tank one".into(), date: late, received: late, ..Default::default() };
+    let first = s.mailbox.add_message(first).unwrap();
+    let unsubscribe = HeaderLine { at: 0, name: "List-Unsubscribe".into(), value: "<mailto:leave@example.org>".into() };
+    let second = Message {
+        account,
+        folder: inbox,
+        subject: "Zebrafish tank two".into(),
+        date: early,
+        received: early,
+        header_block: HeaderBlock::of(&[unsubscribe]),
+        ..Default::default()
+    };
+    let second = s.mailbox.add_message(second).unwrap();
+    s.mailbox_changed();
+    let projects = run(&mut s, "folder.new", json!({"name": "Projects", "account": account, "parent": null}))["id"].as_u64().unwrap();
+    run(&mut s, "folder.select", json!({"id": inbox}));
+    run(&mut s, "view.search", json!({"query": "zebrafish", "scope": "everywhere"}));
+    let line = |s: &Session| s.mailbox.message(second).unwrap().header("List-Unsubscribe").map(str::to_string);
+    assert_eq!(line(&s), None, "in the block until it is shown");
+    run(&mut s, "mail.select", json!({"id": first}));
+    run(&mut s, "mail.move", json!({"ids": [first, second], "folder": projects}));
+    assert_eq!(s.sel.messages, [second]);
+    assert_eq!(line(&s).as_deref(), Some("<mailto:leave@example.org>"), "lifted once shown");
+    run(&mut s, "edit.undo", json!({}));
+    assert_eq!(s.mailbox.message(second).unwrap().folder, inbox);
+    assert!(read(&s, second), "Undo leaves it read");
+    assert_eq!(line(&s), None, "the line back in the block, as the step holds it");
+    run(&mut s, "mail.select", json!({"id": second}));
+    assert_eq!(line(&s).as_deref(), Some("<mailto:leave@example.org>"), "lifted again once shown again");
 }

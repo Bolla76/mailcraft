@@ -1577,7 +1577,9 @@ pub struct Session {
     /// ([`Session::sender_warnings`]). Never saved.
     pub(crate) sender_checks: crate::sender_warnings::SenderChecks,
     /// The messages opened whose header block was looked at for lines this version reads by
-    /// name ([`Session::lift_working_headers`], #1751): each once a session. Never saved.
+    /// name ([`Session::lift_working_headers`], #1751): each once a session, and once more after
+    /// an Undo or Redo, which may put back a message from before it (as
+    /// [`Session::drawn_checked`]). Never saved.
     lifted: std::collections::HashSet<Id>,
     /// The message a selection showed (in the reading pane, or opened), read or not, whose header
     /// lines are looked at once the command that selected it has done ([`Session::opened`] is
@@ -5331,8 +5333,10 @@ impl Session {
         // (Undo and Redo bring the counts in step with what they put back themselves, [`Session::swap`].)
         let steps = matches!(id, "edit.undo" | "edit.redo");
         if steps {
-            // A message put back as it was before its pictures were told is told again.
+            // A message put back as it was before its pictures were told is told again, and one
+            // put back as it was before its header lines were lifted has them lifted again.
             self.drawn_checked.clear();
+            self.lifted.clear();
         }
         let counts_aside = if spec.mutates && !steps { self.counts_cache.take() } else { None };
         // How many messages the command finds, beside the revision the counts are keyed by
@@ -5406,8 +5410,8 @@ impl Session {
         let shown = self.shown.take().filter(|_| result.is_ok());
         // A step that selected it (the message a removal goes to, #2004) holds neither the mark
         // nor the header lines lifted: as after a click, its Undo leaves them (only the mark, of
-        // a message the step changed too). Each message as the command left it, to be put in the
-        // step's `before` as it is after them.
+        // a message the step changed too, whose lines are lifted again when next shown). Each
+        // message as the command left it, to be put in the step's `before` as it is after them.
         let read_after: Vec<(Id, Arc<Message>)> = if history {
             opened.iter().chain(&shown).filter_map(|id| Some((*id, self.mailbox.messages.get(id)?.clone()))).collect()
         } else {

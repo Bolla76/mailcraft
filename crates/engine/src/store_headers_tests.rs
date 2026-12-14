@@ -647,3 +647,18 @@ fn a_message_shown_in_one_mailbox_gets_its_lines_in_the_next_one_opened() {
     s.run("mail.select", &json!({"id": id})).unwrap();
     assert_eq!(s.mailbox.message(id).unwrap().header("List-Unsubscribe"), Some("<mailto:leave@example.org>"));
 }
+
+/// A step taken before the message was first shown holds it from before its lines were lifted:
+/// Undo puts it back so, and it gets them again when it is shown again.
+#[test]
+fn a_message_undo_puts_back_from_before_its_lines_were_lifted_gets_them_when_shown_again() {
+    let (mb, id, _) = split_by_an_earlier_version();
+    let mut s = Session::new(mb);
+    s.run("mail.toggleFlag", &json!({"ids": [id]})).unwrap();
+    s.run("mail.select", &json!({"id": id})).unwrap();
+    assert_eq!(s.mailbox.message(id).unwrap().header("List-Unsubscribe"), Some("<mailto:leave@example.org>"));
+    s.run("edit.undo", &json!({})).unwrap();
+    assert!(s.mailbox.message(id).unwrap().header("List-Unsubscribe").is_none(), "put back as the step holds it");
+    s.run("mail.select", &json!({"id": id})).unwrap();
+    assert_eq!(s.mailbox.message(id).unwrap().header("List-Unsubscribe"), Some("<mailto:leave@example.org>"));
+}
