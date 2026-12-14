@@ -3343,7 +3343,7 @@ fn a_change_undone_past_a_calendar_read_anew_goes_on_for_the_event_there_is() {
     s.run("calendar.edit", &json!({"id": first, "title": "Vom Server"})).unwrap();
     apply(&mut s, id, Some(DavListing { calendars: vec![], ..listing() }), vec![]);
     assert!(s.mailbox.event(first).is_none());
-    apply(&mut s, id, Some(listing()), vec![read(vec![change("a.ics", "\"7\"", &event("a", 22, "Vom Server"))], true, true, "t1")]);
+    apply(&mut s, id, Some(listing()), vec![read(vec![change("a.ics", "\"9\"", &event("a", 22, "Vom Server"))], true, true, "t1")]);
     let e = s.mailbox.events.values().find(|e| e.title == "Vom Server").unwrap().id;
     assert_ne!(e, first);
     s.run("calendar.edit", &json!({"id": e, "title": "X"})).unwrap();
@@ -3353,13 +3353,14 @@ fn a_change_undone_past_a_calendar_read_anew_goes_on_for_the_event_there_is() {
     assert_eq!(titles(&s), ["B"]);
     let here = s.mailbox.events.values().find(|e| e.title == "B").unwrap().id;
     assert_eq!(s.mailbox.event_changes.iter().map(|c| c.event).collect::<Vec<_>>(), [here]);
-    // The server took X: B goes up over it.
-    assert_eq!(updates(&mut s, id).len(), 1);
+    // The server took X: B goes up over it. (It is asked for under the ETag it has by now here.)
+    assert_eq!(s.mailbox.event(here).unwrap().origin.change_key, "\"9\"");
+    assert_eq!(updates(&mut s, id).iter().map(|u| u.etag.as_str()).collect::<Vec<_>>(), ["\"9\""]);
     update_answer(&mut s, id, mailcraft_model::DavPutOver::Conflict);
-    apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"8\"", &up[0].body)], true, true, "t2")]);
+    apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"10\"", &up[0].body)], true, true, "t2")]);
     assert_eq!(titles(&s), ["B"]);
     let again = updates(&mut s, id);
-    assert!(again.len() == 1 && again[0].etag == "\"8\"" && again[0].body.contains("SUMMARY:B"), "{again:?}");
+    assert!(again.len() == 1 && again[0].etag == "\"10\"" && again[0].body.contains("SUMMARY:B"), "{again:?}");
 }
 
 /// The answer to a change that was out when a contacts server was added is not taken in, and the change is
