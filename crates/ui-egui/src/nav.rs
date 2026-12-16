@@ -939,6 +939,14 @@ fn place_rows(app: &mut MailApp, ui: &mut Ui, account: Id) {
         if place_row(app, ui, "folderCalendar", id, "calendar", &name) {
             let _ = app.run("view.calendar", json!({}));
             let _ = app.run("calendar.showCalendar", json!({"id": id, "value": true}));
+            // And picked, as a click on its name in Calendar: the one worked in, unless it can
+            // only be read, and in front of the calendars it lies over.
+            if !crate::calendar_view::read_only(app, id) {
+                let _ = app.run("calendar.setCurrent", json!({"id": id}));
+                if mailcraft_engine::cmd::calendar_settings::overlaid(&app.session) && app.session.view.overlay.contains(&id) {
+                    let _ = app.execute("view.frontCalendar", json!({"calendar": id}));
+                }
+            }
         }
     }
     if local && place_row(app, ui, "folderContacts", 0, "people", tl!("Contacts")) {

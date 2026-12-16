@@ -4232,6 +4232,11 @@ impl Session {
 
     /// Keep the view and the selection pointing at things that exist.
     pub fn normalize(&mut self) {
+        // The Folders view is Mail's: whatever command left Mail (View › Day, Go to Date, a
+        // reminder's Open…) leaves it too (#2727).
+        if self.view.module != Module::Mail {
+            self.view.folder_list = false;
+        }
         if self.mailbox.folder(self.view.folder).is_none() {
             self.view.folder = self.mailbox.inbox().unwrap_or(0);
         }

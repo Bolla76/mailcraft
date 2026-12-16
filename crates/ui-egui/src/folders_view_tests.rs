@@ -45,6 +45,13 @@ fn the_folders_view_is_mail_and_another_module_leaves_it() {
         let view = &w.state().session.view;
         assert_eq!((view.module, view.folder_list), (module, false), "{id}");
     }
+    // Any other way out of Mail too: View › Day, Go to Date.
+    for (id, params) in [("view.day", json!({})), ("view.goToDate", json!({"date": "2026-12-01"}))] {
+        folders(&mut w);
+        w.state_mut().execute(id, params).unwrap();
+        let view = &w.state().session.view;
+        assert_eq!((view.module, view.folder_list), (Module::Calendar, false), "{id}");
+    }
 }
 
 /// The button after Tasks in the bar down the window's edge: Folders, lit in place of Mail.
@@ -109,6 +116,28 @@ fn a_row_opens_its_module_on_it() {
     testing::click(&mut w, r.center(), PointerButton::Primary, 1);
     let s = &w.state().session;
     assert_eq!((s.view.module, s.view.task_account), (Module::Tasks, mailcraft_model::AccountChoice::Here));
+}
+
+/// A calendar's row picks it, as a click on its name in Calendar does: it is the one worked in,
+/// and in front of the calendars it lies over.
+#[test]
+fn a_calendar_row_picks_the_calendar() {
+    let (mut w, birthdays) = window();
+    let other = w.state().session.mailbox.calendars.iter().find(|c| c.id != birthdays).map(|c| c.id).expect("the sample's calendar");
+    for (id, params) in [
+        ("calendar.showCalendar", json!({"id": other, "value": true})),
+        ("calendar.showCalendar", json!({"id": birthdays, "value": true})),
+        ("view.overlay", json!({})),
+        ("view.frontCalendar", json!({"calendar": other})),
+    ] {
+        w.state_mut().execute(id, params).unwrap();
+    }
+    assert_eq!(w.state().session.view.overlay_front, other);
+    folders(&mut w);
+    let r = w.state().hit.rect("folderCalendar", birthdays).unwrap();
+    testing::click(&mut w, r.center(), PointerButton::Primary, 1);
+    let view = &w.state().session.view;
+    assert_eq!((view.module, view.in_calendar, view.overlay_front), (Module::Calendar, birthdays, birthdays));
 }
 
 /// The Folders view is the pane, so it shows even where the owner hid Mail's folder pane; their
