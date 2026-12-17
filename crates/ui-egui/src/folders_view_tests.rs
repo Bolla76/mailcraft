@@ -203,6 +203,23 @@ fn contacts_folders_are_named_and_ordered_as_in_people() {
     assert!(name(shared).contains("ada@example.org"), "{}", name(shared));
 }
 
+/// It lists only the calendars Calendar lists in its own pane, so a click never picks one that
+/// Calendar can't show.
+#[test]
+fn only_the_calendars_calendar_lists() {
+    let (mut w, birthdays) = window();
+    let s = &mut w.state_mut().session;
+    let mut last = 0;
+    for n in 0..250 {
+        last = s.mailbox.alloc_id();
+        s.mailbox.calendars.push(Calendar { id: last, name: format!("Extra {n}"), rights: Rights::Edit, ..Calendar::default() });
+    }
+    folders(&mut w);
+    let hit = &w.state().hit;
+    assert!(hit.rect("folderCalendar", birthdays).is_some(), "one Calendar lists");
+    assert!(hit.rect("folderCalendar", last).is_none(), "one past what Calendar lists");
+}
+
 /// Its keyboard shortcut is Outlook's: Ctrl+6 (Cmd+6 on a Mac).
 #[test]
 fn ctrl_6_opens_it() {

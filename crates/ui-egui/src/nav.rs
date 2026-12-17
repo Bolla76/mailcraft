@@ -916,8 +916,15 @@ pub(crate) fn kind_icon(kind: FolderKind) -> &'static str {
 fn place_rows(app: &mut MailApp, ui: &mut Ui, account: Id) {
     let local = account == 0;
     let mb = &app.session.mailbox;
-    let calendars: Vec<(Id, String)> =
-        mb.calendars.iter().filter(|c| c.origin.account == account).map(|c| (c.id, crate::calendar_view::calendar_name(c))).collect();
+    // Only those Calendar lists in its own pane, so a click never picks one it can't show.
+    let listed: std::collections::HashSet<Id> =
+        mailcraft_engine::cmd::calendar_settings::calendar_groups(&app.session).into_iter().flat_map(|g| g.calendars).collect();
+    let calendars: Vec<(Id, String)> = mb
+        .calendars
+        .iter()
+        .filter(|c| c.origin.account == account && listed.contains(&c.id))
+        .map(|c| (c.id, crate::calendar_view::calendar_name(c)))
+        .collect();
     // In People's order: the account's own folders, then shared mailboxes', then people's.
     let contacts: Vec<(Id, String)> = if !local && mailcraft_engine::cmd::people::keeps_contacts(mb, account) {
         crate::address_book::contact_folders(mb, account).into_iter().map(|id| (id, crate::people_view::folder_name_in_account(mb, id))).collect()
