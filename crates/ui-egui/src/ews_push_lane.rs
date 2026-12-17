@@ -140,7 +140,12 @@ impl MailApp {
         // an Exchange account's run: the rest of the round waits its turn as it did).
         let exchange_run = matches!(self.sync_rx, Some(MailRun::Ews { .. })) || self.ews_extra_syncing();
         let full = self.ews_extra.iter().filter(|run| !run.push_only).count();
+        // (While a run waits for its marks to be written, the account first in line keeps its place
+        // and waits, as it does for the round's own line: taken out and turned down, it would be
+        // left out of the round, and a run called off to send first would not read on.)
+        let gate_shut = self.send_gate.is_some() || self.session.driver.sending.gate_waits();
         if exchange_run
+            && !gate_shut
             && full < MOST_FULL
             && self.session.driver.round.inbox_queue.is_empty()
             && let Some(&(account, quiet)) = self.session.driver.round.queue.front()
