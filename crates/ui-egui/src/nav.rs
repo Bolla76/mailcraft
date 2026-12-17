@@ -910,17 +910,6 @@ pub(crate) fn kind_icon(kind: FolderKind) -> &'static str {
     }
 }
 
-/// What the Folders view (#2727) calls a calendar or a contacts folder: the default names in the
-/// interface language; any other is the owner's or the server's and stays as it is.
-fn place_name(name: &str) -> &str {
-    match name {
-        "Calendar" => tl!("Calendar"),
-        "Contacts" => tl!("Contacts"),
-        "" => tl!("Calendar"),
-        other => other,
-    }
-}
-
 /// Under an account in the Folders view (#2727), after its mail folders, as Outlook lists them
 /// among its folders: the account's calendars, its contacts folders and its tasks, each a row
 /// with its icon that opens it in its module. Account 0: what is kept on this computer.
@@ -928,9 +917,10 @@ fn place_rows(app: &mut MailApp, ui: &mut Ui, account: Id) {
     let local = account == 0;
     let mb = &app.session.mailbox;
     let calendars: Vec<(Id, String)> =
-        mb.calendars.iter().filter(|c| c.origin.account == account).map(|c| (c.id, place_name(&c.name).to_string())).collect();
+        mb.calendars.iter().filter(|c| c.origin.account == account).map(|c| (c.id, crate::calendar_view::calendar_name(c))).collect();
+    // In People's order: the account's own folders, then shared mailboxes', then people's.
     let contacts: Vec<(Id, String)> = if !local && mailcraft_engine::cmd::people::keeps_contacts(mb, account) {
-        mb.contact_folders.iter().filter(|f| f.account == account).map(|f| (f.id, place_name(&f.name).to_string())).collect()
+        crate::address_book::contact_folders(mb, account).into_iter().map(|id| (id, crate::people_view::folder_name_in_account(mb, id))).collect()
     } else {
         Vec::new()
     };
@@ -939,14 +929,8 @@ fn place_rows(app: &mut MailApp, ui: &mut Ui, account: Id) {
         if place_row(app, ui, "folderCalendar", id, "calendar", &name) {
             let _ = app.run("view.calendar", json!({}));
             let _ = app.run("calendar.showCalendar", json!({"id": id, "value": true}));
-            // And picked, as a click on its name in Calendar: the one worked in, unless it can
-            // only be read, and in front of the calendars it lies over.
-            if !crate::calendar_view::read_only(app, id) {
-                let _ = app.run("calendar.setCurrent", json!({"id": id}));
-                if mailcraft_engine::cmd::calendar_settings::overlaid(&app.session) && app.session.view.overlay.contains(&id) {
-                    let _ = app.execute("view.frontCalendar", json!({"calendar": id}));
-                }
-            }
+            // And picked, as a click on its name in Calendar.
+            crate::calendar_view::pick(app, id);
         }
     }
     if local && place_row(app, ui, "folderContacts", 0, "people", tl!("Contacts")) {

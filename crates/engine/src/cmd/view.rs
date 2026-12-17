@@ -213,7 +213,13 @@ fn navigation_bar(s: &mut Session, v: &Value) -> CmdResult {
 }
 
 fn folder_pane(s: &mut Session, v: &Value) -> CmdResult {
-    s.view.folder_pane = p::bool(v, "value").unwrap_or(!s.view.folder_pane);
+    // In the Folders view the pane is the view, so it shows whatever Mail's choice is (#2727):
+    // hiding it there leaves the Folders view for Mail, with the pane hidden.
+    let shown = s.view.folder_pane || s.view.folder_list;
+    s.view.folder_pane = p::bool(v, "value").unwrap_or(!shown);
+    if !s.view.folder_pane {
+        s.view.folder_list = false;
+    }
     Ok(json!({"value": s.view.folder_pane}))
 }
 

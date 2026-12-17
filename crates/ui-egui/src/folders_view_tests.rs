@@ -156,6 +156,53 @@ fn the_folders_view_shows_the_pane_the_owner_hid() {
     assert!(w.state().hit.rect("folderPaneShow", 0).is_some(), "the strip again");
 }
 
+/// In the Folders view, hiding the folder pane, by the button at its top or the ribbon's Folder
+/// Pane, leaves the view for Mail with the pane hidden, as everywhere else.
+#[test]
+fn hiding_the_pane_leaves_the_folders_view() {
+    let (mut w, _) = window();
+    folders(&mut w);
+    let hide = w.state().hit.rect("folderPaneHide", 0).expect("the hide button");
+    testing::click(&mut w, hide.center(), PointerButton::Primary, 1);
+    let view = &w.state().session.view;
+    assert!(!view.folder_list && !view.folder_pane, "out of the Folders view, pane hidden");
+    assert!(w.state().hit.rect("folderPaneShow", 0).is_some(), "the strip");
+
+    // The ribbon's Folder Pane, which shows checked in the Folders view, does the same.
+    folders(&mut w);
+    w.state_mut().execute("view.folderPane", json!({})).unwrap();
+    let view = &w.state().session.view;
+    assert!(!view.folder_list && !view.folder_pane, "a toggle hides it too");
+}
+
+/// Its contacts folders are listed as People lists them: the account's own first, without the
+/// account's name, which is just above them, then those others shared; a folder with no name is
+/// called Contacts, never Calendar.
+#[test]
+fn contacts_folders_are_named_and_ordered_as_in_people() {
+    use mailcraft_model::contact_sync::{ContactFolder, FolderOwner};
+    let (mut w, _) = window();
+    let s = &mut w.state_mut().session;
+    let account = s.mailbox.accounts[0].id;
+    s.mailbox.accounts[0].kind = mailcraft_model::AccountKind::Jmap;
+    let mut add = |name: &str, remote: &str, owner: FolderOwner| {
+        let id = s.mailbox.alloc_id();
+        s.mailbox.contact_folders.push(ContactFolder { id, account, name: name.into(), remote: remote.into(), owner, ..Default::default() });
+        id
+    };
+    let shared = add("Contacts", "", FolderOwner::Person("ada@example.org".into()));
+    let blank = add("  ", "b", FolderOwner::Own);
+    let main = add("Contacts", "", FolderOwner::Own);
+    folders(&mut w);
+    let hit = &w.state().hit;
+    let y = |id| hit.rect("folderContacts", id).expect("listed").min.y;
+    assert!(y(main) < y(blank) && y(blank) < y(shared), "own first, the main one first, then shared");
+    let mb = &w.state().session.mailbox;
+    let name = |id| crate::people_view::folder_name_in_account(mb, id);
+    assert_eq!((name(main), name(blank)), ("Contacts".to_string(), "Contacts".to_string()));
+    assert!(name(shared).contains("ada@example.org"), "{}", name(shared));
+}
+
 /// Its keyboard shortcut is Outlook's: Ctrl+6 (Cmd+6 on a Mac).
 #[test]
 fn ctrl_6_opens_it() {
