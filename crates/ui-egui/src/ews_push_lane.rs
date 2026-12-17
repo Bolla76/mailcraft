@@ -141,14 +141,15 @@ impl MailApp {
         let exchange_run = matches!(self.sync_rx, Some(MailRun::Ews { .. })) || self.ews_extra_syncing();
         let full = self.ews_extra.iter().filter(|run| !run.push_only).count();
         // (While a run waits for its marks to be written, the account first in line keeps its place
-        // and waits, as it does for the round's own line: taken out and turned down, it would be
-        // left out of the round, and a run called off to send first would not read on.)
+        // and waits when it has a message to send, which `start_ews_extra` would turn down: taken
+        // out and turned down, it would be left out of the round, and a run called off to send
+        // first would not read on. One with nothing to send has no use for the gate and goes.)
         let gate_shut = self.send_gate.is_some() || self.session.driver.sending.gate_waits();
         if exchange_run
-            && !gate_shut
             && full < MOST_FULL
             && self.session.driver.round.inbox_queue.is_empty()
             && let Some(&(account, quiet)) = self.session.driver.round.queue.front()
+            && !(gate_shut && mailcraft_engine::cmd::graph_send::waiting(&self.session, account) > 0)
             && self.session.mailbox.account(account).is_some_and(|a| a.kind == AccountKind::Exchange)
             && !self.calendar_job_for(account)
             && !self.ews_extra_for(account)

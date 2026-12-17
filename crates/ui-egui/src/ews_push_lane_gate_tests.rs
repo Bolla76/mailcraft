@@ -84,8 +84,9 @@ fn saved(a: &mut MailApp) {
     a.send_gate_tick(failed.as_deref());
 }
 
-#[test]
-fn a_run_called_off_beside_the_first_keeps_its_place_while_another_runs_marks_are_written() {
+/// An app whose host is a fake that keeps each run it is handed, with three Exchange server
+/// accounts and a background saver: a run that sends waits for its marks.
+fn three_accounts() -> (MailApp, Jobs, Pipes, [Id; 3]) {
     let mut a = MailApp::new(Session::empty(), Services::default());
     a.autosave = false;
     a.session.prefs.sync_minutes = 0;
@@ -106,6 +107,12 @@ fn a_run_called_off_beside_the_first_keeps_its_place_while_another_runs_marks_ar
     a.services.saver = Some(Box::new(Saver::default()));
     a.session.path = Some(std::path::PathBuf::from("kept.mailcraft"));
     a.autosave = true;
+    (a, jobs, pipes, [first, second, third])
+}
+
+#[test]
+fn a_run_called_off_beside_the_first_keeps_its_place_while_another_runs_marks_are_written() {
+    let (mut a, jobs, pipes, [first, second, third]) = three_accounts();
 
     // The first account is read, and the second beside it.
     assert_eq!(a.execute("ui.sync", json!({"account": first})).unwrap()["started"], true);
@@ -143,4 +150,24 @@ fn a_run_called_off_beside_the_first_keeps_its_place_while_another_runs_marks_ar
     let jobs = jobs.lock().unwrap();
     let again = jobs.iter().filter(|(account, push_only, _)| *account == second && !push_only).nth(1);
     assert_eq!(again.map(|(_, _, sends)| sends.clone()), Some(vec![reply]), "made again, with the reply");
+}
+
+#[test]
+fn a_run_with_nothing_to_send_goes_beside_the_first_while_another_runs_marks_are_written() {
+    let (mut a, _jobs, _pipes, [first, second, third]) = three_accounts();
+
+    // The first account is read; a message sent from the third goes up by itself and waits for its
+    // mark to be written.
+    assert_eq!(a.execute("ui.sync", json!({"account": first})).unwrap()["started"], true);
+    sent_now(&mut a, third);
+    a.ews_push_checked = 0.0;
+    a.auto_sync();
+    assert!(a.ews_extra.iter().any(|run| run.account == third && run.push_only), "a run of its own for the third");
+    assert!(a.send_gate.is_some(), "it waits for its mark");
+
+    // The second has nothing to send: the gate is not its concern, and it is read beside the first.
+    a.session.driver.round.queue.push_back((second, false));
+    a.auto_sync();
+    assert!(a.ews_extra.iter().any(|run| run.account == second && !run.push_only), "the second is read beside the first");
+    assert!(a.session.driver.round.queue.iter().all(|(account, _)| *account != second), "and is out of the line");
 }
