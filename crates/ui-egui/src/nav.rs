@@ -910,15 +910,20 @@ pub(crate) fn kind_icon(kind: FolderKind) -> &'static str {
     }
 }
 
+/// The calendars Calendar lists in its own pane, worked out once each time the Folders view
+/// (#2727) is drawn, for every account's [`place_rows`].
+fn listed_calendars(app: &MailApp) -> HashSet<Id> {
+    mailcraft_engine::cmd::calendar_settings::calendar_groups(&app.session).into_iter().flat_map(|g| g.calendars).collect()
+}
+
 /// Under an account in the Folders view (#2727), after its mail folders, as Outlook lists them
 /// among its folders: the account's calendars, its contacts folders and its tasks, each a row
 /// with its icon that opens it in its module. Account 0: what is kept on this computer.
-fn place_rows(app: &mut MailApp, ui: &mut Ui, account: Id) {
+/// `listed`: the calendars Calendar lists in its own pane ([`listed_calendars`]), so a click
+/// never picks one it can't show.
+fn place_rows(app: &mut MailApp, ui: &mut Ui, account: Id, listed: &HashSet<Id>) {
     let local = account == 0;
     let mb = &app.session.mailbox;
-    // Only those Calendar lists in its own pane, so a click never picks one it can't show.
-    let listed: std::collections::HashSet<Id> =
-        mailcraft_engine::cmd::calendar_settings::calendar_groups(&app.session).into_iter().flat_map(|g| g.calendars).collect();
     let calendars: Vec<(Id, String)> = mb
         .calendars
         .iter()
@@ -1434,6 +1439,8 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
             }
             // Where each of the owner's accounts starts, for a drag of one.
             let mut blocks: Vec<Block> = Vec::new();
+            // The Folders view (#2727) needs it for every account: worked out once a frame.
+            let listed = if app.session.view.folder_list { listed_calendars(app) } else { HashSet::new() };
             for (account, name, rows) in &lists {
                 if movable.contains(account) {
                     let top = ui.cursor().min.y;
@@ -1481,14 +1488,14 @@ pub fn folder_pane(app: &mut MailApp, ui: &mut Ui) {
                 }
                 // The Folders view (#2727): the account's calendars, contacts and tasks too.
                 if app.session.view.folder_list {
-                    place_rows(app, ui, *account);
+                    place_rows(app, ui, *account, &listed);
                 }
             }
             let end = ui.cursor().min.y;
             // And what is kept on this computer, under a heading of its own (no account is
             // dragged below it).
             if app.session.view.folder_list && head(app, ui, ON_THIS_COMPUTER, tl!("On this computer"), Count::Nothing) {
-                place_rows(app, ui, 0);
+                place_rows(app, ui, 0, &listed);
             }
             account_drop(app, ui, &blocks, end);
             drag_edge_scroll(ui);
