@@ -359,7 +359,17 @@ impl MailApp {
             saw = self.folder_look_saw(account, &piece);
         }
         let stretch = piece.directory.as_deref().and_then(crate::ews_calendar::read_stretch);
-        match apply_ews_mail(&mut self.session, piece) {
+        // (What the server took lowers its line at once, as the first run's does: a change the
+        // owner makes before the next look still counts, [`MailApp::call_off_extra_for_changes`].)
+        let before = crate::ews_mail::says_what_went_up(&piece).then(|| self.waiting_to_go(account));
+        let applied = apply_ews_mail(&mut self.session, piece);
+        if let Some(before) = before {
+            let took = before.saturating_sub(self.waiting_to_go(account));
+            if let Some(run) = self.ews_extra.get_mut(at) {
+                run.baseline = run.baseline.saturating_sub(took);
+            }
+        }
+        match applied {
             Ok(said) => {
                 self.folder_look_taken(saw);
                 // (The days of the calendar it read count as read, as for the first run's, #2418.)
