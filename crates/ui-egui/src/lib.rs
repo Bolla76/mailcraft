@@ -406,6 +406,9 @@ mod unified_restore_tests;
 #[cfg(test)]
 mod update_switches_tests;
 pub mod updates;
+mod upright;
+#[cfg(test)]
+mod upright_tests;
 mod view_source;
 #[cfg(test)]
 mod view_source_tests;

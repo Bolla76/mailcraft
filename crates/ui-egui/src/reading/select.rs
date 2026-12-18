@@ -281,7 +281,7 @@ impl Surface for Laid {
 
     fn text(&self, seg: usize) -> Option<&str> {
         match self.segment(seg).map(|item| &item.kind) {
-            Some(ItemKind::Text(text)) => Some(&text.job.text),
+            Some(ItemKind::Text(text)) => Some(text.written()),
             _ => None,
         }
     }
@@ -293,7 +293,7 @@ impl Surface for Laid {
     fn write(&self, out: &mut String, seg: usize, part: Range<usize>, first: bool) -> bool {
         match self.segment(seg).map(|item| &item.kind) {
             Some(ItemKind::Text(text)) => {
-                let piece = char_slice(&text.job.text, part.start, part.end);
+                let piece = char_slice(text.written(), part.start, part.end);
                 if piece.is_empty() {
                     return false;
                 }
@@ -370,6 +370,8 @@ pub fn hit(ctx: &egui::Context, laid: &Laid, at: Pos2) -> Option<Hit> {
 #[derive(Clone)]
 pub struct HeaderField {
     galley: Arc<Galley>,
+    /// The text as it was written, when the galley's differs ([`crate::upright`], #2909).
+    written: Option<Arc<str>>,
     /// What a copy writes between it and the field before.
     join: &'static str,
 }
@@ -378,6 +380,11 @@ impl HeaderField {
     /// How many characters of it are on screen: all of them, unless it is cut short.
     fn shown(&self) -> usize {
         self.galley.end().index.0
+    }
+
+    /// The text as it was written, which a copy gives.
+    fn written(&self) -> &str {
+        self.written.as_deref().unwrap_or_else(|| self.galley.text())
     }
 }
 
@@ -391,7 +398,7 @@ impl Surface for [HeaderField] {
     }
 
     fn text(&self, seg: usize) -> Option<&str> {
-        self.get(seg).map(|field| field.galley.text())
+        self.get(seg).map(HeaderField::written)
     }
 
     fn continues(&self, _seg: usize) -> bool {
@@ -402,7 +409,7 @@ impl Surface for [HeaderField] {
         let Some(field) = self.get(seg) else { return false };
         // A field that is cut short with an ellipsis is copied whole when it is selected to its end.
         let to = if field.galley.elided && part.end >= field.shown() { usize::MAX } else { part.end };
-        let piece = char_slice(field.galley.text(), part.start, to);
+        let piece = char_slice(field.written(), part.start, to);
         if piece.is_empty() {
             return false;
         }
@@ -442,6 +449,8 @@ struct Shown {
     /// Where its text's origin is.
     pos: Pos2,
     galley: Arc<Galley>,
+    /// The text as it was written, when the galley's differs.
+    written: Option<Arc<str>>,
     response: Response,
 }
 
@@ -455,11 +464,19 @@ pub(super) struct Fields {
 impl Fields {
     /// Lay `label` out where a label goes, as the text of `field`. It is not painted yet.
     pub(super) fn add(&mut self, ui: &mut Ui, field: Field, label: egui::Label) {
+        self.add_written(ui, field, label, None);
+    }
+
+    /// [`Self::add`], `label`'s text being `written` turned as [`crate::upright`] turns it: what is
+    /// read out, shown whole and copied is `written`.
+    pub(super) fn add_written(&mut self, ui: &mut Ui, field: Field, label: egui::Label, written: Option<String>) {
         let (pos, galley, response) = label.selectable(false).sense(sense(ui)).layout_in_ui(ui);
-        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), galley.text()));
+        let written: Option<Arc<str>> = written.map(Arc::from);
+        let text: Arc<str> = written.clone().unwrap_or_else(|| Arc::from(galley.text()));
+        response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), &*text));
         // What is cut short is shown whole when the pointer rests on it.
-        let response = if galley.elided { response.on_hover_text(galley.text().to_string()) } else { response };
-        self.shown.push(Shown { field, pos, galley, response });
+        let response = if galley.elided { response.on_hover_text(text.to_string()) } else { response };
+        self.shown.push(Shown { field, pos, galley, written, response });
     }
 }
 
@@ -1155,7 +1172,10 @@ pub(super) fn header(app: &mut MailApp, ui: &Ui, place: Place, mut fields: Field
     let mut selected = None;
     let mut dragging = false;
     if let Some(state) = app.text_selection.state(place) {
-        let header: Vec<HeaderField> = shown.iter().map(|field| HeaderField { galley: field.galley.clone(), join: field.field.join() }).collect();
+        let header: Vec<HeaderField> = shown
+            .iter()
+            .map(|field| HeaderField { galley: field.galley.clone(), written: field.written.clone(), join: field.field.join() })
+            .collect();
         if pressed_elsewhere {
             (state.selection, state.dragging) = (None, None);
         }
