@@ -841,9 +841,10 @@ fn a_mailbox_without_an_archive_is_asked_about_once_a_week() {
     // The owner's Show Online Archive asks at once.
     s.run("account.archive.show", &json!({"account": account})).unwrap();
     assert!(asks(&s, account));
-    apply_ews_mail(&mut s, probed(account, ArchiveSeen::Absent)).unwrap();
-    apply_ews_mail(&mut s, probed(account, ArchiveSeen::Absent)).unwrap();
+    // One answer settles it, and is said; one nobody asked for isn't.
+    assert_eq!(apply_ews_mail(&mut s, probed(account, ArchiveSeen::Absent)).unwrap()["noArchive"], true);
     assert!(!asks(&s, account));
+    assert_eq!(apply_ews_mail(&mut s, probed(account, ArchiveSeen::Absent)).unwrap()["noArchive"], false);
     // Another user name is another mailbox.
     s.run("account.edit", &json!({"id": account, "ews": {"username": "EXAMPLE\\grace"}})).unwrap();
     assert!(asks(&s, account));
