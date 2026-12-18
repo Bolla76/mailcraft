@@ -100,7 +100,8 @@ pub trait Surface {
     fn count(&self) -> usize;
     /// How long the `seg`th is: its characters, or 1 for a picture.
     fn len(&self, seg: usize) -> usize;
-    /// Its text, when it is one.
+    /// Its text as it is drawn, when it is one: where its words begin and end. A copy can give
+    /// some of its characters in another order ([`Self::write`], [`crate::upright`], #2909).
     fn text(&self, seg: usize) -> Option<&str>;
     /// Whether it goes on in the paragraph of the one before it.
     fn continues(&self, seg: usize) -> bool;

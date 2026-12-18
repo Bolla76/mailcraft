@@ -100,6 +100,9 @@ pub fn copied_html(laid: &Laid, lo: Point, hi: Point) -> Option<String> {
         if range.start == 0 {
             push_text(&mut piece, &text.lead, &mut after);
         }
+        // The spans are the text as written: a part of a number turned round to be drawn is the
+        // stretch of written characters it shows (#2909).
+        let range = text.written.as_ref().map_or(range.clone(), |written| written.stretch(range));
         let (any, look) = spans_html(&mut piece, &text.spans, range, &mut after);
         if !any {
             continue;

@@ -55,6 +55,18 @@ impl Written {
     }
 }
 
+impl Written {
+    /// The stretch of the text as written that `part` of the text handed to egui shows: from the
+    /// first of its characters to the last, as written.
+    pub fn stretch(&self, part: Range<usize>) -> Range<usize> {
+        let from = self.from.get(part.start.min(self.from.len())..part.end.min(self.from.len())).unwrap_or_default();
+        match (from.iter().min(), from.iter().max()) {
+            (Some(&first), Some(&last)) => first as usize..last as usize + 1,
+            _ => part.start..part.start,
+        }
+    }
+}
+
 /// `job` as it is to be handed to egui, the numbers and Latin words egui would draw mirrored turned
 /// round, and the text as it was written when that differs (for a copy).
 pub fn job(fonts: &mut FontsView<'_>, job: LayoutJob) -> (LayoutJob, Option<Written>) {

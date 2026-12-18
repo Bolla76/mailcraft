@@ -144,6 +144,8 @@ fn a_copy_of_part_of_a_turned_number_gives_the_digits_highlighted() {
     assert_eq!(kept.part(2..4), "34");
     assert_eq!(kept.part(0..6), written);
     assert_eq!(kept.part(4..99), "12", "a part past the end stops at it");
+    assert_eq!(kept.stretch(2..4), 4..6, "the written `34`");
+    assert_eq!(kept.stretch(0..2), 0..2, "what isn't turned is where it is");
     let (from, to) = (5, 2);
     assert_eq!(kept.part(from..to), "", "a part that ends before it starts is nothing");
     // A letter keeps its mark when its word is turned, and a part with the letter has both.
