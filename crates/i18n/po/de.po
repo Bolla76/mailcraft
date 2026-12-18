@@ -14428,7 +14428,6 @@ msgstr "Vorschauzeilen in der Nachrichtenliste"
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
-#, fuzzy
 msgid "Preview: appointments and contacts can be changed here too where the server allows it."
 msgstr "Vorschau: Termine und Kontakte können auch hier geändert werden, wo der Server es zulässt."
 
