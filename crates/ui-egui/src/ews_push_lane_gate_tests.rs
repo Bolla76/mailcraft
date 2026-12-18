@@ -153,6 +153,38 @@ fn a_run_called_off_beside_the_first_keeps_its_place_while_another_runs_marks_ar
 }
 
 #[test]
+fn a_send_that_falls_due_as_the_run_is_made_keeps_the_account_first_in_line_while_marks_are_written() {
+    let (mut a, jobs, _pipes, [first, second, third]) = three_accounts();
+
+    // The first account is read; a message sent from the third goes up by itself and waits for its
+    // mark to be written.
+    assert_eq!(a.execute("ui.sync", json!({"account": first})).unwrap()["started"], true);
+    sent_now(&mut a, third);
+    a.ews_push_checked = 0.0;
+    a.auto_sync();
+    assert!(a.send_gate.is_some(), "it waits for its mark");
+
+    // The second was looked at with nothing to send, and a message of its falls due just as its run
+    // is made: the run would send while the gate is shut, so it doesn't go, and the second keeps its
+    // place in the line rather than being left out of the round.
+    a.session.driver.round.queue.push_back((second, false));
+    let reply = sent_now(&mut a, second);
+    a.start_front_extra(second, false);
+    assert!(!a.ews_extra_for(second), "no run while the gate is shut");
+    assert_eq!(a.session.driver.round.queue.front(), Some(&(second, false)), "it keeps its place");
+
+    // Once the mark is written, the second's run goes, and sends the reply before it reads.
+    saved(&mut a);
+    a.auto_sync();
+    assert!(a.ews_extra.iter().any(|run| run.account == second && !run.push_only), "the second's read goes on");
+    // (It too waits for the marks of what it sends to be written before it is handed to the host.)
+    saved(&mut a);
+    let jobs = jobs.lock().unwrap();
+    let run = jobs.iter().find(|(account, push_only, _)| *account == second && !push_only);
+    assert_eq!(run.map(|(_, _, sends)| sends.clone()), Some(vec![reply]), "with the reply");
+}
+
+#[test]
 fn a_run_with_nothing_to_send_goes_beside_the_first_while_another_runs_marks_are_written() {
     let (mut a, _jobs, _pipes, [first, second, third]) = three_accounts();
 

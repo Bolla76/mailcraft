@@ -165,9 +165,9 @@ mod ews_info_tests;
 pub mod ews_mail;
 mod ews_push_lane;
 #[cfg(test)]
-mod ews_push_lane_tests;
-#[cfg(test)]
 mod ews_push_lane_gate_tests;
+#[cfg(test)]
+mod ews_push_lane_tests;
 #[cfg(test)]
 mod ews_send_while_reading_tests;
 pub mod ews_setup;

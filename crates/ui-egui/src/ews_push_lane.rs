@@ -39,6 +39,15 @@ const RUN_LOOK_MS: f64 = 3_000.0;
 /// Most whole runs beside the first.
 const MOST_FULL: usize = 2;
 
+/// What became of starting a whole run beside the others.
+enum ExtraStart {
+    Started,
+    /// It would send while a run's marks are still being written: it waits for them.
+    GateShut,
+    /// It can't go now for another reason (no password at hand, no request, the host refused it).
+    Failed,
+}
+
 /// A run of an Exchange server account beside the Send/Receive that is under way.
 pub(crate) struct ExtraRun {
     pub(crate) account: Id,
@@ -157,13 +166,27 @@ impl MailApp {
             && self.ews_secret(account).is_some()
             && (!quiet || self.can_sync_quietly(account))
         {
-            self.session.driver.round.queue.pop_front();
-            if !self.start_ews_extra(account, quiet) {
-                self.session.sync_progress.leave_out(account);
-            }
+            self.start_front_extra(account, quiet);
             return;
         }
         self.ews_push_lane();
+    }
+
+    /// Start the account first in line beside the others, taking it out of the line. One whose run
+    /// would send while the gate is shut (a message of its fell due after the line was looked at)
+    /// goes back to the front and waits its turn; one that can't go for another reason is left out
+    /// of the round.
+    pub(crate) fn start_front_extra(&mut self, account: Id, quiet: bool) {
+        self.session.driver.round.queue.pop_front();
+        match self.start_ews_extra(account, quiet) {
+            ExtraStart::Started => {}
+            ExtraStart::GateShut => {
+                self.session.driver.round.queue.push_front((account, quiet));
+            }
+            ExtraStart::Failed => {
+                self.session.sync_progress.leave_out(account);
+            }
+        }
     }
 
     /// A run beside the first whose account has more waiting to go than when it began is called
@@ -195,17 +218,17 @@ impl MailApp {
         }
     }
 
-    /// Start a whole run of `account` beside the others; false when it can't go now.
-    fn start_ews_extra(&mut self, account: Id, quiet: bool) -> bool {
-        let Some(secret) = self.ews_secret(account) else { return false };
+    /// Start a whole run of `account` beside the others, or say why it can't go now.
+    fn start_ews_extra(&mut self, account: Id, quiet: bool) -> ExtraStart {
+        let Some(secret) = self.ews_secret(account) else { return ExtraStart::Failed };
         if let Some(first) = self.session.send_hold_unanswered(account) {
             self.status(first);
         }
         let params = json!({"account": account, "background": quiet, "inboxPass": false});
-        let Ok(request) = self.session.run("sync.ewsRequest", &params) else { return false };
-        let Ok(mut request) = serde_json::from_value::<EwsMailRequest>(request) else { return false };
+        let Ok(request) = self.session.run("sync.ewsRequest", &params) else { return ExtraStart::Failed };
+        let Ok(mut request) = serde_json::from_value::<EwsMailRequest>(request) else { return ExtraStart::Failed };
         if !request.sends.is_empty() && (self.send_gate.is_some() || self.session.driver.sending.gate_waits()) {
-            return false;
+            return ExtraStart::GateShut;
         }
         if self.unconfirmed {
             request.trusted.clear();
@@ -214,12 +237,12 @@ impl MailApp {
         self.ews_calendar_stop_for(account);
         let baseline = self.waiting_to_go(account);
         if !self.hand_extra(account, request, secret, false, quiet, baseline) {
-            return false;
+            return ExtraStart::Failed;
         }
         log::info!("ews run: this account's Send/Receive goes beside the one under way");
         // (Send/Receive Progress: under way from now, the server's folders first.)
         self.session.sync_progress.phase(account, SyncPhase::Folders);
-        true
+        ExtraStart::Started
     }
 
     /// Hand the run to the host and keep it as one beside the first.
