@@ -542,13 +542,18 @@ impl RichBody {
     pub fn set_table_cell(&mut self, at: usize, row: usize, cell: usize, text: &str, more: bool) -> Result<(), ModelError> {
         let key = (at, row, cell);
         let join = more && self.redo.is_empty() && self.cell_step == Some((key, self.undo_pushes));
+        let pushes = self.undo_pushes;
         self.edit(join, |t, s| {
             t.set_table_cell(at, row, cell, text)?;
             *s = Selection { anchor: at, head: at.saturating_add(1) };
             Ok(())
         })?;
         (self.typing, self.pending) = (None, None);
-        self.cell_step = Some((key, self.undo_pushes));
+        // Only a step this cell's change made is this cell's: an edit that changed nothing leaves
+        // the step before it (a paste, say) to itself.
+        if self.undo_pushes != pushes {
+            self.cell_step = Some((key, self.undo_pushes));
+        }
         Ok(())
     }
 
@@ -786,6 +791,8 @@ impl RichBody {
         let mark = step.mark.map(swap);
         self.pending = None;
         self.typing = None;
+        // (A cell's next change after an undo or a redo is a step of its own.)
+        self.cell_step = None;
         Step { text: std::mem::replace(&mut self.text, step.text), selection: std::mem::replace(&mut self.selection, step.selection), mark }
     }
 }

@@ -76,6 +76,11 @@ pub(super) fn edit_cell(
 ) -> Option<(Option<String>, egui::Response)> {
     let cell = table.rows().get(row)?.get(index)?;
     let mut text = table.cell_text(row, index)?;
+    let align = match cell.alignment {
+        CellAlignment::Left => egui::Align::Min,
+        CellAlignment::Center => egui::Align::Center,
+        CellAlignment::Right => egui::Align::Max,
+    };
     let paper = cell.background.as_deref().and_then(|c| Color32::from_hex(c).ok()).unwrap_or(tokens.surface);
     ui.painter().rect(rect, 0.0, paper, Stroke::new(1.5, tokens.accent), StrokeKind::Inside);
     let mut layouter = |ui: &egui::Ui, typed: &dyn egui::TextBuffer, wrap: f32| {
@@ -87,17 +92,13 @@ pub(super) fn edit_cell(
         if job.text != typed.as_str() {
             job = LayoutJob::simple(typed.as_str().to_owned(), egui::FontId::proportional(super::BASE_SIZE), tokens.text, wrap);
         }
-        // (The box places its lines itself.)
-        job.halign = egui::Align::Min;
+        // Each line keeps the cell's alignment, as it has in the table: the box places the lines
+        // as a whole by the same alignment.
+        job.halign = align;
         job.wrap.max_width = wrap;
         ui.fonts_mut(|f| f.layout_job(job))
     };
     let inner = rect.shrink(PADDING);
-    let align = match cell.alignment {
-        CellAlignment::Left => egui::Align::Min,
-        CellAlignment::Center => egui::Align::Center,
-        CellAlignment::Right => egui::Align::Max,
-    };
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner));
     let mut out = egui::TextEdit::multiline(&mut text)
         .id(id)
@@ -109,7 +110,8 @@ pub(super) fn edit_cell(
         .layouter(&mut layouter)
         .show(&mut child);
     if let Some(click) = click {
-        let at = out.galley.cursor_from_pos(click - out.galley_pos);
+        // (A centred or right-aligned galley's rows begin left of its origin: the box drew it so.)
+        let at = out.galley.cursor_from_pos(click - out.galley_pos + vec2(out.galley.rect.left(), 0.0));
         out.state.cursor.set_char_range(Some(CCursorRange::one(at)));
         out.state.store(ui.ctx(), id);
     }

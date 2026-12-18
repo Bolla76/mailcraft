@@ -87,3 +87,67 @@ fn a_cell_spanning_rows_in_the_last_column_still_takes_a_new_column() {
     let t = t.with_column_added().unwrap();
     assert_eq!((t.columns(), t.rows()[0].len(), t.rows()[1].len()), (3, 3, 2));
 }
+
+fn linked(text: &str) -> CellText {
+    CellText { text: text.into(), style: Style { link: Some("https://example.org/".into()), ..Style::default() } }
+}
+
+fn links(table: &PastedTable) -> Vec<(String, bool)> {
+    table.rows()[0][0].lines.iter().flatten().map(|r| (r.text.clone(), r.style.link.is_some())).collect()
+}
+
+#[test]
+fn a_link_goes_on_only_into_what_stays_of_it_after_the_new_text() {
+    let plain = CellText { text: "c".into(), style: Style::default() };
+    let one = |line: Vec<CellText>| PastedTable::new(1, vec![vec![TableCell { lines: vec![line], ..cell(&[]) }]]).unwrap();
+    // The b that went was linked, the c that stays isn't: the X is not linked.
+    let t = one(vec![linked("ab"), plain.clone()]).with_cell_text(0, 0, "aXc").unwrap();
+    assert_eq!(links(&t), [("a".into(), true), ("Xc".into(), false)]);
+    // Between two characters of one link, the new text is in the link.
+    let t = one(vec![linked("ab"), plain]).with_cell_text(0, 0, "aXbc").unwrap();
+    assert_eq!(links(&t), [("aXb".into(), true), ("c".into(), false)]);
+}
+
+#[test]
+fn a_new_column_is_the_rightmost_in_a_short_row_too() {
+    let t = PastedTable::new(2, vec![vec![cell(&[("A", false)]), cell(&[("B", false)])], vec![cell(&[("C", false)])]]).unwrap();
+    let t = t.with_column_added().unwrap();
+    assert_eq!((t.columns(), t.rows()[0].len(), t.rows()[1].len()), (3, 3, 3));
+    assert_eq!((t.cell_text(1, 0).unwrap(), t.cell_text(1, 1).unwrap(), t.cell_text(1, 2).unwrap()), ("C".into(), String::new(), String::new()));
+}
+
+#[test]
+fn a_cell_grows_only_as_far_as_the_whole_message_may() {
+    let two = |a: &str, b: &str| {
+        let t = |text: &str| Run::table(Arc::new(PastedTable::new(1, vec![vec![cell(&[(text, false)])]]).unwrap()));
+        RichText::from_paragraphs(vec![Paragraph::new(vec![t(a)], ListKind::None), Paragraph::new(vec![t(b)], ListKind::None)])
+    };
+    let third = MAX_CHARS / 3;
+    let mut text = two(&"x".repeat(third), &"y".repeat(third));
+    // Room for the first cell alone, not beside the second table.
+    assert!(text.set_table_cell(0, 0, 0, &"x".repeat(2 * third)).is_err());
+    assert!(text.set_table_cell(0, 0, 0, &"x".repeat(third + 10)).is_ok());
+}
+
+#[test]
+fn after_an_undo_and_a_redo_the_next_change_of_a_cell_is_a_step_of_its_own() {
+    let mut body = RichBody::new(RichText::from_paragraphs(vec![Paragraph::new(vec![Run::table(Arc::new(table()))], ListKind::None)]));
+    let text = |b: &RichBody| b.text().table_at(0).unwrap().cell_text(0, 1).unwrap();
+    body.set_table_cell(0, 0, 1, "B", false).unwrap();
+    assert!(body.undo() && body.redo());
+    body.set_table_cell(0, 0, 1, "C", true).unwrap();
+    assert!(body.undo());
+    assert_eq!(text(&body), "B");
+}
+
+#[test]
+fn a_cell_change_that_changes_nothing_does_not_join_the_step_before_it() {
+    let mut body = RichBody::new(RichText::default());
+    body.paste(&RichText::from_paragraphs(vec![Paragraph::new(vec![Run::table(Arc::new(table()))], ListKind::None)])).unwrap();
+    let at = (0..body.text().len()).find(|i| body.text().table_at(*i).is_some()).unwrap();
+    body.set_table_cell(at, 0, 1, "ok", false).unwrap();
+    body.set_table_cell(at, 0, 1, "ok!", true).unwrap();
+    assert!(body.undo());
+    // The cell is back as it was, and the table is still there.
+    assert_eq!(body.text().table_at(at).unwrap().cell_text(0, 1).unwrap(), "ok");
+}

@@ -412,7 +412,10 @@ impl Layout {
                 sized.push((r, local, Some(id), size, glued));
             } else if let Some(source) = &run.table {
                 let grid = if plain { table::TableLayout::plain(ctx, source, t, room) } else { table::TableLayout::new(ctx, source, t, room, marks) };
-                sized.push((r, local, None, grid.size, true));
+                // Room is kept at its right and under it for the strips that grow it (`grow_table`),
+                // so that they never lie over text: a press there is always the strip's.
+                let strips = if plain { Vec2::ZERO } else { Vec2::splat(GROW_GAP + GROW_STRIP) };
+                sized.push((r, local, None, grid.size + strips, true));
                 tables.insert(r, grid);
             }
             local += run.text.chars().count();
@@ -498,6 +501,8 @@ impl Layout {
                 if let Some(id) = id {
                     pictures.push((row, PictureBox { local, id, rect }));
                 } else if let Some(grid) = tables.remove(&run) {
+                    // (The table itself, at the top left of the room kept for it.)
+                    let rect = Rect::from_min_size(rect.min, grid.size);
                     grids.push((row, TableBox { local, rect, grid }));
                 }
             }
@@ -1404,7 +1409,9 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
     }
 
     // The keyboard.
-    let focused = editable && (resp.has_focus() || ctx.memory(|m| m.has_focus(id)));
+    // (While a cell is being written in, the keyboard is the cell's, from the frame its press
+    // began it: the body never takes what is typed for it, which would replace the table.)
+    let focused = editable && st.cell.is_none() && (resp.has_focus() || ctx.memory(|m| m.has_focus(id)));
     // Coming back to the window: the system's input method is armed again (some desktops leave
     // it off after the window was left, and then nothing typed arrives), and what it was
     // composing when the window was left is forgotten.
@@ -1763,7 +1770,21 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
     let ctx = ui.ctx().clone();
     let t = Tokens::get(&ctx);
     let id = body_resp.id.with(("cell", edit.place, edit.cell));
-    // Tab and Shift+Tab go from cell to cell.
+    // Undo and redo are the message's, as in the body: the box's own history never sees them.
+    let history = ui.input_mut(|i| {
+        // (Redo first: the chord for undo would take Shift with it.)
+        let redo = i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, Key::Z) || i.consume_key(egui::Modifiers::COMMAND, Key::Y);
+        if redo { Some("compose.redo") } else { i.consume_key(egui::Modifiers::COMMAND, Key::Z).then_some("compose.undo") }
+    });
+    if let Some(command) = history {
+        if app.execute(command, json!({})).is_ok() {
+            own(app, which, st, Some(command));
+        }
+        // (What is typed next is a step of its own.)
+        edit.changed = false;
+        ctx.request_repaint();
+    }
+    // Tab and Shift+Tab go from cell to cell, once what came before them was typed in this one.
     let tab = ui.input_mut(|i| {
         if i.consume_key(egui::Modifiers::SHIFT, Key::Tab) { Some(true) } else { i.consume_key(egui::Modifiers::NONE, Key::Tab).then_some(false) }
     });
@@ -1773,13 +1794,6 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
         st.cell = None;
         return;
     };
-    if tab.is_some()
-        && let Some(cell) = next
-    {
-        st.cell = Some(CellEdit { place: edit.place, cell, changed: false, new: true, click: None });
-        ctx.request_repaint();
-        return;
-    }
     if edit.new {
         ctx.memory_mut(|m| m.request_focus(id));
     }
@@ -1798,6 +1812,13 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
             own(app, which, st, Some("compose.setTableCell"));
             ctx.request_repaint();
         }
+    }
+    if tab.is_some()
+        && let Some(cell) = next
+    {
+        st.cell = Some(CellEdit { place: edit.place, cell, changed: false, new: true, click: None });
+        ctx.request_repaint();
+        return;
     }
     if !edit.new && resp.lost_focus() {
         st.cell = None;

@@ -657,34 +657,34 @@ impl PastedTable {
         if text.len() > MAX_CHARS {
             return None;
         }
-        let mut rows = self.rows.clone();
-        let lines = &mut rows.get_mut(row)?.get_mut(cell)?.lines;
-        let mut old: Vec<(char, Style)> = Vec::new();
+        let lines = &self.rows.get(row)?.get(cell)?.lines;
+        // Each old character with the look of its run, by reference: a style is copied only for a
+        // run that is made (a long cell with a long link would otherwise copy the link for every
+        // character).
+        let plain = Style::default();
+        let mut old: Vec<(char, &Style)> = Vec::new();
         for (i, line) in lines.iter().enumerate() {
             if i > 0 {
-                old.push(('\n', Style::default()));
+                old.push(('\n', &plain));
             }
             for run in line {
-                old.extend(run.text.chars().map(|c| (c, run.style.clone())));
+                old.extend(run.text.chars().map(|c| (c, &run.style)));
             }
         }
         let new: Vec<char> = text.replace("\r\n", "\n").replace('\r', "\n").chars().collect();
         let start = old.iter().zip(&new).take_while(|((a, _), b)| a == *b).count();
         let most = old.len().min(new.len()).saturating_sub(start);
         let end = old.iter().rev().zip(new.iter().rev()).take(most).take_while(|((a, _), b)| a == *b).count();
+        let kept_from = old.len().saturating_sub(end);
         let before = start.checked_sub(1).and_then(|i| old.get(i)).filter(|(c, _)| *c != '\n');
-        let after = old.get(start);
-        let mut look = before.or(after).map(|(_, style)| style.clone()).unwrap_or_default();
+        // The first character that stays after the new text: a link goes on only into it.
+        let after = old.get(kept_from);
+        let mut look = before.or(after).map(|(_, style)| (*style).clone()).unwrap_or_default();
         if look.link.is_some() && after.is_none_or(|(_, style)| style.link != look.link) {
             look.link = None;
         }
         let inserted = new.get(start..new.len().saturating_sub(end))?;
-        let styled = old
-            .get(..start)?
-            .iter()
-            .cloned()
-            .chain(inserted.iter().map(|c| (*c, look.clone())))
-            .chain(old.get(old.len().saturating_sub(end)..)?.iter().cloned());
+        let styled = old.get(..start)?.iter().copied().chain(inserted.iter().map(|c| (*c, &look))).chain(old.get(kept_from..)?.iter().copied());
         let mut out: Vec<Vec<CellText>> = vec![Vec::new()];
         for (c, style) in styled {
             if c == '\n' {
@@ -693,11 +693,12 @@ impl PastedTable {
             }
             let Some(line) = out.last_mut() else { continue };
             match line.last_mut() {
-                Some(run) if run.style == style => run.text.push(c),
-                _ => line.push(CellText { text: c.to_string(), style }),
+                Some(run) if run.style == *style => run.text.push(c),
+                _ => line.push(CellText { text: c.to_string(), style: style.clone() }),
             }
         }
-        *lines = out;
+        let mut rows = self.rows.clone();
+        rows.get_mut(row)?.get_mut(cell)?.lines = out;
         Self::new(self.columns, rows)
     }
 
@@ -726,12 +727,36 @@ impl PastedTable {
     }
 
     /// This table with an empty column after its last one: each row gets one cell more, with the
-    /// look of the row's last cell. `None` past a cap.
+    /// look of the row's last cell, in the new column. A row that is short of the old columns
+    /// (counting the cells of rows above that reach into it) gets empty cells first, so that
+    /// its new cell is in the new column too. `None` past a cap.
     pub fn with_column_added(&self) -> Option<Self> {
+        let columns = usize::from(self.columns);
+        // How many rows more each column is taken by a cell of a row above.
+        let mut taken_below = vec![0usize; columns];
         let mut rows = self.rows.clone();
         for row in &mut rows {
+            let mut taken: Vec<bool> = taken_below.iter().map(|rows| *rows > 0).collect();
+            let mut at = 0;
+            for cell in row.iter() {
+                while taken.get(at).copied().unwrap_or(false) {
+                    at += 1;
+                }
+                let span = usize::from(cell.colspan.max(1));
+                for column in at..at.saturating_add(span).min(columns) {
+                    if let (Some(slot), Some(rows)) = (taken.get_mut(column), taken_below.get_mut(column)) {
+                        (*slot, *rows) = (true, usize::from(cell.rowspan.max(1)));
+                    }
+                }
+                at = at.saturating_add(span);
+            }
+            let short = taken.iter().filter(|slot| !**slot).count();
             let cell = Self::empty_like(row.last());
+            row.extend((0..short).map(|_| Self::empty_like(None)));
             row.push(cell);
+            for rows in &mut taken_below {
+                *rows = rows.saturating_sub(1);
+            }
         }
         Self::new(self.columns.checked_add(1)?, rows)
     }
@@ -1314,7 +1339,8 @@ impl RichText {
         if new == **old {
             return Ok(());
         }
-        if self.len().saturating_add(new.size()) > MAX_CHARS {
+        // The whole message counts: its text and every table's, this one as it would be.
+        if self.storage_len().saturating_sub(old.size()).saturating_add(new.size()) > MAX_CHARS {
             return Err(none());
         }
         let (p, mut rest) = self.locate(at)?;
