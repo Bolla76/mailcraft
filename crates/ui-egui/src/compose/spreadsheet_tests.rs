@@ -342,3 +342,30 @@ fn room_is_kept_under_a_table_for_its_strip() {
     });
     frame.textures_delta.clear();
 }
+
+#[test]
+fn what_is_typed_just_before_undo_in_the_same_frame_is_undone_too() {
+    let mut h = in_first_cell();
+    h.event(Event::Text("4".into()));
+    h.run_steps(2);
+    h.event(Event::Text("C".into()));
+    h.event(key(egui::Key::Z, egui::Modifiers::COMMAND));
+    h.run_steps(2);
+    assert_eq!(cell_text(h.state(), 0, 0), "Quantity", "the C came before the undo, and went with it");
+}
+
+#[test]
+fn an_undo_that_takes_the_table_away_gives_the_keyboard_back_to_the_message() {
+    let mut h = in_first_cell();
+    h.event(key(egui::Key::Z, egui::Modifiers::COMMAND));
+    h.run_steps(2);
+    h.event(key(egui::Key::Z, egui::Modifiers::COMMAND));
+    h.run_steps(3);
+    assert!(
+        h.state().session.compose.as_ref().unwrap().body.text().paragraphs().iter().flat_map(|p| &p.runs).all(|r| r.table.is_none()),
+        "the paste is undone"
+    );
+    h.event(Event::Text("q".into()));
+    h.run_steps(2);
+    assert!(h.state().session.compose.as_ref().unwrap().body.plain().contains('q'), "what is typed goes into the message");
+}

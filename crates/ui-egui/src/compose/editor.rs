@@ -1776,14 +1776,6 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
         let redo = i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, Key::Z) || i.consume_key(egui::Modifiers::COMMAND, Key::Y);
         if redo { Some("compose.redo") } else { i.consume_key(egui::Modifiers::COMMAND, Key::Z).then_some("compose.undo") }
     });
-    if let Some(command) = history {
-        if app.execute(command, json!({})).is_ok() {
-            own(app, which, st, Some(command));
-        }
-        // (What is typed next is a step of its own.)
-        edit.changed = false;
-        ctx.request_repaint();
-    }
     // Tab and Shift+Tab go from cell to cell, once what came before them was typed in this one.
     let tab = ui.input_mut(|i| {
         if i.consume_key(egui::Modifiers::SHIFT, Key::Tab) { Some(true) } else { i.consume_key(egui::Modifiers::NONE, Key::Tab).then_some(false) }
@@ -1791,7 +1783,10 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
     let found = layout.cell_box(edit.place, edit.cell, tab == Some(true));
     let table = body(app, which).filter(|(_, plain)| !plain).and_then(|(b, _)| b.text().table_at(edit.place).cloned());
     let (Some((rect, next)), Some(table)) = (found, table) else {
+        cell_history(app, which, st, history, &ctx);
+        // The table is gone (an undo took it away): the writing goes on in the message.
         st.cell = None;
+        body_resp.request_focus();
         return;
     };
     if edit.new {
@@ -1799,6 +1794,7 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
     }
     let click = edit.click.take();
     let Some((typed, resp)) = table::edit_cell(ui, id, &table, edit.cell, rect.translate(origin.to_vec2()), click, &t) else {
+        cell_history(app, which, st, history, &ctx);
         st.cell = None;
         return;
     };
@@ -1812,6 +1808,11 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
             own(app, which, st, Some("compose.setTableCell"));
             ctx.request_repaint();
         }
+    }
+    // Undo and redo after what was typed before them in the frame, so that they undo it too.
+    if cell_history(app, which, st, history, &ctx) {
+        // (What is typed next is a step of its own.)
+        edit.changed = false;
     }
     if tab.is_some()
         && let Some(cell) = next
@@ -1835,6 +1836,16 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
         ctx.request_repaint();
     }
     st.cell = Some(edit);
+}
+
+/// Run the message's undo or redo pressed in a cell (`command`); whether one was pressed.
+fn cell_history(app: &mut MailApp, which: Which, st: &mut State, command: Option<&str>, ctx: &egui::Context) -> bool {
+    let Some(command) = command else { return false };
+    if app.execute(command, json!({})).is_ok() {
+        own(app, which, st, Some(command));
+    }
+    ctx.request_repaint();
+    true
 }
 
 /// Whose the selection is, after the body ran `command` for the pointer or the keys (`None`:

@@ -679,7 +679,8 @@ impl PastedTable {
         let before = start.checked_sub(1).and_then(|i| old.get(i)).filter(|(c, _)| *c != '\n');
         // The first character that stays after the new text: a link goes on only into it.
         let after = old.get(kept_from);
-        let mut look = before.or(after).map(|(_, style)| (*style).clone()).unwrap_or_default();
+        // (At the start of a cell with nothing kept around it, the look of what it replaces.)
+        let mut look = before.or(after).or_else(|| old.get(start)).map(|(_, style)| (*style).clone()).unwrap_or_default();
         if look.link.is_some() && after.is_none_or(|(_, style)| style.link != look.link) {
             look.link = None;
         }
@@ -715,12 +716,29 @@ impl PastedTable {
         }
     }
 
-    /// This table with an empty row after its last one. Its cells look as the ones above them
-    /// when the last row has a cell for every column. `None` past a cap.
+    /// This table with an empty row after its last one. Each of its cells looks as the cell
+    /// above it, whichever row that cell starts in and however many columns it spans. `None` past
+    /// a cap.
     pub fn with_row_added(&self) -> Option<Self> {
-        let last = self.rows.last();
-        let whole = last.filter(|row| row.len() == usize::from(self.columns) && row.iter().all(|c| c.colspan == 1));
-        let row = (0..usize::from(self.columns)).map(|i| Self::empty_like(whole.and_then(|r| r.get(i)))).collect();
+        let columns = usize::from(self.columns);
+        // The cell that covers each column in the last row, as the rows are laid out.
+        let mut covering: Vec<Option<(&TableCell, usize)>> = vec![None; columns];
+        for (r, row) in self.rows.iter().enumerate() {
+            let mut at = 0;
+            for cell in row {
+                while covering.get(at).is_some_and(|c| c.is_some_and(|(_, end)| end > r)) {
+                    at += 1;
+                }
+                let span = usize::from(cell.colspan.max(1));
+                let end = r.saturating_add(usize::from(cell.rowspan.max(1)));
+                for slot in covering.iter_mut().take(at.saturating_add(span).min(columns)).skip(at) {
+                    *slot = Some((cell, end));
+                }
+                at = at.saturating_add(span);
+            }
+        }
+        let last = self.rows.len().saturating_sub(1);
+        let row = covering.iter().map(|c| Self::empty_like(c.filter(|(_, end)| *end > last).map(|(cell, _)| cell))).collect();
         let mut rows = self.rows.clone();
         rows.push(row);
         Self::new(self.columns, rows)

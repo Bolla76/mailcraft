@@ -151,3 +151,22 @@ fn a_cell_change_that_changes_nothing_does_not_join_the_step_before_it() {
     // The cell is back as it was, and the table is still there.
     assert_eq!(body.text().table_at(at).unwrap().cell_text(0, 1).unwrap(), "ok");
 }
+
+#[test]
+fn replacing_a_whole_cell_keeps_its_look() {
+    let t = PastedTable::new(1, vec![vec![cell(&[("ab", true)])]]).unwrap();
+    let t = t.with_cell_text(0, 0, "XY").unwrap();
+    assert_eq!(runs(&t, 0, 0), [("XY".into(), true)], "what replaces bold text is bold");
+}
+
+#[test]
+fn a_row_added_under_a_cell_that_spans_columns_looks_as_that_cell() {
+    let wide = TableCell { colspan: 2, background: Some("#336699".into()), alignment: CellAlignment::Right, ..cell(&[("total", false)]) };
+    let t = PastedTable::new(2, vec![vec![cell(&[("a", false)]), cell(&[("b", false)])], vec![wide]]).unwrap();
+    let t = t.with_row_added().unwrap();
+    let added = &t.rows()[2];
+    assert_eq!(added.len(), 2);
+    for c in added {
+        assert_eq!((c.background.as_deref(), c.alignment), (Some("#336699"), CellAlignment::Right));
+    }
+}
