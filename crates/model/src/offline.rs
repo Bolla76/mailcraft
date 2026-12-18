@@ -216,6 +216,11 @@ impl OfflineWindow {
     /// Whether `m` is within: kept in full on this computer.
     pub fn within(&self, m: &Message) -> bool {
         let Some(since) = self.since.get(&m.account) else { return true };
+        // Received since: within, whatever else is true of it. Asked first, as it is the cheap
+        // test and the background fetch asks it of every message of a mailbox (#2594).
+        if Self::recent(m, *since) {
+            return true;
+        }
         if self.always.contains(&m.folder) || m.draft || !m.held.is_empty() || m.incomplete || m.moving_out.is_some() || m.server_draft.is_some() {
             return true;
         }
@@ -227,14 +232,11 @@ impl OfflineWindow {
         if self.imap.contains(&m.account) {
             // On the server by its UID in its folder's mailbox: one moved here and not there yet
             // has none until the server's copy is found.
-            return m.uid == 0 || Self::recent(m, *since);
+            return m.uid == 0;
         }
         let Some(server) = m.server.as_ref().filter(|s| !s.gone && !s.id.is_empty()) else { return true };
         // Moved here and not there yet: the server's copy is elsewhere, under another id.
-        if self.by_server.get(&m.account).and_then(|f| f.get(server.folder.as_str())) != Some(&m.folder) {
-            return true;
-        }
-        Self::recent(m, *since)
+        self.by_server.get(&m.account).and_then(|f| f.get(server.folder.as_str())) != Some(&m.folder)
     }
 
     /// Whether `m` was received at `since` or later, by its received date or else the date it was
