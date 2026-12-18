@@ -165,6 +165,52 @@ fn paste_save_reopen_copy_remove_and_undo_keep_the_grid() {
     assert!(body.text().paragraphs().iter().flat_map(|p| &p.runs).any(|r| r.table.is_some()));
 }
 
+/// The text of the cell `(row, cell)` of the only table of the message.
+fn cell_text(a: &MailApp, row: usize, cell: usize) -> String {
+    let (body, _) = body(a, Which::Message).unwrap();
+    let mut tables = body.text().paragraphs().iter().flat_map(|p| &p.runs).filter_map(|r| r.table.as_deref());
+    tables.next().unwrap().cell_text(row, cell).unwrap()
+}
+
+#[test]
+fn a_click_in_a_cell_types_there_tab_goes_on_and_undo_takes_the_typing_back() {
+    let mut a = app();
+    a.services.clipboard = Some(Box::new(SpreadsheetClipboard));
+    a.execute("mail.new", json!({"to":"test@example.org", "subject":"Grid"})).unwrap();
+    a.want_body_focus();
+    let mut h = window(a);
+    h.event(Event::Paste("Quantity\tPrice\n\t12,30".into()));
+    h.run_steps(2);
+    let body_at = h.state().hit.rect("composeBody", 0).expect("the body").min;
+    // In the first cell (the first column is about 60 points wide, with the fonts of the tests).
+    let at = body_at + egui::vec2(20.0, 10.0);
+    let button = |pressed| Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    h.event(Event::PointerMoved(at));
+    h.step();
+    h.event(button(true));
+    h.step();
+    h.event(button(false));
+    h.run_steps(2);
+    h.event(Event::Text("4".into()));
+    h.run_steps(2);
+    h.event(Event::Text("2".into()));
+    h.run_steps(2);
+    let typed = cell_text(h.state(), 0, 0);
+    assert!(typed.contains("42") && typed.replace("42", "") == "Quantity", "{typed:?}");
+    h.key_press(egui::Key::Tab);
+    h.run_steps(3);
+    h.event(Event::Text("!".into()));
+    h.run_steps(2);
+    let next = cell_text(h.state(), 0, 1);
+    assert!(next.replace('!', "") == "Price" && next.contains('!'), "{next:?}");
+    assert_eq!(cell_text(h.state(), 1, 1), "12,30");
+    let a = h.state_mut();
+    a.execute("compose.undo", json!({})).unwrap();
+    assert_eq!((cell_text(a, 0, 0), cell_text(a, 0, 1)), (typed, "Price".to_string()), "one step a cell");
+    a.execute("compose.undo", json!({})).unwrap();
+    assert_eq!(cell_text(a, 0, 0), "Quantity");
+}
+
 #[test]
 fn plain_mode_draws_the_actual_table_text_in_one_object() {
     let fragment = mailcraft_mime_model::rich::from_html_for_compose(RANGE);
@@ -181,4 +227,39 @@ fn plain_mode_draws_the_actual_table_text_in_one_object() {
     frame.textures_delta.clear();
     assert_eq!(chars, 1);
     assert!(frame.shapes.iter().any(|clipped| matches!(&clipped.shape, egui::Shape::Text(text) if text.galley.text() == fragment.to_plain())));
+}
+
+#[test]
+fn the_strips_at_a_table_s_right_and_under_it_add_a_column_and_a_row() {
+    let mut a = app();
+    a.services.clipboard = Some(Box::new(SpreadsheetClipboard));
+    a.execute("mail.new", json!({"to":"test@example.org", "subject":"Grid"})).unwrap();
+    a.want_body_focus();
+    let mut h = window(a);
+    h.event(Event::Paste("Quantity\tPrice\n\t12,30".into()));
+    h.run_steps(2);
+    let body_at = h.state().hit.rect("composeBody", 0).expect("the body").min;
+    let table = |a: &MailApp| {
+        let (body, _) = body(a, Which::Message).unwrap();
+        let t = body.text().paragraphs().iter().flat_map(|p| &p.runs).find_map(|r| r.table.clone()).unwrap();
+        (t.rows().len(), t.columns())
+    };
+    assert_eq!(table(h.state()), (2, 2));
+    let click = |h: &mut crate::compose::tests::Window, at: egui::Pos2| {
+        let button = |pressed| Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+        h.event(Event::PointerMoved(at));
+        h.run_steps(2);
+        h.event(button(true));
+        h.step();
+        h.event(button(false));
+        h.run_steps(2);
+    };
+    // The table is about 100 points wide and 48 high: the strip at its right, then the one under it.
+    click(&mut h, body_at + egui::vec2(109.0, 10.0));
+    assert_eq!(table(h.state()), (2, 3), "a column");
+    let wide = h.state().hit.rect("composeBody", 0).unwrap().min;
+    click(&mut h, wide + egui::vec2(20.0, 57.0));
+    assert_eq!(table(h.state()), (3, 3), "a row");
+    h.state_mut().execute("compose.undo", json!({})).unwrap();
+    assert_eq!(table(h.state()), (2, 3));
 }

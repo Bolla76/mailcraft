@@ -1,0 +1,89 @@
+// SPDX-FileCopyrightText: MailCraft contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Typing in a cell of a table ([`PastedTable::with_cell_text`], [`RichBody::set_table_cell`]).
+
+use std::sync::Arc;
+
+use super::*;
+
+fn cell(runs: &[(&str, bool)]) -> TableCell {
+    let line = runs.iter().map(|(text, bold)| CellText { text: (*text).into(), style: Style { bold: *bold, ..Style::default() } }).collect();
+    TableCell { lines: vec![line], header: false, colspan: 1, rowspan: 1, background: None, alignment: CellAlignment::Left }
+}
+
+fn runs(table: &PastedTable, row: usize, cell: usize) -> Vec<(String, bool)> {
+    table.rows()[row][cell].lines.iter().flatten().map(|r| (r.text.clone(), r.style.bold)).collect()
+}
+
+fn table() -> PastedTable {
+    PastedTable::new(2, vec![vec![cell(&[("Mon ", true), ("closed", false)]), cell(&[("ok", false)])]]).unwrap()
+}
+
+#[test]
+fn what_stays_keeps_its_look_and_what_is_new_takes_the_one_before_it() {
+    let t = table().with_cell_text(0, 0, "Mon 14 closed").unwrap();
+    assert_eq!(runs(&t, 0, 0), [("Mon 14 ".into(), true), ("closed".into(), false)]);
+    let t = t.with_cell_text(0, 0, "Mon 14 closed\nagain").unwrap();
+    assert_eq!(t.cell_text(0, 0).unwrap(), "Mon 14 closed\nagain");
+    assert_eq!(t.rows()[0][0].lines.len(), 2);
+    assert_eq!(runs(&t, 0, 1), [("ok".into(), false)], "the other cell is as it was");
+    let empty = t.with_cell_text(0, 0, "").unwrap();
+    assert_eq!(empty.cell_text(0, 0).unwrap(), "");
+    assert_eq!(empty.with_cell_text(0, 0, "àè").unwrap().cell_text(0, 0).unwrap(), "àè");
+    assert!(t.with_cell_text(1, 0, "x").is_none() && t.with_cell_text(0, 2, "x").is_none());
+    assert!(t.with_cell_text(0, 0, &"x".repeat(MAX_CHARS + 1)).is_none());
+}
+
+#[test]
+fn typing_in_one_cell_is_one_step_and_another_cell_starts_a_new_one() {
+    let mut body = RichBody::new(RichText::from_paragraphs(vec![Paragraph::new(vec![Run::table(Arc::new(table()))], ListKind::None)]));
+    let text = |b: &RichBody, c| b.text().table_at(0).unwrap().cell_text(0, c).unwrap();
+    body.set_table_cell(0, 0, 1, "ok1", false).unwrap();
+    body.set_table_cell(0, 0, 1, "ok12", true).unwrap();
+    body.set_table_cell(0, 0, 0, "Tue", true).unwrap();
+    assert!(body.undo());
+    assert_eq!((text(&body, 0), text(&body, 1)), ("Mon closed".into(), "ok12".into()));
+    assert!(body.undo());
+    assert_eq!(text(&body, 1), "ok");
+    assert!(body.set_table_cell(5, 0, 0, "x", false).is_err());
+}
+
+#[test]
+fn a_row_and_a_column_are_added_empty_at_the_ends_and_undo_takes_each_back() {
+    let mut body = RichBody::new(RichText::from_paragraphs(vec![Paragraph::new(vec![Run::table(Arc::new(table()))], ListKind::None)]));
+    let at = |b: &RichBody| b.text().table_at(0).unwrap().clone();
+    body.grow_table(0, false).unwrap();
+    let t = at(&body);
+    assert_eq!((t.rows().len(), t.columns()), (2, 2));
+    assert_eq!((t.cell_text(1, 0).unwrap(), t.cell_text(1, 1).unwrap()), (String::new(), String::new()));
+    body.grow_table(0, true).unwrap();
+    let t = at(&body);
+    assert_eq!((t.rows().len(), t.columns()), (2, 3));
+    assert_eq!(t.cell_text(0, 2).unwrap(), "");
+    assert_eq!(t.cell_text(0, 1).unwrap(), "ok", "the old cells are as they were");
+    body.set_table_cell(0, 1, 2, "new", false).unwrap();
+    assert_eq!(at(&body).cell_text(1, 2).unwrap(), "new");
+    assert!(body.undo() && body.undo());
+    assert_eq!(at(&body).columns(), 2);
+    assert!(body.undo());
+    assert_eq!(at(&body).rows().len(), 1);
+    assert!(body.grow_table(5, false).is_err());
+}
+
+#[test]
+fn a_table_at_its_caps_does_not_grow() {
+    let wide = PastedTable::new(MAX_PASTED_COLUMNS as u16, vec![(0..MAX_PASTED_COLUMNS).map(|_| cell(&[("x", false)])).collect()]).unwrap();
+    assert!(wide.with_column_added().is_none());
+    assert!(wide.with_row_added().is_some());
+    let tall = PastedTable::new(1, (0..MAX_PASTED_ROWS).map(|_| vec![cell(&[("x", false)])]).collect()).unwrap();
+    assert!(tall.with_row_added().is_none());
+    assert!(tall.with_column_added().is_some());
+}
+
+#[test]
+fn a_cell_spanning_rows_in_the_last_column_still_takes_a_new_column() {
+    let tall = TableCell { rowspan: 2, ..cell(&[("b", false)]) };
+    let t = PastedTable::new(2, vec![vec![cell(&[("a", false)]), tall], vec![cell(&[("c", false)])]]).unwrap();
+    let t = t.with_column_added().unwrap();
+    assert_eq!((t.columns(), t.rows()[0].len(), t.rows()[1].len()), (3, 3, 2));
+}
