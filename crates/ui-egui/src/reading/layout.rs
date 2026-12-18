@@ -227,14 +227,7 @@ pub struct TextItem {
     /// The text as it was written, when the job's differs: a number or a Latin word in a run
     /// written from the right is handed to egui turned round, so that it isn't drawn mirrored
     /// (#2909, [`crate::upright`]). A copy writes this.
-    pub written: Option<Arc<str>>,
-}
-
-impl TextItem {
-    /// The text as it was written, which a copy gives.
-    pub fn written(&self) -> &str {
-        self.written.as_deref().unwrap_or(&self.job.text)
-    }
+    pub written: Option<crate::upright::Written>,
 }
 
 /// A linked span and the ink used to underline it.
@@ -942,7 +935,7 @@ fn text_from(cx: &mut Cx<'_>, block: &Block, x: f32, y: f32, width: f32, paper: 
             lead,
             spans: Arc::from(piece.as_slice()),
             halo,
-            written: written.map(Arc::from),
+            written,
         };
         cx.push_seg(Rect::from_min_size(pos2(x, y), vec2(width, height)), ItemKind::Text(item));
         cx.work += chars;

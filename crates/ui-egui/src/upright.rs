@@ -9,17 +9,55 @@
 //! turned round (and its brackets swapped, which the shaper swaps back), so that the shaper's
 //! turn puts it the right way again. Which parts come out mirrored depends on the fonts (one that
 //! has both the Arabic letters and the digits shapes them in one run; with a font for each, the
-//! digits are a run of their own and come out right), so the text is laid out once to see: only
-//! a part that the toolkit drew mirrored is turned. When the toolkit gets it right itself, none is.
+//! digits are a run of their own and come out right), so each section is laid out alone to see
+//! (egui shapes it on its own): only a part that the toolkit drew mirrored is turned. When the toolkit gets it right itself, none is.
 //!
-//! What is copied is the text as it was written: [`job`] gives it back beside the job it lays out.
+//! What is copied is the text as it was written: [`job`] gives it back beside the job it lays out,
+//! with where each character handed to egui comes from ([`Written`]).
+
+use std::ops::Range;
+use std::sync::Arc;
 
 use egui::epaint::text::FontsView;
-use egui::text::{LayoutJob, TextWrapping};
+use egui::text::{LayoutJob, LayoutSection, TextWrapping};
+
+/// The text as it was written, beside the one handed to egui with some of its parts turned round.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Written {
+    text: Arc<str>,
+    /// For each character handed to egui, the one of `text` it is (by their order in each).
+    from: Arc<[u32]>,
+}
+
+impl Written {
+    /// The text as it was written.
+    pub fn text(&self) -> &str {
+        &self.text
+    }
+
+    /// What characters `part` of the text handed to egui (by their order) are as written, in the
+    /// order they were written: a copy of a selection gives this. A part of a number that was
+    /// turned round is the same digits as are highlighted.
+    pub fn part(&self, part: Range<usize>) -> String {
+        let Some(from) = self.from.get(part.start.min(self.from.len())..part.end.min(self.from.len())) else { return String::new() };
+        let mut at: Vec<u32> = from.to_vec();
+        at.sort_unstable();
+        let mut wanted = at.into_iter().peekable();
+        let mut out = String::new();
+        for (n, c) in self.text.chars().enumerate() {
+            let Some(&next) = wanted.peek() else { break };
+            if next as usize == n {
+                out.push(c);
+                wanted.next();
+            }
+        }
+        out
+    }
+}
 
 /// `job` as it is to be handed to egui, the numbers and Latin words egui would draw mirrored turned
 /// round, and the text as it was written when that differs (for a copy).
-pub fn job(fonts: &mut FontsView<'_>, job: LayoutJob) -> (LayoutJob, Option<String>) {
+pub fn job(fonts: &mut FontsView<'_>, job: LayoutJob) -> (LayoutJob, Option<Written>) {
     if !mailcraft_html::has_right_to_left(&job.text) {
         return (job, None);
     }
@@ -27,32 +65,24 @@ pub fn job(fonts: &mut FontsView<'_>, job: LayoutJob) -> (LayoutJob, Option<Stri
     if runs.is_empty() {
         return (job, None);
     }
-    // Laid out with no wrapping, so that each line of the text is one row, in the order the
-    // toolkit draws its glyphs. Glyphs that take no room are left out: the marks over a letter
-    // (egui names each after its letter) and the empty glyphs egui adds after a run shaped from
-    // the right (one for each character after the run's first, in written order, which would read
-    // as the run the right way round).
-    let probe = LayoutJob { wrap: TextWrapping::no_max_width(), ..job.clone() };
-    let galley = fonts.layout_job(probe);
-    let rows: Vec<String> = galley
-        .rows
-        .iter()
-        .map(|row| {
-            let glyphs = row.row.glyphs.iter();
-            glyphs.filter(|g| g.advance_width > 0.0).map(|g| g.chr).collect()
-        })
-        .collect();
-    let mut shown = job.text.clone();
-    let mut turned = false;
+    let mut turned: Vec<Range<usize>> = Vec::new();
+    // egui shapes each section on its own, so a section is laid out alone to see how it is drawn,
+    // and a number in one section is never taken for the same number in another.
+    let mut section_rows: Option<(usize, Vec<String>)> = None;
     for run in runs {
-        // The row the run is drawn on: one for each line break before it.
-        let line = if job.break_on_newline { job.text.get(..run.start).map_or(0, |t| t.matches('\n').count()) } else { 0 };
-        let Some(row) = rows.get(line) else { continue };
         // A run is shaped in pieces where it crosses from one section to the next.
         let first_section = job.sections.partition_point(|s| s.byte_range.end.0 <= run.start);
-        for section in job.sections.iter().skip(first_section).take_while(|s| s.byte_range.start.0 < run.end) {
-            let (from, to) = (run.start.max(section.byte_range.start.0), run.end.min(section.byte_range.end.0));
-            let Some(piece) = job.text.get(from..to) else { continue };
+        for (n, section) in job.sections.iter().enumerate().skip(first_section).take_while(|(_, s)| s.byte_range.start.0 < run.end) {
+            let range = section.byte_range.start.0..section.byte_range.end.0;
+            let (from, to) = (run.start.max(range.start), run.end.min(range.end));
+            let (Some(piece), Some(before)) = (job.text.get(from..to), job.text.get(range.start..from)) else { continue };
+            if section_rows.as_ref().is_none_or(|(at, _)| *at != n) {
+                section_rows = Some((n, drawn_rows(fonts, &job, section)));
+            }
+            let Some((_, rows)) = &section_rows else { continue };
+            // The row the piece is drawn on: one for each line break before it in its section.
+            let line = if job.break_on_newline { before.matches('\n').count() } else { 0 };
+            let Some(row) = rows.get(line) else { continue };
             // Mirrored: the row has it the other way round and nowhere as written. When it has
             // both (the same number once each way), it is left as the toolkit draws it.
             let written: String = piece.chars().filter(|&c| !is_mark(c)).collect();
@@ -60,24 +90,67 @@ pub fn job(fonts: &mut FontsView<'_>, job: LayoutJob) -> (LayoutJob, Option<Stri
             if backwards == written || !stands_in(row, &backwards) || stands_in(row, &written) {
                 continue;
             }
-            // The same bytes in the same place: the turned piece is as long as the written one.
-            if shown.is_char_boundary(from) && shown.is_char_boundary(to) {
-                shown.replace_range(from..to, &turned_round(piece));
-                turned = true;
-            }
+            turned.push(from..to);
         }
     }
-    if !turned {
+    if turned.is_empty() {
         return (job, None);
     }
-    let written = job.text.clone();
+    // The text handed over, and where each of its characters comes from in the text as written.
+    let mut shown = String::with_capacity(job.text.len());
+    let mut from: Vec<u32> = Vec::with_capacity(job.text.len());
+    let mut chars = 0u32;
+    let mut done = 0usize;
+    for piece in &turned {
+        for c in job.text.get(done..piece.start).unwrap_or_default().chars() {
+            shown.push(c);
+            from.push(chars);
+            chars += 1;
+        }
+        let mut clusters: Vec<Vec<(u32, char)>> = Vec::new();
+        for c in job.text.get(piece.clone()).unwrap_or_default().chars() {
+            match clusters.last_mut() {
+                Some(last) if is_mark(c) => last.push((chars, c)),
+                _ => clusters.push(vec![(chars, mirrored(c))]),
+            }
+            chars += 1;
+        }
+        for (at, c) in clusters.into_iter().rev().flatten() {
+            shown.push(c);
+            from.push(at);
+        }
+        done = piece.end;
+    }
+    for c in job.text.get(done..).unwrap_or_default().chars() {
+        shown.push(c);
+        from.push(chars);
+        chars += 1;
+    }
+    let written = Written { text: Arc::from(job.text.as_str()), from: Arc::from(from) };
     (LayoutJob { text: shown, ..job }, Some(written))
 }
 
-/// [`job`] for a text in one font and colour: the text to hand to egui.
-pub fn text(fonts: &mut FontsView<'_>, text: &str, font: egui::FontId) -> String {
+/// The rows `section` of `job` is drawn in when it is laid out alone with no wrapping (one for
+/// each line), in the order the toolkit draws its glyphs. Glyphs that take no room are left out:
+/// the marks over a letter (egui names each after its letter) and the empty glyphs egui adds
+/// after a run shaped from the right (one for each character after the run's first, in written
+/// order, which would read as the run the right way round).
+fn drawn_rows(fonts: &mut FontsView<'_>, job: &LayoutJob, section: &LayoutSection) -> Vec<String> {
+    let text = job.text.get(section.byte_range.start.0..section.byte_range.end.0).unwrap_or_default();
+    let mut probe = LayoutJob::single_section(text.to_string(), section.format.clone());
+    probe.wrap = TextWrapping::no_max_width();
+    probe.break_on_newline = job.break_on_newline;
+    let galley = fonts.layout_job(probe);
+    let rows = galley.rows.iter().map(|row| row.row.glyphs.iter().filter(|g| g.advance_width > 0.0).map(|g| g.chr).collect());
+    rows.collect()
+}
+
+/// [`job`] for a text in one font and colour: the text to hand to egui, and the text as written
+/// when that differs.
+pub fn text(fonts: &mut FontsView<'_>, text: &str, font: egui::FontId) -> (String, Option<Written>) {
     let format = egui::text::TextFormat { font_id: font, ..Default::default() };
-    job(fonts, LayoutJob::single_section(text.to_string(), format)).0.text
+    let (job, written) = job(fonts, LayoutJob::single_section(text.to_string(), format));
+    (job.text, written)
 }
 
 /// Whether `piece` is drawn in `row` as a whole, not as the end of a longer number or word.
@@ -93,19 +166,6 @@ fn stands_in(row: &str, piece: &str) -> bool {
 fn joins(c: char) -> bool {
     let mut utf8 = [0u8; 4];
     c.is_alphanumeric() && !mailcraft_html::has_right_to_left(c.encode_utf8(&mut utf8))
-}
-
-/// `piece` the other way round, a letter keeping the marks over it and each bracket the other
-/// way about, as the shaper's own turn will undo it.
-fn turned_round(piece: &str) -> String {
-    let mut clusters: Vec<String> = Vec::new();
-    for c in piece.chars() {
-        match clusters.last_mut() {
-            Some(last) if is_mark(c) => last.push(c),
-            _ => clusters.push(mirrored(c).to_string()),
-        }
-    }
-    clusters.into_iter().rev().collect()
 }
 
 /// A combining mark: it goes with the letter before it.

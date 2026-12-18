@@ -132,3 +132,13 @@ fn hostile_text_is_bounded_and_never_panics() {
         }
     }
 }
+
+#[test]
+fn a_long_run_of_signs_is_read_in_one_pass() {
+    // A subject can be 64 KiB: a run of signs with no number after it is read once, not once for
+    // each sign (which took minutes for a run this long).
+    let signs = "%".repeat(200_000);
+    assert!(ltr_runs(&signs).is_empty());
+    assert_eq!(runs(&format!("{signs}5")), ["%".repeat(200_000) + "5"]);
+    assert_eq!(runs("%% فاتورة %5"), ["%5"]);
+}

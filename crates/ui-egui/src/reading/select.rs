@@ -151,6 +151,15 @@ pub fn copied<S: Surface + ?Sized>(surface: &S, lo: Point, hi: Point) -> String 
 }
 
 /// Characters `from..to` of `text`: cut at character boundaries, and at the end of the text.
+/// The characters `part` of `shown` (by their order) as they were written: the same characters,
+/// unless some were turned round to be drawn ([`crate::upright`], #2909).
+fn written_part<'a>(shown: &'a str, written: Option<&crate::upright::Written>, part: Range<usize>) -> std::borrow::Cow<'a, str> {
+    match written {
+        Some(written) => std::borrow::Cow::Owned(written.part(part)),
+        None => std::borrow::Cow::Borrowed(char_slice(shown, part.start, part.end)),
+    }
+}
+
 pub fn char_slice(text: &str, from: usize, to: usize) -> &str {
     if from >= to {
         return "";
@@ -281,7 +290,8 @@ impl Surface for Laid {
 
     fn text(&self, seg: usize) -> Option<&str> {
         match self.segment(seg).map(|item| &item.kind) {
-            Some(ItemKind::Text(text)) => Some(text.written()),
+            // Where words begin and end, by the characters as they are drawn.
+            Some(ItemKind::Text(text)) => Some(&text.job.text),
             _ => None,
         }
     }
@@ -293,7 +303,7 @@ impl Surface for Laid {
     fn write(&self, out: &mut String, seg: usize, part: Range<usize>, first: bool) -> bool {
         match self.segment(seg).map(|item| &item.kind) {
             Some(ItemKind::Text(text)) => {
-                let piece = char_slice(text.written(), part.start, part.end);
+                let piece = written_part(&text.job.text, text.written.as_ref(), part.start..part.end);
                 if piece.is_empty() {
                     return false;
                 }
@@ -304,7 +314,7 @@ impl Surface for Laid {
                 if part.start == 0 {
                     out.push_str(&text.lead);
                 }
-                out.push_str(piece);
+                out.push_str(&piece);
                 true
             }
             // A picture that is not shown is copied as what it says it shows, when it is whole
@@ -371,7 +381,7 @@ pub fn hit(ctx: &egui::Context, laid: &Laid, at: Pos2) -> Option<Hit> {
 pub struct HeaderField {
     galley: Arc<Galley>,
     /// The text as it was written, when the galley's differs ([`crate::upright`], #2909).
-    written: Option<Arc<str>>,
+    written: Option<crate::upright::Written>,
     /// What a copy writes between it and the field before.
     join: &'static str,
 }
@@ -380,11 +390,6 @@ impl HeaderField {
     /// How many characters of it are on screen: all of them, unless it is cut short.
     fn shown(&self) -> usize {
         self.galley.end().index.0
-    }
-
-    /// The text as it was written, which a copy gives.
-    fn written(&self) -> &str {
-        self.written.as_deref().unwrap_or_else(|| self.galley.text())
     }
 }
 
@@ -398,7 +403,7 @@ impl Surface for [HeaderField] {
     }
 
     fn text(&self, seg: usize) -> Option<&str> {
-        self.get(seg).map(HeaderField::written)
+        self.get(seg).map(|field| field.galley.text())
     }
 
     fn continues(&self, _seg: usize) -> bool {
@@ -409,14 +414,17 @@ impl Surface for [HeaderField] {
         let Some(field) = self.get(seg) else { return false };
         // A field that is cut short with an ellipsis is copied whole when it is selected to its end.
         let to = if field.galley.elided && part.end >= field.shown() { usize::MAX } else { part.end };
-        let piece = char_slice(field.written(), part.start, to);
+        let piece = match (&field.written, to) {
+            (Some(written), usize::MAX) => std::borrow::Cow::Borrowed(written.text()),
+            (written, _) => written_part(field.galley.text(), written.as_ref(), part.start..to),
+        };
         if piece.is_empty() {
             return false;
         }
         if !first {
             out.push_str(field.join);
         }
-        out.push_str(piece);
+        out.push_str(&piece);
         true
     }
 }
@@ -450,7 +458,7 @@ struct Shown {
     pos: Pos2,
     galley: Arc<Galley>,
     /// The text as it was written, when the galley's differs.
-    written: Option<Arc<str>>,
+    written: Option<crate::upright::Written>,
     response: Response,
 }
 
@@ -469,10 +477,9 @@ impl Fields {
 
     /// [`Self::add`], `label`'s text being `written` turned as [`crate::upright`] turns it: what is
     /// read out, shown whole and copied is `written`.
-    pub(super) fn add_written(&mut self, ui: &mut Ui, field: Field, label: egui::Label, written: Option<String>) {
+    pub(super) fn add_written(&mut self, ui: &mut Ui, field: Field, label: egui::Label, written: Option<crate::upright::Written>) {
         let (pos, galley, response) = label.selectable(false).sense(sense(ui)).layout_in_ui(ui);
-        let written: Option<Arc<str>> = written.map(Arc::from);
-        let text: Arc<str> = written.clone().unwrap_or_else(|| Arc::from(galley.text()));
+        let text: Arc<str> = Arc::from(written.as_ref().map_or_else(|| galley.text(), |w| w.text()));
         response.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, ui.is_enabled(), &*text));
         // What is cut short is shown whole when the pointer rests on it.
         let response = if galley.elided { response.on_hover_text(text.to_string()) } else { response };

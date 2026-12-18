@@ -552,8 +552,7 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
         let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
         let mut show_subject = |ui: &mut Ui| {
             // A number or a Latin word in an Arabic or Hebrew subject keeps its order (#2909).
-            let shown = ui.ctx().fonts_mut(|f| crate::upright::text(f, subject, semibold(17.0)));
-            let written = (shown != subject).then(|| subject.to_string());
+            let (shown, written) = ui.ctx().fonts_mut(|f| crate::upright::text(f, subject, semibold(17.0)));
             fields.add_written(
                 ui,
                 select::Field::Subject,
@@ -873,7 +872,7 @@ fn chip(app: &mut MailApp, ui: &mut Ui, m: &Message, index: usize, a: &mailcraft
     let shown = mailcraft_engine::opening::file_name(&a.name);
     // A number or a Latin word in an Arabic or Hebrew name keeps its order (#2909); what is read
     // out and opened is the name as it is.
-    let drawn = ui.ctx().fonts_mut(|f| crate::upright::text(f, &shown, regular(12.0)));
+    let (drawn, _) = ui.ctx().fonts_mut(|f| crate::upright::text(f, &shown, regular(12.0)));
     let name_w = ui.ctx().fonts_mut(|f| f.layout_no_wrap(drawn.clone(), regular(12.0), t.text).size().x).min(220.0);
     let size = vec2(name_w + 44.0 + crate::ribbon::DROP_W, 38.0);
     file_item(app, ui, m, index, &shown, size, t, |painter, main| {

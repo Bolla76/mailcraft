@@ -183,20 +183,21 @@ pub fn ltr_runs(text: &str) -> Vec<Range<usize>> {
     // Numbers: digits, a separator between two digits (W4), signs at a number's sides (W5).
     let mut units: Vec<(usize, usize, Kind)> = Vec::new();
     let mut i = 0;
-    while let Some(&(start, end, k)) = kinds.get(i) {
+    while let Some(&(start, end, _)) = kinds.get(i) {
         let digit = |j: usize| kinds.get(j).is_some_and(|&(_, _, k)| k == Kind::Digit);
         let unit = |j: usize| kinds.get(j).is_some_and(|&(_, _, k)| k == Kind::Unit);
-        let starts_number = digit(i)
-            || (unit(i) && {
-                let mut j = i;
-                while unit(j) {
-                    j += 1;
-                }
-                digit(j)
-            });
-        if !starts_number {
-            units.push((start, end, if k == Kind::Unit || k == Kind::Separator { Kind::Neutral } else { k }));
-            i += 1;
+        // The signs before a number are scanned once: a run of them with no digit after it is
+        // neutral as a whole, and the scan goes on after it (a long run of `%` is one pass).
+        let mut after_signs = i;
+        while unit(after_signs) {
+            after_signs += 1;
+        }
+        if !digit(after_signs) {
+            let last = after_signs.max(i + 1);
+            for &(start, end, k) in kinds.get(i..last).unwrap_or_default() {
+                units.push((start, end, if k == Kind::Unit || k == Kind::Separator { Kind::Neutral } else { k }));
+            }
+            i = last;
             continue;
         }
         let mut j = i;

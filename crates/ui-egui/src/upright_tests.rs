@@ -10,7 +10,7 @@ use egui::epaint::text::{FontDefinitions, Fonts, TextOptions};
 use egui::text::{LayoutJob, TextFormat};
 use egui::{Color32, FontId};
 
-use crate::upright::{job, text};
+use crate::upright::{Written, job, text};
 
 fn fonts() -> Fonts {
     Fonts::new(TextOptions::default(), FontDefinitions::default())
@@ -38,7 +38,7 @@ fn a_year_in_arabic_is_drawn_in_its_order() {
     // As egui draws it by itself: the whole run from the right, the year mirrored.
     assert!(drawn(&mut fonts, one(written)).contains("6202"), "{}", drawn(&mut fonts, one(written)));
     let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), one(written));
-    assert_eq!(kept.as_deref(), Some(written), "a copy gives the text as it was written");
+    assert_eq!(kept.as_ref().map(Written::text), Some(written), "a copy gives the text as it was written");
     let drawn = drawn(&mut fonts, shown);
     assert!(drawn.starts_with("2026"), "the year at the left and in its order: {drawn:?}");
 }
@@ -53,7 +53,7 @@ fn the_examples_of_the_report_come_out_the_right_way() {
         ("مرحبا ACME Corp اليوم", &["ACME Corp"]),
     ] {
         let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), one(written));
-        assert_eq!(kept.as_deref(), Some(written));
+        assert_eq!(kept.as_ref().map(Written::text), Some(written));
         let drawn = drawn(&mut fonts, shown);
         for part in parts {
             assert!(drawn.contains(part), "{part:?} in {drawn:?}");
@@ -71,7 +71,7 @@ fn brackets_inside_a_latin_run_are_swapped_for_the_shaper_to_swap_back() {
     let mut fonts = fonts();
     let written = "شركة ACME (UK) Ltd";
     let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), one(written));
-    assert_eq!(kept.as_deref(), Some(written));
+    assert_eq!(kept.as_ref().map(Written::text), Some(written));
     // What is handed over is the run turned round with its brackets the other way about. Shaped
     // from the right, each bracket is drawn as its mirror (the glyph keeps the name of the bracket
     // written), so it reads `ACME (UK) Ltd`.
@@ -108,7 +108,7 @@ fn every_line_of_a_paragraph_and_every_section_is_looked_at() {
     written.append("2,800 دولار", 0.0, TextFormat { italics: true, ..format() });
     let text = written.text.clone();
     let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), written);
-    assert_eq!(kept.as_deref(), Some(text.as_str()));
+    assert_eq!(kept.as_ref().map(Written::text), Some(text.as_str()));
     assert_eq!(shown.sections.len(), 2, "the sections stay as they were");
     let drawn = drawn(&mut fonts, shown);
     assert!(drawn.contains("2026") && drawn.contains("2,800"), "{drawn:?}");
@@ -117,8 +117,9 @@ fn every_line_of_a_paragraph_and_every_section_is_looked_at() {
 #[test]
 fn a_text_in_one_font_gives_the_text_to_hand_over() {
     let mut fonts = fonts();
-    let shown = text(&mut fonts.with_pixels_per_point(1.0), "كشف 2026.pdf", FontId::proportional(12.0));
+    let (shown, written) = text(&mut fonts.with_pixels_per_point(1.0), "كشف 2026.pdf", FontId::proportional(12.0));
     assert_eq!(shown, "كشف 6202.fdp", "each run turned round in its place, the characters the same");
+    assert_eq!(written.as_ref().map(Written::text), Some("كشف 2026.pdf"));
     assert_eq!(shown.chars().count(), "كشف 2026.pdf".chars().count());
 }
 
@@ -128,4 +129,39 @@ fn a_letter_keeps_its_marks_when_its_word_is_turned() {
     let written = "مرحبا cafe\u{301} اليوم";
     let (shown, _) = job(&mut fonts.with_pixels_per_point(1.0), one(written));
     assert!(shown.text.contains("e\u{301}fac"), "{:?}", shown.text);
+}
+
+#[test]
+fn a_copy_of_part_of_a_turned_number_gives_the_digits_highlighted() {
+    let mut fonts = fonts();
+    let written = "م 1234";
+    let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), one(written));
+    assert_eq!(shown.text, "م 4321");
+    let kept = kept.expect("the number is turned");
+    // The `4` handed over (the 3rd character) is drawn where the written `4` is, at the number's
+    // right end: a copy of it gives `4`, and of the two before it `34`, as written.
+    assert_eq!(kept.part(2..3), "4");
+    assert_eq!(kept.part(2..4), "34");
+    assert_eq!(kept.part(0..6), written);
+    assert_eq!(kept.part(4..99), "12", "a part past the end stops at it");
+    let (from, to) = (5, 2);
+    assert_eq!(kept.part(from..to), "", "a part that ends before it starts is nothing");
+    // A letter keeps its mark when its word is turned, and a part with the letter has both.
+    let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), one("مرحبا cafe\u{301}"));
+    let kept = kept.expect("the word is turned");
+    let at = shown.text.chars().position(|c| c == 'e').expect("the e");
+    assert_eq!(kept.part(at..at + 2), "e\u{301}");
+}
+
+#[test]
+fn a_mirrored_number_is_turned_though_the_same_number_is_drawn_right_in_another_section() {
+    let mut fonts = fonts();
+    // The year in the first section is drawn mirrored (one run from the right); in the second,
+    // a section of its own, it is drawn the right way. Each is looked at on its own.
+    let mut two = LayoutJob::default();
+    two.append("فاتورة 2026 ", 0.0, format());
+    two.append("2026", 0.0, TextFormat { color: Color32::RED, ..format() });
+    let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), two);
+    assert_eq!(shown.text, "فاتورة 6202 2026");
+    assert_eq!(kept.as_ref().map(Written::text), Some("فاتورة 2026 2026"));
 }
