@@ -299,6 +299,15 @@ pub fn in_view(s: &Session) -> impl Fn(&Message) -> bool + '_ {
     move |m: &Message| folders.contains(&m.folder) != everywhere
 }
 
+/// The messages the list looks at ([`in_view`]), in order of id as a walk over every message
+/// meets them, from the folders' own lists when the session has them counted ([`looked_at`]).
+pub(crate) fn messages_in_view(s: &Session) -> Vec<&Message> {
+    let (everywhere, folders) = view_folders(s);
+    let mut out = looked_at(s, everywhere, &folders);
+    out.sort_unstable_by_key(|m| m.id);
+    out
+}
+
 /// The folders the list looks in ([`in_view`]), or, for a search of every mailbox (`true`),
 /// the folders it leaves out.
 fn view_folders(s: &Session) -> (bool, HashSet<Id>) {
