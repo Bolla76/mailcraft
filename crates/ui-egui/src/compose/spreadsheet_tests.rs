@@ -333,7 +333,8 @@ fn room_is_kept_under_a_table_for_its_strip() {
     let ctx = egui::Context::default();
     let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
         let tokens = Tokens::light();
-        let para = Layout::default().lay(ui.ctx(), paragraph, 0, false, false, &[], &tokens, 400.0, &mut crate::fonts::Chooser::none());
+        let para =
+            Layout::default().lay(ui.ctx(), paragraph, 0, LayoutKey::at(false, false), &[], &tokens, 400.0, &mut crate::fonts::Chooser::none());
         let table = para.tables.first().unwrap();
         // The next paragraph begins under the strip, never beside it.
         assert!(para.galley.rect.bottom() >= table.rect.bottom() + GROW_GAP + GROW_STRIP - 0.5, "{:?} {:?}", para.galley.rect, table.rect);
@@ -358,12 +359,24 @@ fn an_undo_that_takes_the_table_away_gives_the_keyboard_back_to_the_message() {
     h.event(key(egui::Key::Z, egui::Modifiers::COMMAND));
     h.run_steps(2);
     h.event(key(egui::Key::Z, egui::Modifiers::COMMAND));
-    h.run_steps(3);
+    h.step();
     assert!(
         h.state().session.compose.as_ref().unwrap().body.text().paragraphs().iter().flat_map(|p| &p.runs).all(|r| r.table.is_none()),
         "the paste is undone"
     );
+    // In the very next frame.
     h.event(Event::Text("q".into()));
     h.run_steps(2);
     assert!(h.state().session.compose.as_ref().unwrap().body.plain().contains('q'), "what is typed goes into the message");
+}
+
+#[test]
+fn what_is_typed_after_tab_in_its_frame_goes_into_the_next_cell() {
+    let mut h = in_first_cell();
+    h.event(Event::Text("4".into()));
+    h.event(key(egui::Key::Tab, egui::Modifiers::NONE));
+    h.event(Event::Text("!".into()));
+    h.run_steps(3);
+    assert!(cell_text(h.state(), 0, 0).contains('4') && !cell_text(h.state(), 0, 0).contains('!'), "{}", cell_text(h.state(), 0, 0));
+    assert!(cell_text(h.state(), 0, 1).contains('!'), "{}", cell_text(h.state(), 0, 1));
 }

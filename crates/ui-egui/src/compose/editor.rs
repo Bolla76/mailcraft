@@ -1064,6 +1064,8 @@ struct State {
     told: Option<(usize, usize)>,
     /// The table cell being typed in.
     cell: Option<CellEdit>,
+    /// What was typed after a Tab in the frame of the Tab: it goes into the cell the Tab moves to.
+    carried: Vec<String>,
 }
 
 /// Typing in a cell: the table's place in the text, the cell (row, place in it), whether it has
@@ -1826,8 +1828,19 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
         if redo { Some("compose.redo") } else { i.consume_key(egui::Modifiers::COMMAND, Key::Z).then_some("compose.undo") }
     });
     // Tab and Shift+Tab go from cell to cell, once what came before them was typed in this one.
-    let tab = ui.input_mut(|i| {
-        if i.consume_key(egui::Modifiers::SHIFT, Key::Tab) { Some(true) } else { i.consume_key(egui::Modifiers::NONE, Key::Tab).then_some(false) }
+    // What is typed after the Tab in its frame is taken out of this cell's input, for the next.
+    let (tab, carried) = ui.input_mut(|i| {
+        let at = i.events.iter().position(|e| {
+            matches!(e, egui::Event::Key { key: Key::Tab, pressed: true, modifiers, .. } if !modifiers.command && !modifiers.alt && !modifiers.ctrl)
+        });
+        let Some(at) = at else { return (None, Vec::new()) };
+        let shift = matches!(i.events.get(at), Some(egui::Event::Key { modifiers, .. }) if modifiers.shift);
+        let after = i.events.split_off(at.saturating_add(1));
+        i.events.truncate(at);
+        let (texts, others): (Vec<_>, Vec<_>) = after.into_iter().partition(|e| matches!(e, egui::Event::Text(_)));
+        i.events.extend(others);
+        let texts = texts.into_iter().filter_map(|e| if let egui::Event::Text(t) = e { Some(t) } else { None }).collect();
+        (Some(shift), texts)
     });
     let found = layout.cell_box(edit.place, edit.cell, tab == Some(true));
     let table = body(app, which).filter(|(_, plain)| !plain).and_then(|(b, _)| b.text().table_at(edit.place).cloned());
@@ -1840,6 +1853,11 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
     };
     if edit.new {
         ctx.memory_mut(|m| m.request_focus(id));
+    }
+    // What was typed after the Tab that brought the box here, once it has the keyboard.
+    if !st.carried.is_empty() && ctx.memory(|m| m.has_focus(id)) {
+        let carried = std::mem::take(&mut st.carried);
+        ui.input_mut(|i| i.events.extend(carried.into_iter().map(egui::Event::Text)));
     }
     let click = edit.click.take();
     let Some((typed, resp)) = table::edit_cell(ui, id, &table, edit.cell, rect.translate(origin.to_vec2()), click, &t) else {
@@ -1862,11 +1880,24 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
     if cell_history(app, which, st, history, &ctx) {
         // (What is typed next is a step of its own.)
         edit.changed = false;
+        // An undo that took the table or the cell away: the message has the keyboard at once.
+        let (row, cell) = edit.cell;
+        let there = body(app, which)
+            .filter(|(_, plain)| !plain)
+            .and_then(|(b, _)| b.text().table_at(edit.place).map(|t| t.rows().get(row).and_then(|r| r.get(cell)).is_some()))
+            .unwrap_or(false);
+        if !there {
+            st.cell = None;
+            st.carried.clear();
+            body_resp.request_focus();
+            return;
+        }
     }
     if tab.is_some()
         && let Some(cell) = next
     {
         st.cell = Some(CellEdit { place: edit.place, cell, changed: false, new: true, click: None });
+        st.carried = carried;
         ctx.request_repaint();
         return;
     }
