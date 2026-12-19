@@ -32220,8 +32220,8 @@ msgstr[1] "{n} altre cartelle non sono elencate."
 #, fuzzy
 msgid "{n} more folder of such documents couldn't be removed."
 msgid_plural "{n} more folders of such documents couldn't be removed."
-msgstr[0] "Non è stato possibile rimuovere {n} altra cartella di questi documenti."
-msgstr[1] "Non è stato possibile rimuovere {n} altre cartelle di questi documenti."
+msgstr[0] "Non è stato possibile rimuovere {n} altra cartella che contiene tali documenti."
+msgstr[1] "Non è stato possibile rimuovere {n} altre cartelle che contengono tali documenti."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

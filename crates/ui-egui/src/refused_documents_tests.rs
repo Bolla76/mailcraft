@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Documents kept beside the mailbox that the computer refused to remove (#2816): said in the
-//! Send/Receive problems, once, and the folders of accounts with no server let go of when this
-//! window opens a mailbox it holds the lock of. Unix only: the refusals are made with permissions.
+//! Send/Receive problems, once, at most 32 named and the rest counted, and cleared when another
+//! mailbox is opened. Unix only: the refusals are made with permissions.
 #![cfg(unix)]
 
 use mailcraft_engine::Session;
@@ -58,7 +58,7 @@ fn a_refusal_found_after_the_command_is_shown_once_in_the_send_receive_problems_
         return;
     }
     assert!(!a.has_sync_problems());
-    mailcraft_engine::dav_raw::retry_removals(&file, None);
+    mailcraft_engine::dav_raw::retry_removals(&file);
     mailcraft_engine::dav_raw::settle();
     a.note_refused_documents();
     assert!(a.has_sync_problems(), "the status bar's red link is there");
@@ -66,7 +66,7 @@ fn a_refusal_found_after_the_command_is_shown_once_in_the_send_receive_problems_
     assert!(lines.iter().any(|l| l.contains(&stuck.display().to_string())), "with where they are: {lines:?}");
     assert!(a.dialog.is_none() && a.refused.is_none(), "nothing modal for what was found in the background");
     let shown = lines.len();
-    mailcraft_engine::dav_raw::retry_removals(&file, None);
+    mailcraft_engine::dav_raw::retry_removals(&file);
     mailcraft_engine::dav_raw::settle();
     a.note_refused_documents();
     a.note_refused_documents();
@@ -74,27 +74,40 @@ fn a_refusal_found_after_the_command_is_shown_once_in_the_send_receive_problems_
 }
 
 #[test]
-fn the_window_lets_go_of_the_folders_of_accounts_with_no_server_only_when_it_holds_the_lock_and_the_mailbox_is_whole() {
-    let scratch = Scratch::new("held");
+fn however_the_refusals_arrive_at_most_thirty_two_folders_are_named_and_the_rest_counted_once() {
+    use std::os::unix::fs::PermissionsExt;
+    let scratch = Scratch::new("limit");
     let mut a = app(&scratch);
     let file = a.session.path.clone().unwrap();
-    let orphan = mailcraft_engine::store::dav_dir(&file).join("7");
-    std::fs::create_dir_all(&orphan).unwrap();
-    std::fs::write(orphan.join("doc"), "d").unwrap();
-    let settle = |a: &MailApp, opened| {
-        a.let_go_of_unused_documents(&opened);
-        mailcraft_engine::dav_raw::settle();
+    let root = mailcraft_engine::store::dav_dir(&file);
+    let stuck = |n: usize| root.join(format!("{n}.gone-1-2-3"));
+    std::fs::create_dir_all(root.join("probe")).unwrap();
+    std::fs::set_permissions(root.join("probe"), std::fs::Permissions::from_mode(0o555)).unwrap();
+    if std::fs::File::create(root.join("probe").join("x")).is_ok() {
+        eprintln!("SKIPPED: permissions don't bind this user (the superuser)");
+        return;
+    }
+    let refuse = |range: std::ops::Range<usize>| {
+        for n in range {
+            std::fs::create_dir_all(stuck(n)).unwrap();
+            std::fs::write(stuck(n).join("doc"), "d").unwrap();
+            std::fs::set_permissions(stuck(n), std::fs::Permissions::from_mode(0o555)).unwrap();
+        }
     };
-    settle(&a, json!({}));
-    assert!(orphan.exists(), "no lock claimed: left alone");
-    a.services.claim_mailbox = Some(Box::new(|_| false));
-    settle(&a, json!({}));
-    assert!(orphan.exists(), "the lock is another's: left alone");
-    a.services.claim_mailbox = Some(Box::new(|_| true));
-    settle(&a, json!({"lostRecords": 2}));
-    assert!(orphan.exists(), "a damaged mailbox: left alone");
-    settle(&a, json!({}));
-    assert!(!orphan.exists(), "held and whole: let go of");
+    for range in [0..20, 20..40] {
+        refuse(range);
+        mailcraft_engine::dav_raw::retry_removals(&file);
+        mailcraft_engine::dav_raw::settle();
+        a.note_refused_documents();
+    }
+    let lines = a.sync_problem_lines();
+    let named = lines.iter().filter(|l| l.contains("gone-1-2-3")).count();
+    assert_eq!(named, 32, "{lines:?}");
+    assert!(lines.iter().any(|l| l.contains("8 more folders")), "{lines:?}");
+    mailcraft_engine::dav_raw::retry_removals(&file);
+    mailcraft_engine::dav_raw::settle();
+    a.note_refused_documents();
+    assert_eq!(a.sync_problem_lines(), lines, "the same folders refused again change nothing");
 }
 
 #[test]
@@ -111,7 +124,7 @@ fn another_mailbox_opened_takes_the_last_ones_refusals_off_the_list() {
         eprintln!("SKIPPED: permissions don't bind this user (the superuser)");
         return;
     }
-    mailcraft_engine::dav_raw::retry_removals(&file, None);
+    mailcraft_engine::dav_raw::retry_removals(&file);
     mailcraft_engine::dav_raw::settle();
     a.note_refused_documents();
     assert!(a.has_sync_problems());

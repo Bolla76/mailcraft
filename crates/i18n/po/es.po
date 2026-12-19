@@ -32245,8 +32245,8 @@ msgstr[1] "{n} carpetas más no aparecen en la lista."
 #, fuzzy
 msgid "{n} more folder of such documents couldn't be removed."
 msgid_plural "{n} more folders of such documents couldn't be removed."
-msgstr[0] "No se pudo eliminar {n} carpeta más de estos documentos."
-msgstr[1] "No se pudieron eliminar {n} carpetas más de estos documentos."
+msgstr[0] "No se pudo eliminar {n} carpeta más con documentos de este tipo."
+msgstr[1] "No se pudieron eliminar {n} carpetas más con documentos de este tipo."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

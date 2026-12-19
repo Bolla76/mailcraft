@@ -31602,8 +31602,8 @@ msgstr[1] "{n} autres dossiers ne sont pas listés."
 #, fuzzy
 msgid "{n} more folder of such documents couldn't be removed."
 msgid_plural "{n} more folders of such documents couldn't be removed."
-msgstr[0] "{n} autre dossier de ces documents n'a pas pu être supprimé."
-msgstr[1] "{n} autres dossiers de ces documents n'ont pas pu être supprimés."
+msgstr[0] "{n} autre dossier contenant de tels documents n'a pas pu être supprimé."
+msgstr[1] "{n} autres dossiers contenant de tels documents n'ont pas pu être supprimés."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

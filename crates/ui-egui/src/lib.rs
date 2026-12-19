@@ -2546,6 +2546,8 @@ pub struct MailApp {
     /// the account, its name, when, and the lines, as texts said in the interface's language
     /// when they are shown (#872).
     sync_problems: Vec<(Id, String, String, Vec<mailcraft_i18n::Text>)>,
+    /// What the window has said of documents the computer refused to remove (#2816).
+    refused_docs: RefusedReport,
     /// The problem texts the log has had from each account's last run (`problem_log`).
     logged_problems: problem_log::ProblemLog,
     /// Send/Receive Progress, when it is open ([`sync_panel`]).
@@ -2815,6 +2817,7 @@ impl MailApp {
             hit: Default::default(),
             reminders: Default::default(),
             sync_problems: Vec::new(),
+            refused_docs: RefusedReport::default(),
             logged_problems: Default::default(),
             sync_panel: None,
             by_hand: false,
@@ -3267,7 +3270,6 @@ impl MailApp {
             && v.get("pending").is_none()
         {
             files::remember_recent(self, path);
-            self.let_go_of_unused_documents(v);
         }
         match &r {
             Err(e) => self.say_refused(id, e),
@@ -3453,7 +3455,7 @@ impl MailApp {
                 opening::after_swap(self, copied);
                 // What the last mailbox's documents refused is not this one's: each opening's
                 // retries say again what is still refused.
-                self.sync_problems.retain(|(a, ..)| *a != REFUSED_DOCUMENTS);
+                self.forget_refused_documents();
             }
         }
         self.drop_secrets_if_replaced();
@@ -6597,41 +6599,49 @@ impl MailApp {
         r
     }
 
-    /// A mailbox just opened that this window holds the lock of (the one common place for File ›
-    /// Open, a recent file, a file dropped or handed over, and the one read in the background): the
-    /// documents kept beside it for accounts that keep no calendar or contacts server, which an
-    /// earlier run couldn't let go of, go. Not from a mailbox that was damaged: an account's
-    /// settings may be among what was lost.
-    fn let_go_of_unused_documents(&self, opened: &Value) {
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            let damaged =
-                ["lostSaves", "unfinished", "lostRecords"].into_iter().any(|k| opened.get(k).and_then(Value::as_u64).is_some_and(|c| c > 0));
-            let held = self.session.path.as_deref().zip(self.services.claim_mailbox.as_ref()).is_some_and(|(path, claim)| claim(path));
-            if !damaged && held {
-                mailcraft_engine::cmd::file::forget_unused_documents(&self.session);
-            }
-        }
-        #[cfg(target_arch = "wasm32")]
-        let _ = opened;
-    }
-
     /// What the computer refused when documents kept beside the mailbox were let go of (#2816),
     /// found by the engine's documents thread after the command that asked had answered, goes in
     /// the Send/Receive problems (the status bar's link and Send/Receive Progress) under a name of
-    /// its own, once for each line: no message box, which is for what the owner has just done by
-    /// hand, and nothing Send/Receive writes over.
-    pub(crate) fn note_refused_documents(&mut self) {
-        let lines: Vec<String> = self.session.take_refused_documents();
-        let kept = self.account_problem_lines(REFUSED_DOCUMENTS);
-        let new: Vec<String> = lines.into_iter().filter(|line| !kept.contains(line)).collect();
-        if new.is_empty() {
-            return;
+    /// its own: no message box, which is for what the owner has just done by hand, and nothing
+    /// Send/Receive writes over. At most [`MAX_REFUSED_SHOWN`] folders are named, however the
+    /// refusals arrive, and the rest are counted. Whether that thread was still busy when it
+    /// was asked: it may record a refusal after this, so the window is to look again.
+    pub(crate) fn note_refused_documents(&mut self) -> bool {
+        #[cfg(not(target_arch = "wasm32"))]
+        let busy = mailcraft_engine::dav_raw::busy();
+        #[cfg(target_arch = "wasm32")]
+        let busy = false;
+        let found = self.session.take_refused_documents();
+        let report = &mut self.refused_docs;
+        let before = (report.named.len(), report.more.len());
+        for line in found.named.into_iter().chain(found.more) {
+            if report.named.contains(&line) || report.more.contains(&line) {
+                continue;
+            }
+            if report.named.len() < MAX_REFUSED_SHOWN {
+                report.named.push(line);
+            } else if report.more.len() < MAX_REFUSED_COUNTED {
+                report.more.insert(line);
+            }
         }
-        self.keep_sync_problems(REFUSED_DOCUMENTS, &new);
-        if let Some((_, name, ..)) = self.sync_problems.iter_mut().find(|(a, ..)| *a == REFUSED_DOCUMENTS) {
-            *name = tl!("Calendar and contacts documents").to_string();
+        if (report.named.len(), report.more.len()) != before {
+            let mut lines = report.named.clone();
+            if !report.more.is_empty() {
+                lines.push(self.session.refused_documents_more(report.more.len()));
+            }
+            self.sync_problems.retain(|(a, ..)| *a != REFUSED_DOCUMENTS);
+            self.keep_sync_problems(REFUSED_DOCUMENTS, &lines);
+            if let Some((_, name, ..)) = self.sync_problems.iter_mut().find(|(a, ..)| *a == REFUSED_DOCUMENTS) {
+                *name = tl!("Calendar and contacts documents").to_string();
+            }
         }
+        busy
+    }
+
+    /// A mailbox opened afresh starts with none of the last one's refusals.
+    fn forget_refused_documents(&mut self) {
+        self.refused_docs = RefusedReport::default();
+        self.sync_problems.retain(|(a, ..)| *a != REFUSED_DOCUMENTS);
     }
 
     /// The message box for what the owner did by hand and was refused (#152), once the frame is
@@ -7453,7 +7463,10 @@ impl MailApp {
         // While messages are dragged: the pointer for what is under it (#430).
         drag_pointer::apply(&ctx);
         self.by_hand = false;
-        self.note_refused_documents();
+        if self.note_refused_documents() {
+            // The documents' thread doesn't wake the window: it may record a refusal after this.
+            ctx.request_repaint_after(std::time::Duration::from_secs(1));
+        }
         self.refusal();
         self.google_not_revoked_box();
         let title = format!("{} - MailCraft", self.title_stem());
@@ -7750,6 +7763,19 @@ fn bounded_problem(said: mailcraft_i18n::Text) -> mailcraft_i18n::Text {
 /// The "account" of the Send/Receive problems that are not an account's: documents kept beside
 /// the mailbox that the computer refused to remove (#2816). No account has the id 0.
 const REFUSED_DOCUMENTS: Id = 0;
+
+/// The most folders of refused documents the window names; the rest are counted.
+const MAX_REFUSED_SHOWN: usize = 32;
+
+/// The most folders past those it tells apart, so that one refused again is not counted twice.
+const MAX_REFUSED_COUNTED: usize = 4096;
+
+/// What the window has said of documents that were refused (#2816) for the mailbox now open.
+#[derive(Default)]
+pub(crate) struct RefusedReport {
+    named: Vec<String>,
+    more: std::collections::HashSet<String>,
+}
 
 /// The most characters of a Send/Receive problem that are kept and shown.
 const MAX_PROBLEM: usize = 600;

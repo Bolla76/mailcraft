@@ -32113,7 +32113,7 @@ msgstr[0] "另有 {n} 个文件夹未列出。"
 #, fuzzy
 msgid "{n} more folder of such documents couldn't be removed."
 msgid_plural "{n} more folders of such documents couldn't be removed."
-msgstr[0] "还有 {n} 个此类文档的文件夹无法删除。"
+msgstr[0] "还有 {n} 个包含此类文档的文件夹无法删除。"
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

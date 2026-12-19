@@ -2052,7 +2052,7 @@ fn main() -> eframe::Result {
                 }
                 services.update_start = update_start;
                 services.claim_mailbox =
-                    claimer.clone().map(|c| Box::new(move |path: &std::path::Path| c.claim(path)) as Box<dyn Fn(&std::path::Path) -> bool>);
+                    claimer.map(|c| Box::new(move |path: &std::path::Path| c.claim(path)) as Box<dyn Fn(&std::path::Path) -> bool>);
                 let mut app = MailApp::new(session, services);
                 app.trust_anchors_arriving = Some(anchors);
                 // Nowhere to keep the mailbox (the sample, a run without preferences): don't try.
@@ -2088,12 +2088,6 @@ fn main() -> eframe::Result {
                 // version put back empty after a refused delete for good, before anything can
                 // move it (#793). The same steps as `file.open`'s.
                 let after = mailcraft_engine::cmd::file::after_opening(&mut app.session);
-                // This window holds the mailbox's lock: the documents kept for servers that no
-                // account has any more, which an earlier run couldn't let go of, go too (not from
-                // a mailbox that was damaged: an account's settings may be among what was lost).
-                if !damaged && app.session.path.as_deref().zip(claimer.as_ref()).is_some_and(|(path, claimer)| claimer.claim(path)) {
-                    mailcraft_engine::cmd::file::forget_unused_documents(&app.session);
-                }
                 if after.favorites_now_graph > 0 {
                     app.status(mailcraft_ui_egui::favorites_sync::FAVORITES_NOW_GRAPH);
                 }

@@ -32242,8 +32242,8 @@ msgstr[1] "További {n} mappa nincs a listában."
 #, fuzzy
 msgid "{n} more folder of such documents couldn't be removed."
 msgid_plural "{n} more folders of such documents couldn't be removed."
-msgstr[0] "További {n} mappát nem sikerült eltávolítani ezekből a dokumentumokból."
-msgstr[1] "További {n} mappát nem sikerült eltávolítani ezekből a dokumentumokból."
+msgstr[0] "További {n}, ilyen dokumentumokat tartalmazó mappát nem sikerült eltávolítani."
+msgstr[1] "További {n}, ilyen dokumentumokat tartalmazó mappát nem sikerült eltávolítani."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

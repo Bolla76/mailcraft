@@ -1517,6 +1517,15 @@ pub(crate) struct Undo {
     mail: bool,
 }
 
+/// What a mailbox's documents refused to be let go of ([`Session::take_refused_documents`]).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct RefusedDocuments {
+    /// A line for each of the first folders.
+    pub named: Vec<String>,
+    /// A line for each folder past those.
+    pub more: Vec<String>,
+}
+
 pub struct Session {
     /// Trusted host settings only, never loaded from a mailbox or exposed as command parameters.
     /// Called afresh when a message chooses its account's default signature.
@@ -5510,37 +5519,41 @@ impl Session {
 
     /// What the computer refused when the documents kept beside the mailbox (#209,
     /// [`crate::dav_raw`]) were let go of, found by the documents' thread after the command had
-    /// answered: a line for each folder that stays, once, for a host to say where Send/Receive
-    /// doesn't write. (Whether and when it is tried again is told in [`crate::dav_raw`].)
+    /// answered: a line for each folder that stays, in the interface language, for a host to say
+    /// where Send/Receive doesn't write. The first 32 folders and the
+    /// ones past those are told apart, so that a host can name a few and count the rest.
+    /// (Whether and when it is tried again is told in [`crate::dav_raw`].)
     #[cfg(not(target_arch = "wasm32"))]
-    pub fn take_refused_documents(&mut self) -> Vec<String> {
-        let Some(file) = self.path.as_deref() else { return Vec::new() };
+    pub fn take_refused_documents(&mut self) -> RefusedDocuments {
+        let Some(file) = self.path.as_deref() else { return RefusedDocuments::default() };
         let refused = crate::dav_raw::take_refused(file);
         let lang = self.interface_language;
-        let mut said: Vec<String> = refused
-            .folders
-            .iter()
-            .map(|r| {
-                mailcraft_i18n::fmt(
-                    lang.t("The calendar and contacts documents in {folder} couldn't all be removed."),
-                    &[("folder", &r.folder.display().to_string())],
-                )
-            })
-            .collect();
-        if refused.more > 0 {
-            let line = lang.tn(
-                refused.more as u64,
-                "{n} more folder of such documents couldn't be removed.",
-                "{n} more folders of such documents couldn't be removed.",
-            );
-            said.push(mailcraft_i18n::fmt(line, &[("n", &refused.more.to_string())]));
+        let say = |folder: &std::path::Path| {
+            mailcraft_i18n::fmt(
+                lang.t("The calendar and contacts documents in {folder} couldn't all be removed."),
+                &[("folder", &folder.display().to_string())],
+            )
+        };
+        RefusedDocuments {
+            named: refused.folders.iter().map(|r| say(&r.folder)).collect(),
+            more: refused.more.iter().map(|folder| say(folder)).collect(),
         }
-        said
+    }
+
+    /// "{n} more folders ... couldn't be removed", for a host that names only some
+    /// ([`Session::take_refused_documents`]).
+    pub fn refused_documents_more(&self, n: usize) -> String {
+        let line = self.interface_language.tn(
+            n as u64,
+            "{n} more folder of such documents couldn't be removed.",
+            "{n} more folders of such documents couldn't be removed.",
+        );
+        mailcraft_i18n::fmt(line, &[("n", &n.to_string())])
     }
 
     #[cfg(target_arch = "wasm32")]
-    pub fn take_refused_documents(&mut self) -> Vec<String> {
-        Vec::new()
+    pub fn take_refused_documents(&mut self) -> RefusedDocuments {
+        RefusedDocuments::default()
     }
 
     /// Ask for the original of message `id` (#30) again: from its server

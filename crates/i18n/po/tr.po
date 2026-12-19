@@ -32282,8 +32282,8 @@ msgstr[1] "{n} klasör daha listelenmedi."
 #, fuzzy
 msgid "{n} more folder of such documents couldn't be removed."
 msgid_plural "{n} more folders of such documents couldn't be removed."
-msgstr[0] "Bu tür belgelerin {n} klasörü daha kaldırılamadı."
-msgstr[1] "Bu tür belgelerin {n} klasörü daha kaldırılamadı."
+msgstr[0] "Bu tür belgeler içeren {n} klasör daha kaldırılamadı."
+msgstr[1] "Bu tür belgeler içeren {n} klasör daha kaldırılamadı."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

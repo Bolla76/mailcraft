@@ -32442,9 +32442,9 @@ msgstr[2] "{n} kolejnych folderów nie jest wymienionych."
 #, fuzzy
 msgid "{n} more folder of such documents couldn't be removed."
 msgid_plural "{n} more folders of such documents couldn't be removed."
-msgstr[0] "Nie udało się usunąć {n} kolejnego folderu takich dokumentów."
-msgstr[1] "Nie udało się usunąć {n} kolejnych folderów takich dokumentów."
-msgstr[2] "Nie udało się usunąć {n} kolejnych folderów takich dokumentów."
+msgstr[0] "Nie udało się usunąć {n} kolejnego folderu zawierającego takie dokumenty."
+msgstr[1] "Nie udało się usunąć {n} kolejnych folderów zawierających takie dokumenty."
+msgstr[2] "Nie udało się usunąć {n} kolejnych folderów zawierających takie dokumenty."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
