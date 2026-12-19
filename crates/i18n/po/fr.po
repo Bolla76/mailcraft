@@ -8211,6 +8211,12 @@ msgid "If the option isn't there, {service} doesn't offer app passwords for that
 msgstr "Si l'option n'apparaît pas, {service} ne propose pas de mots de passe d'application pour ce compte."
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "If this is your usual {service} password, {service} wants an app password instead: make one on its security page (the steps are below), then paste it here."
+msgstr "S'il s'agit de votre mot de passe {service} habituel, {service} exige plutôt un mot de passe d'application : créez-en un sur sa page de sécurité (les étapes sont ci-dessous), puis collez-le ici."
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "If you choose \"{choice}\", their organizers are told:"
@@ -32161,12 +32167,6 @@ msgid "{service} account"
 msgstr "Compte {service}"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
-msgstr "{service} n'a pas accepté le mot de passe. {service} exige un mot de passe d'application : créez-en un sur sa page de sécurité (les étapes sont ci-dessous), puis collez-le ici à la place de votre mot de passe habituel."
-
-#. interface
 #: crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "{size} · not encrypted"
@@ -32360,6 +32360,10 @@ msgstr "−Bin"
 #: crates/ui-egui/src/credits.rs
 msgid "−Lines"
 msgstr "−Lignes"
+
+#, fuzzy
+#~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
+#~ msgstr "{service} n'a pas accepté le mot de passe. {service} exige un mot de passe d'application : créez-en un sur sa page de sécurité (les étapes sont ci-dessous), puis collez-le ici à la place de votre mot de passe habituel."
 
 #, fuzzy
 #~ msgid "1. Open AOL's account security page and sign in to the account you are adding."

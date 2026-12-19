@@ -8631,6 +8631,12 @@ msgid "If the option isn't there, {service} doesn't offer app passwords for that
 msgstr "如果没有该选项，说明 {service} 不为该账号提供应用专用密码。"
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "If this is your usual {service} password, {service} wants an app password instead: make one on its security page (the steps are below), then paste it here."
+msgstr "如果这是你平时的 {service} 密码，{service} 需要改用应用专用密码：请在其安全页面中创建一个（步骤见下方），然后粘贴到此处。"
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "If you choose \"{choice}\", their organizers are told:"
@@ -32626,12 +32632,6 @@ msgid "{service} account"
 msgstr "{service} 账户"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
-msgstr "{service} 未接受该密码。{service} 需要应用专用密码：请在其安全页面中创建一个（步骤见下方），然后粘贴到此处，代替你平时的密码。"
-
-#. interface
 #: crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "{size} · not encrypted"
@@ -32824,6 +32824,10 @@ msgstr "−二进制"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
+#~ msgstr "{service} 未接受该密码。{service} 需要应用专用密码：请在其安全页面中创建一个（步骤见下方），然后粘贴到此处，代替你平时的密码。"
 
 #, fuzzy
 #~ msgid "1. Open AOL's account security page and sign in to the account you are adding."

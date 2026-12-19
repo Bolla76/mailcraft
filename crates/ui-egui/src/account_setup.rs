@@ -2125,12 +2125,15 @@ impl AccountSetup {
                     self.error = tl!("Google didn't accept the password. An account with 2-Step Verification needs an app password: make one on Google's App passwords page, then paste it here in place of your usual password.").to_string();
                     self.app_passwords = true;
                 } else if let Some(page) = self.app_password_here().filter(|_| !google && e.starts_with("sign-in failed") && e != NO_PASSWORD_HERE) {
-                    self.error = fmt(
+                    // The refusal is kept as the server said it: a wrong app password is refused the
+                    // same way, so the app password is offered as the likely remedy, not the cause.
+                    let advice = fmt(
                         tl!(
-                            "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
+                            "If this is your usual {service} password, {service} wants an app password instead: make one on its security page (the steps are below), then paste it here."
                         ),
                         &[("service", page.service)],
                     );
+                    self.error = format!("{}\n{advice}", self.error);
                     self.app_password_steps = true;
                 }
             }

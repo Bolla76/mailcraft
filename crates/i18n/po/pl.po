@@ -8674,6 +8674,12 @@ msgid "If the option isn't there, {service} doesn't offer app passwords for that
 msgstr "Jeśli tej opcji nie ma, {service} nie oferuje haseł aplikacji dla tego konta."
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "If this is your usual {service} password, {service} wants an app password instead: make one on its security page (the steps are below), then paste it here."
+msgstr "Jeśli to Twoje zwykłe hasło do {service}, {service} wymaga zamiast niego hasła aplikacji: utwórz je na stronie zabezpieczeń (kroki są poniżej), a następnie wklej tutaj."
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "If you choose \"{choice}\", their organizers are told:"
@@ -33053,12 +33059,6 @@ msgid "{service} account"
 msgstr "Konto {service}"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
-msgstr "{service} nie zaakceptował hasła. {service} wymaga hasła aplikacji: utwórz je na stronie zabezpieczeń (kroki są poniżej), a następnie wklej tutaj zamiast zwykłego hasła."
-
-#. interface
 #: crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "{size} · not encrypted"
@@ -33255,6 +33255,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Wiersze"
+
+#, fuzzy
+#~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
+#~ msgstr "{service} nie zaakceptował hasła. {service} wymaga hasła aplikacji: utwórz je na stronie zabezpieczeń (kroki są poniżej), a następnie wklej tutaj zamiast zwykłego hasła."
 
 #, fuzzy
 #~ msgid "1. Open AOL's account security page and sign in to the account you are adding."

@@ -8654,6 +8654,12 @@ msgid "If the option isn't there, {service} doesn't offer app passwords for that
 msgstr "თუ ეს ვარიანტი არ არის, {service} ამ ანგარიშისთვის აპლიკაციის პაროლებს არ გვთავაზობს."
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "If this is your usual {service} password, {service} wants an app password instead: make one on its security page (the steps are below), then paste it here."
+msgstr "თუ ეს თქვენი ჩვეულებრივი {service}-ის პაროლია, {service}-ს მის ნაცვლად აპლიკაციის პაროლი სჭირდება: შექმენით ის მის უსაფრთხოების გვერდზე (ნაბიჯები ქვემოთაა) და ჩასვით აქ."
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "If you choose \"{choice}\", their organizers are told:"
@@ -32844,12 +32850,6 @@ msgid "{service} account"
 msgstr "{service} ანგარიში"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
-msgstr "{service}-მა პაროლი არ მიიღო. {service}-ს აპლიკაციის პაროლი სჭირდება: შექმენით ის მის უსაფრთხოების გვერდზე (ნაბიჯები ქვემოთაა) და ჩასვით აქ ჩვეულებრივი პაროლის ნაცვლად."
-
-#. interface
 #: crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "{size} · not encrypted"
@@ -33044,6 +33044,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−სტრ."
+
+#, fuzzy
+#~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
+#~ msgstr "{service}-მა პაროლი არ მიიღო. {service}-ს აპლიკაციის პაროლი სჭირდება: შექმენით ის მის უსაფრთხოების გვერდზე (ნაბიჯები ქვემოთაა) და ჩასვით აქ ჩვეულებრივი პაროლის ნაცვლად."
 
 #, fuzzy
 #~ msgid "1. Open AOL's account security page and sign in to the account you are adding."

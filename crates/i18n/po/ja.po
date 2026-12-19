@@ -8635,6 +8635,12 @@ msgid "If the option isn't there, {service} doesn't offer app passwords for that
 msgstr "このオプションが表示されない場合、{service} はそのアカウントにアプリ パスワードを提供していません。"
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "If this is your usual {service} password, {service} wants an app password instead: make one on its security page (the steps are below), then paste it here."
+msgstr "いつもの {service} のパスワードの場合、{service} では代わりにアプリ パスワードが必要です。セキュリティのページで作成し (手順は下にあります)、ここに貼り付けてください。"
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "If you choose \"{choice}\", their organizers are told:"
@@ -32631,12 +32637,6 @@ msgid "{service} account"
 msgstr "{service} アカウント"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
-msgstr "{service} がパスワードを受け付けませんでした。{service} にはアプリ パスワードが必要です。セキュリティのページで作成し (手順は下にあります)、いつものパスワードの代わりにここに貼り付けてください。"
-
-#. interface
 #: crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "{size} · not encrypted"
@@ -32829,6 +32829,10 @@ msgstr "−バイナリ"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
+#~ msgstr "{service} がパスワードを受け付けませんでした。{service} にはアプリ パスワードが必要です。セキュリティのページで作成し (手順は下にあります)、いつものパスワードの代わりにここに貼り付けてください。"
 
 #, fuzzy
 #~ msgid "1. Open AOL's account security page and sign in to the account you are adding."

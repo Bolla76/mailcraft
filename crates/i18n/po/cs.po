@@ -8672,6 +8672,12 @@ msgid "If the option isn't there, {service} doesn't offer app passwords for that
 msgstr "Pokud tato možnost chybí, {service} hesla aplikací pro tento účet nenabízí."
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "If this is your usual {service} password, {service} wants an app password instead: make one on its security page (the steps are below), then paste it here."
+msgstr "Pokud jde o vaše běžné heslo k {service}, {service} místo něj vyžaduje heslo aplikace: vytvořte ho na stránce zabezpečení (postup je níže) a vložte ho sem."
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "If you choose \"{choice}\", their organizers are told:"
@@ -33051,12 +33057,6 @@ msgid "{service} account"
 msgstr "Účet {service}"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
-msgstr "{service} heslo nepřijal. {service} vyžaduje heslo aplikace: vytvořte ho na stránce zabezpečení (postup je níže) a vložte sem místo svého běžného hesla."
-
-#. interface
 #: crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "{size} · not encrypted"
@@ -33253,6 +33253,10 @@ msgstr "−Binární"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Řádky"
+
+#, fuzzy
+#~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
+#~ msgstr "{service} heslo nepřijal. {service} vyžaduje heslo aplikace: vytvořte ho na stránce zabezpečení (postup je níže) a vložte sem místo svého běžného hesla."
 
 #, fuzzy
 #~ msgid "1. Open AOL's account security page and sign in to the account you are adding."

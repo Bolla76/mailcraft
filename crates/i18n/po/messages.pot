@@ -7171,6 +7171,11 @@ msgid "If the option isn't there, {service} doesn't offer app passwords for that
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "If this is your usual {service} password, {service} wants an app password instead: make one on its security page (the steps are below), then paste it here."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "If you choose \"{choice}\", their organizers are told:"
 msgstr ""
@@ -27310,11 +27315,6 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "{service} account"
-msgstr ""
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
 msgstr ""
 
 #. interface
