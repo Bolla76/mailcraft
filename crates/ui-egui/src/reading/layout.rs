@@ -1689,6 +1689,13 @@ impl Pad {
 
 /// The room between a cell's edge and what is in it; `ruled`: [`ruled`] of the table.
 fn padding(table: &Table, ruled: bool, cell: &Cell) -> Pad {
+    let mut pad = given_padding(table, ruled, cell);
+    pad.bottom += f32::from(cell.room_below);
+    pad
+}
+
+/// [`padding`] without the room of spacer rows at the cell's foot.
+fn given_padding(table: &Table, ruled: bool, cell: &Cell) -> Pad {
     if let Some(asked) = cell.padding {
         // The message says how much (a cell that is only a colour or a line too).
         return Pad::from_insets(asked);

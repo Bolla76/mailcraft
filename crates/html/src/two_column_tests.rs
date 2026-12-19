@@ -111,12 +111,12 @@ const FOOT_SPACER: &str = r#"<table><tr><td style="padding:10px 0 20px;font-size
 
 #[test]
 fn a_spacer_row_at_the_foot_of_a_cell_keeps_its_room_below_it() {
-    let html = format!(
-        r#"<table cellpadding="0"><tr><td>Example Ltd{FOOT_SPACER}</td></tr></table><img src="cid:a@quillon.example" width="44" height="44">"#
-    );
-    let blocks = parse(&html);
-    let picture = blocks.iter().find(|b| matches!(b.kind, BlockKind::Image { .. })).expect("the picture");
-    assert!(picture.gap >= 30, "{blocks:?}");
+    for table in ["<table>", r#"<table cellpadding="0">"#] {
+        let html = format!(r#"{table}<tr><td>Example Ltd{FOOT_SPACER}</td></tr></table><img src="cid:a@quillon.example" width="44" height="44">"#);
+        let blocks = parse(&html);
+        let picture = blocks.iter().find(|b| matches!(b.kind, BlockKind::Image { .. })).expect("the picture");
+        assert!(picture.gap >= 30, "{table}: {blocks:?}");
+    }
 }
 
 #[test]
@@ -124,8 +124,8 @@ fn a_spacer_row_at_the_foot_of_a_column_is_room_at_the_foot_of_its_cell() {
     let html = format!(r#"<table cellpadding="0"><tr><td>Example Ltd{FOOT_SPACER}</td><td>B</td></tr></table>"#);
     let blocks = parse(&html);
     let table = table_in(&blocks, 0).expect("a table");
-    let bottom = cells(table).first().and_then(|c| c.padding).map_or(0, |p: Insets| p.bottom);
-    assert_eq!(bottom, 30, "{table:?}");
+    let first = cells(table).first().expect("a cell");
+    assert_eq!((first.room_below, first.padding.map(|p| p.bottom)), (30, Some(0)), "{table:?}");
 }
 
 #[test]
@@ -133,8 +133,8 @@ fn a_margin_at_the_foot_of_a_cell_is_no_room_below_it() {
     let html = r#"<table><tr><td><p style="margin:0 0 20px">Example Ltd</p></td><td>B</td></tr></table>"#;
     let blocks = parse(html);
     let table = table_in(&blocks, 0).expect("a table");
-    let bottom = cells(table).first().and_then(|c| c.padding).map_or(0, |p: Insets| p.bottom);
-    assert_eq!(bottom, 0, "{table:?}");
+    let first = cells(table).first().expect("a cell");
+    assert_eq!((first.room_below, first.padding), (0, None), "{table:?}");
 }
 
 #[test]
@@ -142,5 +142,38 @@ fn a_cell_that_says_nothing_of_its_room_keeps_the_readers_room_under_a_spacer_ro
     let html = format!(r##"<table bgcolor="#eeeeee"><tr><td>Example Ltd{FOOT_SPACER}</td><td>B</td></tr></table>"##);
     let blocks = parse(&html);
     let table = table_in(&blocks, 0).expect("a table");
-    assert_eq!(cells(table).first().map(|c| c.padding), Some(None), "{table:?}");
+    let first = cells(table).first().expect("a cell");
+    assert_eq!((first.room_below, first.padding), (30, None), "{table:?}");
+}
+
+#[test]
+fn a_cell_of_nothing_but_a_spacer_table_is_a_spacer_row() {
+    let spacer = r#"<table><tr><td style="padding:27px 0 0 0;font-size:1px;line-height:1px">&nbsp;</td></tr></table>"#;
+    let picture = r#"<img src="cid:a@quillon.example" width="44" height="44">"#;
+    let blocks = parse(&format!("<table><tr><td>Example Ltd</td></tr><tr><td>{spacer}</td></tr><tr><td>{picture}</td></tr></table>"));
+    let shown = blocks.iter().find(|b| matches!(b.kind, BlockKind::Image { .. })).expect("the picture");
+    assert!(shown.gap >= 27, "{blocks:?}");
+    let grid = parse(&format!("<table><tr><td>A</td><td>B</td></tr><tr><td colspan=\"2\">{spacer}</td></tr><tr><td>C</td><td>D</td></tr></table>"));
+    let table = table_in(&grid, 0).expect("a table");
+    assert_eq!(table.rows.len(), 3, "{table:?}");
+    assert!(table.rows.get(1).is_some_and(|r| r.cells.iter().any(|c| c.spacer)), "{table:?}");
+}
+
+#[test]
+fn spacer_room_at_the_foot_of_a_cell_outlasts_the_tables_round_it() {
+    let column = format!(r#"<table><tr><td>Example Ltd{FOOT_SPACER}</td></tr></table>"#);
+    let html = format!(r#"<table><tr><td>{column}</td><td>B</td></tr></table>"#);
+    let blocks = parse(&html);
+    let table = table_in(&blocks, 0).expect("a table");
+    assert_eq!(cells(table).first().map(|c| c.room_below), Some(30), "{table:?}");
+}
+
+#[test]
+fn spacer_room_and_padding_together_stay_within_the_most_room_a_cell_has() {
+    let html = format!(r#"<table><tr><td style="padding:0 0 60px">Example Ltd{FOOT_SPACER}</td><td>B</td></tr></table>"#);
+    let blocks = parse(&html);
+    let table = table_in(&blocks, 0).expect("a table");
+    let first = cells(table).first().expect("a cell");
+    let bottom = first.padding.map_or(0, |p| p.bottom);
+    assert_eq!(u16::from(bottom) + u16::from(first.room_below), u16::from(crate::MAX_BOX_PX), "{table:?}");
 }

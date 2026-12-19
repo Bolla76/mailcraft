@@ -961,6 +961,8 @@ struct CellBuild {
     unshown_at: usize,
     /// Its own style gives it padding on a side (not the table's `cellpadding`).
     padded: bool,
+    /// The room of spacer rows at its foot ([`Cell::room_below`]).
+    room_below: u8,
 }
 
 /// What an open element is.
@@ -1738,9 +1740,10 @@ impl Builder {
     ///
     /// The room a cell had inside (`padding`) is kept as far as a flow of blocks can: above the
     /// first block, below the last, and to the left and right of all of them.
-    fn splice(&mut self, blocks: Vec<Block>, padding: Option<Insets>) {
+    fn splice(&mut self, blocks: Vec<Block>, padding: Option<Insets>, room_below: u8) {
         let quote = self.quote_depth();
-        let pad = padding.unwrap_or_default();
+        let mut pad = padding.unwrap_or_default();
+        pad.bottom = pad.bottom.saturating_add(room_below).min(MAX_BOX_PX);
         let inset = self.inset_now();
         if blocks.is_empty() {
             self.add_gap(pad.top.saturating_add(pad.bottom));
@@ -1761,6 +1764,10 @@ impl Builder {
             frame.blocks.push(block);
         }
         self.want_gap(pad.bottom);
+        // (Spacer room is still spacer room a table further out: kept if no block follows.)
+        if self.hidden == 0 {
+            self.frame().spacer = room_below;
+        }
     }
 
     /// The room blocks made now stand in from the sides, from the elements that are open.
@@ -2280,13 +2287,16 @@ impl Builder {
             Kind::CssTableOverflow => self.flush(),
             Kind::Cell(mut cell) => {
                 let (blocks, spacer) = self.exit_frame_spaced();
-                // (Spacer rows at the foot of a cell keep their room as the cell's own, below, where
-                // the message says how much room it has: one that says nothing keeps the reader's.)
-                if spacer > 0
-                    && !blocks.is_empty()
-                    && let Some(padding) = cell.padding.as_mut()
-                {
+                // (Spacer rows at the foot of a cell keep their room below what it holds; a cell of
+                // nothing but them is a spacer of that room.)
+                if spacer > 0 && blocks.is_empty() {
+                    let mut padding = cell.padding.unwrap_or_default();
                     padding.bottom = padding.bottom.saturating_add(spacer).min(MAX_BOX_PX);
+                    cell.padding = Some(padding);
+                    cell.padded = true;
+                } else {
+                    let said = cell.padding.map_or(0, |p| p.bottom);
+                    cell.room_below = spacer.min(MAX_BOX_PX.saturating_sub(said));
                 }
                 self.end_cell(cell, blocks);
             }
@@ -2366,6 +2376,7 @@ impl Builder {
             bg_picture: cell.bg_picture,
             held: cell.held,
             spacer,
+            room_below: cell.room_below,
         };
         // Its row is the nearest one, this side of the table.
         for node in self.nodes.iter_mut().rev() {
@@ -2397,7 +2408,7 @@ impl Builder {
                 _ => {}
             }
         }
-        self.splice(cell.blocks, cell.padding);
+        self.splice(cell.blocks, cell.padding, cell.room_below);
     }
 
     fn end_row(&mut self, row: RowBuild) {
@@ -2433,7 +2444,7 @@ impl Builder {
             return;
         }
         for cell in cells {
-            self.splice(cell.blocks, cell.padding);
+            self.splice(cell.blocks, cell.padding, cell.room_below);
         }
     }
 
@@ -2557,7 +2568,7 @@ impl Builder {
                     if let Some(align) = outer {
                         cell.blocks.iter_mut().filter(|b| b.align == Align::Left).for_each(|b| b.align = align);
                     }
-                    self.splice(cell.blocks, cell.padding);
+                    self.splice(cell.blocks, cell.padding, cell.room_below);
                 }
             }
             return;
@@ -2841,6 +2852,7 @@ impl Builder {
             faint: false,
             unshown_at: self.unshown,
             padded: css.padding.iter().flatten().any(|px| *px > 0),
+            room_below: 0,
         };
         // A cell hidden in its place (`visibility: hidden` and the like, its own or round it) keeps
         // its room and shows nothing: no colour, picture, lines or bar.

@@ -5518,3 +5518,18 @@ fn a_new_accent_reaches_the_links_already_laid_out() {
     let after = inks(&harness.ctx);
     assert!(after.contains(&teal) && !after.contains(&blue), "{after:?}");
 }
+
+/// #2163: spacer rows at the foot of a column keep their room in the pane, under the cell's padding
+/// said or not.
+#[test]
+fn a_spacer_row_at_the_foot_of_a_column_keeps_its_room_in_the_pane() {
+    let foot = r#"<table><tr><td style="padding:10px 0 20px;font-size:1px;line-height:1px">&nbsp;</td></tr></table>"#;
+    for table in ["<table>", r#"<table cellpadding="0">"#] {
+        let after = |spacer: &str| {
+            let html = format!("{table}<tr><td>Example Ltd{spacer}</td><td>Phone</td></tr></table><div>After the signature</div>");
+            let m = html_message(61, ("Jane Example", "jane@example.org"), "Signature", &html);
+            in_frame(false, |ctx| find(&lay_out(ctx, &m, 700.0), "After the signature").rect.min.y)
+        };
+        assert!(after(foot) - after("") >= 29.0, "{table}");
+    }
+}

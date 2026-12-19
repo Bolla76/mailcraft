@@ -542,6 +542,10 @@ pub struct Cell {
     /// or column of its table.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub spacer: bool,
+    /// Room in pixels kept below what it holds by spacer rows at its foot, over its padding (said
+    /// or not), at most [`MAX_BOX_PX`].
+    #[serde(default, skip_serializing_if = "is_zero_u8")]
+    pub room_below: u8,
 }
 
 impl Default for Cell {
@@ -561,6 +565,7 @@ impl Default for Cell {
             bg_picture: None,
             held: false,
             spacer: false,
+            room_below: 0,
         }
     }
 }
