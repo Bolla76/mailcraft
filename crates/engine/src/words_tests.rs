@@ -617,6 +617,85 @@ mod in_step {
         assert_eq!(finds(&mut s, "zymurgy").len(), 1);
         assert!(finds(&mut s, "nightingale").is_empty());
     }
+
+    #[test]
+    fn let_go_of_words_parks_until_search_account_removal_path_change_or_wake() {
+        let tmp = Temp::new("parked");
+        let (path, _, work) = kept(&tmp);
+        let file = crate::store::words_file(&path);
+        let mut s = session(&path);
+        s.wait_for_word_index();
+        assert_eq!(s.word_index(), crate::WordIndex::Complete);
+        assert!(file.is_file());
+        let len = std::fs::metadata(&file).unwrap().len();
+
+        assert!(s.let_go_of_words());
+        assert_eq!(s.word_index(), crate::WordIndex::Off);
+        assert!(file.is_file(), "the file stays on disk");
+
+        // An empty-search list refresh leaves the index parked.
+        s.view.search.clear();
+        let _ = s.rows();
+        assert_eq!(s.word_index(), crate::WordIndex::Off);
+
+        // A search reloads it from disk and finds the message.
+        let meeting = id_of(&s, "Meeting");
+        assert_eq!(finds(&mut s, "zymurgy"), [meeting]);
+        assert_ne!(s.word_index(), crate::WordIndex::Off, "unparked on search");
+        s.wait_for_word_index();
+        assert_eq!(s.word_index(), crate::WordIndex::Complete);
+        assert_eq!(std::fs::metadata(&file).unwrap().len(), len);
+
+        // While parked, wake_words allows the next refresh to reopen it.
+        assert!(s.let_go_of_words());
+        assert_eq!(s.word_index(), crate::WordIndex::Off);
+        s.wake_words();
+        s.view.search.clear();
+        let _ = s.rows();
+        s.wait_for_word_index();
+        assert_eq!(s.word_index(), crate::WordIndex::Complete);
+        assert_eq!(std::fs::metadata(&file).unwrap().len(), len);
+
+        // While parked, switching to another mailbox path unparks automatically.
+        let other_tmp = Temp::new("parked-other");
+        let (other_path, _, _) = kept(&other_tmp);
+        assert!(s.let_go_of_words());
+        s.path = Some(other_path);
+        s.view.search.clear();
+        let _ = s.rows();
+        s.wait_for_word_index();
+        assert_eq!(s.word_index(), crate::WordIndex::Complete);
+
+        // While parked, removing an account unparks and purges that account's words from disk.
+        s.path = Some(path.clone());
+        s.wait_for_word_index();
+        assert!(s.let_go_of_words());
+        let holds = |f: &std::path::Path| std::fs::read(f).unwrap().windows(11).any(|w| w == b"nightingale");
+        assert!(holds(&file));
+        s.run("account.remove", &json!({"id": work})).unwrap();
+        s.view.search.clear();
+        let _ = s.rows();
+        assert_ne!(s.word_index(), crate::WordIndex::Off, "unparked on account removal");
+        s.wait_for_word_index();
+        assert!(!holds(&file), "account words purged even while parked");
+        assert_eq!(s.word_index(), crate::WordIndex::Complete);
+    }
+
+    #[test]
+    fn let_go_of_words_waits_while_the_index_is_still_building() {
+        let tmp = Temp::new("parked-building");
+        let (path, _, _) = kept(&tmp);
+        let mut s = session(&path);
+        s.view.search.clear();
+        let _ = s.rows();
+        if s.word_index() != crate::WordIndex::Complete {
+            assert!(!s.let_go_of_words());
+            assert_ne!(s.word_index(), crate::WordIndex::Off);
+        }
+        s.wait_for_word_index();
+        assert!(s.let_go_of_words());
+        assert_eq!(s.word_index(), crate::WordIndex::Off);
+    }
 }
 
 // ---- built in the background ----
