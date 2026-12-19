@@ -3705,6 +3705,12 @@ impl Session {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let Some(path) = self.path.clone() else { return };
+            if self.resident_bytes <= self.loaded_budget {
+                return;
+            }
+            // The counts' map of messages would hold what goes here in memory (#2594): it is
+            // taken now and the mailbox's as it is afterwards kept, as the counts still stand.
+            let counted = self.counts_seen.take().is_some();
             let mut tries = self.resident.len().min(EVICT_TRIES);
             while self.resident_bytes > self.loaded_budget && tries > 0 {
                 tries -= 1;
@@ -3742,6 +3748,9 @@ impl Session {
                     None => self.resident.push_back((id, bytes)),
                 }
             }
+            if counted {
+                self.counts_seen_now();
+            }
         }
         #[cfg(target_arch = "wasm32")]
         let _ = keep;
@@ -3777,8 +3786,11 @@ impl Session {
                 return from;
             }
             let path = self.path.clone()?;
+            // As the budget's eviction does: the counts' map of messages lets go too (#2594).
+            let counted = self.counts_seen.take().is_some();
             let mut next = from.map_or(std::ops::Bound::Unbounded, std::ops::Bound::Excluded);
             let mut left = most.max(1);
+            let mut stopped = None;
             loop {
                 let found = self
                     .mailbox
@@ -3796,8 +3808,15 @@ impl Session {
                 // Each one looked at counts, let go of or not: a slice is never a walk of all.
                 left -= 1;
                 if left == 0 {
-                    return Some(id);
+                    stopped = Some(id);
+                    break;
                 }
+            }
+            if counted {
+                self.counts_seen_now();
+            }
+            if stopped.is_some() {
+                return stopped;
             }
             // What is counted as brought in is what of it is still in memory and could go.
             let messages = &self.mailbox.messages;

@@ -114,6 +114,7 @@ fn counts_chunk_bench() {
     let (mb, _) = mailbox(n, 300);
     let mut s = Session::at(mb, NOW, 0);
     let ids: Vec<u64> = s.mailbox.messages.values().map(|m| m.id).collect();
+    assert!(!ids.is_empty(), "MAILCRAFT_COUNTS_BENCH_MESSAGES gives no messages");
     let (mut afresh, mut carried) = (Vec::new(), Vec::new());
     for i in 0..9 {
         let start = Instant::now();
@@ -121,7 +122,7 @@ fn counts_chunk_bench() {
         afresh.push(start.elapsed().as_secs_f64() * 1000.0);
         let _ = s.folder_counts();
         // A message marked read by a run, outside a command.
-        let m = s.mailbox.message_mut(ids[i * 1_000]).unwrap();
+        let m = s.mailbox.message_mut(ids[i * ids.len() / 9]).unwrap();
         m.read = !m.read;
         s.mailbox_changed();
         let start = Instant::now();
