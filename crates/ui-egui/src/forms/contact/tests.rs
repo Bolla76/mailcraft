@@ -28,7 +28,7 @@ fn a_new_contact_sends_what_was_filled_in() {
     // A row left empty isn't sent.
     f.emails.push(Labeled::new("other", "  "));
     f.phones = vec![Labeled::new("mobile", "+44 20 7946 0000")];
-    f.address = PostalAddress {
+    f.addresses[0] = PostalAddress {
         label: "home".into(),
         street: "12 St James's Square\nSecond floor".into(),
         city: "London".into(),
@@ -49,7 +49,7 @@ fn a_new_contact_sends_what_was_filled_in() {
             "company": "Analytical Engines", "title": "Programmer", "department": "Research",
             "emails": [{"label": "work", "value": "ada@example.org"}, {"label": "home", "value": "ada@home.example"}],
             "phones": [{"label": "mobile", "value": "+44 20 7946 0000"}],
-            "address": {"label": "home", "street": "12 St James's Square\nSecond floor", "city": "London", "region": "", "postalCode": "SW1Y 4JH", "country": "UK"},
+            "addresses": [{"label": "home", "street": "12 St James's Square\nSecond floor", "city": "London", "region": "", "postalCode": "SW1Y 4JH", "country": "UK"}],
             "website": "https://example.org/ada", "birthday": "1815-12-10", "notes": "Met at the lecture.",
             "categories": ["Blue category"], "favorite": true,
         })
@@ -97,20 +97,70 @@ fn an_existing_contact_fills_the_form_and_sends_its_changes() {
     let lin = contact_id(&s, "Lin Zhao");
     let mut f = ContactForm::edit(&s, &json!({"id": lin})).unwrap();
     assert_eq!(
-        (f.address.street.as_str(), f.address.city.as_str(), f.address.postal_code.as_str(), f.website.as_str()),
+        (f.addresses[0].street.as_str(), f.addresses[0].city.as_str(), f.addresses[0].postal_code.as_str(), f.website.as_str()),
         ("40 Dock Road", "Port Haven", "20417", "https://harborworks.example")
     );
     assert_eq!(f.categories, ["Orange category"]);
-    f.address.country = "Freedonia".into();
+    f.addresses[0].country = "Freedonia".into();
     assert_eq!(
         f.command().1,
-        json!({"id": lin, "address": {"label": "work", "street": "40 Dock Road", "city": "Port Haven", "region": "", "postalCode": "20417", "country": "Freedonia"}})
+        json!({"id": lin, "addresses": [{"label": "work", "street": "40 Dock Road", "city": "Port Haven", "region": "", "postalCode": "20417", "country": "Freedonia"}]})
     );
     // A contact without a phone still gets a row to type one in.
     let books = contact_id(&s, "Harbor Books");
     let f = ContactForm::edit(&s, &json!({"id": books})).unwrap();
-    assert_eq!((f.phones.as_slice(), f.address.label.as_str()), ([Labeled::new("mobile", "")].as_slice(), "work"));
+    assert_eq!((f.phones.as_slice(), f.addresses[0].label.as_str()), ([Labeled::new("mobile", "")].as_slice(), "work"));
     assert_eq!(f.command().1, json!({"id": books}));
+}
+
+/// A contact's second address is in the form, is changed there, and goes when it is emptied; the
+/// others stay as they were, word for word (#3036).
+#[test]
+fn each_of_a_contacts_addresses_is_edited_on_its_own() {
+    let mut s = session();
+    let lin = contact_id(&s, "Lin Zhao");
+    // Longer than one typed here may be, as a card from elsewhere can have it.
+    let long = PostalAddress { label: "Holiday home".into(), street: "Long Lane ".repeat(60), city: " Two\nlines".into(), ..Default::default() };
+    let home = PostalAddress { label: "home".into(), street: "1 Hill Street".into(), city: "Riverton".into(), ..Default::default() };
+    let work = s.mailbox.contact(lin).unwrap().addresses[0].clone();
+    s.mailbox.contact_mut(lin).unwrap().addresses = vec![work.clone(), home.clone(), long.clone()];
+    let mut f = ContactForm::edit(&s, &json!({"id": lin})).unwrap();
+    assert_eq!(f.command().1, json!({"id": lin}));
+    f.addresses[1].city = "Port Haven".into();
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    let moved = PostalAddress { city: "Port Haven".into(), ..home };
+    assert_eq!(s.mailbox.contact(lin).unwrap().addresses, [work.clone(), moved, long.clone()]);
+    // Emptied, it goes, and no other one.
+    let mut f = ContactForm::edit(&s, &json!({"id": lin})).unwrap();
+    f.addresses[1] = no_address("home");
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    assert_eq!(s.mailbox.contact(lin).unwrap().addresses, [work, long]);
+}
+
+/// The button after the last address adds one, under the next label nobody has, up to three.
+#[test]
+fn another_address_is_added_with_the_button() {
+    use egui_kittest::kittest::Queryable as _;
+    let mut w = crate::people_view::testing::window("view.people");
+    w.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
+    let lin = contact_id(&w.state().session, "Lin Zhao");
+    w.state_mut().execute("ui.dialog", json!({"name": "editContact", "id": lin})).unwrap();
+    w.run_steps(5);
+    let labels = |w: &crate::people_view::testing::Window| match &w.state().dialog {
+        Some(crate::dialogs::Dialog::Form(crate::forms::Form::Contact(f))) => f.addresses.iter().map(|a| a.label.clone()).collect::<Vec<_>>(),
+        _ => panic!("no contact form"),
+    };
+    assert_eq!(labels(&w), ["work"]);
+    for _ in 0..2 {
+        w.get_by_label("Add another address").scroll_to_me();
+        w.run_steps(5);
+        w.get_by_label("Add another address").click();
+        w.run_steps(5);
+    }
+    assert_eq!(labels(&w), ["work", "home", "other"]);
+    assert!(w.query_by_label("Add another address").is_none());
 }
 
 #[test]
@@ -146,7 +196,7 @@ fn hostile_text_goes_through_without_harm() {
     let p = json!({"first": junk, "last": 7, "email": junk, "phone": junk, "displayName": junk, "company": [junk]});
     let mut f = ContactForm::new(&p);
     assert!(f.ready() && f.last.is_empty() && f.company.is_empty());
-    (f.address.street, f.address.label, f.website, f.notes) = (junk.clone(), junk.clone(), junk.clone(), junk.clone());
+    (f.addresses[0].street, f.addresses[0].label, f.website, f.notes) = (junk.clone(), junk.clone(), junk.clone(), junk.clone());
     f.categories = vec![junk.clone(); 50];
     f.birthday.clone_from(&junk);
     assert!(!f.ready());

@@ -667,6 +667,23 @@ fn a_new_appointment_starts_at_the_next_half_hour() {
     assert_eq!(s.mailbox.event(id).unwrap().start.iso(), "2026-10-20T08:00:00");
 }
 
+/// `addresses` is all of a contact's postal addresses, `address` the first one alone.
+#[test]
+fn a_contacts_postal_addresses_are_set_together_or_the_first_alone() {
+    let mut s = session();
+    let streets = |s: &Session, id: Id| s.mailbox.contact(id).unwrap().addresses.iter().map(|a| a.street.clone()).collect::<Vec<_>>();
+    let two = json!([{"label": "home", "street": "1 Hill Street"}, 7, {"label": "other"}, {"label": "work", "street": "2 Dock Road"}]);
+    let id = run(&mut s, "people.new", json!({"first": "Noor", "addresses": two}))["id"].as_u64().unwrap();
+    // (What is no address, and one with nothing in it, is left out.)
+    assert_eq!(streets(&s, id), ["1 Hill Street", "2 Dock Road"]);
+    run(&mut s, "people.edit", json!({"id": id, "address": {"street": "3 Mill Lane"}}));
+    assert_eq!(streets(&s, id), ["3 Mill Lane", "2 Dock Road"]);
+    run(&mut s, "people.edit", json!({"id": id, "addresses": "x"}));
+    assert_eq!(streets(&s, id), ["3 Mill Lane", "2 Dock Road"]);
+    run(&mut s, "people.edit", json!({"id": id, "addresses": []}));
+    assert!(streets(&s, id).is_empty());
+}
+
 #[test]
 fn people_and_tasks() {
     let mut s = session();
