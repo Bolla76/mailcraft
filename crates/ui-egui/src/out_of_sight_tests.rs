@@ -199,3 +199,69 @@ fn out_of_sight_releases_the_word_index_and_search_reloads_it() {
 
     let _ = std::fs::remove_dir_all(&dir);
 }
+
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn out_of_sight_clears_content_cache_after_word_index_maintenance() {
+    let dir = std::env::temp_dir().join(format!("mailcraft-out-of-sight-cache-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("mailbox.mailcraft");
+
+    let mut mailbox = Mailbox::with_local_account("Avery Quinn", "avery@lumen-works.example");
+    let inbox = mailbox.inbox().unwrap();
+    let body = "Nothing else of note this week, all is well with the project. ".repeat(40);
+    let id = mailbox
+        .add_message(Message {
+            folder: inbox,
+            from: Address::new("Ada", "ada@example.org"),
+            to: vec![Address::new("Avery Quinn", "avery@lumen-works.example")],
+            subject: "Quarterly report".into(),
+            date: NOW - 3_600,
+            received: NOW - 3_600,
+            body: Body { text: body, html: None },
+            ..Message::default()
+        })
+        .unwrap();
+    mailcraft_engine::store::save(&path, &mailbox).unwrap();
+    // Save with a complete index first, then reopen so the long body is backed by disk.
+    let mut seed = Session::at(mailbox, NOW, 0);
+    seed.path = Some(path.clone());
+    seed.index_words = true;
+    seed.wait_for_word_index();
+    drop(seed);
+
+    let mailbox = mailcraft_engine::store::open(&path).unwrap().mailbox;
+    let mut session = Session::at(mailbox, NOW, 0);
+    session.path = Some(path);
+    session.index_words = true;
+    session.view.search.clear();
+    let _ = session.rows();
+    // Wait until the background reader finishes reading while `left` is still 1 (`!complete`),
+    // signalled by `Building { done: 0, total: 0 }`.
+    for _ in 0..200 {
+        if session.word_index() == (mailcraft_engine::WordIndex::Building { done: 0, total: 0 }) {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(5));
+    }
+    assert_eq!(session.word_index(), mailcraft_engine::WordIndex::Building { done: 0, total: 0 });
+
+    // Change the subject so `in_step()` during `let_go_of_words()` re-reads the on-disk body
+    // after `let_go_of_content()` evicts it and clears the cache the first time.
+    session.mailbox.message_mut(id).unwrap().subject = "Quarterly report revised".into();
+    session.mailbox_changed();
+
+    let mut app = MailApp::new(session, Services::default());
+    app.autosave = false;
+    app.session.driver.set_auto_sync(false);
+    let ctx = egui::Context::default();
+
+    tick_at(&mut app, &ctx, 1_000.0, 60.0);
+    tick_at(&mut app, &ctx, 61_500.0, 60.0);
+    assert!(app.out_of_sight.done());
+    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off);
+    assert_eq!(mailcraft_engine::store::cached_bytes(), 0);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}

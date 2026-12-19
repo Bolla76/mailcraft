@@ -154,6 +154,10 @@ pub(crate) fn tick_at(app: &mut MailApp, ctx: &egui::Context, now: f64, wait: f6
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(BUSY_AGAIN));
         return;
     }
+    // Clear the content cache again after word-index maintenance finishes: updating a changed
+    // message inside `let_go_of_words` fetches its body back through `store::fetch`.
+    #[cfg(not(target_arch = "wasm32"))]
+    mailcraft_engine::store::clear_cache();
     app.out_of_sight.done = true;
     log::info!("the window is out of sight: what was kept to show things again quickly was let go of");
 }
