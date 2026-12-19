@@ -2124,7 +2124,9 @@ impl AccountSetup {
                 if google && e.starts_with("sign-in failed") && e != NO_PASSWORD_HERE {
                     self.error = tl!("Google didn't accept the password. An account with 2-Step Verification needs an app password: make one on Google's App passwords page, then paste it here in place of your usual password.").to_string();
                     self.app_passwords = true;
-                } else if let Some(page) = self.app_password_here().filter(|_| !google && e.starts_with("sign-in failed") && e != NO_PASSWORD_HERE) {
+                } else if let Some(page) =
+                    self.app_password_here(true).filter(|_| !google && e.starts_with("sign-in failed") && e != NO_PASSWORD_HERE)
+                {
                     // The refusal is kept as the server said it: a wrong app password is refused the
                     // same way, so the app password is offered as the likely remedy, not the cause.
                     let advice = fmt(
@@ -2142,13 +2144,17 @@ impl AccountSetup {
         }
     }
 
-    /// The provider's app-password page, when its password is the only one the check sends and
-    /// only to that provider. An outgoing server of anyone else's, or one with a sign-in of its
-    /// own, could be the one that refused, and is not where that provider's password belongs.
-    fn app_password_here(&self) -> Option<&'static AppPasswordPage> {
+    /// The provider's app-password page, when its password goes to that provider alone: not to an
+    /// outgoing server of anyone else's. After a refusal (`refused`), also only when the provider's
+    /// servers are the only ones that could have said no: an outgoing server with a sign-in of its
+    /// own may be the one that refused.
+    fn app_password_here(&self, refused: bool) -> Option<&'static AppPasswordPage> {
         let page = app_password_page(&self.incoming.host)?;
         let outgoing = self.outgoing.host.trim().trim_end_matches('.');
-        (outgoing.is_empty() || (outgoing.eq_ignore_ascii_case(page.smtp) && !self.outgoing_own_sign_in)).then_some(page)
+        let own = self.outgoing_own_sign_in;
+        let alone =
+            outgoing.is_empty() || (self.outgoing_without_sign_in && !own) || (own && !refused) || (outgoing.eq_ignore_ascii_case(page.smtp) && !own);
+        alone.then_some(page)
     }
 
     /// Whether the host owes an answer: frames keep coming until it is in.
@@ -2519,7 +2525,7 @@ impl AccountSetup {
                         indented(ui, |ui| google_app_password_steps(ui, &t));
                     }
                 }
-                if let Some(page) = self.app_password_here().filter(|_| self.edit.is_none() && self.oauth.is_none()) {
+                if let Some(page) = self.app_password_here(false).filter(|_| self.edit.is_none() && self.oauth.is_none()) {
                     disclosure(ui, tl!("How do I make an app password?"), &mut self.app_password_steps, &t);
                     if self.app_password_steps {
                         indented(ui, |ui| app_password_steps(ui, &t, page));

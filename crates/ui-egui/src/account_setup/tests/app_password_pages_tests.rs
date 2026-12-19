@@ -114,3 +114,30 @@ fn a_long_refusal_is_cut_and_the_advice_still_shows() {
     assert!(said.ends_with("then paste it here."));
     assert!(says(&h, "If this is your usual Yahoo password"));
 }
+
+#[test]
+fn a_relay_without_sign_in_keeps_the_advice_and_an_own_sign_in_keeps_the_link() {
+    // A relay that takes no password can't have refused one: the advice stands.
+    let mut a = app(false);
+    let _tried = checks(&mut a, Some(Err("sign-in failed: [AUTHENTICATIONFAILED] Invalid credentials (Failure)")));
+    let mut h = open(a, json!({}));
+    connect(&mut h, "noor@yahoo.com");
+    let w = wizard_mut(&mut h);
+    w.outgoing.host = "relay.lumen.example".into();
+    w.outgoing_without_sign_in = true;
+    type_password(&mut h);
+    press(&mut h, Key::Enter);
+    assert!(says(&h, "If this is your usual Yahoo password"));
+    assert!(wizard(&h).unwrap().app_password_steps);
+
+    // An outgoing server with its own sign-in never gets Yahoo's password: the steps are offered.
+    let mut a = app(false);
+    let _tried = checks(&mut a, None);
+    let mut h = open(a, json!({}));
+    connect(&mut h, "noor@yahoo.com");
+    let w = wizard_mut(&mut h);
+    w.outgoing.host = "smtp.relay.example".into();
+    w.outgoing_own_sign_in = true;
+    h.run();
+    assert!(says(&h, "How do I make an app password?"));
+}
