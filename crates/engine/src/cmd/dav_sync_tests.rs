@@ -617,6 +617,295 @@ fn a_document_older_than_everything_held_makes_no_room_and_is_not_kept() {
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Folders made read-only by a test, made writable again when it ends, whatever happens in it.
+#[cfg(unix)]
+struct Locked(Vec<std::path::PathBuf>);
+
+#[cfg(unix)]
+impl Locked {
+    /// Makes `folder` one whose entries the computer won't let go of; false (and nothing locked)
+    /// when this user can remove them anyway, as the superuser can.
+    fn down(&mut self, folder: &std::path::Path) -> bool {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o555)).unwrap();
+        self.0.push(folder.to_path_buf());
+        let refused = std::fs::File::create(folder.join("probe")).is_err();
+        if !refused {
+            eprintln!("SKIPPED: permissions don't bind this user (the superuser), so nothing is refused");
+        }
+        refused
+    }
+
+    fn up(&mut self, folder: &std::path::Path) {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o755)).unwrap();
+    }
+}
+
+#[cfg(unix)]
+impl Drop for Locked {
+    fn drop(&mut self) {
+        use std::os::unix::fs::PermissionsExt;
+        for folder in &self.0 {
+            let _ = std::fs::set_permissions(folder, std::fs::Permissions::from_mode(0o755));
+        }
+    }
+}
+
+/// A mailbox file in a folder of its own, removed with the guard.
+#[cfg(unix)]
+struct Scratch(std::path::PathBuf);
+
+#[cfg(unix)]
+impl Scratch {
+    fn new(name: &str) -> Scratch {
+        let dir = std::env::temp_dir().join(format!("mc-dav-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        Scratch(dir)
+    }
+
+    fn file(&self) -> std::path::PathBuf {
+        self.0.join("mailbox.mailcraft")
+    }
+}
+
+#[cfg(unix)]
+impl Drop for Scratch {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.0);
+    }
+}
+
+#[cfg(unix)]
+fn with_documents(name: &str) -> (Scratch, Session, Id) {
+    let scratch = Scratch::new(name);
+    let (mut s, id) = session();
+    s.path = Some(scratch.file());
+    apply(&mut s, id, Some(listing()), vec![read(vec![change("a.ics", "\"1\"", &event("a", 2, "A"))], true, true, "")]);
+    crate::dav_raw::settle();
+    (scratch, s, id)
+}
+
+#[cfg(unix)]
+fn remove_account(s: &mut Session, id: Id) {
+    s.run(
+        "account.add",
+        &json!({"email": "grace@example.org", "incoming": {"host": "imap2.example.org"}, "outgoing": {"host": "smtp2.example.org"}}),
+    )
+    .unwrap();
+    s.run("account.remove", &json!({"id": id})).unwrap();
+    crate::dav_raw::settle();
+}
+
+#[cfg(unix)]
+fn leftovers(file: &std::path::Path) -> Vec<String> {
+    let mut names: Vec<String> = std::fs::read_dir(crate::store::dav_dir(file))
+        .map(|d| d.flatten().map(|e| e.file_name().to_string_lossy().to_string()).collect())
+        .unwrap_or_default();
+    names.sort();
+    names
+}
+
+#[cfg(unix)]
+#[test]
+fn a_removal_the_computer_refuses_is_said_after_other_commands_and_tried_again_by_any_opener() {
+    let (scratch, mut s, id) = with_documents("refused");
+    let file = scratch.file();
+    let kept = crate::store::dav_dir(&file).join(id.to_string());
+    let mut locked = Locked(Vec::new());
+    if !locked.down(&kept) {
+        return;
+    }
+    remove_account(&mut s, id);
+    let names = leftovers(&file);
+    assert_eq!(names.len(), 1, "{names:?}");
+    assert!(names[0].starts_with(&format!("{id}.gone-")), "the folder was put out of every account's way: {names:?}");
+    let gone = crate::store::dav_dir(&file).join(&names[0]);
+    locked.0.push(gone.clone());
+    // Send/Receive of an Exchange or JMAP account runs commands, and the window writes its status
+    // bar: nothing of that takes the refusal.
+    s.run("account.list", &json!({})).unwrap();
+    let said = s.take_refused_documents();
+    assert!(said.iter().any(|l| l.contains(&gone.display().to_string())), "with where the documents are: {said:?}");
+    assert!(s.take_refused_documents().is_empty(), "said once");
+    locked.up(&gone);
+    crate::cmd::file::after_opening(&mut s);
+    crate::dav_raw::settle();
+    assert!(leftovers(&file).is_empty(), "any opener, with nobody asked");
+    assert!(s.take_refused_documents().is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn a_folder_the_computer_will_not_even_rename_is_said_and_only_an_opener_with_the_lock_lets_go_of_it() {
+    let (scratch, mut s, id) = with_documents("renamed");
+    let file = scratch.file();
+    let root = crate::store::dav_dir(&file);
+    let mut locked = Locked(Vec::new());
+    if !locked.down(&root) {
+        return;
+    }
+    let doc = root.join(id.to_string()).join(crate::dav_raw::name_of(&format!("{COLLECTION}a.ics")));
+    remove_account(&mut s, id);
+    assert_eq!(leftovers(&file), [id.to_string()]);
+    assert!(!doc.exists(), "what could be removed where it is was, though the folder could not be moved");
+    let said = s.take_refused_documents();
+    assert!(said.iter().any(|l| l.contains(&root.join(id.to_string()).display().to_string())), "{said:?}");
+    locked.up(&root);
+    crate::cmd::file::after_opening(&mut s);
+    crate::dav_raw::settle();
+    assert_eq!(leftovers(&file), [id.to_string()], "an opener that holds no lock leaves it: the window may be setting the account up");
+    crate::cmd::file::forget_unused_documents(&s);
+    crate::dav_raw::settle();
+    assert!(leftovers(&file).is_empty(), "the opener that holds the lock lets go of it");
+}
+
+#[cfg(unix)]
+#[test]
+fn what_forget_could_not_let_go_of_goes_with_the_next_whole_reading_and_the_account_keeps_its_server() {
+    let (scratch, mut s, id) = with_documents("forget");
+    let file = scratch.file();
+    let root = crate::store::dav_dir(&file);
+    let doc = root.join(id.to_string()).join(crate::dav_raw::name_of(&format!("{COLLECTION}a.ics")));
+    let mut locked = Locked(Vec::new());
+    if !locked.down(&root) || !locked.down(&root.join(id.to_string())) {
+        return;
+    }
+    s.run("sync.forgetRemote", &json!({"account": id})).unwrap();
+    crate::dav_raw::settle();
+    assert!(doc.exists(), "refused");
+    assert!(s.take_refused_documents().iter().any(|l| l.contains(&root.join(id.to_string()).display().to_string())));
+    locked.up(&root);
+    locked.up(&root.join(id.to_string()));
+    crate::cmd::file::after_opening(&mut s);
+    crate::cmd::file::forget_unused_documents(&s);
+    crate::dav_raw::settle();
+    assert!(doc.exists(), "the account keeps its server: its folder is not an orphan");
+    apply(&mut s, id, Some(listing()), vec![read(vec![], true, true, "")]);
+    crate::dav_raw::settle();
+    assert!(!doc.exists(), "the documents no event names are let go of by the next whole reading");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_folder_that_is_not_there_is_no_error() {
+    let (scratch, mut s, id) = with_documents("missing");
+    let file = scratch.file();
+    std::fs::remove_dir_all(crate::store::dav_dir(&file).join(id.to_string())).unwrap();
+    remove_account(&mut s, id);
+    assert!(s.take_refused_documents().is_empty());
+    crate::dav_raw::drop_all(&file, 99);
+    crate::dav_raw::settle();
+    assert!(s.take_refused_documents().is_empty());
+    std::fs::remove_dir_all(crate::store::dav_dir(&file)).unwrap();
+    crate::dav_raw::drop_all(&file, id);
+    crate::dav_raw::retry_removals(&file, None);
+    crate::dav_raw::settle();
+    assert!(s.take_refused_documents().is_empty(), "nor is a mailbox that has no folder of documents");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_documents_folder_that_is_a_link_is_never_followed() {
+    let scratch = Scratch::new("link");
+    let file = scratch.file();
+    let outside = scratch.0.join("outside");
+    std::fs::create_dir_all(outside.join("2")).unwrap();
+    std::fs::create_dir_all(outside.join("3.gone-1-2-3")).unwrap();
+    std::os::unix::fs::symlink(&outside, crate::store::dav_dir(&file)).unwrap();
+    crate::dav_raw::retry_removals(&file, Some(&std::collections::HashSet::new()));
+    crate::dav_raw::retry_removals(&file, None);
+    crate::dav_raw::settle();
+    assert!(crate::dav_raw::take_refused(&file).folders.is_empty(), "nothing to do at an opening, and nothing said");
+    crate::dav_raw::drop_all(&file, 2);
+    crate::dav_raw::settle();
+    assert!(outside.join("2").exists() && outside.join("3.gone-1-2-3").exists());
+    let refused = crate::dav_raw::take_refused(&file);
+    assert_eq!(refused.folders, [crate::dav_raw::Refused { folder: crate::store::dav_dir(&file) }], "letting go of documents is said");
+}
+
+#[cfg(unix)]
+#[test]
+fn the_retry_at_opening_keeps_accounts_with_a_server_links_and_what_is_no_account() {
+    let scratch = Scratch::new("orphans");
+    let file = scratch.file();
+    let outside = scratch.0.join("outside");
+    std::fs::create_dir_all(&outside).unwrap();
+    std::fs::write(outside.join("precious"), "x").unwrap();
+    let root = crate::store::dav_dir(&file);
+    for name in ["1", "2", "notes", "007", "5.gone-12-3-4", "6.gone-", "7.gone-x", "notes.gone-1"] {
+        std::fs::create_dir_all(root.join(name)).unwrap();
+        std::fs::write(root.join(name).join("doc"), "d").unwrap();
+    }
+    std::fs::write(root.join("9.gone-5"), "a file on its way out").unwrap();
+    std::os::unix::fs::symlink(&outside, root.join("3")).unwrap();
+    std::os::unix::fs::symlink(&outside, root.join("8.gone-1")).unwrap();
+    std::fs::write(root.join("4"), "a file").unwrap();
+    crate::dav_raw::retry_removals(&file, None);
+    crate::dav_raw::settle();
+    assert_eq!(
+        leftovers(&file),
+        ["007", "1", "2", "3", "4", "6.gone-", "7.gone-x", "notes", "notes.gone-1"],
+        "a lock-less opener removes only a folder on its way out"
+    );
+    crate::dav_raw::retry_removals(&file, Some(&std::collections::HashSet::from([1])));
+    crate::dav_raw::settle();
+    assert_eq!(
+        leftovers(&file),
+        ["007", "1", "3", "4", "6.gone-", "7.gone-x", "notes", "notes.gone-1"],
+        "the one that holds the lock also removes the folder no account uses"
+    );
+    assert!(outside.join("precious").exists(), "never out of the folder");
+    assert!(crate::dav_raw::take_refused(&file).folders.is_empty());
+}
+
+#[cfg(unix)]
+#[test]
+fn the_refusals_kept_are_few_and_the_rest_are_counted() {
+    let scratch = Scratch::new("many");
+    let file = scratch.file();
+    let root = crate::store::dav_dir(&file);
+    let mut locked = Locked(Vec::new());
+    for n in 0..40 {
+        let folder = root.join(format!("{n}.gone-1-2-3"));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("doc"), "d").unwrap();
+    }
+    for n in 0..40 {
+        if !locked.down(&root.join(format!("{n}.gone-1-2-3"))) {
+            return;
+        }
+    }
+    crate::dav_raw::retry_removals(&file, None);
+    crate::dav_raw::settle();
+    crate::dav_raw::retry_removals(&file, Some(&std::collections::HashSet::new()));
+    crate::dav_raw::settle();
+    let refused = crate::dav_raw::take_refused(&file);
+    assert_eq!((refused.folders.len(), refused.more), (32, 8), "each folder once, in the pass for the folders on their way out");
+}
+
+#[cfg(unix)]
+#[test]
+fn a_folder_refused_at_two_openings_is_kept_once() {
+    let scratch = Scratch::new("twice");
+    let file = scratch.file();
+    let root = crate::store::dav_dir(&file);
+    let mut locked = Locked(Vec::new());
+    for n in 0..3 {
+        let folder = root.join(format!("{n}.gone-1-2-3"));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("doc"), "d").unwrap();
+        if !locked.down(&folder) {
+            return;
+        }
+    }
+    crate::dav_raw::retry_removals(&file, None);
+    crate::dav_raw::retry_removals(&file, None);
+    crate::dav_raw::settle();
+    assert_eq!(crate::dav_raw::take_refused(&file).folders.len(), 3);
+}
+
 #[test]
 fn a_document_is_let_go_of_whether_or_not_it_was_there_when_the_folder_was_listed() {
     let dir = std::env::temp_dir().join(format!("mc-dav-late-{}", std::process::id()));

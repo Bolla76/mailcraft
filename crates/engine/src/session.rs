@@ -5508,6 +5508,41 @@ impl Session {
         }
     }
 
+    /// What the computer refused when the documents kept beside the mailbox (#209,
+    /// [`crate::dav_raw`]) were let go of, found by the documents' thread after the command had
+    /// answered: a line for each folder that stays, once, for a host to say where Send/Receive
+    /// doesn't write. (Whether and when it is tried again is told in [`crate::dav_raw`].)
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn take_refused_documents(&mut self) -> Vec<String> {
+        let Some(file) = self.path.as_deref() else { return Vec::new() };
+        let refused = crate::dav_raw::take_refused(file);
+        let lang = self.interface_language;
+        let mut said: Vec<String> = refused
+            .folders
+            .iter()
+            .map(|r| {
+                mailcraft_i18n::fmt(
+                    lang.t("The calendar and contacts documents in {folder} couldn't all be removed."),
+                    &[("folder", &r.folder.display().to_string())],
+                )
+            })
+            .collect();
+        if refused.more > 0 {
+            let line = lang.tn(
+                refused.more as u64,
+                "{n} more folder of such documents couldn't be removed.",
+                "{n} more folders of such documents couldn't be removed.",
+            );
+            said.push(mailcraft_i18n::fmt(line, &[("n", &refused.more.to_string())]));
+        }
+        said
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn take_refused_documents(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+
     /// Ask for the original of message `id` (#30) again: from its server
     /// ([`crate::cmd::mail::check_again::lost`]), or from the copy it is being moved out of
     /// ([`crate::cmd::mail::check_again::ask_source`]). Whether it was asked for.

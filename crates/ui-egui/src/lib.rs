@@ -74,6 +74,8 @@ mod attachment_preview_rtl_tests;
 #[cfg(test)]
 mod keep_pictures_tests;
 #[cfg(test)]
+mod refused_documents_tests;
+#[cfg(test)]
 mod rtl_dialogs_tests;
 #[cfg(test)]
 mod rtl_tests;
@@ -3265,6 +3267,7 @@ impl MailApp {
             && v.get("pending").is_none()
         {
             files::remember_recent(self, path);
+            self.let_go_of_unused_documents(v);
         }
         match &r {
             Err(e) => self.say_refused(id, e),
@@ -3448,6 +3451,9 @@ impl MailApp {
             let copied = self.swap_copied.take();
             if r.is_ok() {
                 opening::after_swap(self, copied);
+                // What the last mailbox's documents refused is not this one's: each opening's
+                // retries say again what is still refused.
+                self.sync_problems.retain(|(a, ..)| *a != REFUSED_DOCUMENTS);
             }
         }
         self.drop_secrets_if_replaced();
@@ -6591,6 +6597,43 @@ impl MailApp {
         r
     }
 
+    /// A mailbox just opened that this window holds the lock of (the one common place for File ›
+    /// Open, a recent file, a file dropped or handed over, and the one read in the background): the
+    /// documents kept beside it for accounts that keep no calendar or contacts server, which an
+    /// earlier run couldn't let go of, go. Not from a mailbox that was damaged: an account's
+    /// settings may be among what was lost.
+    fn let_go_of_unused_documents(&self, opened: &Value) {
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let damaged =
+                ["lostSaves", "unfinished", "lostRecords"].into_iter().any(|k| opened.get(k).and_then(Value::as_u64).is_some_and(|c| c > 0));
+            let held = self.session.path.as_deref().zip(self.services.claim_mailbox.as_ref()).is_some_and(|(path, claim)| claim(path));
+            if !damaged && held {
+                mailcraft_engine::cmd::file::forget_unused_documents(&self.session);
+            }
+        }
+        #[cfg(target_arch = "wasm32")]
+        let _ = opened;
+    }
+
+    /// What the computer refused when documents kept beside the mailbox were let go of (#2816),
+    /// found by the engine's documents thread after the command that asked had answered, goes in
+    /// the Send/Receive problems (the status bar's link and Send/Receive Progress) under a name of
+    /// its own, once for each line: no message box, which is for what the owner has just done by
+    /// hand, and nothing Send/Receive writes over.
+    pub(crate) fn note_refused_documents(&mut self) {
+        let lines: Vec<String> = self.session.take_refused_documents();
+        let kept = self.account_problem_lines(REFUSED_DOCUMENTS);
+        let new: Vec<String> = lines.into_iter().filter(|line| !kept.contains(line)).collect();
+        if new.is_empty() {
+            return;
+        }
+        self.keep_sync_problems(REFUSED_DOCUMENTS, &new);
+        if let Some((_, name, ..)) = self.sync_problems.iter_mut().find(|(a, ..)| *a == REFUSED_DOCUMENTS) {
+            *name = tl!("Calendar and contacts documents").to_string();
+        }
+    }
+
     /// The message box for what the owner did by hand and was refused (#152), once the frame is
     /// laid out: only when nothing else is asking the owner anything (a dialog that ran the
     /// command and stays open says what went wrong itself).
@@ -7410,6 +7453,7 @@ impl MailApp {
         // While messages are dragged: the pointer for what is under it (#430).
         drag_pointer::apply(&ctx);
         self.by_hand = false;
+        self.note_refused_documents();
         self.refusal();
         self.google_not_revoked_box();
         let title = format!("{} - MailCraft", self.title_stem());
@@ -7702,6 +7746,10 @@ fn problem_line(said: &mailcraft_i18n::Text) -> String {
 fn bounded_problem(said: mailcraft_i18n::Text) -> mailcraft_i18n::Text {
     said.map_plain(&|value: String| if value.chars().count() > MAX_PROBLEM { value.chars().take(MAX_PROBLEM).collect() } else { value })
 }
+
+/// The "account" of the Send/Receive problems that are not an account's: documents kept beside
+/// the mailbox that the computer refused to remove (#2816). No account has the id 0.
+const REFUSED_DOCUMENTS: Id = 0;
 
 /// The most characters of a Send/Receive problem that are kept and shown.
 const MAX_PROBLEM: usize = 600;

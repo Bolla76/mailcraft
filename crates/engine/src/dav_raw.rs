@@ -11,6 +11,26 @@
 //! kept. A file that no event names any more is swept. Without a mailbox file (the browser, a
 //! mailbox that lives in memory) nothing is kept and every event is read-only.
 //!
+//! **Folders here.** A folder named as an account's number is that account's, and nothing else is
+//! kept under such a name. When an account's documents are let go of ([`drop_all`]) its folder is
+//! first renamed `<number>.gone-<unique>`, which needs only the right to write in `.dav`, and then
+//! removed. What the computer refuses is logged and kept for the window to say
+//! ([`take_refused`]), and is tried again, by case:
+//! - the removal of the renamed folder: whenever the mailbox is next opened, by any opener
+//!   ([`retry_removals`]);
+//! - the rename itself (no right to write in `.dav`, or a file in the folder in use): what can be
+//!   removed in place is, and the rest stays under the account's number. For an account that is
+//!   gone or has no server, the window tries to remove the folder when it opens that mailbox (it
+//!   holds the mailbox's lock): at its start and when the owner opens it (File › Open, a recent
+//!   file, a file dropped or handed over), not after a damaged opening and not for an open an agent
+//!   or the control channel asked for; no other opener does it. For an account that
+//!   keeps a server (Forget, a change of server) it stays, and the account's next whole calendar
+//!   reading or complete contacts listing tries to remove the documents no event or contact names;
+//! - `.dav` itself being a link or not a folder is said by [`drop_all`] only and never retried.
+//!
+//! The command line does not wait for the documents' thread before it exits, so a removal, or its
+//! retry at an opening, may not have run at all (that was so before).
+//!
 //! **These files are a cache, not the record.** The events are in the mailbox file, which is
 //! saved durably; a document here is written without waiting for the disk (the folder is flushed
 //! once for a whole taking-in), so a crash or a full disk may leave one missing, or the folder may
@@ -342,10 +362,156 @@ pub(crate) fn sweep_in(dir: PathBuf, hrefs: &HashSet<String>) {
     }));
 }
 
-/// Lets go of everything kept for the account.
+/// How many refusals are kept for one mailbox file; the rest are counted.
+const MAX_REFUSED: usize = 32;
+
+/// What marks a folder that is on its way out: `<account>.gone-<unique>`.
+const GONE: &str = ".gone-";
+
+/// `name` as an account's id, when it is exactly what [`Id`]'s `to_string` makes.
+fn account_of(name: &str) -> Option<Id> {
+    name.parse::<Id>().ok().filter(|id| id.to_string() == name)
+}
+
+/// Whether `name` is a folder on its way out, as [`let_go`] names one.
+fn is_gone(name: &str) -> bool {
+    name.split_once(GONE)
+        .is_some_and(|(id, rest)| account_of(id).is_some() && !rest.is_empty() && rest.bytes().all(|b| b.is_ascii_digit() || b == b'-'))
+}
+
+/// A name no other folder has had, in this run or an earlier one.
+fn gone_name(account: &str) -> String {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let nanos = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_nanos());
+    let n = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    format!("{account}{GONE}{nanos}-{}-{n}", std::process::id())
+}
+
+/// Whether `root` (the mailbox's `.dav` folder) is a folder here: `Ok(false)` when it isn't there,
+/// an error when it is a link or something else, which is never followed.
+fn root_is_folder(root: &Path) -> std::io::Result<bool> {
+    match std::fs::symlink_metadata(root) {
+        Ok(m) if m.is_dir() => Ok(true),
+        Ok(_) => Err(std::io::Error::other("it is a link or not a folder")),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(false),
+        Err(e) => Err(e),
+    }
+}
+
+/// Lets go of everything kept for the account. The account's folder is first renamed to a name
+/// that is no account's ([`GONE`]), which needs no more than the right to write in `.dav`, and
+/// then removed; when the rename is refused, what can be removed is removed where it is. What the
+/// computer refuses is kept for the window to say ([`take_refused`]); when and by whom it is tried
+/// again depends on what was refused (see the module's notes on folders). A folder that isn't
+/// there is no error.
 pub fn drop_all(mailbox_file: &Path, account: Id) {
-    let dir = folder(mailbox_file, account);
-    writer::run(Box::new(move || {
-        let _ = std::fs::remove_dir_all(dir);
+    let (mailbox, root) = (mailbox_file.to_path_buf(), crate::store::dav_dir(mailbox_file));
+    writer::run(Box::new(move || match root_is_folder(&root) {
+        Ok(true) => let_go(&mailbox, &root, &account.to_string()),
+        Ok(false) => {}
+        Err(e) => record(&mailbox, root, &e),
     }));
+}
+
+/// Renames the folder `name` of `root` out of the way and removes it; when the rename is refused,
+/// removes what can be removed where it is.
+fn let_go(mailbox: &Path, root: &Path, name: &str) {
+    let (live, gone) = (root.join(name), root.join(gone_name(name)));
+    match std::fs::rename(&live, &gone) {
+        Ok(()) => remove_folder(mailbox, gone),
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(_) => remove_folder(mailbox, live),
+    }
+}
+
+/// Tries again what an earlier run couldn't let go of in the mailbox's own `.dav` folder. Any
+/// opener (`keep` is `None`) lets go of the folders on their way out ([`GONE`]): no account uses
+/// those names. With `keep` (the accounts that keep a calendar or contacts server) it lets go of
+/// the folder of every other account instead, which only an opener that holds the mailbox's lock
+/// may do, since another that has the mailbox open may have just given an account a server; it is
+/// called after the first, which has done the folders on their way out. Only a folder named as an
+/// account's id or as one on its way out is looked at, and no link is followed.
+pub fn retry_removals(mailbox_file: &Path, keep: Option<&HashSet<Id>>) {
+    let (mailbox, root) = (mailbox_file.to_path_buf(), crate::store::dav_dir(mailbox_file));
+    let keep = keep.cloned();
+    writer::run(Box::new(move || {
+        // (A `.dav` that is a link, not a folder or not there is nothing to do here: only
+        // `drop_all`, which has documents to let go of, says so.)
+        if !root_is_folder(&root).unwrap_or(false) {
+            return;
+        }
+        let Ok(entries) = std::fs::read_dir(&root) else { return };
+        for entry in entries.flatten().take(200_000) {
+            let name = entry.file_name();
+            let Some(name) = name.to_str() else { continue };
+            match &keep {
+                None if is_gone(name) => remove_folder(&mailbox, entry.path()),
+                Some(keep) if entry.file_type().is_ok_and(|t| t.is_dir()) && account_of(name).is_some_and(|account| !keep.contains(&account)) => {
+                    let_go(&mailbox, &root, name);
+                }
+                _ => {}
+            }
+        }
+    }));
+}
+
+/// A folder that stays because the computer refused to let go of it (the reason is in the log).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Refused {
+    pub folder: PathBuf,
+}
+
+/// The refusals of one mailbox file not yet said, and how many more there were than are kept.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Refusals {
+    pub folders: Vec<Refused>,
+    pub more: usize,
+}
+
+/// The refusals not yet said, by the mailbox file whose documents they are, and the count of those
+/// past [`MAX_REFUSED`].
+#[derive(Default)]
+struct Pending {
+    kept: Vec<(PathBuf, Refused)>,
+    more: HashMap<PathBuf, usize>,
+}
+
+static REFUSED: std::sync::Mutex<Option<Pending>> = std::sync::Mutex::new(None);
+
+/// Removes `dir` (a folder that isn't there is no error), recording what the computer refuses.
+fn remove_folder(mailbox: &Path, dir: PathBuf) {
+    let removed = match std::fs::symlink_metadata(&dir) {
+        Ok(m) if !m.is_dir() => std::fs::remove_file(&dir),
+        _ => std::fs::remove_dir_all(&dir),
+    };
+    match removed {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+        Err(e) => record(mailbox, dir, &e),
+    }
+}
+
+/// Keeps a refusal for [`take_refused`] (once for each folder), and logs it.
+fn record(mailbox: &Path, folder: PathBuf, e: &std::io::Error) {
+    log::warn!("{}: couldn't be removed ({e})", folder.display());
+    let mut guard = REFUSED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let pending = guard.get_or_insert_with(Pending::default);
+    if pending.kept.iter().any(|(m, r)| m == mailbox && r.folder == folder) {
+        return;
+    }
+    if pending.kept.iter().filter(|(m, _)| m == mailbox).count() >= MAX_REFUSED {
+        let more = pending.more.entry(mailbox.to_path_buf()).or_default();
+        *more = more.saturating_add(1);
+    } else {
+        pending.kept.push((mailbox.to_path_buf(), Refused { folder }));
+    }
+}
+
+/// What the computer refused to let go of for the mailbox file, once: for a host to say.
+pub fn take_refused(mailbox_file: &Path) -> Refusals {
+    let mut guard = REFUSED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some(pending) = guard.as_mut() else { return Refusals::default() };
+    let (mine, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut pending.kept).into_iter().partition(|(m, _)| m == mailbox_file);
+    pending.kept = rest;
+    Refusals { folders: mine.into_iter().map(|(_, r)| r).collect(), more: pending.more.remove(mailbox_file).unwrap_or(0) }
 }

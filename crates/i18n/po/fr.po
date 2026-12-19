@@ -2937,6 +2937,12 @@ msgid "Calendar and contacts"
 msgstr "Calendrier et contacts"
 
 #. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Calendar and contacts documents"
+msgstr "Documents d'agenda et de contacts"
+
+#. interface
 #: crates/ui-egui/src/calendar_sync.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Calendar and contacts need your permission: File › Info › Connect calendar and contacts"
@@ -19898,6 +19904,12 @@ msgid "The calendar \"{name}\" only shows when its owner is busy: this account c
 msgstr "Le calendrier « {name} » n'indique que les moments où son propriétaire est occupé : ce compte ne peut pas le modifier."
 
 #. what a command says
+#: crates/engine/src/session.rs
+#, fuzzy
+msgid "The calendar and contacts documents in {folder} couldn't all be removed."
+msgstr "Les documents d'agenda et de contacts de {folder} n'ont pas tous pu être supprimés."
+
+#. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy
 msgid "The calendar changes couldn't be taken in: {error}"
@@ -31584,6 +31596,14 @@ msgid "{n} more folder isn't listed."
 msgid_plural "{n} more folders aren't listed."
 msgstr[0] "{n} autre dossier n'est pas listé."
 msgstr[1] "{n} autres dossiers ne sont pas listés."
+
+#. what a command says
+#: crates/engine/src/session.rs
+#, fuzzy
+msgid "{n} more folder of such documents couldn't be removed."
+msgid_plural "{n} more folders of such documents couldn't be removed."
+msgstr[0] "{n} autre dossier de ces documents n'a pas pu être supprimé."
+msgstr[1] "{n} autres dossiers de ces documents n'ont pas pu être supprimés."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

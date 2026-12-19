@@ -3242,6 +3242,12 @@ msgid "Calendar and contacts"
 msgstr "לוח שנה ואנשי קשר"
 
 #. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Calendar and contacts documents"
+msgstr "מסמכי לוח שנה ואנשי קשר"
+
+#. interface
 #: crates/ui-egui/src/calendar_sync.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Calendar and contacts need your permission: File › Info › Connect calendar and contacts"
@@ -20508,6 +20514,12 @@ msgid "The calendar \"{name}\" only shows when its owner is busy: this account c
 msgstr "לוח השנה \"{name}\" מציג רק מתי הבעלים שלו עסוק: חשבון זה אינו יכול לשנות אותו."
 
 #. what a command says
+#: crates/engine/src/session.rs
+#, fuzzy
+msgid "The calendar and contacts documents in {folder} couldn't all be removed."
+msgstr "לא ניתן היה להסיר את כל מסמכי לוח השנה ואנשי הקשר ב-{folder}."
+
+#. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy
 msgid "The calendar changes couldn't be taken in: {error}"
@@ -32266,6 +32278,14 @@ msgid "{n} more folder isn't listed."
 msgid_plural "{n} more folders aren't listed."
 msgstr[0] "{n} תיקייה נוספת אינה מופיעה ברשימה."
 msgstr[1] "{n} תיקיות נוספות אינן מופיעות ברשימה."
+
+#. what a command says
+#: crates/engine/src/session.rs
+#, fuzzy
+msgid "{n} more folder of such documents couldn't be removed."
+msgid_plural "{n} more folders of such documents couldn't be removed."
+msgstr[0] "לא ניתן היה להסיר עוד {n} תיקייה של מסמכים כאלה."
+msgstr[1] "לא ניתן היה להסיר עוד {n} תיקיות של מסמכים כאלה."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs

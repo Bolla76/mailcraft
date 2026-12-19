@@ -159,6 +159,20 @@ impl AfterOpening {
     }
 }
 
+/// Lets go of the documents kept beside the mailbox (#209) for accounts that keep no calendar or
+/// contacts server, which an earlier run couldn't let go of. Only for an opener that holds the
+/// mailbox's lock (the window): another that has the mailbox open may have just given an
+/// account a server, whose first documents are not in the saved file yet.
+pub fn forget_unused_documents(s: &Session) {
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(file) = s.path.as_deref() {
+        let using: std::collections::HashSet<mailcraft_model::Id> = s.mailbox.accounts.iter().filter(|a| a.dav.is_some()).map(|a| a.id).collect();
+        crate::dav_raw::retry_removals(file, Some(&using));
+    }
+    #[cfg(target_arch = "wasm32")]
+    let _ = s;
+}
+
 /// What is done to a mailbox once it is opened, whichever way: `file.open`, and every host's
 /// own start-up (the desktop window, the CLI, the browser), so that none of them skips a step
 /// (#793). Each step is done once in a mailbox's life and costs nothing after; a mailbox it
@@ -168,6 +182,10 @@ impl AfterOpening {
 ///   (#185), and that of IMAP accounts by UID at the next Send/Receive (#650).
 /// - Mail an earlier version put back empty after a refused delete for good is fetched again
 ///   before anything can move it (#793).
+/// - The documents kept beside the mailbox for a calendar or contacts server (#209) that an earlier
+///   run couldn't let go of are let go of again, when they were already on their way out
+///   ([`crate::dav_raw`]); those of an account that keeps no server are left to
+///   [`forget_unused_documents`], for an opener that holds the mailbox's lock.
 /// - IMAP accounts from before their mail kept to a window keep all of it (#653).
 pub fn after_opening(s: &mut Session) -> AfterOpening {
     let favorites_now_graph = s.mailbox.take_retired_favorites_choices();
@@ -175,6 +193,10 @@ pub fn after_opening(s: &mut Session) -> AfterOpening {
     let hollow = super::graph_down::refetch_hollow(&mut s.mailbox);
     // IMAP accounts from before their mail kept to a window keep all of it (#653).
     let windowed = s.mailbox.keep_imap_mail_as_it_was();
+    #[cfg(not(target_arch = "wasm32"))]
+    if let Some(file) = s.path.as_deref() {
+        crate::dav_raw::retry_removals(file, None);
+    }
     let after = AfterOpening { favorites_now_graph, unreadable, hollow };
     if after.favorites_now_graph > 0 || after.fetched_again() > 0 || windowed > 0 {
         s.mailbox_changed();
