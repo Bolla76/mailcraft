@@ -490,7 +490,7 @@ pub fn run(app: &mut MailApp, action: &Action, clipboard_text: impl FnOnce() -> 
             let params = serde_json::from_str::<Value>(params).ok().filter(Value::is_object).unwrap_or_else(|| serde_json::json!({}));
             let _ = app.run(id, params);
         }
-        Action::WindowCommand { window, command } => app.windows.menu_asked = Some((*window, command)),
+        Action::WindowCommand { window, command } => crate::windows::ask_from_menu(app, *window, command),
         Action::MarkMessage { message, read } => {
             let id = if *read { "mail.markRead" } else { "mail.markUnread" };
             let _ = app.run(id, serde_json::json!({"id": message}));

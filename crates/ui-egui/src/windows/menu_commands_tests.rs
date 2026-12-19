@@ -93,3 +93,27 @@ fn delete_deletes_the_message_of_the_window_and_closes_it() {
     assert!(!super::is_open(h.state(), window));
     assert_eq!(h.state().session.sel.messages, [selected]);
 }
+
+/// The menu bar can hand over more than one choice before the window is drawn again (#3051
+/// review): each runs, in the order chosen.
+#[test]
+fn choices_made_before_the_window_is_drawn_all_run_in_order() {
+    let (mut h, window, selected, shown) = start();
+    let was_shown = h.state().session.mailbox.message(shown).unwrap().flag;
+    let ctx = egui::Context::default();
+    ctx.set_embed_viewports(false);
+    let mut input = egui::RawInput::default();
+    input.viewports.entry(egui::ViewportId::ROOT).or_default().focused = Some(false);
+    input.viewports.entry(viewport_of(window)).or_default().focused = Some(true);
+    for id in ["mail.toggleFlag", "mail.reply"] {
+        let app = h.state_mut();
+        let mut action = None;
+        let _ = ctx.run_logic(&input, |ctx| action = menubar::for_focus(app, ctx, &Action::Command { id, params: "{}" }));
+        menubar::run(app, &action.unwrap(), String::new);
+    }
+    h.run_steps(4);
+    assert_ne!(h.state().session.mailbox.message(shown).unwrap().flag, was_shown);
+    assert_eq!(h.state().session.compose.as_ref().and_then(|c| c.source), Some(shown));
+    assert_eq!(h.state().session.sel.messages, [selected]);
+    assert!(h.state().windows.menu_asked.is_empty());
+}

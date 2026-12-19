@@ -227,9 +227,10 @@ pub struct Windows {
     /// the dialog is parented to the main window, which the system brings forward when it closes
     /// (#1282).
     pub(crate) refocus: Option<u64>,
-    /// A command of a message window's action row that the menu bar chose for it (window, command),
-    /// which the window runs as its own button does.
-    pub(crate) menu_asked: Option<(u64, &'static str)>,
+    /// The commands of message windows' action rows that the menu bar chose for them (window,
+    /// command), in the order chosen, which each window runs as its own buttons do, one a frame.
+    /// At most [`MENU_ASKED`].
+    pub(crate) menu_asked: std::collections::VecDeque<(u64, &'static str)>,
     /// When the main window, minimized, was last painted unseen for the windows' sake ([`wake`]),
     /// in milliseconds.
     woken: f64,
@@ -1661,6 +1662,19 @@ pub(crate) fn own_command(app: &MailApp, viewport: egui::ViewportId, command: &s
     action_row(seen).iter().find(|r| r.2 == command).map(|r| (window.id, r.2))
 }
 
+/// The most menu bar commands that wait for message windows to run them.
+pub(crate) const MENU_ASKED: usize = 8;
+
+/// Keep the menu bar's command `command` for the message window `window`, after those chosen
+/// before it, letting go of any for a window that has closed.
+pub(crate) fn ask_from_menu(app: &mut MailApp, window: u64, command: &'static str) {
+    let open: Vec<u64> = app.windows.open.iter().map(|w| w.id).collect();
+    app.windows.menu_asked.retain(|(w, _)| open.contains(w));
+    if app.windows.menu_asked.len() < MENU_ASKED {
+        app.windows.menu_asked.push_back((window, command));
+    }
+}
+
 /// Whether the window numbered `id` is open.
 pub(crate) fn is_open(app: &MailApp, id: u64) -> bool {
     app.windows.open.iter().any(|w| w.id == id)
@@ -1676,8 +1690,13 @@ pub(crate) fn remembered_viewport(app: &MailApp) -> Option<egui::ViewportId> {
 fn actions(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, id: u64, own_keys: bool, toolbar: bool) -> bool {
     let row = action_row(m);
     let mut asked = None;
-    if own_keys && let Some((_, command)) = app.windows.menu_asked.take_if(|(window, _)| *window == id) {
-        asked = row.iter().find(|r| r.2 == command).map(|r| r.3);
+    if own_keys && let Some(at) = app.windows.menu_asked.iter().position(|(window, _)| *window == id) {
+        if let Some((_, command)) = app.windows.menu_asked.remove(at) {
+            asked = row.iter().find(|r| r.2 == command).map(|r| r.3);
+        }
+        if app.windows.menu_asked.iter().any(|(window, _)| *window == id) {
+            ui.ctx().request_repaint();
+        }
     }
     // The keys the main window has for these, when this window has the keyboard to itself.
     if own_keys && !ui.ctx().egui_wants_keyboard_input() {
