@@ -179,7 +179,7 @@ pub struct Windows {
     pub(crate) pane: Option<u64>,
     /// The message being written whose window had the keyboard last; `None`: the main window, or
     /// a window of another kind. Its message is the current one while it has the keyboard.
-    focus: Option<u64>,
+    pub(crate) focus: Option<u64>,
     /// Where the next message being written that a command opens goes ([`compose_window::hint`]).
     pub(crate) place: Option<Opens>,
     /// An agent's command ran: the message of the window with the keyboard is made current again
@@ -227,6 +227,9 @@ pub struct Windows {
     /// the dialog is parented to the main window, which the system brings forward when it closes
     /// (#1282).
     pub(crate) refocus: Option<u64>,
+    /// A command of a message window's action row that the menu bar chose for it (window, command),
+    /// which the window runs as its own button does.
+    pub(crate) menu_asked: Option<(u64, &'static str)>,
     /// When the main window, minimized, was last painted unseen for the windows' sake ([`wake`]),
     /// in milliseconds.
     woken: f64,
@@ -972,12 +975,22 @@ fn viewport_of(id: u64) -> egui::ViewportId {
     egui::ViewportId::from_hash_of(("mailcraft-window", id))
 }
 
+/// The open window shown in this native window.
+fn in_viewport(app: &MailApp, viewport: egui::ViewportId) -> Option<&Open> {
+    app.windows.open.iter().find(|w| viewport_of(w.id) == viewport)
+}
+
 /// The mailbox message shown in this native reading window, while it is still the same message.
 pub(crate) fn message_in_viewport(app: &MailApp, viewport: egui::ViewportId) -> Option<Id> {
-    let window = app.windows.open.iter().find(|w| viewport_of(w.id) == viewport)?;
+    let window = in_viewport(app, viewport)?;
     let What::Message { message, seen } = &window.what else { return None };
     let now = app.session.mailbox.message(*message)?;
     same_message(seen, now).then_some(*message)
+}
+
+/// Whether this native window is one of a message being written.
+pub(crate) fn composes_in_viewport(app: &MailApp, viewport: egui::ViewportId) -> bool {
+    in_viewport(app, viewport).is_some_and(|w| w.what.compose().is_some())
 }
 
 /// The viewports of the windows that are open.
@@ -1618,11 +1631,16 @@ enum Action {
     Details,
 }
 
-/// A message window's action keys and, when visible, its toolbar. Returns `true` if the action
-/// filed or deleted the message and the window should close.
-fn actions(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, id: u64, own_keys: bool, toolbar: bool) -> bool {
+/// One button of a message window's action row: icon, label, command, what it does, and the name
+/// `ui.inspect` knows it by.
+type ActionRow = (&'static str, &'static str, &'static str, Action, &'static str);
+
+/// The action row of a message window: the reading pane's actions, then Archive, Flag, Mark as
+/// Read or Unread and Details. The menu bar runs a command of this row through the window
+/// ([`own_command`]).
+fn action_row(m: &Message) -> Vec<ActionRow> {
     let flagged = m.flag == FlagStatus::Flagged;
-    let mut row: Vec<(&str, &str, &'static str, Action, &'static str)> =
+    let mut row: Vec<ActionRow> =
         crate::reading::ACTIONS.iter().map(|(icon, label, command)| (*icon, *label, *command, Action::Run(command), hit_kind(command))).collect();
     row.push(("archive", "Archive", "mail.archive", Action::Run("mail.archive"), "windowArchive"));
     row.push(("flag", if flagged { "Clear Flag" } else { "Flag" }, "mail.toggleFlag", Action::Flag, "windowFlag"));
@@ -1630,7 +1648,37 @@ fn actions(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, id: u64, own_keys: 
         if m.read { ("markUnread", "Mark as unread", "mail.markUnread") } else { ("markRead", "Mark as read", "mail.markRead") };
     row.push((icon, label, command, Action::Read, "windowUnread"));
     row.push(("info", "Details", "mail.details", Action::Details, "windowDetails"));
+    row
+}
+
+/// The window numbered `id`, and the command of its action row that is `command`, where the
+/// native window at `viewport` shows a message and has that command (Mark as Read and Unread are
+/// the menu bar's own, [`message_in_viewport`]).
+pub(crate) fn own_command(app: &MailApp, viewport: egui::ViewportId, command: &str) -> Option<(u64, &'static str)> {
+    let window = in_viewport(app, viewport)?;
+    let What::Message { seen, .. } = &window.what else { return None };
+    message_in_viewport(app, viewport)?;
+    action_row(seen).iter().find(|r| r.2 == command).map(|r| (window.id, r.2))
+}
+
+/// Whether the window numbered `id` is open.
+pub(crate) fn is_open(app: &MailApp, id: u64) -> bool {
+    app.windows.open.iter().any(|w| w.id == id)
+}
+
+/// The native window that had the keyboard at the last frame.
+pub(crate) fn remembered_viewport(app: &MailApp) -> Option<egui::ViewportId> {
+    app.windows.focused.map(viewport_of)
+}
+
+/// A message window's action keys and, when visible, its toolbar. Returns `true` if the action
+/// filed or deleted the message and the window should close.
+fn actions(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, id: u64, own_keys: bool, toolbar: bool) -> bool {
+    let row = action_row(m);
     let mut asked = None;
+    if own_keys && let Some((_, command)) = app.windows.menu_asked.take_if(|(window, _)| *window == id) {
+        asked = row.iter().find(|r| r.2 == command).map(|r| r.3);
+    }
     // The keys the main window has for these, when this window has the keyboard to itself.
     if own_keys && !ui.ctx().egui_wants_keyboard_input() {
         let pressed: Vec<String> = ui.input(|i| {
@@ -1749,6 +1797,8 @@ fn hit_kind(command: &str) -> &'static str {
 
 #[cfg(test)]
 mod attachment_shortcuts_tests;
+#[cfg(test)]
+mod menu_commands_tests;
 #[cfg(test)]
 mod message_actions_tests;
 

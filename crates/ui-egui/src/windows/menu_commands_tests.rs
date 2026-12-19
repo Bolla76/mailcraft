@@ -1,0 +1,95 @@
+// SPDX-FileCopyrightText: MailCraft contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! The menu bar's commands for a message in a window of its own run as that window's own buttons
+//! do, on its message and not on the main window's selection (#2937).
+
+use egui_kittest::Harness;
+use mailcraft_engine::Session;
+use mailcraft_model::FolderKind;
+use serde_json::json;
+
+use super::{actions, viewport_of};
+use crate::menubar::{self, Action};
+use crate::{MailApp, Services};
+
+const NOW: i64 = 1_791_993_600;
+
+/// The window `which` of the app, its toolbar laid out as a native window lays it out (the
+/// headless window has no others), closed when an action asks it to.
+fn harness(app: MailApp, which: u64) -> Harness<'static, MailApp> {
+    Harness::builder()
+        .with_accessibility_check(false)
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(800.0, 400.0))
+        .with_step_dt(1.0 / 60.0)
+        .build_ui_state(
+            move |ui, app: &mut MailApp| {
+                let ctx = ui.ctx().clone();
+                app.logic(&ctx);
+                let message = app.windows.open.iter().find(|w| w.id == which).and_then(|w| match &w.what {
+                    super::What::Message { seen, .. } => Some(seen.clone()),
+                    _ => None,
+                });
+                if let Some(m) = message
+                    && actions(app, ui, &m, which, true, true)
+                {
+                    app.windows.open.retain(|w| w.id != which);
+                }
+            },
+            app,
+        )
+}
+
+/// Choose `id` from the menu bar while the window `window` has the keyboard.
+fn choose(h: &mut Harness<'static, MailApp>, window: u64, id: &'static str) {
+    let ctx = egui::Context::default();
+    ctx.set_embed_viewports(false);
+    let mut input = egui::RawInput::default();
+    input.viewports.entry(egui::ViewportId::ROOT).or_default().focused = Some(false);
+    input.viewports.entry(viewport_of(window)).or_default().focused = Some(true);
+    let mut action = None;
+    let app = h.state_mut();
+    let _ = ctx.run_logic(&input, |ctx| action = menubar::for_focus(app, ctx, &Action::Command { id, params: "{}" }));
+    let action = action.unwrap_or_else(|| panic!("{id} is greyed"));
+    assert!(matches!(action, Action::WindowCommand { .. }), "{id}: {action:?}");
+    assert!(menubar::enabled(app, &action));
+    menubar::run(app, &action, String::new);
+    h.run_steps(3);
+}
+
+fn start() -> (Harness<'static, MailApp>, u64, u64, u64) {
+    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    app.autosave = false;
+    app.session.driver.set_auto_sync(false);
+    let rows: Vec<u64> = app.session.rows().iter().map(|r| r.id).collect();
+    let (selected, shown) = (rows[0], rows[1]);
+    app.execute("mail.select", json!({"id": selected})).unwrap();
+    app.execute("ui.openWindow", json!({"message": shown})).unwrap();
+    let window = app.windows.of_message(shown).unwrap();
+    let mut h = harness(app, window);
+    h.run_steps(3);
+    (h, window, selected, shown)
+}
+
+#[test]
+fn flag_and_reply_act_on_the_message_of_the_window() {
+    let (mut h, window, selected, shown) = start();
+    let flag = |h: &Harness<'static, MailApp>, id| h.state().session.mailbox.message(id).unwrap().flag;
+    let (was_selected, was_shown) = (flag(&h, selected), flag(&h, shown));
+    choose(&mut h, window, "mail.toggleFlag");
+    assert_eq!((flag(&h, selected), flag(&h, shown) != was_shown), (was_selected, true));
+    choose(&mut h, window, "mail.reply");
+    assert_eq!(h.state().session.compose.as_ref().and_then(|c| c.source), Some(shown));
+    assert_eq!(h.state().session.sel.messages, [selected]);
+}
+
+#[test]
+fn delete_deletes_the_message_of_the_window_and_closes_it() {
+    let (mut h, window, selected, shown) = start();
+    choose(&mut h, window, "mail.delete");
+    let mailbox = &h.state().session.mailbox;
+    assert_eq!(mailbox.message(shown).and_then(|m| mailbox.folder(m.folder)).map(|f| f.kind), Some(FolderKind::Deleted));
+    assert!(mailbox.message(selected).is_some_and(|m| mailbox.folder(m.folder).is_some_and(|f| f.kind != FolderKind::Deleted)));
+    assert!(!super::is_open(h.state(), window));
+    assert_eq!(h.state().session.sel.messages, [selected]);
+}
