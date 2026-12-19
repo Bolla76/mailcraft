@@ -353,20 +353,14 @@ msgstr "1. Kopieren Sie die folgende Nachricht und senden Sie sie an den Adminis
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open AOL's account security page and sign in to the account you are adding."
-msgstr "1. Öffnen Sie die Seite für die Kontosicherheit von AOL und melden Sie sich beim Konto an, das Sie hinzufügen."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "1. Open Fastmail's Privacy & Security settings and sign in."
 msgstr "1. Öffnen Sie bei Fastmail die Einstellungen für Datenschutz und Sicherheit und melden Sie sich an."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
-msgstr "1. Öffnen Sie die Seite für die Kontosicherheit von Yahoo und melden Sie sich beim Konto an, das Sie hinzufügen."
+msgid "1. Open {service}'s account security page and sign in to the account you are adding."
+msgstr "1. Öffnen Sie die Seite für die Kontosicherheit von {service} und melden Sie sich beim Konto an, das Sie hinzufügen."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -427,12 +421,6 @@ msgstr "2 Jahre"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
-msgstr "2. Wählen Sie App-Passwort generieren (oder App-Passwort erstellen), geben Sie einen Namen wie MailCraft ein und erstellen Sie es."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
 msgstr "2. Öffnen Sie Googles Seite App-Passwörter, melden Sie sich an, geben Sie einen Namen wie MailCraft ein und klicken Sie auf Erstellen."
 
@@ -451,7 +439,7 @@ msgstr "2. Wählen Sie unter Verbundene Apps und API-Token die Option App-Passw�
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+msgid "2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."
 msgstr "2. Wählen Sie unter Externe Verbindungen die Option App-Passwort erstellen, geben Sie einen Namen wie MailCraft ein und klicken Sie auf Passwort generieren."
 
 #. android
@@ -496,14 +484,8 @@ msgstr "3. Kopieren Sie das 16-stellige Passwort, das Google nur einmal anzeigt,
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
-msgstr "3. Kopieren Sie das Passwort, das AOL nur einmal anzeigt, und fügen Sie es hier ein."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
-msgstr "3. Kopieren Sie das Passwort, das Yahoo nur einmal anzeigt, und fügen Sie es hier ein."
+msgid "3. Copy the password {service} shows, which it shows only once, and paste it here."
+msgstr "3. Kopieren Sie das Passwort, das {service} nur einmal anzeigt, und fügen Sie es hier ein."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8237,14 +8219,8 @@ msgstr "Falls die Seite meldet, dass eine Administratorgenehmigung nötig ist"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
-msgstr "Wenn die Option fehlt, bietet AOL für dieses Konto keine App-Passwörter an."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
-msgstr "Wenn die Option fehlt, bietet Yahoo für dieses Konto keine App-Passwörter an."
+msgid "If the option isn't there, {service} doesn't offer app passwords for that account."
+msgstr "Wenn die Option fehlt, bietet {service} für dieses Konto keine App-Passwörter an."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -31478,6 +31454,38 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Zeilen"
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. Öffnen Sie die Seite für die Kontosicherheit von AOL und melden Sie sich beim Konto an, das Sie hinzufügen."
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Öffnen Sie die Seite für die Kontosicherheit von Yahoo und melden Sie sich beim Konto an, das Sie hinzufügen."
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. Wählen Sie App-Passwort generieren (oder App-Passwort erstellen), geben Sie einen Namen wie MailCraft ein und erstellen Sie es."
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. Wählen Sie unter Externe Verbindungen die Option App-Passwort erstellen, geben Sie einen Namen wie MailCraft ein und klicken Sie auf Passwort generieren."
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. Kopieren Sie das Passwort, das AOL nur einmal anzeigt, und fügen Sie es hier ein."
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Kopieren Sie das Passwort, das Yahoo nur einmal anzeigt, und fügen Sie es hier ein."
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "Wenn die Option fehlt, bietet AOL für dieses Konto keine App-Passwörter an."
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "Wenn die Option fehlt, bietet Yahoo für dieses Konto keine App-Passwörter an."
 
 #, fuzzy
 #~ msgid "Use a {service} app password, not your everyday account password."

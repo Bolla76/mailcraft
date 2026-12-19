@@ -379,20 +379,14 @@ msgstr "1. Aşağıdaki iletiyi kopyalayıp kuruluşunuzun yöneticisine gönder
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open AOL's account security page and sign in to the account you are adding."
-msgstr "1. AOL hesap güvenliği sayfasını açın ve eklediğiniz hesapla oturum açın."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "1. Open Fastmail's Privacy & Security settings and sign in."
 msgstr "1. Fastmail'in Gizlilik ve Güvenlik ayarlarını açın ve oturum açın."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
-msgstr "1. Yahoo hesap güvenliği sayfasını açın ve eklediğiniz hesapla oturum açın."
+msgid "1. Open {service}'s account security page and sign in to the account you are adding."
+msgstr "1. {service} hesap güvenliği sayfasını açın ve eklediğiniz hesapla oturum açın."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -457,12 +451,6 @@ msgstr "2 yıl"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
-msgstr "2. Uygulama şifresi oluştur'u (veya Uygulama şifresi yarat'ı) seçin, MailCraft gibi bir ad yazın ve şifreyi oluşturun."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
 msgstr "2. Google'ın Uygulama şifreleri sayfasını açın, eklediğiniz hesapla oturum açın, MailCraft gibi bir ad yazın ve Oluştur'a basın."
 
@@ -481,7 +469,7 @@ msgstr "2. Bağlı uygulamalar ve API belirteçleri altında Uygulama şifreleri
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+msgid "2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."
 msgstr "2. Harici bağlantılar altında Uygulama şifresi oluştur'u seçin, MailCraft gibi bir ad yazın ve Şifre oluştur'a basın."
 
 #. android
@@ -529,14 +517,8 @@ msgstr "3. Google'ın yalnızca bir kez gösterdiği 16 harfli parolayı kopyala
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
-msgstr "3. AOL'un yalnızca bir kez gösterdiği şifreyi kopyalayıp buraya yapıştırın."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
-msgstr "3. Yahoo'nun yalnızca bir kez gösterdiği şifreyi kopyalayıp buraya yapıştırın."
+msgid "3. Copy the password {service} shows, which it shows only once, and paste it here."
+msgstr "3. {service}'nun yalnızca bir kez gösterdiği şifreyi kopyalayıp buraya yapıştırın."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8671,14 +8653,8 @@ msgstr "O sayfada yönetici onayı gerektiği yazıyorsa"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
-msgstr "Seçenek yoksa AOL bu hesap için uygulama şifresi sunmuyor demektir."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
-msgstr "Seçenek yoksa Yahoo bu hesap için uygulama şifresi sunmuyor demektir."
+msgid "If the option isn't there, {service} doesn't offer app passwords for that account."
+msgstr "Seçenek yoksa {service} bu hesap için uygulama şifresi sunmuyor demektir."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33068,6 +33044,38 @@ msgstr "−İkili"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Satır"
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. AOL hesap güvenliği sayfasını açın ve eklediğiniz hesapla oturum açın."
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Yahoo hesap güvenliği sayfasını açın ve eklediğiniz hesapla oturum açın."
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. Uygulama şifresi oluştur'u (veya Uygulama şifresi yarat'ı) seçin, MailCraft gibi bir ad yazın ve şifreyi oluşturun."
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. Harici bağlantılar altında Uygulama şifresi oluştur'u seçin, MailCraft gibi bir ad yazın ve Şifre oluştur'a basın."
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. AOL'un yalnızca bir kez gösterdiği şifreyi kopyalayıp buraya yapıştırın."
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Yahoo'nun yalnızca bir kez gösterdiği şifreyi kopyalayıp buraya yapıştırın."
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "Seçenek yoksa AOL bu hesap için uygulama şifresi sunmuyor demektir."
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "Seçenek yoksa Yahoo bu hesap için uygulama şifresi sunmuyor demektir."
 
 #, fuzzy
 #~ msgid "Use a {service} app password, not your everyday account password."

@@ -314,17 +314,12 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
-msgid "1. Open AOL's account security page and sign in to the account you are adding."
-msgstr ""
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
 msgid "1. Open Fastmail's Privacy & Security settings and sign in."
 msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
-msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+msgid "1. Open {service}'s account security page and sign in to the account you are adding."
 msgstr ""
 
 #. interface
@@ -379,11 +374,6 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
-msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
-msgstr ""
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
 msgstr ""
 
@@ -399,7 +389,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
-msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+msgid "2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."
 msgstr ""
 
 #. android
@@ -439,12 +429,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
-msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
-msgstr ""
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+msgid "3. Copy the password {service} shows, which it shows only once, and paste it here."
 msgstr ""
 
 #. interface
@@ -7182,12 +7167,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
-msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
-msgstr ""
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+msgid "If the option isn't there, {service} doesn't offer app passwords for that account."
 msgstr ""
 
 #. interface

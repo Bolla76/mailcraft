@@ -379,20 +379,14 @@ msgstr "1. Zkopírujte níže uvedenou zprávu a pošlete ji správci vaší org
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open AOL's account security page and sign in to the account you are adding."
-msgstr "1. Otevřete stránku zabezpečení účtu AOL a přihlaste se k účtu, který přidáváte."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "1. Open Fastmail's Privacy & Security settings and sign in."
 msgstr "1. Otevřete v Fastmailu nastavení Soukromí a zabezpečení a přihlaste se."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
-msgstr "1. Otevřete stránku zabezpečení účtu Yahoo a přihlaste se k účtu, který přidáváte."
+msgid "1. Open {service}'s account security page and sign in to the account you are adding."
+msgstr "1. Otevřete stránku zabezpečení účtu {service} a přihlaste se k účtu, který přidáváte."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -457,12 +451,6 @@ msgstr "2 roky"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
-msgstr "2. Zvolte Vygenerovat heslo aplikace (nebo Vytvořit heslo aplikace), zadejte název, například MailCraft, a heslo vytvořte."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
 msgstr "2. Otevřete stránku Google Hesla aplikací, přihlaste se k účtu, který přidáváte, zadejte název, například MailCraft, a stiskněte Vytvořit."
 
@@ -481,7 +469,7 @@ msgstr "2. V části Připojené aplikace a tokeny API zvolte Spravovat hesla ap
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+msgid "2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."
 msgstr "2. V části Externí připojení zvolte Vytvořit heslo aplikace, zadejte název, například MailCraft, a stiskněte Vygenerovat heslo."
 
 #. android
@@ -529,14 +517,8 @@ msgstr "3. Zkopírujte 16písmenné heslo, které Google zobrazí jen jednou, a 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
-msgstr "3. Zkopírujte heslo, které AOL zobrazí jen jednou, a vložte ho sem."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
-msgstr "3. Zkopírujte heslo, které Yahoo zobrazí jen jednou, a vložte ho sem."
+msgid "3. Copy the password {service} shows, which it shows only once, and paste it here."
+msgstr "3. Zkopírujte heslo, které {service} zobrazí jen jednou, a vložte ho sem."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8686,14 +8668,8 @@ msgstr "Pokud ta stránka hlásí, že potřebujete schválení správce"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
-msgstr "Pokud tato možnost chybí, AOL hesla aplikací pro tento účet nenabízí."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
-msgstr "Pokud tato možnost chybí, Yahoo hesla aplikací pro tento účet nenabízí."
+msgid "If the option isn't there, {service} doesn't offer app passwords for that account."
+msgstr "Pokud tato možnost chybí, {service} hesla aplikací pro tento účet nenabízí."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33277,6 +33253,38 @@ msgstr "−Binární"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Řádky"
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. Otevřete stránku zabezpečení účtu AOL a přihlaste se k účtu, který přidáváte."
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Otevřete stránku zabezpečení účtu Yahoo a přihlaste se k účtu, který přidáváte."
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. Zvolte Vygenerovat heslo aplikace (nebo Vytvořit heslo aplikace), zadejte název, například MailCraft, a heslo vytvořte."
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. V části Externí připojení zvolte Vytvořit heslo aplikace, zadejte název, například MailCraft, a stiskněte Vygenerovat heslo."
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. Zkopírujte heslo, které AOL zobrazí jen jednou, a vložte ho sem."
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Zkopírujte heslo, které Yahoo zobrazí jen jednou, a vložte ho sem."
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "Pokud tato možnost chybí, AOL hesla aplikací pro tento účet nenabízí."
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "Pokud tato možnost chybí, Yahoo hesla aplikací pro tento účet nenabízí."
 
 #, fuzzy
 #~ msgid "Use a {service} app password, not your everyday account password."

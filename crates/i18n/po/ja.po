@@ -377,20 +377,14 @@ msgstr "1. 下のメッセージをコピーして、組織の管理者に送信
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open AOL's account security page and sign in to the account you are adding."
-msgstr "1. AOL のアカウント セキュリティのページを開き、追加するアカウントでサインインします。"
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "1. Open Fastmail's Privacy & Security settings and sign in."
 msgstr "1. Fastmail の [プライバシーとセキュリティ] の設定を開き、サインインします。"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
-msgstr "1. Yahoo のアカウント セキュリティのページを開き、追加するアカウントでサインインします。"
+msgid "1. Open {service}'s account security page and sign in to the account you are adding."
+msgstr "1. {service} のアカウント セキュリティのページを開き、追加するアカウントでサインインします。"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -455,12 +449,6 @@ msgstr "2 年"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
-msgstr "2. [アプリ パスワードを生成] ([アプリ パスワードを作成]) を選び、MailCraft などの名前を入力して作成します。"
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
 msgstr "2. Google のアプリ パスワードのページを開き、追加するアカウントでサインインして、MailCraft などの名前を入力し、[作成] を押します。"
 
@@ -479,7 +467,7 @@ msgstr "2. [接続済みのアプリと API トークン] で [アプリ パス�
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+msgid "2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."
 msgstr "2. [外部接続] で [アプリ パスワードを作成] を選び、MailCraft などの名前を入力して [パスワードを生成] を押します。"
 
 #. android
@@ -527,14 +515,8 @@ msgstr "3. Google が表示する 16 文字のパスワードをコピーして�
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
-msgstr "3. AOL が表示するパスワードをコピーして、ここに貼り付けます。このパスワードは一度しか表示されません。"
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
-msgstr "3. Yahoo が表示するパスワードをコピーして、ここに貼り付けます。このパスワードは一度しか表示されません。"
+msgid "3. Copy the password {service} shows, which it shows only once, and paste it here."
+msgstr "3. {service} が表示するパスワードをコピーして、ここに貼り付けます。このパスワードは一度しか表示されません。"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8649,14 +8631,8 @@ msgstr "そのページに管理者の承認が必要と表示された場合"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
-msgstr "このオプションが表示されない場合、AOL はそのアカウントにアプリ パスワードを提供していません。"
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
-msgstr "このオプションが表示されない場合、Yahoo はそのアカウントにアプリ パスワードを提供していません。"
+msgid "If the option isn't there, {service} doesn't offer app passwords for that account."
+msgstr "このオプションが表示されない場合、{service} はそのアカウントにアプリ パスワードを提供していません。"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -32853,6 +32829,38 @@ msgstr "−バイナリ"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. AOL のアカウント セキュリティのページを開き、追加するアカウントでサインインします。"
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Yahoo のアカウント セキュリティのページを開き、追加するアカウントでサインインします。"
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. [アプリ パスワードを生成] ([アプリ パスワードを作成]) を選び、MailCraft などの名前を入力して作成します。"
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. [外部接続] で [アプリ パスワードを作成] を選び、MailCraft などの名前を入力して [パスワードを生成] を押します。"
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. AOL が表示するパスワードをコピーして、ここに貼り付けます。このパスワードは一度しか表示されません。"
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Yahoo が表示するパスワードをコピーして、ここに貼り付けます。このパスワードは一度しか表示されません。"
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "このオプションが表示されない場合、AOL はそのアカウントにアプリ パスワードを提供していません。"
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "このオプションが表示されない場合、Yahoo はそのアカウントにアプリ パスワードを提供していません。"
 
 #, fuzzy
 #~ msgid "Use a {service} app password, not your everyday account password."

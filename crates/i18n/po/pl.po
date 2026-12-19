@@ -379,20 +379,14 @@ msgstr "1. Skopiuj poniższą wiadomość i wyślij ją administratorowi swojej 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open AOL's account security page and sign in to the account you are adding."
-msgstr "1. Otwórz stronę zabezpieczeń konta AOL i zaloguj się na dodawane konto."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "1. Open Fastmail's Privacy & Security settings and sign in."
 msgstr "1. Otwórz ustawienia Prywatność i bezpieczeństwo w Fastmail i zaloguj się."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
-msgstr "1. Otwórz stronę zabezpieczeń konta Yahoo i zaloguj się na dodawane konto."
+msgid "1. Open {service}'s account security page and sign in to the account you are adding."
+msgstr "1. Otwórz stronę zabezpieczeń konta {service} i zaloguj się na dodawane konto."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -457,12 +451,6 @@ msgstr "2 lata"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
-msgstr "2. Wybierz Wygeneruj hasło aplikacji (lub Utwórz hasło aplikacji), wpisz nazwę, na przykład MailCraft, i utwórz hasło."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
 msgstr "2. Otwórz stronę Google Hasła aplikacji, zaloguj się na dodawane konto, wpisz nazwę, na przykład MailCraft, i naciśnij Utwórz."
 
@@ -481,7 +469,7 @@ msgstr "2. W sekcji Połączone aplikacje i tokeny API wybierz Zarządzaj hasła
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+msgid "2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."
 msgstr "2. W sekcji Połączenia zewnętrzne wybierz Utwórz hasło aplikacji, wpisz nazwę, na przykład MailCraft, i naciśnij Wygeneruj hasło."
 
 #. android
@@ -529,14 +517,8 @@ msgstr "3. Skopiuj 16-literowe hasło, które Google pokazuje tylko raz, i wklej
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
-msgstr "3. Skopiuj hasło, które AOL pokazuje tylko raz, i wklej je tutaj."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
-msgstr "3. Skopiuj hasło, które Yahoo pokazuje tylko raz, i wklej je tutaj."
+msgid "3. Copy the password {service} shows, which it shows only once, and paste it here."
+msgstr "3. Skopiuj hasło, które {service} pokazuje tylko raz, i wklej je tutaj."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8688,14 +8670,8 @@ msgstr "Jeśli ta strona informuje, że potrzebna jest zgoda administratora"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
-msgstr "Jeśli tej opcji nie ma, AOL nie oferuje haseł aplikacji dla tego konta."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
-msgstr "Jeśli tej opcji nie ma, Yahoo nie oferuje haseł aplikacji dla tego konta."
+msgid "If the option isn't there, {service} doesn't offer app passwords for that account."
+msgstr "Jeśli tej opcji nie ma, {service} nie oferuje haseł aplikacji dla tego konta."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33279,6 +33255,38 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Wiersze"
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. Otwórz stronę zabezpieczeń konta AOL i zaloguj się na dodawane konto."
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Otwórz stronę zabezpieczeń konta Yahoo i zaloguj się na dodawane konto."
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. Wybierz Wygeneruj hasło aplikacji (lub Utwórz hasło aplikacji), wpisz nazwę, na przykład MailCraft, i utwórz hasło."
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. W sekcji Połączenia zewnętrzne wybierz Utwórz hasło aplikacji, wpisz nazwę, na przykład MailCraft, i naciśnij Wygeneruj hasło."
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. Skopiuj hasło, które AOL pokazuje tylko raz, i wklej je tutaj."
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Skopiuj hasło, które Yahoo pokazuje tylko raz, i wklej je tutaj."
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "Jeśli tej opcji nie ma, AOL nie oferuje haseł aplikacji dla tego konta."
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "Jeśli tej opcji nie ma, Yahoo nie oferuje haseł aplikacji dla tego konta."
 
 #, fuzzy
 #~ msgid "Use a {service} app password, not your everyday account password."

@@ -379,20 +379,14 @@ msgstr "1. Copiați mesajul de mai jos și trimiteți-l administratorului organi
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open AOL's account security page and sign in to the account you are adding."
-msgstr "1. Deschideți pagina de securitate a contului AOL și conectați-vă la contul pe care îl adăugați."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "1. Open Fastmail's Privacy & Security settings and sign in."
 msgstr "1. Deschideți setările Confidențialitate și securitate din Fastmail și conectați-vă."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
-msgstr "1. Deschideți pagina de securitate a contului Yahoo și conectați-vă la contul pe care îl adăugați."
+msgid "1. Open {service}'s account security page and sign in to the account you are adding."
+msgstr "1. Deschideți pagina de securitate a contului {service} și conectați-vă la contul pe care îl adăugați."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -457,12 +451,6 @@ msgstr "2 ani"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
-msgstr "2. Alegeți Generare parolă pentru aplicații (sau Creare parolă pentru aplicații), introduceți un nume, de exemplu MailCraft, și creați parola."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
 msgstr "2. Deschideți pagina Google Parole pentru aplicații, conectați-vă la contul pe care îl adăugați, introduceți un nume, de exemplu MailCraft, și apăsați Creare."
 
@@ -481,7 +469,7 @@ msgstr "2. La Aplicații conectate și tokenuri API, alegeți Gestionare parole 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+msgid "2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."
 msgstr "2. La Conexiuni externe, alegeți Creare parolă pentru aplicații, introduceți un nume, de exemplu MailCraft, și apăsați Generare parolă."
 
 #. android
@@ -529,14 +517,8 @@ msgstr "3. Copiați parola de 16 litere pe care Google o arată o singură dată
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
-msgstr "3. Copiați parola pe care AOL o arată o singură dată și lipiți-o aici."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
-msgstr "3. Copiați parola pe care Yahoo o arată o singură dată și lipiți-o aici."
+msgid "3. Copy the password {service} shows, which it shows only once, and paste it here."
+msgstr "3. Copiați parola pe care {service} o arată o singură dată și lipiți-o aici."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8684,14 +8666,8 @@ msgstr "Dacă pagina aceea spune că aveți nevoie de aprobarea administratorulu
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
-msgstr "Dacă opțiunea lipsește, AOL nu oferă parole pentru aplicații pentru acel cont."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
-msgstr "Dacă opțiunea lipsește, Yahoo nu oferă parole pentru aplicații pentru acel cont."
+msgid "If the option isn't there, {service} doesn't offer app passwords for that account."
+msgstr "Dacă opțiunea lipsește, {service} nu oferă parole pentru aplicații pentru acel cont."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33271,6 +33247,38 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linii"
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. Deschideți pagina de securitate a contului AOL și conectați-vă la contul pe care îl adăugați."
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Deschideți pagina de securitate a contului Yahoo și conectați-vă la contul pe care îl adăugați."
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. Alegeți Generare parolă pentru aplicații (sau Creare parolă pentru aplicații), introduceți un nume, de exemplu MailCraft, și creați parola."
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. La Conexiuni externe, alegeți Creare parolă pentru aplicații, introduceți un nume, de exemplu MailCraft, și apăsați Generare parolă."
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. Copiați parola pe care AOL o arată o singură dată și lipiți-o aici."
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Copiați parola pe care Yahoo o arată o singură dată și lipiți-o aici."
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "Dacă opțiunea lipsește, AOL nu oferă parole pentru aplicații pentru acel cont."
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "Dacă opțiunea lipsește, Yahoo nu oferă parole pentru aplicații pentru acel cont."
 
 #, fuzzy
 #~ msgid "Use a {service} app password, not your everyday account password."

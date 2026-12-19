@@ -3205,33 +3205,21 @@ pub(crate) struct AppPasswordPage {
     steps: &'static [&'static str],
 }
 
+/// Yahoo's and AOL's account pages are one platform's, so they share their steps.
+const YAHOO_STEPS: &[&str] = &[
+    tl_later!("1. Open {service}'s account security page and sign in to the account you are adding."),
+    tl_later!("2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."),
+    tl_later!("3. Copy the password {service} shows, which it shows only once, and paste it here."),
+    tl_later!("If the option isn't there, {service} doesn't offer app passwords for that account."),
+];
+
 /// One row per provider whose preset says "app password". Google's steps are its own
 /// ([`google_app_password_steps`]), so its row has none. AOL's is its account-security page:
 /// AOL's help page could not be read to confirm a deeper link.
 pub(crate) const APP_PASSWORD_PAGES: &[AppPasswordPage] = &[
     AppPasswordPage { host: "imap.gmail.com", service: "Google", url: GOOGLE_APP_PASSWORDS, steps: &[] },
-    AppPasswordPage {
-        host: "imap.mail.yahoo.com",
-        service: "Yahoo",
-        url: "https://login.yahoo.com/account/security",
-        steps: &[
-            tl_later!("1. Open Yahoo's account security page and sign in to the account you are adding."),
-            tl_later!("2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."),
-            tl_later!("3. Copy the password Yahoo shows, which it shows only once, and paste it here."),
-            tl_later!("If the option isn't there, Yahoo doesn't offer app passwords for that account."),
-        ],
-    },
-    AppPasswordPage {
-        host: "imap.aol.com",
-        service: "AOL",
-        url: "https://login.aol.com/account/security",
-        steps: &[
-            tl_later!("1. Open AOL's account security page and sign in to the account you are adding."),
-            tl_later!("2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."),
-            tl_later!("3. Copy the password AOL shows, which it shows only once, and paste it here."),
-            tl_later!("If the option isn't there, AOL doesn't offer app passwords for that account."),
-        ],
-    },
+    AppPasswordPage { host: "imap.mail.yahoo.com", service: "Yahoo", url: "https://login.yahoo.com/account/security", steps: YAHOO_STEPS },
+    AppPasswordPage { host: "imap.aol.com", service: "AOL", url: "https://login.aol.com/account/security", steps: YAHOO_STEPS },
     AppPasswordPage {
         host: "imap.mail.me.com",
         service: "iCloud",
@@ -3267,7 +3255,7 @@ fn app_password_page(host: &str) -> Option<&'static AppPasswordPage> {
 /// system browser like Google's).
 fn app_password_steps(ui: &mut Ui, t: &Tokens, page: &AppPasswordPage) {
     for step in page.steps {
-        note(ui, tl!(*step), t.text_dim);
+        note(ui, &fmt(tl!(*step), &[("service", page.service)]), t.text_dim);
     }
     ui.hyperlink_to(fmt(tl!("Open {service}'s app password page"), &[("service", page.service)]), page.url);
 }

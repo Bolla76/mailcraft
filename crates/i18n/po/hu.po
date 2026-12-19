@@ -380,20 +380,14 @@ msgstr "1. Másolja ki az alábbi üzenetet, és küldje el a szervezete rendsze
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open AOL's account security page and sign in to the account you are adding."
-msgstr "1. Nyissa meg az AOL fiókbiztonsági oldalát, és jelentkezzen be a hozzáadni kívánt fiókba."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "1. Open Fastmail's Privacy & Security settings and sign in."
 msgstr "1. Nyissa meg a Fastmail Adatvédelem és biztonság beállításait, és jelentkezzen be."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
-msgstr "1. Nyissa meg a Yahoo fiókbiztonsági oldalát, és jelentkezzen be a hozzáadni kívánt fiókba."
+msgid "1. Open {service}'s account security page and sign in to the account you are adding."
+msgstr "1. Nyissa meg a {service} fiókbiztonsági oldalát, és jelentkezzen be a hozzáadni kívánt fiókba."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -458,12 +452,6 @@ msgstr "2 év"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
-msgstr "2. Válassza az Alkalmazásjelszó létrehozása lehetőséget, adjon meg egy nevet, például MailCraft, és hozza létre."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
 msgstr "2. Nyissa meg a Google Alkalmazásjelszavak oldalát, jelentkezzen be a hozzáadni kívánt fiókba, adjon meg egy nevet, például MailCraft, és nyomja meg a Létrehozás gombot."
 
@@ -482,7 +470,7 @@ msgstr "2. A Csatlakoztatott alkalmazások és API-tokenek alatt válassza az Al
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+msgid "2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."
 msgstr "2. A Külső kapcsolatok alatt válassza az Alkalmazásjelszó létrehozása lehetőséget, adjon meg egy nevet, például MailCraft, és nyomja meg a Jelszó létrehozása gombot."
 
 #. android
@@ -530,14 +518,8 @@ msgstr "3. Másolja ki a Google által csak egyszer megjelenített 16 betűs jel
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
-msgstr "3. Másolja ki az AOL által csak egyszer megjelenített jelszót, és illessze be ide."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
-msgstr "3. Másolja ki a Yahoo által csak egyszer megjelenített jelszót, és illessze be ide."
+msgid "3. Copy the password {service} shows, which it shows only once, and paste it here."
+msgstr "3. Másolja ki a {service} által csak egyszer megjelenített jelszót, és illessze be ide."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8649,14 +8631,8 @@ msgstr "Ha az oldal szerint admin jóváhagyás kell,"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
-msgstr "Ha az opció nem látható, az AOL nem kínál alkalmazásjelszavakat ehhez a fiókhoz."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
-msgstr "Ha az opció nem látható, a Yahoo nem kínál alkalmazásjelszavakat ehhez a fiókhoz."
+msgid "If the option isn't there, {service} doesn't offer app passwords for that account."
+msgstr "Ha az opció nem látható, a {service} nem kínál alkalmazásjelszavakat ehhez a fiókhoz."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33028,6 +33004,38 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Sorok"
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. Nyissa meg az AOL fiókbiztonsági oldalát, és jelentkezzen be a hozzáadni kívánt fiókba."
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Nyissa meg a Yahoo fiókbiztonsági oldalát, és jelentkezzen be a hozzáadni kívánt fiókba."
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. Válassza az Alkalmazásjelszó létrehozása lehetőséget, adjon meg egy nevet, például MailCraft, és hozza létre."
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. A Külső kapcsolatok alatt válassza az Alkalmazásjelszó létrehozása lehetőséget, adjon meg egy nevet, például MailCraft, és nyomja meg a Jelszó létrehozása gombot."
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. Másolja ki az AOL által csak egyszer megjelenített jelszót, és illessze be ide."
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Másolja ki a Yahoo által csak egyszer megjelenített jelszót, és illessze be ide."
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "Ha az opció nem látható, az AOL nem kínál alkalmazásjelszavakat ehhez a fiókhoz."
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "Ha az opció nem látható, a Yahoo nem kínál alkalmazásjelszavakat ehhez a fiókhoz."
 
 #, fuzzy
 #~ msgid "Use a {service} app password, not your everyday account password."

@@ -327,20 +327,14 @@ msgstr "1. Copiez le message ci-dessous et envoyez-le à l'administrateur de vot
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open AOL's account security page and sign in to the account you are adding."
-msgstr "1. Ouvrez la page de sécurité du compte AOL et connectez-vous au compte que vous ajoutez."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "1. Open Fastmail's Privacy & Security settings and sign in."
 msgstr "1. Ouvrez les paramètres Confidentialité et sécurité de Fastmail et connectez-vous."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
-msgstr "1. Ouvrez la page de sécurité du compte Yahoo et connectez-vous au compte que vous ajoutez."
+msgid "1. Open {service}'s account security page and sign in to the account you are adding."
+msgstr "1. Ouvrez la page de sécurité du compte {service} et connectez-vous au compte que vous ajoutez."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -395,12 +389,6 @@ msgstr "2 ans"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
-msgstr "2. Choisissez Générer un mot de passe d'application (ou Créer un mot de passe d'application), saisissez un nom comme MailCraft et créez-le."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
 msgstr "2. Ouvrez la page Mots de passe des applications de Google, connectez-vous, saisissez un nom comme MailCraft et appuyez sur Créer."
 
@@ -419,7 +407,7 @@ msgstr "2. Sous Apps connectées et jetons d'API, choisissez Gérer les mots de 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+msgid "2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."
 msgstr "2. Sous Connexions externes, choisissez Créer un mot de passe d'application, saisissez un nom comme MailCraft et appuyez sur Générer le mot de passe."
 
 #. android
@@ -461,14 +449,8 @@ msgstr "3. Copiez le mot de passe de 16 lettres que Google affiche (il ne l'est 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
-msgstr "3. Copiez le mot de passe qu'AOL affiche (il ne l'est qu'une seule fois), puis collez-le ici."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
-msgstr "3. Copiez le mot de passe que Yahoo affiche (il ne l'est qu'une seule fois), puis collez-le ici."
+msgid "3. Copy the password {service} shows, which it shows only once, and paste it here."
+msgstr "3. Copiez le mot de passe que {service} affiche (il ne l'est qu'une seule fois), puis collez-le ici."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8225,14 +8207,8 @@ msgstr "Si cette page indique qu'une approbation de l'administrateur est nécess
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
-msgstr "Si l'option n'apparaît pas, AOL ne propose pas de mots de passe d'application pour ce compte."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
-msgstr "Si l'option n'apparaît pas, Yahoo ne propose pas de mots de passe d'application pour ce compte."
+msgid "If the option isn't there, {service} doesn't offer app passwords for that account."
+msgstr "Si l'option n'apparaît pas, {service} ne propose pas de mots de passe d'application pour ce compte."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -32384,6 +32360,38 @@ msgstr "−Bin"
 #: crates/ui-egui/src/credits.rs
 msgid "−Lines"
 msgstr "−Lignes"
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. Ouvrez la page de sécurité du compte AOL et connectez-vous au compte que vous ajoutez."
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Ouvrez la page de sécurité du compte Yahoo et connectez-vous au compte que vous ajoutez."
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. Choisissez Générer un mot de passe d'application (ou Créer un mot de passe d'application), saisissez un nom comme MailCraft et créez-le."
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. Sous Connexions externes, choisissez Créer un mot de passe d'application, saisissez un nom comme MailCraft et appuyez sur Générer le mot de passe."
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. Copiez le mot de passe qu'AOL affiche (il ne l'est qu'une seule fois), puis collez-le ici."
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Copiez le mot de passe que Yahoo affiche (il ne l'est qu'une seule fois), puis collez-le ici."
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "Si l'option n'apparaît pas, AOL ne propose pas de mots de passe d'application pour ce compte."
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "Si l'option n'apparaît pas, Yahoo ne propose pas de mots de passe d'application pour ce compte."
 
 #, fuzzy
 #~ msgid "Use a {service} app password, not your everyday account password."

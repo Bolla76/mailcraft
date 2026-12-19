@@ -376,20 +376,14 @@ msgstr "1. יש להעתיק את ההודעה שלהלן ולשלוח אותה 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open AOL's account security page and sign in to the account you are adding."
-msgstr "1. פתיחת דף אבטחת החשבון של AOL וכניסה לחשבון שמתווסף."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "1. Open Fastmail's Privacy & Security settings and sign in."
 msgstr "1. פתיחת ההגדרות Privacy & Security ב-Fastmail וכניסה."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
-msgstr "1. פתיחת דף אבטחת החשבון של Yahoo וכניסה לחשבון שמתווסף."
+msgid "1. Open {service}'s account security page and sign in to the account you are adding."
+msgstr "1. פתיחת דף אבטחת החשבון של {service} וכניסה לחשבון שמתווסף."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -454,12 +448,6 @@ msgstr "שנתיים"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
-msgstr "2. בחירה ב-Generate app password (או Create app password), הקלדת שם כגון MailCraft ויצירת הסיסמה."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
 msgstr "2. פתיחת דף סיסמאות האפליקציות של Google, כניסה לחשבון שמתווסף, הקלדת שם כגון MailCraft ולחיצה על Create."
 
@@ -478,7 +466,7 @@ msgstr "2. תחת Connected apps & API tokens, בחירה ב-Manage app password
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+msgid "2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."
 msgstr "2. תחת External connections, בחירה ב-Create app password, הקלדת שם כגון MailCraft ולחיצה על Generate password."
 
 #. android
@@ -526,14 +514,8 @@ msgstr "3. העתקת הסיסמה בת 16 האותיות ש-Google מציגה (
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
-msgstr "3. העתקת הסיסמה ש-AOL מציגה (היא מוצגת פעם אחת בלבד) והדבקתה כאן."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
-msgstr "3. העתקת הסיסמה ש-Yahoo מציגה (היא מוצגת פעם אחת בלבד) והדבקתה כאן."
+msgid "3. Copy the password {service} shows, which it shows only once, and paste it here."
+msgstr "3. העתקת הסיסמה ש-{service} מציגה (היא מוצגת פעם אחת בלבד) והדבקתה כאן."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8668,14 +8650,8 @@ msgstr "אם בדף ההוא מופיעה הודעה שנדרש אישור מנ�
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
-msgstr "אם האפשרות לא מופיעה, AOL אינה מציעה סיסמאות לאפליקציות עבור החשבון הזה."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
-msgstr "אם האפשרות לא מופיעה, Yahoo אינה מציעה סיסמאות לאפליקציות עבור החשבון הזה."
+msgid "If the option isn't there, {service} doesn't offer app passwords for that account."
+msgstr "אם האפשרות לא מופיעה, {service} אינה מציעה סיסמאות לאפליקציות עבור החשבון הזה."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33070,6 +33046,38 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. פתיחת דף אבטחת החשבון של AOL וכניסה לחשבון שמתווסף."
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. פתיחת דף אבטחת החשבון של Yahoo וכניסה לחשבון שמתווסף."
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. בחירה ב-Generate app password (או Create app password), הקלדת שם כגון MailCraft ויצירת הסיסמה."
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. תחת External connections, בחירה ב-Create app password, הקלדת שם כגון MailCraft ולחיצה על Generate password."
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. העתקת הסיסמה ש-AOL מציגה (היא מוצגת פעם אחת בלבד) והדבקתה כאן."
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. העתקת הסיסמה ש-Yahoo מציגה (היא מוצגת פעם אחת בלבד) והדבקתה כאן."
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "אם האפשרות לא מופיעה, AOL אינה מציעה סיסמאות לאפליקציות עבור החשבון הזה."
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "אם האפשרות לא מופיעה, Yahoo אינה מציעה סיסמאות לאפליקציות עבור החשבון הזה."
 
 #, fuzzy
 #~ msgid "Use a {service} app password, not your everyday account password."

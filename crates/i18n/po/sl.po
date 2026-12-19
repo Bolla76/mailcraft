@@ -381,20 +381,14 @@ msgstr "1. Kopirajte spodnje sporočilo in ga pošljite skrbniku vaše organizac
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open AOL's account security page and sign in to the account you are adding."
-msgstr "1. Odprite stran z varnostjo računa AOL in se prijavite v račun, ki ga dodajate."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "1. Open Fastmail's Privacy & Security settings and sign in."
 msgstr "1. Odprite nastavitve Zasebnost in varnost pri Fastmailu in se prijavite."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
-msgstr "1. Odprite stran z varnostjo računa Yahoo in se prijavite v račun, ki ga dodajate."
+msgid "1. Open {service}'s account security page and sign in to the account you are adding."
+msgstr "1. Odprite stran z varnostjo računa {service} in se prijavite v račun, ki ga dodajate."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -459,12 +453,6 @@ msgstr "2 leti"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
-msgstr "2. Izberite Ustvari geslo za aplikacijo (ali Ustvari geslo za aplikacije), vnesite ime, na primer MailCraft, in ga ustvarite."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
 msgid "2. Open Google's App passwords page, sign in to the account you are adding, type a name such as MailCraft and press Create."
 msgstr "2. Odprite Googlovo stran Gesla za aplikacije, se prijavite v račun, ki ga dodajate, vnesite ime, na primer MailCraft, in pritisnite Ustvari."
 
@@ -483,7 +471,7 @@ msgstr "2. Pod Povezane aplikacije in žetoni API izberite Upravljanje gesel za 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+msgid "2. Under External connections, choose Create app password (or Generate app password), type a name such as MailCraft and create it."
 msgstr "2. Pod Zunanje povezave izberite Ustvari geslo za aplikacijo, vnesite ime, na primer MailCraft, in pritisnite Ustvari geslo."
 
 #. android
@@ -531,14 +519,8 @@ msgstr "3. Kopirajte 16-črkovno geslo, ki ga Google pokaže samo enkrat, in ga 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
-msgstr "3. Kopirajte geslo, ki ga AOL pokaže samo enkrat, in ga prilepite sem."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
-msgstr "3. Kopirajte geslo, ki ga Yahoo pokaže samo enkrat, in ga prilepite sem."
+msgid "3. Copy the password {service} shows, which it shows only once, and paste it here."
+msgstr "3. Kopirajte geslo, ki ga {service} pokaže samo enkrat, in ga prilepite sem."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8709,14 +8691,8 @@ msgstr "Če ta stran sporoči, da potrebujete odobritev skrbnika"
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
-msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
-msgstr "Če te možnosti ni, AOL za ta račun ne ponuja gesel za aplikacije."
-
-#. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
-msgstr "Če te možnosti ni, Yahoo za ta račun ne ponuja gesel za aplikacije."
+msgid "If the option isn't there, {service} doesn't offer app passwords for that account."
+msgstr "Če te možnosti ni, {service} za ta račun ne ponuja gesel za aplikacije."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -33489,6 +33465,38 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Vrstice"
+
+#, fuzzy
+#~ msgid "1. Open AOL's account security page and sign in to the account you are adding."
+#~ msgstr "1. Odprite stran z varnostjo računa AOL in se prijavite v račun, ki ga dodajate."
+
+#, fuzzy
+#~ msgid "1. Open Yahoo's account security page and sign in to the account you are adding."
+#~ msgstr "1. Odprite stran z varnostjo računa Yahoo in se prijavite v račun, ki ga dodajate."
+
+#, fuzzy
+#~ msgid "2. Choose Generate app password (or Create app password), type a name such as MailCraft and create it."
+#~ msgstr "2. Izberite Ustvari geslo za aplikacijo (ali Ustvari geslo za aplikacije), vnesite ime, na primer MailCraft, in ga ustvarite."
+
+#, fuzzy
+#~ msgid "2. Under External connections, choose Create app password, type a name such as MailCraft and press Generate password."
+#~ msgstr "2. Pod Zunanje povezave izberite Ustvari geslo za aplikacijo, vnesite ime, na primer MailCraft, in pritisnite Ustvari geslo."
+
+#, fuzzy
+#~ msgid "3. Copy the password AOL shows, which it shows only once, and paste it here."
+#~ msgstr "3. Kopirajte geslo, ki ga AOL pokaže samo enkrat, in ga prilepite sem."
+
+#, fuzzy
+#~ msgid "3. Copy the password Yahoo shows, which it shows only once, and paste it here."
+#~ msgstr "3. Kopirajte geslo, ki ga Yahoo pokaže samo enkrat, in ga prilepite sem."
+
+#, fuzzy
+#~ msgid "If the option isn't there, AOL doesn't offer app passwords for that account."
+#~ msgstr "Če te možnosti ni, AOL za ta račun ne ponuja gesel za aplikacije."
+
+#, fuzzy
+#~ msgid "If the option isn't there, Yahoo doesn't offer app passwords for that account."
+#~ msgstr "Če te možnosti ni, Yahoo za ta račun ne ponuja gesel za aplikacije."
 
 #, fuzzy
 #~ msgid "Use a {service} app password, not your everyday account password."
