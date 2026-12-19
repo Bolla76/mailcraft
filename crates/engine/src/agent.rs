@@ -3888,11 +3888,16 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                             // The name recipients see and the signature are part of what is asked.
                             let name = x.get("displayName").and_then(Value::as_str).map(plain).filter(|n| !n.is_empty());
                             let signature = x.get("signature").and_then(Value::as_str).map(plain).filter(|n| !n.is_empty());
+                            // Its kind, as the command reads it (#1313): an alias counts as the owner's own.
+                            let kind = match x.get("kind").and_then(Value::as_str) {
+                                Some("sendAs") => "a send-as address, not yours",
+                                _ => "an alias, counted as your own address",
+                            };
                             Some(match (name, signature) {
-                                (None, None) => email,
-                                (Some(n), None) => format!("{email} (shown as {n})"),
-                                (None, Some(g)) => format!("{email} (signature {g})"),
-                                (Some(n), Some(g)) => format!("{email} (shown as {n}, signature {g})"),
+                                (None, None) => format!("{email} ({kind})"),
+                                (Some(n), None) => format!("{email} ({kind}, shown as {n})"),
+                                (None, Some(g)) => format!("{email} ({kind}, signature {g})"),
+                                (Some(n), Some(g)) => format!("{email} ({kind}, shown as {n}, signature {g})"),
                             })
                         })
                         .collect()

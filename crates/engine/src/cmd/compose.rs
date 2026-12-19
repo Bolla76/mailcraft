@@ -280,28 +280,28 @@ fn start_with(c: &mut Compose, sig: &Signature, at: usize) -> Result<(), CmdErro
     Ok(())
 }
 
-/// Whether `email` is one of the owner's: an account's own address or one of its sender
-/// addresses (#797), whatever its letter case.
+/// Whether `email` is one of the owner's: an account's own address or one of its aliases (#797;
+/// never a send-as address, #1313), whatever its letter case.
 pub(crate) fn is_owners(s: &Session, email: &str) -> bool {
-    s.mailbox.accounts.iter().any(|a| a.sends_as(email))
+    s.mailbox.is_owners(email)
 }
 
 /// Whether `email` is an address of the sign-in that mail in `account` is answered from: the
-/// account's own and its sender addresses, and for a shared mailbox and the account it is opened
+/// account's own and its aliases (not its send-as addresses, #1313), and for a shared mailbox and the account it is opened
 /// through, each other's. Reply All leaves these out and keeps the owner's other accounts as any
 /// other recipient, as Outlook does (#1874). Mail of an account that is gone: any of the owner's.
 fn answers_as(s: &Session, account: Id, email: &str) -> bool {
     let Some(a) = s.mailbox.account(account) else { return is_owners(s, email) };
     let sign_in = a.shared_of.unwrap_or(a.id);
-    s.mailbox.accounts.iter().any(|a| (a.id == sign_in || a.shared_of == Some(sign_in)) && a.sends_as(email))
+    s.mailbox.accounts.iter().any(|a| (a.id == sign_in || a.shared_of == Some(sign_in)) && a.is_own(email))
 }
 
-/// Whether `email` is an address the account `account` sends from: its own, its sender
-/// addresses, and those of the shared mailboxes opened through it (mail sent as one is kept in
+/// Whether `email` is an address of the account `account`'s own that it sends from: its own, its
+/// aliases (not its send-as addresses: others send from those too, #1313), and those of the shared mailboxes opened through it (mail sent as one is kept in
 /// the sender's own Sent Items). Mail in it from another of the owner's accounts is mail it
 /// received (#1727).
 fn sent_from(s: &Session, account: Id, email: &str) -> bool {
-    s.mailbox.accounts.iter().any(|a| (a.id == account || a.shared_of == Some(account)) && a.sends_as(email))
+    s.mailbox.accounts.iter().any(|a| (a.id == account || a.shared_of == Some(account)) && a.is_own(email))
 }
 
 /// Whether a Reply All to mail from `from`, answered from `account`, leaves `a` out of its recipients: the
@@ -440,10 +440,10 @@ fn quoted_list(list: &[Address]) -> String {
 
 /// The sender address a reply to, or forward of, `m` is from (#797). The delivery headers it reads
 /// are in the message's header block, which a big mailbox keeps outside memory: brought in here,
-/// and only for an account that has sender addresses.
+/// and only for an account that has aliases.
 fn reply_from(s: &Session, m: &Message) -> String {
     let Some(a) = s.mailbox.account(m.account) else { return String::new() };
-    if a.sender_addresses().next().is_none() {
+    if a.aliases().next().is_none() {
         return String::new();
     }
     match s.mailbox.messages.get(&m.id) {
@@ -2877,7 +2877,8 @@ fn own_keys(s: &Session) -> HashSet<String> {
         if !email.is_empty() {
             own.insert(email);
         }
-        for sender in account.sender_addresses() {
+        // (Its aliases; a send-as address is anybody's to write to, #1313.)
+        for sender in account.aliases() {
             let email = sender.email.trim().to_lowercase();
             if !email.is_empty() {
                 own.insert(email);
@@ -3023,7 +3024,8 @@ fn seed_candidates(s: &Session, typed: &Typed) -> (HashMap<String, ContactFact>,
     for account in &s.mailbox.accounts {
         remember_account_name(&mut account_names, &account.email, &account.display_name);
         seed_account(&mut people, &facts, typed, &account.display_name, &account.email);
-        for sender in account.sender_addresses() {
+        // (Its aliases: a send-as address is known by the name its mail gives it, #1313.)
+        for sender in account.aliases() {
             remember_account_name(&mut account_names, &sender.email, &sender.display_name);
             seed_account(&mut people, &facts, typed, &sender.display_name, &sender.email);
         }

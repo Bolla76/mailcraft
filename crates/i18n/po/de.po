@@ -1417,8 +1417,14 @@ msgstr "Adressen durch ; getrennt (leer lassen, damit Antworten an Sie gesendet 
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "Adressen, von denen Ihr Mailserver dieses Konto mit derselben Anmeldung senden lässt, etwa Aliasse. Antworten werden von der Adresse gesendet, an die eine Nachricht ging."
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "Adressen, die anderen gehören, etwa einer Gruppe oder einer Verteilerliste, als die der Server Sie senden lässt. Sie zählen nie als Ihre: Auch andere können von ihnen senden."
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "Adressen, als die Sie senden dürfen"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -13788,8 +13794,8 @@ msgstr "Andere Konten und Auf diesem Computer"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "Weitere Absenderadressen"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "Weitere Adressen dieses Postfachs, von denen der Mailserver es senden lässt. Sie zählen als Ihre: Eine Antwort auf Mail an eine davon wird von ihr gesendet."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -24686,6 +24692,12 @@ msgid "Your organisation's rules don't allow this for your account. This is your
 msgstr "Die Regeln Ihrer Organisation erlauben dies für Ihr Konto nicht. Dies ist eine Richtlinie Ihrer Organisation und kein Fehler von MailCraft."
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "Ihre weiteren Adressen (Aliasse)"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
 msgstr "Ihre eigenen Zertifikate und Schlüssel werden vom Desktop-Programm von MailCraft verwendet: Hier werden digitale Signaturen überprüft, und es wird nichts signiert oder entschlüsselt."
@@ -31436,6 +31448,14 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Zeilen"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "Adressen, von denen Ihr Mailserver dieses Konto mit derselben Anmeldung senden lässt, etwa Aliasse. Antworten werden von der Adresse gesendet, an die eine Nachricht ging."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "Weitere Absenderadressen"
 
 #, fuzzy
 #~ msgid "Saving sends nothing itself. MailCraft then reads the servers on its own. Giving an account other servers can't be undone, and nor can anything done before it."

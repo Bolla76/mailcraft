@@ -1485,8 +1485,14 @@ msgstr "多个地址用分号（;）分隔；留空则将回复发送给您"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "邮件服务器允许此账户使用同一登录信息发送邮件的地址，例如别名。回复将从邮件送达的地址发出。"
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "属于他人的地址（例如组或通讯组列表），服务器允许您以这些地址发送。它们从不算作您的地址：其他人也可能从这些地址发送。"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "您可以代为发送的地址"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -14517,8 +14523,8 @@ msgstr "其他账户和“在此计算机上”"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "您发送邮件时使用的其他地址"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "此邮箱的其他地址，邮件服务器允许从这些地址发送。它们算作您的地址：回复发到其中某个地址的邮件时，从该地址发送。"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -25924,6 +25930,12 @@ msgid "Your organisation's rules don't allow this for your account. This is your
 msgstr "您所在组织的规则不允许您的账户执行此操作。这是您组织的策略，不是 MailCraft 的故障。"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "您的其他地址（别名）"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
@@ -32806,6 +32818,14 @@ msgstr "−二进制"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "邮件服务器允许此账户使用同一登录信息发送邮件的地址，例如别名。回复将从邮件送达的地址发出。"
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "您发送邮件时使用的其他地址"
 
 #, fuzzy
 #~ msgid "Saving sends nothing itself. MailCraft then reads the servers on its own. Giving an account other servers can't be undone, and nor can anything done before it."

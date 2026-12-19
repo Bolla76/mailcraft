@@ -1491,8 +1491,14 @@ msgstr "; ile ayrılmış adresler (yanıtların size gelmesi için boş bırak�
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "Posta sunucunuzun bu hesabın aynı oturumla göndermesine izin verdiği diğer adlar gibi adresler. Yanıtlar, iletinin geldiği adresten gönderilir."
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "Bir grup veya dağıtım listesi gibi başkalarına ait olan ve sunucunun adına gönderim yapmanıza izin verdiği adresler. Asla sizin sayılmazlar: başkaları da bu adreslerden gönderebilir."
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "Adına gönderebileceğiniz adresler"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -14551,8 +14557,8 @@ msgstr "Diğer hesaplar ve Bu bilgisayarda"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "Gönderim yaptığınız diğer adresler"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "Posta sunucusunun bu posta kutusundan gönderime izin verdiği diğer adresleri. Sizin sayılırlar: birine gönderilen postaya yanıt o adresten gönderilir."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -25994,6 +26000,12 @@ msgid "Your organisation's rules don't allow this for your account. This is your
 msgstr "Kuruluşunuzun kuralları hesabınız için buna izin vermiyor. Bu, MailCraft'taki bir hata değil, kuruluşunuzun ilkesidir."
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "Diğer adresleriniz (takma adlar)"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
@@ -33026,6 +33038,14 @@ msgstr "−İkili"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Satır"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "Posta sunucunuzun bu hesabın aynı oturumla göndermesine izin verdiği diğer adlar gibi adresler. Yanıtlar, iletinin geldiği adresten gönderilir."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "Gönderim yaptığınız diğer adresler"
 
 #, fuzzy
 #~ msgid "Saving sends nothing itself. MailCraft then reads the servers on its own. Giving an account other servers can't be undone, and nor can anything done before it."
