@@ -423,16 +423,15 @@ const MAIN_VIEW: &[&str] = &[
 ];
 
 /// Resolve a command against the focus reported for this frame. The native menu is pumped before
-/// the window updates its remembered focus, and a window that has just lost the keyboard may not
-/// report the next one yet: then the window that had it last frame still has it (not the first
-/// pass after a click from the main window into a window of its own: the menu acts on the main
-/// window for that one, as before). For a window of
-/// its own that has the keyboard (#2937): a message window runs the commands of its own action row
-/// on its message (Mark as Read and Unread too); a command that takes a selection, a folder in
-/// view or a message being written acts on the main window or its reading pane, so it is greyed
-/// there, except the commands on a message being written in a window of its own that is that
-/// window ([`crate::windows::compose_window::acts_here`]). The commands that take neither run as
-/// from the main window.
+/// the window updates its remembered focus. For a window of its own that has the keyboard
+/// (#2937): a message window runs the commands of its own action row on its message (Mark as Read
+/// and Unread too); a command that takes a selection, a folder in view or a message being written
+/// acts on the main window or its reading pane, so it is greyed there, except the commands on a
+/// message being written in a window of its own that is that window
+/// ([`crate::windows::compose_window::acts_here`]). The commands that take neither run as from
+/// the main window. When the main window reports no keyboard and no other window reports it
+/// either (the keyboard is moving between windows), the destination is unknown: it is treated as
+/// a window of its own that is none of those, so what could act on the wrong window is greyed.
 pub fn for_focus(app: &MailApp, ctx: &egui::Context, action: &Action) -> Option<Action> {
     let Action::Command { id, .. } = action else { return Some(action.clone()) };
     let (main, child) = ctx.input(|i| {
@@ -444,16 +443,16 @@ pub fn for_focus(app: &MailApp, ctx: &egui::Context, action: &Action) -> Option<
     if main == Some(true) || (main.is_none() && child.is_none()) {
         return Some(action.clone());
     }
-    let child = child.or_else(|| crate::windows::remembered_viewport(app));
     if matches!(*id, "mail.markRead" | "mail.markUnread") {
         let message = child.and_then(|viewport| crate::windows::message_in_viewport(app, viewport))?;
         return Some(Action::MarkMessage { message, read: *id == "mail.markRead" });
     }
-    let Some(viewport) = child else { return Some(action.clone()) };
-    if let Some((window, command)) = crate::windows::own_command(app, viewport, id) {
+    if let Some(viewport) = child
+        && let Some((window, command)) = crate::windows::own_command(app, viewport, id)
+    {
         return Some(Action::WindowCommand { window, command });
     }
-    let composing = crate::windows::composes_in_viewport(app, viewport);
+    let composing = child.is_some_and(|viewport| crate::windows::composes_in_viewport(app, viewport));
     let main_only = MAIN_VIEW.contains(id) || app.session.registry.get(id).is_some_and(|spec| spec.selection || (spec.writing && !composing));
     (!main_only).then(|| action.clone())
 }

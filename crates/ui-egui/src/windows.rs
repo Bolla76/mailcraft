@@ -1662,8 +1662,9 @@ pub(crate) fn own_command(app: &MailApp, viewport: egui::ViewportId, command: &s
     action_row(seen).iter().find(|r| r.2 == command).map(|r| (window.id, r.2))
 }
 
-/// The most menu bar commands that wait for message windows to run them.
-pub(crate) const MENU_ASKED: usize = 8;
+/// The most menu bar commands that wait for message windows to run them: what the menu bar's
+/// pump takes in a frame.
+pub(crate) const MENU_ASKED: usize = 32;
 
 /// Keep the menu bar's command `command` for the message window `window`, after those chosen
 /// before it, letting go of any for a window that has closed.
@@ -1672,6 +1673,8 @@ pub(crate) fn ask_from_menu(app: &mut MailApp, window: u64, command: &'static st
     app.windows.menu_asked.retain(|(w, _)| open.contains(w));
     if app.windows.menu_asked.len() < MENU_ASKED {
         app.windows.menu_asked.push_back((window, command));
+    } else {
+        log::warn!("{MENU_ASKED} menu bar commands wait for message windows: {command} was let go of");
     }
 }
 
@@ -1680,24 +1683,11 @@ pub(crate) fn is_open(app: &MailApp, id: u64) -> bool {
     app.windows.open.iter().any(|w| w.id == id)
 }
 
-/// The native window that had the keyboard at the last frame.
-pub(crate) fn remembered_viewport(app: &MailApp) -> Option<egui::ViewportId> {
-    app.windows.focused.map(viewport_of)
-}
-
 /// A message window's action keys and, when visible, its toolbar. Returns `true` if the action
 /// filed or deleted the message and the window should close.
 fn actions(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, id: u64, own_keys: bool, toolbar: bool) -> bool {
     let row = action_row(m);
     let mut asked = None;
-    if own_keys && let Some(at) = app.windows.menu_asked.iter().position(|(window, _)| *window == id) {
-        if let Some((_, command)) = app.windows.menu_asked.remove(at) {
-            asked = row.iter().find(|r| r.2 == command).map(|r| r.3);
-        }
-        if app.windows.menu_asked.iter().any(|(window, _)| *window == id) {
-            ui.ctx().request_repaint();
-        }
-    }
     // The keys the main window has for these, when this window has the keyboard to itself.
     if own_keys && !ui.ctx().egui_wants_keyboard_input() {
         let pressed: Vec<String> = ui.input(|i| {
@@ -1748,6 +1738,19 @@ fn actions(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, id: u64, own_keys: 
     }
     if moved {
         return true;
+    }
+    // What the menu bar chose waits for a frame where nothing was asked in the window, and for
+    // the dialog that is open to be answered.
+    if own_keys && keys::takes_commands(app) {
+        if asked.is_none()
+            && let Some(at) = app.windows.menu_asked.iter().position(|(window, _)| *window == id)
+            && let Some((_, command)) = app.windows.menu_asked.remove(at)
+        {
+            asked = row.iter().find(|r| r.2 == command).map(|r| r.3);
+        }
+        if app.windows.menu_asked.iter().any(|(window, _)| *window == id) {
+            ui.ctx().request_repaint();
+        }
     }
     let Some(action) = asked else { return false };
     let ctx = ui.ctx().clone();

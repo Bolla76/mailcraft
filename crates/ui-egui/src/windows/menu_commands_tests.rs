@@ -117,3 +117,68 @@ fn choices_made_before_the_window_is_drawn_all_run_in_order() {
     assert_eq!(h.state().session.sel.messages, [selected]);
     assert!(h.state().windows.menu_asked.is_empty());
 }
+
+/// Queue the menu bar's `id` for the window without drawing a frame.
+fn queue(h: &mut Harness<'static, MailApp>, window: u64, id: &'static str) {
+    let ctx = egui::Context::default();
+    ctx.set_embed_viewports(false);
+    let mut input = egui::RawInput::default();
+    input.viewports.entry(egui::ViewportId::ROOT).or_default().focused = Some(false);
+    input.viewports.entry(viewport_of(window)).or_default().focused = Some(true);
+    let app = h.state_mut();
+    let mut action = None;
+    let _ = ctx.run_logic(&input, |ctx| action = menubar::for_focus(app, ctx, &Action::Command { id, params: "{}" }));
+    menubar::run(app, &action.unwrap(), String::new);
+}
+
+/// While a dialog is open (the question before deleting for good) the commands waiting for the
+/// window wait, and run once it is answered (#3051 review).
+#[test]
+fn choices_wait_while_a_dialog_is_open() {
+    let (mut h, window, _, shown) = start();
+    h.state_mut().execute("mail.delete", json!({"ids": [shown]})).unwrap();
+    h.run_steps(3);
+    assert!(super::is_open(h.state(), window));
+    let flag = |h: &Harness<'static, MailApp>| h.state().session.mailbox.message(shown).unwrap().flag;
+    let was = flag(&h);
+    queue(&mut h, window, "mail.delete");
+    queue(&mut h, window, "mail.toggleFlag");
+    h.run_steps(4);
+    assert_eq!(h.state().dialog.as_ref().map(|d| d.name()), Some("confirm"));
+    assert_eq!(flag(&h), was);
+    assert_eq!(h.state().windows.menu_asked.len(), 1);
+    h.state_mut().dialog = None;
+    h.run_steps(4);
+    assert_ne!(flag(&h), was);
+    assert!(h.state().windows.menu_asked.is_empty());
+}
+
+/// A choice waits for a frame where the window's own button or key asked nothing, instead of
+/// being lost to it (#3051 review).
+#[test]
+fn a_key_pressed_in_the_same_frame_does_not_lose_the_choice() {
+    let (mut h, window, _, shown) = start();
+    let was = h.state().session.mailbox.message(shown).unwrap().flag;
+    queue(&mut h, window, "mail.toggleFlag");
+    let modifiers = egui::Modifiers::COMMAND;
+    for pressed in [true, false] {
+        h.event(egui::Event::Key { key: egui::Key::R, physical_key: Some(egui::Key::R), pressed, repeat: false, modifiers });
+    }
+    h.step();
+    assert!(h.state().session.compose.as_ref().is_some_and(|c| c.source == Some(shown)), "Reply's key was lost");
+    h.run_steps(4);
+    assert_ne!(h.state().session.mailbox.message(shown).unwrap().flag, was, "the choice was lost");
+    assert!(h.state().windows.menu_asked.is_empty());
+}
+
+/// More choices than the cap are let go of, not run late and not kept forever.
+#[test]
+fn the_queue_is_bounded_by_what_the_menu_bar_takes_in_a_frame() {
+    let (mut h, window, _, _) = start();
+    for _ in 0..32 {
+        queue(&mut h, window, "mail.toggleFlag");
+    }
+    assert_eq!(h.state().windows.menu_asked.len(), 32, "the pump takes 32 a frame");
+    queue(&mut h, window, "mail.toggleFlag");
+    assert_eq!(h.state().windows.menu_asked.len(), 32);
+}

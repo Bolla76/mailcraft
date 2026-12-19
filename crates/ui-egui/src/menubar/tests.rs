@@ -330,25 +330,24 @@ fn writing_commands_belong_to_the_window_that_writes() {
     }
 }
 
-/// The window that had the keyboard last frame has it still in a frame where the main window
-/// reports none and no other has caught up.
+/// While the keyboard moves between windows (the main window reports none and no other has it
+/// yet), what could act on the wrong window is greyed and the rest runs as from the main window.
 #[test]
-fn a_frame_without_a_focused_window_keeps_the_last_ones() {
+fn a_frame_where_no_window_reports_the_keyboard_greys_what_could_act_on_the_wrong_one() {
     let (mut app, selected) = sample();
     let shown = app.session.rows().iter().find(|row| row.id != selected).unwrap().id;
     let pops = pops(&mut app, shown);
-    let silent = |app: &mut MailApp| {
-        let mut input = raw(false);
-        input.viewports.entry(pops.message).or_default().focused = Some(false);
-        let ctx = egui::Context::default();
-        ctx.set_embed_viewports(false);
-        let mut found = None;
-        let _ = ctx.run_logic(&input, |ctx| found = for_focus(app, ctx, &cmd("folder.empty")));
-        found
-    };
-    assert!(silent(&mut app).is_some(), "nobody is known to have it");
-    app.windows.focused = app.windows.of_message(shown);
-    assert!(silent(&mut app).is_none());
+    let ctx = egui::Context::default();
+    ctx.set_embed_viewports(false);
+    let mut input = raw(false);
+    input.viewports.entry(pops.message).or_default().focused = Some(false);
+    let mut seen = Vec::new();
+    let _ = ctx.run_logic(&input, |ctx| {
+        for id in ["mail.delete", "mail.markRead", "file.print", "compose.saveDraft", "mail.new"] {
+            seen.push((id, for_focus(&app, ctx, &cmd(id)).is_some()));
+        }
+    });
+    assert_eq!(seen, [("mail.delete", false), ("mail.markRead", false), ("file.print", false), ("compose.saveDraft", false), ("mail.new", true)]);
 }
 
 /// #253 review: Edit › Search (⌘E, which the window no longer sees) focuses the search box, as
