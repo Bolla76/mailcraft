@@ -682,6 +682,15 @@ fn a_contacts_postal_addresses_are_set_together_or_the_first_alone() {
     assert_eq!(streets(&s, id), ["3 Mill Lane", "2 Dock Road"]);
     run(&mut s, "people.edit", json!({"id": id, "addresses": []}));
     assert!(streets(&s, id).is_empty());
+    // At most a hundred, but a contact that has more already loses none.
+    let many = |n: usize| (0..n).map(|i| json!({"label": "work", "street": format!("{i} Dock Road")})).collect::<Vec<_>>();
+    run(&mut s, "people.edit", json!({"id": id, "addresses": many(150)}));
+    assert_eq!(streets(&s, id).len(), 100);
+    s.mailbox.contact_mut(id).unwrap().addresses = serde_json::from_value(json!(many(101))).unwrap();
+    let mut list = many(101);
+    list[0]["street"] = json!("1 Hill Street");
+    run(&mut s, "people.edit", json!({"id": id, "addresses": list}));
+    assert_eq!((streets(&s, id).len(), streets(&s, id)[0].as_str(), streets(&s, id)[100].as_str()), (101, "1 Hill Street", "100 Dock Road"));
 }
 
 #[test]

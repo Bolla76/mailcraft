@@ -3932,6 +3932,27 @@ mod contact {
             }))
         }
 
+        /// Before changed addresses are saved, which sends all of them: one that came to the
+        /// contact since the form opened (a synchronisation brought it) joins them, and one that
+        /// went from it goes, unless it was changed here.
+        fn follow_addresses(&mut self, s: &Session) {
+            let Some(contact) = self.id.and_then(|id| s.mailbox.contact(id)) else { return };
+            let before = self.baseline.get("addresses").cloned().unwrap_or_default();
+            if self.fields().get("addresses") == Some(&before) {
+                return;
+            }
+            let opened: Vec<PostalAddress> = serde_json::from_value(before).unwrap_or_default();
+            self.addresses.retain(|a| !opened.contains(a) || contact.addresses.contains(a));
+            for a in contact.addresses.iter().filter(|a| !a.is_empty() && !opened.contains(a)) {
+                if !self.addresses.contains(a) {
+                    self.addresses.push(a.clone());
+                }
+            }
+            // (Followed once: should the save fail, one deleted here before the next stays deleted.)
+            let now: Vec<_> = contact.addresses.iter().filter(|a| !a.is_empty()).collect();
+            self.baseline.insert("addresses".into(), json!(now));
+        }
+
         /// The command OK runs, with its params: the fields that were filled in for a new
         /// contact, the ones that changed for an existing one.
         pub fn command(&self) -> (&'static str, Value) {
@@ -4052,6 +4073,7 @@ mod contact {
                     }
                 };
             } else if clicked.ok || (pass.submit && ready) {
+                self.follow_addresses(&app.session);
                 Some(self.command())
             } else {
                 None

@@ -277,9 +277,12 @@ fn apply(c: &mut Contact, v: &Value) -> Result<(), CmdError> {
     }
     if let Some(list) = v.get("addresses").and_then(Value::as_array) {
         // (One sent back as it was stays as it was, also where it is longer than one typed here may be.)
-        let had = |a: &Value| c.addresses.iter().find(|old| serde_json::json!(old) == *a).cloned();
+        let old: Vec<(Value, PostalAddress)> = c.addresses.iter().map(|a| (serde_json::json!(a), a.clone())).collect();
+        let had = |a: &Value| old.iter().find(|(sent, _)| sent == a).map(|(_, a)| a.clone());
+        // (A contact that has more than a hundred, from its server, keeps them.)
+        let most = c.addresses.len().max(100);
         c.addresses =
-            list.iter().take(100).filter(|a| a.is_object()).map(|a| had(a).unwrap_or_else(|| postal(a))).filter(|a| !a.is_empty()).collect();
+            list.iter().take(most).filter(|a| a.is_object()).map(|a| had(a).unwrap_or_else(|| postal(a))).filter(|a| !a.is_empty()).collect();
     }
     // `address` sets the first one and leaves the others.
     if let Some(a) = v.get("address").filter(|a| a.is_object()) {

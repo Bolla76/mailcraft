@@ -139,6 +139,56 @@ fn each_of_a_contacts_addresses_is_edited_on_its_own() {
     assert_eq!(s.mailbox.contact(lin).unwrap().addresses, [work, long]);
 }
 
+/// An address a synchronisation brings while the form is open is kept when another is changed and
+/// saved, and one it takes away doesn't come back (#3036).
+#[test]
+fn addresses_that_came_or_went_while_the_form_was_open_are_followed() {
+    use egui_kittest::kittest::Queryable as _;
+    let mut w = crate::people_view::testing::window("view.people");
+    w.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
+    let lin = contact_id(&w.state().session, "Lin Zhao");
+    let at = |street: &str| PostalAddress { label: "other".into(), street: street.into(), ..Default::default() };
+    let addresses = |w: &crate::people_view::testing::Window| w.state().session.mailbox.contact(lin).unwrap().addresses.clone();
+    w.state_mut().session.mailbox.contact_mut(lin).unwrap().addresses = vec![at("1 Hill Street"), at("2 Dock Road")];
+    w.state_mut().execute("ui.dialog", json!({"name": "editContact", "id": lin})).unwrap();
+    w.run_steps(5);
+    let Some(crate::dialogs::Dialog::Form(crate::forms::Form::Contact(f))) = &mut w.state_mut().dialog else { panic!("no contact form") };
+    f.addresses[0].street = "3 Mill Lane".into();
+    w.state_mut().session.mailbox.contact_mut(lin).unwrap().addresses = vec![at("1 Hill Street"), at("4 New Street")];
+    w.get_by_label("Save").click();
+    w.run_steps(5);
+    assert!(w.state().dialog.is_none());
+    assert_eq!(addresses(&w), [at("3 Mill Lane"), at("4 New Street")]);
+}
+
+/// Nothing changed among the addresses: what came meanwhile is left to be, and isn't sent.
+#[test]
+fn unchanged_addresses_are_not_sent_for_one_that_came() {
+    let mut s = session();
+    let lin = contact_id(&s, "Lin Zhao");
+    let mut f = ContactForm::edit(&s, &json!({"id": lin})).unwrap();
+    s.mailbox.contact_mut(lin).unwrap().addresses.push(PostalAddress { street: "4 New Street".into(), ..no_address("home") });
+    f.follow_addresses(&s);
+    assert_eq!(f.command().1, json!({"id": lin}));
+}
+
+/// One that came and is in the form after a save that failed can be deleted there.
+#[test]
+fn an_address_that_came_stays_deleted_at_the_next_save() {
+    let mut s = session();
+    let lin = contact_id(&s, "Lin Zhao");
+    let mut f = ContactForm::edit(&s, &json!({"id": lin})).unwrap();
+    f.addresses[0].street = "3 Mill Lane".into();
+    let mine = f.addresses.clone();
+    s.mailbox.contact_mut(lin).unwrap().addresses.push(PostalAddress { street: "4 New Street".into(), ..no_address("home") });
+    f.follow_addresses(&s);
+    assert_eq!(f.addresses.pop().unwrap().street, "4 New Street");
+    f.follow_addresses(&s);
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    assert_eq!(s.mailbox.contact(lin).unwrap().addresses, mine);
+}
+
 /// The button after the last address adds one, under the next label nobody has, up to three.
 #[test]
 fn another_address_is_added_with_the_button() {
