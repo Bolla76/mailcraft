@@ -56,6 +56,30 @@ impl Written {
 }
 
 impl Written {
+    /// Where `ranges` of the text as written (by characters, in order) are in the text handed to
+    /// egui: the same, but for a part turned round, which is where it is drawn.
+    pub fn shown(&self, ranges: &[Range<usize>]) -> Vec<Range<usize>> {
+        let mut at_shown = vec![0usize; self.from.len()];
+        for (shown, &written) in self.from.iter().enumerate() {
+            if let Some(slot) = at_shown.get_mut(written as usize) {
+                *slot = shown;
+            }
+        }
+        let mut out: Vec<Range<usize>> = Vec::new();
+        for range in ranges {
+            let mut shown: Vec<usize> = at_shown.get(range.start.min(at_shown.len())..range.end.min(at_shown.len())).unwrap_or_default().to_vec();
+            shown.sort_unstable();
+            for n in shown {
+                match out.last_mut() {
+                    Some(last) if last.end == n => last.end = n + 1,
+                    _ => out.push(n..n + 1),
+                }
+            }
+        }
+        out.sort_by_key(|r| (r.start, r.end));
+        out
+    }
+
     /// The stretches of the text as written that `part` of the text handed to egui shows, in
     /// their written order: one, unless `part` cuts through a part that was turned round.
     pub fn stretches(&self, part: Range<usize>) -> Vec<Range<usize>> {

@@ -147,6 +147,12 @@ fn a_copy_of_part_of_a_turned_number_gives_the_digits_highlighted() {
     assert_eq!(kept.stretches(2..4), vec![4..6], "the written `34`");
     assert_eq!(kept.stretches(0..2), vec![0..2], "what isn't turned is where it is");
     assert_eq!(kept.stretches(0..3), [0..2, 5..6], "`م ` and the `4` shown beside it, not the digits between");
+    // A search finds `23` as written, at characters 3..5, and marks it where it is drawn: 3..5 of
+    // `م 4321` too, the same two digits the other way about; `12` is marked over `21`.
+    let (two_three, one_two) = (3..5, 2..4);
+    assert_eq!(kept.shown(std::slice::from_ref(&two_three)), vec![3..5]);
+    assert_eq!(kept.shown(std::slice::from_ref(&one_two)), vec![4..6]);
+    assert_eq!(kept.shown(&[0..1, 2..6]), vec![0..1, 2..6]);
     let (from, to) = (5, 2);
     assert_eq!(kept.part(from..to), "", "a part that ends before it starts is nothing");
     // A letter keeps its mark when its word is turned, and a part with the letter has both.
