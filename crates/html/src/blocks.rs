@@ -2280,11 +2280,13 @@ impl Builder {
             Kind::CssTableOverflow => self.flush(),
             Kind::Cell(mut cell) => {
                 let (blocks, spacer) = self.exit_frame_spaced();
-                // (Spacer rows at the foot of a cell keep their room as the cell's own, below.)
-                if spacer > 0 && !blocks.is_empty() {
-                    let mut padding = cell.padding.unwrap_or_default();
+                // (Spacer rows at the foot of a cell keep their room as the cell's own, below, where
+                // the message says how much room it has: one that says nothing keeps the reader's.)
+                if spacer > 0
+                    && !blocks.is_empty()
+                    && let Some(padding) = cell.padding.as_mut()
+                {
                     padding.bottom = padding.bottom.saturating_add(spacer).min(MAX_BOX_PX);
-                    cell.padding = Some(padding);
                 }
                 self.end_cell(cell, blocks);
             }
