@@ -439,6 +439,15 @@ fn try_push_str(buf: &mut String, s: &str) -> bool {
     true
 }
 
+/// Result of appending a word to the vocabulary arena.
+enum PushWord {
+    Added(u32),
+    /// Vocabulary limit (`MAX_WORDS`) or `u32` offset bound reached.
+    Full,
+    /// Arena reservation failed under memory pressure.
+    OutOfMemory,
+}
+
 /// Location and last slot of one word's postings inside [`Index::slab`].
 #[derive(Clone, Copy, Debug)]
 struct SlabSlice {
@@ -598,18 +607,22 @@ impl Index {
         self.word_bytes.get(start as usize..end as usize).unwrap_or("")
     }
 
-    fn push_word(&mut self, word: &str) -> Option<u32> {
+    fn push_word(&mut self, word: &str) -> PushWord {
         if self.word_ends.len() >= MAX_WORDS {
-            return None;
+            return PushWord::Full;
         }
-        let id = u32::try_from(self.word_ends.len()).ok()?;
-        let new_end = u32::try_from(self.word_bytes.len().checked_add(word.len())?).ok()?;
+        let Ok(id) = u32::try_from(self.word_ends.len()) else {
+            return PushWord::Full;
+        };
+        let Some(new_end) = self.word_bytes.len().checked_add(word.len()).and_then(|e| u32::try_from(e).ok()) else {
+            return PushWord::Full;
+        };
         if self.word_ends.try_reserve(1).is_err() || self.slab_ranges.try_reserve(1).is_err() || !try_push_str(&mut self.word_bytes, word) {
-            return None;
+            return PushWord::OutOfMemory;
         }
         self.word_ends.push(new_end);
         self.slab_ranges.push(SlabSlice::EMPTY);
-        Some(id)
+        PushWord::Added(id)
     }
 
     fn lookup_word(&self, word: &str) -> Option<u32> {
@@ -778,7 +791,9 @@ impl Index {
                     if word.is_empty() || word.chars().count() > words::MAX_WORD {
                         return None;
                     }
-                    self.push_word(word)?;
+                    if !matches!(self.push_word(word), PushWord::Added(_)) {
+                        return None;
+                    }
                 }
             }
             DOC => {
@@ -982,25 +997,31 @@ impl Index {
         if self.slots.len() >= MAX_SLOTS {
             return;
         }
-        if let Some(old) = self.by_id.get(&doc.id).copied() {
-            self.kill(old, true);
-        }
-        let slot = self.slots.len() as u32;
-        let mut p = Vec::with_capacity(16 + doc.words.len() * 4);
-        p.extend_from_slice(&doc.id.to_le_bytes());
-        p.extend_from_slice(&doc.fp.to_le_bytes());
         let mut entries: Vec<(u32, u8)> = Vec::with_capacity(doc.words.len());
         for (word, mask) in doc.words {
             let id = match self.lookup_word(&word) {
                 Some(id) => id,
-                None => {
-                    let Some(id) = self.push_word(&word) else { continue };
-                    self.extra.insert(word.into(), id);
-                    id
-                }
+                None => match self.push_word(&word) {
+                    PushWord::Added(id) => {
+                        self.extra.insert(word.into(), id);
+                        id
+                    }
+                    PushWord::Full => continue,
+                    PushWord::OutOfMemory => {
+                        log::warn!("search: not enough memory to index a word; leaving document for later retry");
+                        return;
+                    }
+                },
             };
             entries.push((id, mask));
         }
+        if let Some(old) = self.by_id.get(&doc.id).copied() {
+            self.kill(old, true);
+        }
+        let slot = self.slots.len() as u32;
+        let mut p = Vec::with_capacity(16 + entries.len() * 4);
+        p.extend_from_slice(&doc.id.to_le_bytes());
+        p.extend_from_slice(&doc.fp.to_le_bytes());
         put_varint(&mut p, entries.len() as u64);
         for (id, mask) in entries {
             self.push_posting(id, slot, mask);
@@ -1127,8 +1148,14 @@ impl Index {
                         SlabSlice { start, len, last: fresh.last.unwrap_or(u32::MAX) }
                     }
                     _ => {
-                        overflow_bytes = overflow_bytes.saturating_add(fresh.bytes.len());
-                        overflow.insert(new_id, fresh.clone());
+                        if overflow.try_reserve(1).is_err() {
+                            log::warn!("search: not enough memory for overflow postings during compaction; keeping existing index");
+                            self.broken = true;
+                            return;
+                        }
+                        let moved = std::mem::take(&mut fresh);
+                        overflow_bytes = overflow_bytes.saturating_add(moved.bytes.len());
+                        overflow.insert(new_id, moved);
                         SlabSlice::EMPTY
                     }
                 };
