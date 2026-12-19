@@ -65,7 +65,7 @@ fn the_index_follows_each_change_as_a_look_at_every_message_would() {
     let temp = Temp::new("step");
     let (mut mb, account) = mailbox(5_000);
     let mut words = opened(&temp, &mb);
-    let none = |m: &Message| Some(m.body.text.clone());
+    let none = |m: &Message, _: &mut mailcraft_model::shown::ShownBudget<'_>| Some(m.body.text.clone());
     let first = words.in_step(&mb, &none);
     assert_eq!((first.read, first.removed, first.left), (0, 0, 0));
     as_a_look_at_every_message_leaves(&words, &mb, "at first");
@@ -104,7 +104,7 @@ fn words_step_bench() {
     let n: usize = std::env::var("MAILCRAFT_WORDS_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
     let (mut mb, _) = mailbox(n);
     let mut words = opened(&temp, &mb);
-    let none = |m: &Message| Some(m.body.text.clone());
+    let none = |m: &Message, _: &mut mailcraft_model::shown::ShownBudget<'_>| Some(m.body.text.clone());
     words.in_step(&mb, &none);
     let ms = |f: &mut dyn FnMut()| {
         let start = Instant::now();
