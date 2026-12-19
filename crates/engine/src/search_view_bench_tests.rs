@@ -18,6 +18,9 @@
 //! |------------------------------------------------|-------:|------:|
 //! | 212,000 messages in other folders, no index    | 21     | 0.4   |
 //! | 100,000 messages in other folders, word index  | 35     | 2.7   |
+//!
+//! It also searches every mailbox, where nearly every message is in view, and times the walk
+//! over the messages in view alone for that search.
 
 use std::time::Instant;
 
@@ -54,9 +57,10 @@ fn session(others: usize) -> Session {
 
 /// Each letter of "invoice" typed and taken back, the list searched at each: the median and the
 /// range in milliseconds, and how many rows "invoice" listed.
-fn type_and_take_back(s: &mut Session) -> (f64, f64, f64, usize) {
+fn type_and_take_back(s: &mut Session, scope: Scope) -> (f64, f64, f64, usize) {
     // The list as it stands before the search, counted once.
     s.view.search.clear();
+    s.view.scope = scope;
     let _ = s.rows();
     let mut times = Vec::new();
     let mut found = 0;
@@ -78,15 +82,32 @@ fn type_and_take_back(s: &mut Session) -> (f64, f64, f64, usize) {
 fn search_view_bench() {
     let n: usize = std::env::var("MAILCRAFT_SEARCH_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
     let mut s = session(n);
-    let (median, low, high, found) = type_and_take_back(&mut s);
+    let (median, low, high, found) = type_and_take_back(&mut s, Scope::Folder);
     println!(
         "{n} messages in other folders, no word index: a letter typed {median:.1} ms (median), {low:.1} to {high:.1} ms; 'invoice' lists {found}"
     );
+    let (median, low, high, found) = type_and_take_back(&mut s, Scope::Everywhere);
+    println!(
+        "{n} messages in other folders, every mailbox searched, no word index: a letter typed {median:.1} ms (median), {low:.1} to {high:.1} ms; 'invoice' lists {found}"
+    );
+    // The walk over the messages in view alone, for a search of every mailbox.
+    s.view.search = "invoice".into();
+    let mut walks: Vec<f64> = (0..13)
+        .map(|_| {
+            let start = Instant::now();
+            let seen = crate::list::messages_in_view(&s).count();
+            assert!(seen > n);
+            start.elapsed().as_secs_f64() * 1000.0
+        })
+        .collect();
+    walks.sort_by(|a, b| a.total_cmp(b));
+    println!("{n} messages in other folders, every mailbox: the messages in view walked in {:.2} ms (median)", walks[walks.len() / 2]);
     // The same mailbox from its file, with the word index the window keeps beside it: at most
     // 100,000 messages, as a test build opens no file larger than 64 MB.
     let n = n.min(100_000);
     let mut s = session(n);
-    let (_, _, _, without) = type_and_take_back(&mut s);
+    let (_, _, _, without) = type_and_take_back(&mut s, Scope::Folder);
+    let (_, _, _, without_everywhere) = type_and_take_back(&mut s, Scope::Everywhere);
     let dir = std::env::temp_dir().join(format!("mailcraft-search-view-bench-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let path = dir.join("mailbox.mailcraft");
@@ -102,9 +123,14 @@ fn search_view_bench() {
     let start = Instant::now();
     s.wait_for_word_index();
     println!("word index built in {:.1} s", start.elapsed().as_secs_f64());
-    let (median, low, high, found) = type_and_take_back(&mut s);
+    let (median, low, high, found) = type_and_take_back(&mut s, Scope::Folder);
     println!("{n} messages in other folders, word index: a letter typed {median:.1} ms (median), {low:.1} to {high:.1} ms; 'invoice' lists {found}");
+    let (median, low, high, found_everywhere) = type_and_take_back(&mut s, Scope::Everywhere);
+    println!(
+        "{n} messages in other folders, every mailbox searched, word index: a letter typed {median:.1} ms (median), {low:.1} to {high:.1} ms; 'invoice' lists {found_everywhere}"
+    );
     drop(s);
     let _ = std::fs::remove_dir_all(&dir);
     assert_eq!(found, without, "the index finds what the search without it found");
+    assert_eq!(found_everywhere, without_everywhere, "the index finds what the search without it found, in every mailbox");
 }

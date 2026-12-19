@@ -2896,8 +2896,8 @@ impl Session {
             let Some(index) = guard.as_ref() else { return (decided, 0) };
             let sets: Vec<Option<crate::words::Bits>> =
                 (0..query.len()).map(|i| query.words_of(i).map(|(fields, w)| index.matching(w, fields))).collect();
-            // (The messages in view from the folders' own lists, counted before the search: not a
-            // walk over every message at each letter typed, #2594.)
+            // (The messages in view from the folders' own lists, counted before the search; a search
+            // of every mailbox walks the messages in place, building no list at each letter, #2594.)
             for m in crate::list::messages_in_view(self) {
                 let Some(slot) = index.slot_of(m.id) else { continue };
                 let text_on_disk = crate::words::body_on_disk(m);
@@ -3925,13 +3925,10 @@ impl Session {
             return Default::default();
         }
         // The messages the list looks at (`list::rows`) that the word index didn't answer for:
-        // from the folders' own lists, counted before the search ([`Session::rows`]), rather than
-        // by a walk over every message at each letter typed (#2594).
-        let mut wanted: Vec<(Timestamp, Id)> = crate::list::messages_in_view(self)
-            .into_iter()
-            .filter(|m| m.body_is_kept() && !decided.contains_key(&m.id))
-            .map(|m| (m.date, m.id))
-            .collect();
+        // from the folders' own lists, counted before the search ([`Session::rows`]), or for a
+        // search of every mailbox the messages walked in place (#2594).
+        let mut wanted: Vec<(Timestamp, Id)> =
+            crate::list::messages_in_view(self).filter(|m| m.body_is_kept() && !decided.contains_key(&m.id)).map(|m| (m.date, m.id)).collect();
         if wanted.is_empty() {
             return Default::default();
         }
