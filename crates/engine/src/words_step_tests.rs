@@ -103,6 +103,7 @@ fn words_step_bench() {
     let temp = Temp::new("step-bench");
     let n: usize = std::env::var("MAILCRAFT_WORDS_BENCH_MESSAGES").ok().and_then(|v| v.parse().ok()).unwrap_or(212_000);
     let (mut mb, _) = mailbox(n);
+    assert!(!mb.messages.is_empty(), "MAILCRAFT_WORDS_BENCH_MESSAGES gives no messages");
     let mut words = opened(&temp, &mb);
     let none = |m: &Message, _: &mut mailcraft_model::shown::ShownBudget<'_>| Some(m.body.text.clone());
     words.in_step(&mb, &none);
@@ -117,7 +118,7 @@ fn words_step_bench() {
         words.held.clear();
         all.push(ms(&mut || assert_eq!(words.in_step(&mb, &none).read, 0)));
         again.push(ms(&mut || assert_eq!(words.in_step(&mb, &none).read, 0)));
-        let id = mb.messages.values().nth(i * 1_000).map(|m| m.id).unwrap();
+        let id = mb.messages.values().nth(i * mb.messages.len() / 9).map(|m| m.id).unwrap();
         Arc::make_mut(mb.messages.get_mut(&id).unwrap()).read ^= true;
         one.push(ms(&mut || assert_eq!(words.in_step(&mb, &none).read, 0)));
     }
