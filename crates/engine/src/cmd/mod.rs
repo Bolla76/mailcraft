@@ -55,6 +55,16 @@ mod conversation_thread_tests;
 pub mod dav_account;
 #[cfg(test)]
 mod dav_account_tests;
+#[cfg(test)]
+mod dav_beside_tests;
+pub mod dav_contacts;
+#[cfg(test)]
+mod dav_contacts_tests;
+pub mod dav_contacts_up;
+#[cfg(test)]
+mod dav_contacts_up_tests;
+#[cfg(test)]
+mod dav_settings_change_tests;
 pub mod dav_sync;
 #[cfg(test)]
 mod dav_sync_tests;
@@ -184,6 +194,8 @@ mod pasted_pictures_tests;
 pub mod people;
 pub mod people_merge;
 pub mod picture;
+#[cfg(test)]
+mod picture_link_tests;
 #[cfg(test)]
 mod picture_tests;
 #[cfg(test)]
@@ -442,14 +454,15 @@ fn named_or_selected(s: &Session, named: Option<Vec<Id>>) -> Result<Vec<Id>, Cmd
 /// work out, and the window waits on this, however many answers it takes in at a frame. First
 /// the mail whose rules wait for that has them run, oldest first (a body kept on disk brought in
 /// for it); then the answer's own mail. A message whose body doesn't fit has its rules wait, kept
-/// with it in the file, for a later turn. The messages a rule that waited now marks for a desktop
-/// alert are added to the answer's `alerts`.
+/// with it in the file, for a later turn. A turn that reads the first body of a period begins the
+/// period again as it ends ([`Session::rule_work_left`]). The messages a rule that waited now
+/// marks for a desktop alert are added to the answer's `alerts`.
 pub(crate) fn with_rule_work(s: &mut Session, take_in: impl FnOnce(&mut Session) -> CmdResult) -> CmdResult {
     s.mailbox.rule_work = Some(s.rule_work_now());
     let alerted = rules_due(s);
     let taken = take_in(s);
     if let Some(left) = s.mailbox.rule_work.take() {
-        s.rule_left = left;
+        s.rule_work_left(left);
     }
     s.due_rules.update(&s.mailbox.messages);
     let waiting = s.due_rules.ids().any(|id| s.mailbox.message(id).is_some_and(|m| !rules_held(s, m)));
