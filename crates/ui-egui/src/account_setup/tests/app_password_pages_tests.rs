@@ -99,3 +99,18 @@ fn a_refusal_that_may_be_another_servers_names_no_provider() {
         assert!(!wizard(&h).unwrap().app_password_steps);
     }
 }
+
+#[test]
+fn a_long_refusal_is_cut_and_the_advice_still_shows() {
+    let long = format!("sign-in failed: {}", "x".repeat(600));
+    let mut a = app(false);
+    let _tried = checks(&mut a, Some(Err(long.as_str())));
+    let mut h = open(a, json!({}));
+    connect(&mut h, "noor@yahoo.com");
+    type_password(&mut h);
+    press(&mut h, Key::Enter);
+    let said = &wizard(&h).unwrap().error;
+    assert!(said.chars().count() <= 400, "{}", said.chars().count());
+    assert!(said.ends_with("then paste it here."));
+    assert!(says(&h, "If this is your usual Yahoo password"));
+}

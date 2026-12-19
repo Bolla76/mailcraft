@@ -2133,7 +2133,9 @@ impl AccountSetup {
                         ),
                         &[("service", page.service)],
                     );
-                    self.error = format!("{}\n{advice}", self.error);
+                    // The error label shows 400 characters: a long refusal is cut, never the advice.
+                    let room = 400usize.saturating_sub(advice.chars().count() + 2);
+                    self.error = format!("{}\n{advice}", shown(&self.error, room));
                     self.app_password_steps = true;
                 }
             }
