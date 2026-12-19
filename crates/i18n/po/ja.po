@@ -24744,12 +24744,6 @@ msgid "Use a password instead"
 msgstr "代わりにパスワードを使用"
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
-#, fuzzy
-msgid "Use a {service} app password, not your everyday account password."
-msgstr "普段のアカウントのパスワードではなく、{service} のアプリ パスワードを使ってください。"
-
-#. interface
 #: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs
 #, fuzzy
 msgid "Use an app password"
@@ -32859,6 +32853,10 @@ msgstr "−バイナリ"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Use a {service} app password, not your everyday account password."
+#~ msgstr "普段のアカウントのパスワードではなく、{service} のアプリ パスワードを使ってください。"
 
 #, fuzzy
 #~ msgid "Saving sends nothing itself. MailCraft then reads the servers on its own. Giving an account other servers can't be undone, and nor can anything done before it."

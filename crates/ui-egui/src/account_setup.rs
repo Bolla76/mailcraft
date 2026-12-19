@@ -2508,11 +2508,6 @@ impl AccountSetup {
                     }
                 }
                 if let Some(page) = app_password_page(&self.incoming.host).filter(|_| self.edit.is_none() && self.oauth.is_none()) {
-                    note(
-                        ui,
-                        &fmt(tl!("Use a {service} app password, not your everyday account password."), &[("service", page.service)]),
-                        t.text_dim,
-                    );
                     disclosure(ui, tl!("How do I make an app password?"), &mut self.app_password_steps, &t);
                     if self.app_password_steps {
                         indented(ui, |ui| app_password_steps(ui, &t, page));

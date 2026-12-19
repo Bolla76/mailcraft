@@ -38,7 +38,7 @@ fn yahoo_password_page_shows_the_steps_and_a_link() {
     let mut h = open(app, json!({}));
     connect(&mut h, "noor@yahoo.com");
     assert_eq!(page(&h), Some(Page::Password));
-    assert!(says(&h, "Use a Yahoo app password"));
+    assert!(says(&h, "This provider wants an app password"));
     assert!(!says(&h, "External connections"));
     click(&mut h, "How do I make an app password?");
     assert!(says(&h, "External connections"));

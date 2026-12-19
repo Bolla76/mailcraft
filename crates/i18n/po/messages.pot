@@ -20561,11 +20561,6 @@ msgid "Use a password instead"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/account_setup.rs
-msgid "Use a {service} app password, not your everyday account password."
-msgstr ""
-
-#. interface
 #: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs
 msgid "Use an app password"
 msgstr ""
