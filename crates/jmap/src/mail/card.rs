@@ -277,19 +277,51 @@ fn fresh_key(map: &Map<String, Value>, prefix: &str) -> String {
     }
 }
 
+/// How much an entry wanted looks like one there is, the most telling first: whether it looks like it
+/// at all, how much of it is the same (0 when it doesn't), and whether it has its label.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+struct Likeness {
+    alike: bool,
+    same: usize,
+    labelled: bool,
+}
+
+/// How much the address `new` looks like `old`: it does when half of it or more is the same from its
+/// start and its end (as the vCard writer has it). Its label counts as a quarter of it: more than the
+/// few characters two streets of one town share by chance, less than a street that is still there.
+fn address_likeness(old: &PostalAddress, new: &PostalAddress) -> Likeness {
+    // (Cut: a server's address can be of any length.)
+    let chars = |a: &PostalAddress| -> Vec<char> {
+        let parts = [&a.street, &a.city, &a.region, &a.postal_code, &a.country].into_iter().filter(|part| !part.is_empty());
+        parts.flat_map(|part| part.chars().chain([' '])).take(1000).collect()
+    };
+    let (a, b) = (chars(old), chars(new));
+    let (short, long) = (a.len().min(b.len()), a.len().max(b.len()));
+    let start = a.iter().zip(&b).take_while(|(a, b)| a == b).count();
+    let end = a.iter().rev().zip(b.iter().rev()).take(short - start).take_while(|(a, b)| a == b).count();
+    let same = start.saturating_add(end);
+    let alike = same.saturating_mul(2) >= long;
+    let labelled = old.label == new.label;
+    let same = if labelled { same.saturating_add(long / 4) } else { same };
+    Likeness { alike, same: if alike { same } else { 0 }, labelled }
+}
+
 /// A map property rebuilt from `wanted`: an entry the server has that still reads as one wanted is
 /// kept whole under its key (each once); then one with the same value (`same`) is given the wanted
-/// label by `make`, under its key; with `pair`, one still left is paired with the next server entry
-/// still left, in order, and `make` changes that one (an edit keeps what MailCraft doesn't show of
-/// it); a wanted one with none is made by `make` under a new key. Entries no longer wanted go; those
-/// past what was read ([`MAX_ENTRIES`]) were never shown, and stay as they are.
+/// label by `make`, under its key; then one still left is paired with the server entry still left
+/// that it is most `alike` (none: never), and `make` changes that one (an edit keeps what MailCraft
+/// doesn't show of it). One that looks like none of them takes one with its label, in order, but
+/// only where no more went than came or no other has that label: else which one it was is a guess,
+/// and what isn't shown of one removed would go to another. A wanted one with none is made by `make`
+/// under a new key. Entries no longer wanted go; those past what was read ([`MAX_ENTRIES`]) were
+/// never shown, and stay as they are.
 #[allow(clippy::too_many_arguments)]
 fn rebuilt<T: PartialEq>(
     server: &Value,
     property: &str,
     prefix: &str,
     wanted: &[T],
-    pair: bool,
+    alike: impl Fn(&T, &T) -> Option<Likeness>,
     read: impl Fn(&Map<String, Value>) -> T,
     same: impl Fn(&Map<String, Value>, &T) -> bool,
     make: impl Fn(Option<&Map<String, Value>>, &T) -> Map<String, Value>,
@@ -297,18 +329,14 @@ fn rebuilt<T: PartialEq>(
     let had = entries(server, property);
     let mut used = vec![false; had.len()];
     let mut slots: Vec<Option<usize>> = vec![None; wanted.len()];
-    for pass in 0..3 {
-        if pass == 2 && !pair {
-            break;
-        }
+    for pass in 0..2 {
         for (slot, want) in slots.iter_mut().zip(wanted) {
             if slot.is_some() {
                 continue;
             }
             let fits = |e: &Map<String, Value>| match pass {
                 0 => read(e) == *want,
-                1 => same(e, want),
-                _ => true,
+                _ => same(e, want),
             };
             if let Some(i) = had.iter().enumerate().position(|(i, (_, e))| !used.get(i).copied().unwrap_or(true) && fits(e)) {
                 if let Some(u) = used.get_mut(i) {
@@ -316,6 +344,22 @@ fn rebuilt<T: PartialEq>(
                 }
                 *slot = Some(i);
             }
+        }
+    }
+    let left: Vec<(usize, T)> = had.iter().enumerate().filter(|(i, _)| used.get(*i) == Some(&false)).map(|(i, (_, e))| (i, read(e))).collect();
+    let in_place = left.len() <= slots.iter().filter(|s| s.is_none()).count();
+    let mut pairs: Vec<(Likeness, usize, usize)> = Vec::new();
+    for (j, want) in wanted.iter().enumerate().filter(|(j, _)| slots.get(*j) == Some(&None)) {
+        pairs.extend(left.iter().filter_map(|(i, old)| Some((alike(old, want)?, j, *i))));
+    }
+    let labelled: Vec<(usize, usize)> = pairs.iter().filter(|(l, ..)| l.labelled).map(|(_, j, i)| (*j, *i)).collect();
+    let alone = |j: usize, i: usize| labelled.iter().filter(|(a, b)| *a == j || *b == i).count() == 1;
+    pairs.retain(|(l, j, i)| l.alike || (l.labelled && (in_place || alone(*j, *i))));
+    // The most alike first; those as much alike stay in order.
+    pairs.sort_by_key(|(likeness, ..)| std::cmp::Reverse(*likeness));
+    for (_, j, i) in pairs {
+        if let (Some(slot @ None), Some(used @ false)) = (slots.get_mut(j), used.get_mut(i)) {
+            (*slot, *used) = (Some(i), true);
         }
     }
     // New keys stay clear of those the server had.
@@ -563,13 +607,13 @@ pub(super) fn patch(server: &Value, values: &RemoteContact, fields: &std::collec
         let read = |e: &Map<String, Value>| Labeled::new(label_of(e), text(e, "address").trim());
         let same = |e: &Map<String, Value>, w: &Labeled| text(e, "address").trim().eq_ignore_ascii_case(w.value.trim());
         let make = |e: Option<&Map<String, Value>>, w: &Labeled| labelled_value(e, "address", w, false);
-        out.insert("emails".into(), rebuilt(server, "emails", "e", &filled(&values.emails), false, read, same, make));
+        out.insert("emails".into(), rebuilt(server, "emails", "e", &filled(&values.emails), |_, _| None, read, same, make));
     }
     if wants(F::Phones) && filled(&now.phones) != filled(&values.phones) {
         let read = |p: &Map<String, Value>| Labeled::new(label_of(p), text(p, "number").trim());
         let same = |e: &Map<String, Value>, w: &Labeled| text(e, "number").trim() == w.value.trim();
         let make = |e: Option<&Map<String, Value>>, w: &Labeled| labelled_value(e, "number", w, true);
-        out.insert("phones".into(), rebuilt(server, "phones", "p", &filled(&values.phones), false, read, same, make));
+        out.insert("phones".into(), rebuilt(server, "phones", "p", &filled(&values.phones), |_, _| None, read, same, make));
     }
     let addresses: Vec<PostalAddress> = values.addresses.iter().filter(|a| !a.is_empty()).cloned().collect();
     if wants(F::Addresses) && now.addresses != addresses {
@@ -579,13 +623,16 @@ pub(super) fn patch(server: &Value, values: &RemoteContact, fields: &std::collec
             Some(e) => address_edited(e, w),
             None => address_entry(w),
         };
-        out.insert("addresses".into(), rebuilt(server, "addresses", "a", &addresses, true, address_of, same, make));
+        out.insert(
+            "addresses".into(),
+            rebuilt(server, "addresses", "a", &addresses, |old, new| Some(address_likeness(old, new)), address_of, same, make),
+        );
     }
     let sites: Vec<String> = values.websites.iter().map(|w| w.trim().to_string()).filter(|w| !w.is_empty()).collect();
     if wants(F::Websites) && now.websites != sites {
         let read = |l: &Map<String, Value>| text(l, "uri").trim().to_string();
         let make = |_: Option<&Map<String, Value>>, w: &String| Map::from_iter([("uri".to_string(), json!(w))]);
-        out.insert("links".into(), rebuilt(server, "links", "l", &sites, false, read, |_, _| false, make));
+        out.insert("links".into(), rebuilt(server, "links", "l", &sites, |_, _| None, read, |_, _| false, make));
     }
     if wants(F::Birthday) && now.birthday != values.birthday {
         let mut map = server.get("anniversaries").and_then(Value::as_object).cloned().unwrap_or_default();

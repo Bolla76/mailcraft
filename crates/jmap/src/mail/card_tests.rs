@@ -238,6 +238,67 @@ fn an_edited_address_keeps_the_parts_mailcraft_does_not_show() {
     assert_eq!(p["addresses"].as_object().unwrap().len(), 1);
 }
 
+/// A card with two addresses in one town, each with an apartment MailCraft doesn't show.
+fn two_addresses(contexts: [&str; 2]) -> Value {
+    let at = |street: &str, flat: &str, context: &str| {
+        json!({"components": [{"kind": "name", "value": street}, {"kind": "locality", "value": "Kingston upon Hull"},
+            {"kind": "apartment", "value": flat}], "contexts": {context: true}})
+    };
+    json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"},
+        "addresses": {"a1": at("1 Mill Lane", "A", contexts[0]), "a2": at("2 Engine Row", "B", contexts[1])}})
+}
+
+/// The apartments of `server`'s addresses once `change` is saved, by key.
+fn flats(server: &Value, change: impl Fn(&mut Vec<PostalAddress>)) -> Vec<(String, String)> {
+    let mut values = read(server).unwrap();
+    change(&mut values.addresses);
+    let p = patch(server, &values, &[ContactField::Addresses].into());
+    let flat = |a: &Value| {
+        let part = a["components"].as_array().unwrap().iter().find(|c| c["kind"] == "apartment");
+        part.map_or(String::new(), |part| part["value"].as_str().unwrap().to_string())
+    };
+    p["addresses"].as_object().unwrap().iter().map(|(k, a)| (k.clone(), flat(a))).collect()
+}
+
+#[test]
+fn an_address_edited_as_another_is_removed_keeps_its_own_hidden_parts() {
+    let is = |key: &str, flat: &str| (key.to_string(), flat.to_string());
+    let (apart, both_home) = (two_addresses(["private", "work"]), two_addresses(["private", "private"]));
+
+    // The first removed, the second edited: the one most like it, also where both have one label.
+    for server in [&apart, &both_home] {
+        let got = flats(server, |a| {
+            a.remove(0);
+            a[0].street = "22 Engine Row".into();
+        });
+        assert_eq!(got, [is("a2", "B")]);
+    }
+    // Its label changed with it, or its street another in the same town.
+    for (street, label) in [("22 Engine Row", "home"), ("5 Station Lane", "work")] {
+        let got = flats(&apart, |a| {
+            a.remove(0);
+            (a[0].street, a[0].label) = (street.into(), label.into());
+        });
+        assert_eq!(got, [is("a2", "B")], "{street}");
+    }
+    // Where it looks like neither, the only one with its label; with none, or two, it is a new one.
+    let moved = |label: &'static str| {
+        move |a: &mut Vec<PostalAddress>| *a = vec![PostalAddress { label: label.into(), street: "9 Quay".into(), ..Default::default() }]
+    };
+    assert_eq!(flats(&apart, moved("work")), [is("a2", "B")]);
+    assert_eq!(flats(&apart, moved("other")), [is("a3", "")]);
+    assert_eq!(flats(&both_home, moved("home")), [is("a3", "")]);
+    // The first removed, the second edited and one added: the new one gets nothing of the first.
+    let got = flats(&apart, |a| {
+        a[0] = PostalAddress { label: "other".into(), street: "9 Quay".into(), ..Default::default() };
+        a[1].street = "22 Engine Row".into();
+    });
+    assert_eq!(got, [is("a2", "B"), is("a3", "")]);
+    // Both edited beyond recognition: each stays the one it was, in order.
+    let got = flats(&both_home, |a| a.iter_mut().for_each(|a| (a.street, a.city) = ("9 Quay".into(), "Bath".into())));
+    assert_eq!(got, [is("a1", "A"), is("a2", "B")]);
+}
+
 #[test]
 fn a_cleared_full_name_on_a_name_with_no_parts_takes_the_name_away() {
     let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}});
