@@ -115,10 +115,12 @@ fn hide_archive(s: &mut Session, v: &Value) -> CmdResult {
 fn show_archive(s: &mut Session, v: &Value) -> CmdResult {
     let owner = archive_holder(s, v)?;
     let mut checking = false;
+    let held = s.mailbox.archive_of(owner).is_some();
     if let Some(server) = s.mailbox.account_mut(owner).ok().and_then(|a| a.ews.as_mut()) {
         // (What the server said of one that wasn't hidden stands until it answers: one more "none"
-        // settles it, and the way to ask stays.)
-        if server.archive_hidden {
+        // settles it, and the way to ask stays. Not for one still shown: asking for it brings it no
+        // nearer to going, with the changes that wait in it.)
+        if server.archive_hidden || held {
             (server.archive_hidden, server.archive_absent) = (false, 0);
         }
         server.archive_recheck = true;

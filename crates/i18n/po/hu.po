@@ -21936,8 +21936,8 @@ msgstr "A szervernek legalább {total} mappái vannak: a listájuk túl hosszú 
 #. interface
 #: crates/ui-egui/src/ews_mail.rs
 #, fuzzy
-msgid "The server has no online archive for this mailbox"
-msgstr "A kiszolgálón nincs online archívum ehhez a postafiókhoz"
+msgid "The server has no online archive for this mailbox ({account})"
+msgstr "A kiszolgálón nincs online archívum ehhez a postafiókhoz ({account})"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs

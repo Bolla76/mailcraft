@@ -21373,8 +21373,8 @@ msgstr "De server heeft minstens {total} mappen: hun lijst was te lang om volled
 #. interface
 #: crates/ui-egui/src/ews_mail.rs
 #, fuzzy
-msgid "The server has no online archive for this mailbox"
-msgstr "De server heeft geen onlinearchief voor dit postvak"
+msgid "The server has no online archive for this mailbox ({account})"
+msgstr "De server heeft geen onlinearchief voor dit postvak ({account})"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs

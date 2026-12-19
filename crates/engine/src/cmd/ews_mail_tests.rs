@@ -808,6 +808,13 @@ fn one_absent_answer_keeps_the_archive_and_two_take_it_away() {
     assert!(s.mailbox.archive_of(account).is_some(), "a Present in between starts the count again");
     apply_ews_mail(&mut s, probed(account, ArchiveSeen::Absent)).unwrap();
     assert!(s.mailbox.archive_of(account).is_none());
+    // Show Online Archive for one still shown: an odd answer before it doesn't count.
+    apply_ews_mail(&mut s, probed(account, ArchiveSeen::Present)).unwrap();
+    apply_ews_mail(&mut s, probed(account, ArchiveSeen::Absent)).unwrap();
+    s.run("account.archive.show", &json!({"account": account})).unwrap();
+    let said = apply_ews_mail(&mut s, probed(account, ArchiveSeen::Absent)).unwrap();
+    assert!(s.mailbox.archive_of(account).is_some(), "one answer since");
+    assert_eq!(said["noArchive"], false);
 }
 
 /// A mailbox the server said twice has no online archive isn't asked about in every run (#2683):

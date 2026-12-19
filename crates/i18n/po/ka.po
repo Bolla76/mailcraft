@@ -21968,8 +21968,8 @@ msgstr "სერვერზე სულ მცირე {total} საქა�
 #. interface
 #: crates/ui-egui/src/ews_mail.rs
 #, fuzzy
-msgid "The server has no online archive for this mailbox"
-msgstr "სერვერს ამ საფოსტო ყუთის ონლაინ არქივი არ აქვს"
+msgid "The server has no online archive for this mailbox ({account})"
+msgstr "სერვერს ამ საფოსტო ყუთის ონლაინ არქივი არ აქვს ({account})"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs

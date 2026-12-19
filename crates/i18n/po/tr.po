@@ -21973,8 +21973,8 @@ msgstr "sunucuda en az {total} klasör var: liste tek seferde okunamayacak kadar
 #. interface
 #: crates/ui-egui/src/ews_mail.rs
 #, fuzzy
-msgid "The server has no online archive for this mailbox"
-msgstr "Sunucuda bu posta kutusu için çevrimiçi arşiv yok"
+msgid "The server has no online archive for this mailbox ({account})"
+msgstr "Sunucuda bu posta kutusu için çevrimiçi arşiv yok ({account})"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs

@@ -22043,8 +22043,8 @@ msgstr "Strežnik ima vsaj {total} map: njihov seznam je bil predolg za branje v
 #. interface
 #: crates/ui-egui/src/ews_mail.rs
 #, fuzzy
-msgid "The server has no online archive for this mailbox"
-msgstr "Strežnik nima spletnega arhiva za ta nabiralnik"
+msgid "The server has no online archive for this mailbox ({account})"
+msgstr "Strežnik nima spletnega arhiva za ta nabiralnik ({account})"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs

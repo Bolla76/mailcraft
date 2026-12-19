@@ -22005,8 +22005,8 @@ msgstr "Serwer ma co najmniej {total} folderów: ich lista była zbyt długa, by
 #. interface
 #: crates/ui-egui/src/ews_mail.rs
 #, fuzzy
-msgid "The server has no online archive for this mailbox"
-msgstr "Serwer nie ma archiwum online dla tej skrzynki"
+msgid "The server has no online archive for this mailbox ({account})"
+msgstr "Serwer nie ma archiwum online dla tej skrzynki ({account})"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs

@@ -22003,8 +22003,8 @@ msgstr "Server má nejméně {total} složek: jejich seznam byl příliš dlouh�
 #. interface
 #: crates/ui-egui/src/ews_mail.rs
 #, fuzzy
-msgid "The server has no online archive for this mailbox"
-msgstr "Server nemá pro tuto schránku online archiv"
+msgid "The server has no online archive for this mailbox ({account})"
+msgstr "Server nemá pro tuto schránku online archiv ({account})"
 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
