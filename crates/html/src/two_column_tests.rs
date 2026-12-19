@@ -106,3 +106,31 @@ fn every_read_keeps_the_same_spacers() {
         assert_eq!(rows(&crate::parse_text_with_tables(html, None)), pane, "{html}");
     }
 }
+
+const FOOT_SPACER: &str = r#"<table><tr><td style="padding:10px 0 20px;font-size:1px;line-height:1px">&nbsp;</td></tr></table>"#;
+
+#[test]
+fn a_spacer_row_at_the_foot_of_a_cell_keeps_its_room_below_it() {
+    let html = format!(r#"<table><tr><td>Example Ltd{FOOT_SPACER}</td></tr></table><img src="cid:a@quillon.example" width="44" height="44">"#);
+    let blocks = parse(&html);
+    let picture = blocks.iter().find(|b| matches!(b.kind, BlockKind::Image { .. })).expect("the picture");
+    assert!(picture.gap >= 30, "{blocks:?}");
+}
+
+#[test]
+fn a_spacer_row_at_the_foot_of_a_column_is_room_at_the_foot_of_its_cell() {
+    let html = format!(r#"<table><tr><td>Example Ltd{FOOT_SPACER}</td><td>B</td></tr></table>"#);
+    let blocks = parse(&html);
+    let table = table_in(&blocks, 0).expect("a table");
+    let bottom = cells(table).first().and_then(|c| c.padding).map_or(0, |p: Insets| p.bottom);
+    assert_eq!(bottom, 30, "{table:?}");
+}
+
+#[test]
+fn a_margin_at_the_foot_of_a_cell_is_no_room_below_it() {
+    let html = r#"<table><tr><td><p style="margin:0 0 20px">Example Ltd</p></td><td>B</td></tr></table>"#;
+    let blocks = parse(html);
+    let table = table_in(&blocks, 0).expect("a table");
+    let bottom = cells(table).first().and_then(|c| c.padding).map_or(0, |p: Insets| p.bottom);
+    assert_eq!(bottom, 0, "{table:?}");
+}

@@ -1032,6 +1032,8 @@ struct Frame {
     space: u8,
     /// The pixels of margin waiting for the next block.
     gap: u8,
+    /// The pixels of spacer rows since the last block, kept by the cell when no block follows.
+    spacer: u8,
     /// The last thing added was a box on a line, held by the element with this id.
     after_box: Option<usize>,
     /// White space was written since that box.
@@ -1617,6 +1619,7 @@ impl Builder {
         if self.hidden == 0 && px > 0 {
             let frame = self.frame();
             frame.gap = frame.gap.saturating_add(px).min(MAX_BOX_PX);
+            frame.spacer = frame.spacer.saturating_add(px).min(MAX_BOX_PX);
         }
     }
 
@@ -1692,6 +1695,7 @@ impl Builder {
         block.gap = if frame.blocks.is_empty() { 0 } else { frame.gap };
         frame.space = 0;
         frame.gap = 0;
+        frame.spacer = 0;
         frame.blocks.push(block);
         let inset = self.inset_now();
         if let Some(block) = self.frame().blocks.last_mut() {
@@ -1749,6 +1753,7 @@ impl Builder {
                 block.gap = if frame.blocks.is_empty() { 0 } else { block.gap.max(frame.gap).max(pad.top) };
                 frame.space = 0;
                 frame.gap = 0;
+                frame.spacer = 0;
             }
             block.quote = block.quote.saturating_add(quote);
             block.inset =
@@ -2153,13 +2158,18 @@ impl Builder {
             mso_item: std::mem::take(&mut self.mso_item),
             inset: std::mem::take(&mut self.inset),
         };
-        self.frames.push(Frame { blocks: Vec::new(), space: 0, gap: 0, after_box: None, box_space: false, outer });
+        self.frames.push(Frame { blocks: Vec::new(), space: 0, gap: 0, spacer: 0, after_box: None, box_space: false, outer });
     }
 
     /// The blocks collected since [`Builder::enter_frame`].
     fn exit_frame(&mut self) -> Vec<Block> {
+        self.exit_frame_spaced().0
+    }
+
+    /// The blocks collected since [`Builder::enter_frame`], and the room of spacer rows after them.
+    fn exit_frame_spaced(&mut self) -> (Vec<Block>, u8) {
         self.flush();
-        let Some(frame) = self.frames.pop() else { return Vec::new() };
+        let Some(frame) = self.frames.pop() else { return (Vec::new(), 0) };
         self.quote = frame.outer.quote;
         self.lists = frame.outer.lists;
         self.pre = frame.outer.pre;
@@ -2167,7 +2177,7 @@ impl Builder {
         self.item = frame.outer.item;
         self.mso_item = frame.outer.mso_item;
         self.inset = frame.outer.inset;
-        frame.blocks
+        (frame.blocks, frame.spacer)
     }
 
     fn leave(&mut self, node: Node) {
@@ -2268,8 +2278,14 @@ impl Builder {
                 self.end_row(row);
             }
             Kind::CssTableOverflow => self.flush(),
-            Kind::Cell(cell) => {
-                let blocks = self.exit_frame();
+            Kind::Cell(mut cell) => {
+                let (blocks, spacer) = self.exit_frame_spaced();
+                // (Spacer rows at the foot of a cell keep their room as the cell's own, below.)
+                if spacer > 0 && !blocks.is_empty() {
+                    let mut padding = cell.padding.unwrap_or_default();
+                    padding.bottom = padding.bottom.saturating_add(spacer).min(MAX_BOX_PX);
+                    cell.padding = Some(padding);
+                }
                 self.end_cell(cell, blocks);
             }
         }
