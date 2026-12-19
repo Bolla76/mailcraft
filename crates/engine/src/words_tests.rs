@@ -696,6 +696,94 @@ mod in_step {
         assert!(s.let_go_of_words());
         assert_eq!(s.word_index(), crate::WordIndex::Off);
     }
+
+    #[test]
+    fn wake_words_invalidates_cached_rows_only_when_unparking() {
+        let tmp = Temp::new("wake-cache");
+        let (path, _, _) = kept(&tmp);
+        let mut s = session(&path);
+        s.wait_for_word_index();
+        assert!(s.let_go_of_words());
+        assert_eq!(s.word_index(), crate::WordIndex::Off);
+
+        // Cache an empty-search list while parked.
+        s.view.search.clear();
+        let _ = s.rows();
+        let builds_while_parked = s.list_builds();
+        assert_eq!(s.word_index(), crate::WordIndex::Off);
+
+        // Waking transitions Some -> None and invalidates list_cache so rows() reopens the index.
+        s.wake_words();
+        let _ = s.rows();
+        assert_ne!(s.word_index(), crate::WordIndex::Off, "rows() reopened the index after wake_words");
+        let builds_after_wake = s.list_builds();
+        assert!(builds_after_wake > builds_while_parked);
+
+        // Calling wake_words() again when not parked does not invalidate list_cache.
+        s.wait_for_word_index();
+        let _ = s.rows();
+        let builds_steady = s.list_builds();
+        s.wake_words();
+        let _ = s.rows();
+        assert_eq!(s.list_builds(), builds_steady);
+    }
+
+    #[test]
+    fn let_go_of_words_advances_maintenance_without_rows_and_preserves_removed_account_evidence() {
+        let tmp = Temp::new("parked-maint");
+        let (path, _, work) = kept(&tmp);
+        let file = crate::store::words_file(&path);
+        let holds = |f: &std::path::Path| std::fs::read(f).unwrap().windows(11).any(|w| w == b"nightingale");
+
+        // Case 1: background finished reading (building=false, complete=false because left==1).
+        // let_go_of_words() advances in_step() directly and releases without requiring rows().
+        let mut s = session(&path);
+        s.view.search.clear();
+        let _ = s.rows();
+        for _ in 0..200 {
+            if s.words().is_some_and(|w| !w.building()) {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(10));
+        }
+        assert!(s.words().is_some_and(|w| !w.building()));
+        assert!(s.let_go_of_words(), "advances maintenance and releases when background finished");
+        assert_eq!(s.word_index(), crate::WordIndex::Off);
+        assert!(holds(&file));
+
+        // Case 2: account removed while parked, then let_go_of_words() called a second time.
+        // Cleanup evidence must not be lost: either the background reopen is still running
+        // (returning false) or it already finished and purged the account.
+        s.run("account.remove", &json!({"id": work})).unwrap();
+        if !s.let_go_of_words() {
+            assert_ne!(s.word_index(), crate::WordIndex::Off, "kicked off non-blocking reopen");
+            for _ in 0..200 {
+                if s.words().is_some_and(|w| !w.building()) {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(10));
+            }
+            assert!(s.let_go_of_words(), "purged removed account and released");
+        }
+        assert_eq!(s.word_index(), crate::WordIndex::Off);
+        assert!(!holds(&file), "removed account words purged from disk");
+    }
+
+    #[test]
+    fn let_go_of_words_purges_removed_account_while_index_is_loaded() {
+        let tmp = Temp::new("loaded-remove");
+        let (path, _, work) = kept(&tmp);
+        let file = crate::store::words_file(&path);
+        let holds = |f: &std::path::Path| std::fs::read(f).unwrap().windows(11).any(|w| w == b"nightingale");
+
+        let mut s = session(&path);
+        s.wait_for_word_index();
+        assert!(holds(&file));
+        s.run("account.remove", &json!({"id": work})).unwrap();
+        assert!(s.let_go_of_words());
+        assert_eq!(s.word_index(), crate::WordIndex::Off);
+        assert!(!holds(&file), "account purged directly during let_go_of_words");
+    }
 }
 
 // ---- built in the background ----

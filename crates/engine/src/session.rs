@@ -3129,19 +3129,51 @@ impl Session {
     }
 
     /// Drop the in-memory word index while keeping its file on disk, and park it so non-search
-    /// list refreshes do not immediately reopen it. Returns `false` if a command, search, or
-    /// index build is in progress (or an account was removed and its words have not yet been
-    /// purged from disk).
+    /// list refreshes do not immediately reopen it. Advances non-blocking maintenance if the
+    /// background finished reading or an account was removed, and preserves account-removal
+    /// evidence across repeated calls while parked. Returns `false` if a command, search, or
+    /// index build is still in progress.
     pub fn let_go_of_words(&mut self) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
         {
             if self.swaps.is_some() || self.search_pass.is_some() {
                 return false;
             }
-            if self.words.as_ref().is_some_and(|w| w.building() || !w.complete() || w.account_gone(&self.mailbox)) {
-                return false;
+            // If already parked for this mailbox, preserve account-removal evidence across
+            // repeated calls: if an account from the earlier snapshot was removed, kick off
+            // non-blocking reopen/cleanup instead of overwriting the snapshot.
+            if self.words.is_none()
+                && let Some((parked_path, accounts)) = &self.words_parked
+                && self.path.as_ref() == Some(parked_path)
+            {
+                if accounts.iter().any(|a| self.mailbox.account(*a).is_none()) {
+                    self.words_parked = None;
+                    self.list_cache = None;
+                    self.words_in_step(false);
+                } else {
+                    let mut merged = accounts.clone();
+                    for a in &self.mailbox.accounts {
+                        if !merged.contains(&a.id) {
+                            merged.push(a.id);
+                        }
+                    }
+                    self.words_parked = Some((parked_path.clone(), merged));
+                    return true;
+                }
             }
-            self.words = None;
+            if let Some(mut words) = self.words.take() {
+                if words.building() {
+                    self.words = Some(words);
+                    return false;
+                }
+                if !words.complete() || words.account_gone(&self.mailbox) {
+                    words.in_step(&self.mailbox, &|m, budget| self.kept_text_within(m, budget));
+                    if words.building() || !words.complete() || words.account_gone(&self.mailbox) {
+                        self.words = Some(words);
+                        return false;
+                    }
+                }
+            }
             self.words_parked =
                 self.path.as_ref().filter(|_| self.index_words).map(|p| (p.clone(), self.mailbox.accounts.iter().map(|a| a.id).collect()));
             true
@@ -3153,10 +3185,12 @@ impl Session {
     }
 
     /// Allow a word index parked by [`Session::let_go_of_words`] to reopen on the next step.
+    /// Invalidates the cached list only when transitioning from parked to awake so visible frames
+    /// do not rebuild the list unnecessarily.
     pub fn wake_words(&mut self) {
         #[cfg(not(target_arch = "wasm32"))]
-        {
-            self.words_parked = None;
+        if self.words_parked.take().is_some() {
+            self.list_cache = None;
         }
     }
 
