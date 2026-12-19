@@ -2124,9 +2124,7 @@ impl AccountSetup {
                 if google && e.starts_with("sign-in failed") && e != NO_PASSWORD_HERE {
                     self.error = tl!("Google didn't accept the password. An account with 2-Step Verification needs an app password: make one on Google's App passwords page, then paste it here in place of your usual password.").to_string();
                     self.app_passwords = true;
-                } else if let Some(page) =
-                    app_password_page(&self.incoming.host).filter(|_| !google && e.starts_with("sign-in failed") && e != NO_PASSWORD_HERE)
-                {
+                } else if let Some(page) = self.app_password_here().filter(|_| !google && e.starts_with("sign-in failed") && e != NO_PASSWORD_HERE) {
                     self.error = fmt(
                         tl!(
                             "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
@@ -2137,6 +2135,15 @@ impl AccountSetup {
                 }
             }
         }
+    }
+
+    /// The provider's app-password page, when its password is the only one the check sends and
+    /// only to that provider. An outgoing server of anyone else's, or one with a sign-in of its
+    /// own, could be the one that refused, and is not where that provider's password belongs.
+    fn app_password_here(&self) -> Option<&'static AppPasswordPage> {
+        let page = app_password_page(&self.incoming.host)?;
+        let outgoing = self.outgoing.host.trim().trim_end_matches('.');
+        (outgoing.is_empty() || (outgoing.eq_ignore_ascii_case(page.smtp) && !self.outgoing_own_sign_in)).then_some(page)
     }
 
     /// Whether the host owes an answer: frames keep coming until it is in.
@@ -2507,7 +2514,7 @@ impl AccountSetup {
                         indented(ui, |ui| google_app_password_steps(ui, &t));
                     }
                 }
-                if let Some(page) = app_password_page(&self.incoming.host).filter(|_| self.edit.is_none() && self.oauth.is_none()) {
+                if let Some(page) = self.app_password_here().filter(|_| self.edit.is_none() && self.oauth.is_none()) {
                     disclosure(ui, tl!("How do I make an app password?"), &mut self.app_password_steps, &t);
                     if self.app_password_steps {
                         indented(ui, |ui| app_password_steps(ui, &t, page));
@@ -3200,6 +3207,8 @@ fn google_app_password_steps(ui: &mut Ui, t: &Tokens) {
 /// provider's own page is opened at (https, the provider's domain), and the steps in our words.
 pub(crate) struct AppPasswordPage {
     pub(crate) host: &'static str,
+    /// The provider's own outgoing server, the one other host its password goes to.
+    pub(crate) smtp: &'static str,
     pub(crate) service: &'static str,
     pub(crate) url: &'static str,
     steps: &'static [&'static str],
@@ -3217,11 +3226,18 @@ const YAHOO_STEPS: &[&str] = &[
 /// ([`google_app_password_steps`]), so its row has none. AOL's is its account-security page:
 /// AOL's help page could not be read to confirm a deeper link.
 pub(crate) const APP_PASSWORD_PAGES: &[AppPasswordPage] = &[
-    AppPasswordPage { host: "imap.gmail.com", service: "Google", url: GOOGLE_APP_PASSWORDS, steps: &[] },
-    AppPasswordPage { host: "imap.mail.yahoo.com", service: "Yahoo", url: "https://login.yahoo.com/account/security", steps: YAHOO_STEPS },
-    AppPasswordPage { host: "imap.aol.com", service: "AOL", url: "https://login.aol.com/account/security", steps: YAHOO_STEPS },
+    AppPasswordPage { host: "imap.gmail.com", smtp: "smtp.gmail.com", service: "Google", url: GOOGLE_APP_PASSWORDS, steps: &[] },
+    AppPasswordPage {
+        host: "imap.mail.yahoo.com",
+        smtp: "smtp.mail.yahoo.com",
+        service: "Yahoo",
+        url: "https://login.yahoo.com/account/security",
+        steps: YAHOO_STEPS,
+    },
+    AppPasswordPage { host: "imap.aol.com", smtp: "smtp.aol.com", service: "AOL", url: "https://login.aol.com/account/security", steps: YAHOO_STEPS },
     AppPasswordPage {
         host: "imap.mail.me.com",
+        smtp: "smtp.mail.me.com",
         service: "iCloud",
         url: "https://account.apple.com",
         steps: &[
@@ -3232,6 +3248,7 @@ pub(crate) const APP_PASSWORD_PAGES: &[AppPasswordPage] = &[
     },
     AppPasswordPage {
         host: "imap.fastmail.com",
+        smtp: "smtp.fastmail.com",
         service: "Fastmail",
         url: "https://app.fastmail.com/settings/security",
         steps: &[
