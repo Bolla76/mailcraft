@@ -1314,3 +1314,26 @@ fn small_background_catchup_does_not_repack_existing_slab() {
     assert_eq!(found(&reopened, "newcomer", words::BODY), [100]);
     assert_eq!(found(&reopened, "baseword0", words::BODY), [1]);
 }
+
+#[test]
+fn allocation_failure_during_replace_invalidates_old_slot_and_retries() {
+    let mut index = Index::new(None);
+    let old = message(1, "Old subject", "Ada", "alpha");
+    assert!(index.try_insert(Doc::of(&old, &old.body.text), None));
+    assert_eq!(found(&index, "old", words::ALL), [1]);
+
+    // Simulate OOM while replacing an already-indexed message: old slot must be invalidated
+    // so searches fall back to text, and the new message must not be recorded as indexed.
+    index.fail_word_alloc = true;
+    let updated = message(1, "New subject", "Ada", "brandnewtoken");
+    assert!(!index.try_insert(Doc::of(&updated, &updated.body.text), None));
+    assert!(index.slot_of(1).is_none());
+    assert!(found(&index, "old", words::ALL).is_empty());
+    assert!(found(&index, "brandnewtoken", words::ALL).is_empty());
+
+    // Once memory recovers, retrying indexes the replacement cleanly.
+    index.fail_word_alloc = false;
+    assert!(index.try_insert(Doc::of(&updated, &updated.body.text), None));
+    assert!(index.slot_of(1).is_some());
+    assert_eq!(found(&index, "brandnewtoken", words::ALL), [1]);
+}

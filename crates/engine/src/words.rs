@@ -510,6 +510,9 @@ pub struct Index {
     pending: Vec<u8>,
     /// Writing to the file failed: the index goes on in memory only.
     broken: bool,
+    /// Forces word arena allocation failure in unit tests.
+    #[cfg(test)]
+    fail_word_alloc: bool,
 }
 
 impl Index {
@@ -608,6 +611,10 @@ impl Index {
     }
 
     fn push_word(&mut self, word: &str) -> PushWord {
+        #[cfg(test)]
+        if self.fail_word_alloc {
+            return PushWord::OutOfMemory;
+        }
         if self.word_ends.len() >= MAX_WORDS {
             return PushWord::Full;
         }
@@ -994,8 +1001,18 @@ impl Index {
     /// Put `doc` in, in the place of what the index held of its message; `seen`: the message it
     /// was read from.
     pub fn insert(&mut self, doc: Doc, seen: Option<&Arc<Message>>) {
+        let _ = self.try_insert(doc, seen);
+    }
+
+    /// Put `doc` in, returning `false` if the slot limit or an arena allocation failure prevented
+    /// indexing it. On failure, any prior slot for `doc.id` is invalidated so searches fall back to
+    /// the message text instead of trusting a stale entry.
+    fn try_insert(&mut self, doc: Doc, seen: Option<&Arc<Message>>) -> bool {
         if self.slots.len() >= MAX_SLOTS {
-            return;
+            if let Some(old) = self.by_id.get(&doc.id).copied() {
+                self.kill(old, true);
+            }
+            return false;
         }
         let mut entries: Vec<(u32, u8)> = Vec::with_capacity(doc.words.len());
         for (word, mask) in doc.words {
@@ -1008,8 +1025,11 @@ impl Index {
                     }
                     PushWord::Full => continue,
                     PushWord::OutOfMemory => {
+                        if let Some(old) = self.by_id.get(&doc.id).copied() {
+                            self.kill(old, true);
+                        }
                         log::warn!("search: not enough memory to index a word; leaving document for later retry");
-                        return;
+                        return false;
                     }
                 },
             };
@@ -1039,6 +1059,7 @@ impl Index {
         if self.should_pack_postings() {
             self.pack_postings();
         }
+        true
     }
 
     /// Take message `id` out.
@@ -1548,8 +1569,15 @@ impl Words {
                         out.left += 1;
                         continue;
                     };
-                    index.insert(Doc::with_fingerprint(m, &text, fp), Some(m));
-                    out.read += 1;
+                    let had_slot = index.slot_of(m.id).is_some();
+                    if index.try_insert(Doc::with_fingerprint(m, &text, fp), Some(m)) {
+                        out.read += 1;
+                    } else {
+                        if had_slot {
+                            out.removed += 1;
+                        }
+                        out.left += 1;
+                    }
                 }
             }
             // Mail gone while the file was closed: its words leave the disk now, as an account
