@@ -78,7 +78,15 @@ const CHUNK: usize = 1 << 20;
 const MERGE_EXTRA: usize = 16_384;
 
 /// Minimum words with overflow postings before packing `overflow` back into the flat `slab`.
-const PACK_OVERFLOW: usize = 65_536;
+const PACK_OVERFLOW_WORDS: usize = 65_536;
+
+/// Minimum pending overflow bytes before packing `overflow` back into the flat `slab`.
+const PACK_OVERFLOW_BYTES: usize = 8 << 20;
+
+// Compile-time bounds: concatenated UTF-8 words fit in `u32` byte offsets (`word_ends`), and any
+// single word's gap-encoded postings (at most 5 varint bytes + 1 mask byte per slot) fit in `u32`.
+const _: () = assert!((MAX_WORDS as u64) * (words::MAX_WORD as u64) * 4 <= u32::MAX as u64);
+const _: () = assert!((MAX_SLOTS as u64) * 6 <= u32::MAX as u64);
 
 // ---- numbers ----
 
@@ -414,7 +422,7 @@ impl Postings {
 /// Location and last slot of one word's postings inside [`Index::slab`].
 #[derive(Clone, Copy, Debug)]
 struct SlabSlice {
-    start: u32,
+    start: usize,
     len: u32,
     /// Last slot stored in `slab[start..start + len]`, or `u32::MAX` if empty.
     last: u32,
@@ -457,6 +465,8 @@ pub struct Index {
     slab_ranges: Vec<SlabSlice>,
     /// Sparse postings appended to a word after it was placed in `slab`.
     overflow: HashMap<u32, Postings>,
+    /// Total encoded bytes currently held across `overflow`.
+    overflow_bytes: usize,
     slots: Vec<Slot>,
     by_id: HashMap<Id, u32>,
     dead: usize,
@@ -590,12 +600,21 @@ impl Index {
     fn push_posting(&mut self, word_id: u32, slot: u32, mask: u8) -> bool {
         let Some(range) = self.slab_ranges.get(word_id as usize) else { return false };
         match self.overflow.entry(word_id) {
-            std::collections::hash_map::Entry::Occupied(mut o) => o.get_mut().push(slot, mask),
+            std::collections::hash_map::Entry::Occupied(mut o) => {
+                let p = o.get_mut();
+                let before = p.bytes.len();
+                if !p.push(slot, mask) {
+                    return false;
+                }
+                self.overflow_bytes = self.overflow_bytes.saturating_add(p.bytes.len().saturating_sub(before));
+                true
+            }
             std::collections::hash_map::Entry::Vacant(v) => {
                 let mut p = Postings { bytes: Vec::new(), last: (range.last != u32::MAX).then_some(range.last) };
                 if !p.push(slot, mask) {
                     return false;
                 }
+                self.overflow_bytes = self.overflow_bytes.saturating_add(p.bytes.len());
                 v.insert(p);
                 true
             }
@@ -606,8 +625,8 @@ impl Index {
         let Some(range) = self.slab_ranges.get(word_id as usize) else { return };
         let mut slot: Option<u32> = None;
         if range.len > 0 {
-            let Some(end) = (range.start as usize).checked_add(range.len as usize) else { return };
-            let Some(bytes) = self.slab.get(range.start as usize..end) else { return };
+            let Some(end) = range.start.checked_add(range.len as usize) else { return };
+            let Some(bytes) = self.slab.get(range.start..end) else { return };
             if !decode_postings(bytes, &mut slot, &mut f) {
                 return;
             }
@@ -615,6 +634,16 @@ impl Index {
         if let Some(ov) = self.overflow.get(&word_id) {
             let _ = decode_postings(&ov.bytes, &mut slot, &mut f);
         }
+    }
+
+    fn should_merge_extra(&self) -> bool {
+        self.extra.len() >= MERGE_EXTRA && self.extra.len().saturating_mul(4) >= self.order.len()
+    }
+
+    fn should_pack_postings(&self) -> bool {
+        self.overflow.len() >= PACK_OVERFLOW_WORDS
+            && self.overflow_bytes >= PACK_OVERFLOW_BYTES
+            && self.overflow_bytes.saturating_mul(2) >= self.slab.len()
     }
 
     /// Merge the sorted delta `extra` into the sorted base `order` in linear time.
@@ -647,31 +676,40 @@ impl Index {
         }
         let extra_bytes = self.overflow.values().try_fold(0usize, |acc, p| acc.checked_add(p.bytes.len()));
         let Some(total) = extra_bytes.and_then(|e| self.slab.len().checked_add(e)) else { return };
-        if u32::try_from(total).is_err() {
+        let mut new_slab = Vec::new();
+        if new_slab.try_reserve_exact(total).is_err() {
             return;
         }
-        let mut new_slab = Vec::with_capacity(total);
+        let mut remaining: HashMap<u32, Postings> = HashMap::new();
+        let mut remaining_bytes = 0usize;
         for (idx, range) in self.slab_ranges.iter_mut().enumerate() {
             let Ok(id) = u32::try_from(idx) else { break };
-            let old_start = range.start as usize;
-            let old_end = old_start.saturating_add(range.len as usize);
-            let old_slice = if range.len > 0 { self.slab.get(old_start..old_end).unwrap_or(&[]) } else { &[] };
-            let new_start = new_slab.len() as u32;
+            let old_end = range.start.saturating_add(range.len as usize);
+            let old_slice = if range.len > 0 { self.slab.get(range.start..old_end).unwrap_or(&[]) } else { &[] };
+            let new_start = new_slab.len();
             new_slab.extend_from_slice(old_slice);
             if let Some(ov) = self.overflow.get(&id) {
-                new_slab.extend_from_slice(&ov.bytes);
-                range.last = ov.last.unwrap_or(u32::MAX);
+                let combined_len = old_slice.len().checked_add(ov.bytes.len()).and_then(|n| u32::try_from(n).ok());
+                if let Some(len) = combined_len {
+                    new_slab.extend_from_slice(&ov.bytes);
+                    range.last = ov.last.unwrap_or(u32::MAX);
+                    range.start = new_start;
+                    range.len = len;
+                } else {
+                    remaining_bytes = remaining_bytes.saturating_add(ov.bytes.len());
+                    remaining.insert(id, ov.clone());
+                    range.start = new_start;
+                }
+            } else {
+                range.start = new_start;
             }
-            range.start = new_start;
-            range.len = (new_slab.len() as u32).saturating_sub(new_start);
         }
         self.slab = new_slab;
-        self.overflow = HashMap::new();
+        self.overflow = remaining;
+        self.overflow_bytes = remaining_bytes;
     }
 
-    fn pack_in_memory(&mut self) {
-        self.merge_extra();
-        self.pack_postings();
+    fn shrink_arenas(&mut self) {
         self.word_bytes.shrink_to_fit();
         self.word_ends.shrink_to_fit();
         self.order.shrink_to_fit();
@@ -679,6 +717,29 @@ impl Index {
         self.slab_ranges.shrink_to_fit();
         self.slots.shrink_to_fit();
         self.by_id.shrink_to_fit();
+    }
+
+    fn pack_in_memory(&mut self) {
+        self.merge_extra();
+        self.pack_postings();
+        self.shrink_arenas();
+    }
+
+    /// Pack deltas at the end of a background build only for an initial build or when the delta
+    /// has grown enough to justify copying the existing base arena.
+    fn finish_build(&mut self) {
+        let mut changed = false;
+        if !self.extra.is_empty() && (self.order.is_empty() || self.should_merge_extra()) {
+            self.merge_extra();
+            changed = true;
+        }
+        if !self.overflow.is_empty() && (self.slab.is_empty() || self.should_pack_postings()) {
+            self.pack_postings();
+            changed = true;
+        }
+        if changed {
+            self.shrink_arenas();
+        }
     }
 
     /// Take in one record read back from the file.
@@ -755,9 +816,9 @@ impl Index {
                     if target.last != u32::MAX || self.overflow.contains_key(&word) {
                         return None;
                     }
-                    let start = u32::try_from(self.slab.len()).ok()?;
+                    let start = self.slab.len();
                     let len_u32 = u32::try_from(slice.len()).ok()?;
-                    let _ = start.checked_add(len_u32)?;
+                    let _ = start.checked_add(len_u32 as usize)?;
                     self.slab.extend_from_slice(slice);
                     if let Some(target) = self.slab_ranges.get_mut(word as usize) {
                         *target = SlabSlice { start, len: len_u32, last: last.unwrap_or(u32::MAX) };
@@ -927,10 +988,10 @@ impl Index {
         if let Some(m) = seen {
             self.note_seen(m);
         }
-        if self.extra.len() >= MERGE_EXTRA && self.extra.len().saturating_mul(4) >= self.order.len() {
+        if self.should_merge_extra() {
             self.merge_extra();
         }
-        if self.overflow.len() >= PACK_OVERFLOW && self.overflow.len().saturating_mul(2) >= self.slab_ranges.len() {
+        if self.should_pack_postings() {
             self.pack_postings();
         }
     }
@@ -1008,6 +1069,8 @@ impl Index {
         let mut word_ends: Vec<u32> = Vec::new();
         let mut slab: Vec<u8> = Vec::new();
         let mut slab_ranges: Vec<SlabSlice> = Vec::new();
+        let mut overflow: HashMap<u32, Postings> = HashMap::new();
+        let mut overflow_bytes = 0usize;
         let mut fresh = Postings::default();
         for &id in &self.order {
             fresh.bytes.clear();
@@ -1019,20 +1082,29 @@ impl Index {
             });
             if fresh.last.is_some() {
                 let w = self.word(id);
-                let (Some(new_end), Some(start), Some(len)) = (
-                    word_bytes.len().checked_add(w.len()).and_then(|e| u32::try_from(e).ok()),
-                    u32::try_from(slab.len()).ok(),
-                    u32::try_from(fresh.bytes.len()).ok(),
-                ) else {
-                    continue;
+                let Some(new_end) = word_bytes.len().checked_add(w.len()).and_then(|e| u32::try_from(e).ok()) else {
+                    log::warn!("search: word arena exceeded u32 offset limit during compaction; keeping existing index");
+                    return;
                 };
-                if start.checked_add(len).is_none() {
-                    continue;
-                }
+                let Ok(new_id) = u32::try_from(word_ends.len()) else {
+                    log::warn!("search: word count exceeded u32 during compaction; keeping existing index");
+                    return;
+                };
+                let start = slab.len();
+                let range = match (u32::try_from(fresh.bytes.len()).ok(), start.checked_add(fresh.bytes.len())) {
+                    (Some(len), Some(_)) => {
+                        slab.extend_from_slice(&fresh.bytes);
+                        SlabSlice { start, len, last: fresh.last.unwrap_or(u32::MAX) }
+                    }
+                    _ => {
+                        overflow_bytes = overflow_bytes.saturating_add(fresh.bytes.len());
+                        overflow.insert(new_id, fresh.clone());
+                        SlabSlice::EMPTY
+                    }
+                };
                 word_bytes.push_str(w);
                 word_ends.push(new_end);
-                slab.extend_from_slice(&fresh.bytes);
-                slab_ranges.push(SlabSlice { start, len, last: fresh.last.unwrap_or(u32::MAX) });
+                slab_ranges.push(range);
             }
         }
         let new_count = word_ends.len();
@@ -1044,11 +1116,12 @@ impl Index {
         self.extra = BTreeMap::new();
         self.slab = slab;
         self.slab_ranges = slab_ranges;
-        self.overflow = HashMap::new();
+        self.overflow = overflow;
+        self.overflow_bytes = overflow_bytes;
         self.dead = 0;
         self.new_words_from = new_count as u32;
         self.pending.clear();
-        self.pack_in_memory();
+        self.shrink_arenas();
         let Some(file) = self.file.clone() else { return };
         match self.write_whole(&file) {
             Ok(len) => {
@@ -1103,8 +1176,8 @@ impl Index {
         for (idx, range) in self.slab_ranges.iter().enumerate() {
             let id = idx as u32;
             let base = if range.len > 0 {
-                let end = (range.start as usize).saturating_add(range.len as usize);
-                self.slab.get(range.start as usize..end).unwrap_or(&[])
+                let end = range.start.saturating_add(range.len as usize);
+                self.slab.get(range.start..end).unwrap_or(&[])
             } else {
                 &[]
             };
@@ -1532,7 +1605,7 @@ fn build(shared: &Shared, mailbox: &Path, mut messages: Vec<Arc<Message>>, open:
         if index.wants_compacting() {
             index.compact();
         } else {
-            index.pack_in_memory();
+            index.finish_build();
         }
     }
 }

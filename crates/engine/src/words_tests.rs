@@ -1264,3 +1264,53 @@ fn large_incremental_insert_merges_flushes_reopens_and_compacts() {
     assert!(found(&final_open, "tok000000", words::BODY).is_empty());
     assert_eq!(found(&final_open, &last_word, words::BODY), [id - 1]);
 }
+
+#[test]
+fn initial_build_packs_into_flat_slab() {
+    let mut index = Index::new(None);
+    for i in 0..5u64 {
+        let m = message(i + 1, "Initial", "Ada", &format!("alpha beta word{i}"));
+        index.insert(Doc::of(&m, &m.body.text), None);
+    }
+    assert!(index.slab.is_empty());
+    assert!(!index.overflow.is_empty());
+    index.finish_build();
+    assert!(index.extra.is_empty());
+    assert!(index.overflow.is_empty());
+    assert_eq!(index.overflow_bytes, 0);
+    assert!(!index.slab.is_empty());
+    assert_eq!(found(&index, "alpha", words::BODY), [1, 2, 3, 4, 5]);
+    assert_eq!(found(&index, "word4", words::BODY), [5]);
+}
+
+#[test]
+fn small_background_catchup_does_not_repack_existing_slab() {
+    let tmp = Temp::new("small-catchup");
+    let file = tmp.file();
+    let mut index = Index::new(Some(file.clone()));
+    for i in 0..20u64 {
+        let m = message(i + 1, "Base", "Ada", &format!("common baseword{i}"));
+        index.insert(Doc::of(&m, &m.body.text), None);
+    }
+    index.flush();
+    // Reopen so existing postings reside in `slab` and `order`.
+    let mut reopened = Index::open(&file).unwrap();
+    let base_slab_len = reopened.slab.len();
+    assert!(base_slab_len > 0 && reopened.overflow.is_empty() && reopened.overflow_bytes == 0);
+
+    // Append a small delta touching an existing word ("common") and adding one new word.
+    let extra_msg = message(100, "Delta", "Ada", "common newcomer");
+    reopened.insert(Doc::of(&extra_msg, &extra_msg.body.text), None);
+    let expected_overflow_bytes: usize = reopened.overflow.values().map(|p| p.bytes.len()).sum();
+    assert_eq!(reopened.overflow_bytes, expected_overflow_bytes);
+    assert!(!reopened.should_pack_postings());
+
+    // `finish_build` leaves the small delta searchable in place without copying `slab`.
+    reopened.finish_build();
+    assert_eq!(reopened.slab.len(), base_slab_len);
+    assert!(!reopened.overflow.is_empty());
+    assert!(!reopened.extra.is_empty());
+    assert_eq!(found(&reopened, "common", words::BODY).len(), 21);
+    assert_eq!(found(&reopened, "newcomer", words::BODY), [100]);
+    assert_eq!(found(&reopened, "baseword0", words::BODY), [1]);
+}
