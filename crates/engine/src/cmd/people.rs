@@ -219,14 +219,21 @@ fn labeled(v: &Value, k: &str) -> Option<Vec<Labeled>> {
     )
 }
 
-fn postal(a: &Value) -> PostalAddress {
+/// The postal address `a` says. A field sent back as one of the contact's addresses (`had`) has it
+/// stays as it was, also where it is longer than one typed here may be.
+fn postal(a: &Value, had: &[PostalAddress]) -> PostalAddress {
+    let field = |key: &str, of: fn(&PostalAddress) -> &String, typed: String| match p::str(a, key) {
+        Some(sent) if had.iter().any(|old| of(old) == sent) => sent.to_string(),
+        _ => typed,
+    };
+    let typed = |key: &str| line(a, key).unwrap_or_default();
     PostalAddress {
-        label: line(a, "label").unwrap_or_else(|| "work".into()),
-        street: p::str(a, "street").unwrap_or("").trim().chars().take(500).collect(),
-        city: line(a, "city").unwrap_or_default(),
-        region: line(a, "region").unwrap_or_default(),
-        postal_code: line(a, "postalCode").unwrap_or_default(),
-        country: line(a, "country").unwrap_or_default(),
+        label: field("label", |o| &o.label, line(a, "label").unwrap_or_else(|| "work".into())),
+        street: field("street", |o| &o.street, p::str(a, "street").unwrap_or("").trim().chars().take(500).collect()),
+        city: field("city", |o| &o.city, typed("city")),
+        region: field("region", |o| &o.region, typed("region")),
+        postal_code: field("postalCode", |o| &o.postal_code, typed("postalCode")),
+        country: field("country", |o| &o.country, typed("country")),
     }
 }
 
@@ -276,17 +283,13 @@ fn apply(c: &mut Contact, v: &Value) -> Result<(), CmdError> {
         }
     }
     if let Some(list) = v.get("addresses").and_then(Value::as_array) {
-        // (One sent back as it was stays as it was, also where it is longer than one typed here may be.)
-        let old: Vec<(Value, PostalAddress)> = c.addresses.iter().map(|a| (serde_json::json!(a), a.clone())).collect();
-        let had = |a: &Value| old.iter().find(|(sent, _)| sent == a).map(|(_, a)| a.clone());
         // (A contact that has more than a hundred, from its server, keeps them.)
         let most = c.addresses.len().max(100);
-        c.addresses =
-            list.iter().take(most).filter(|a| a.is_object()).map(|a| had(a).unwrap_or_else(|| postal(a))).filter(|a| !a.is_empty()).collect();
+        c.addresses = list.iter().take(most).filter(|a| a.is_object()).map(|a| postal(a, &c.addresses)).filter(|a| !a.is_empty()).collect();
     }
     // `address` sets the first one and leaves the others.
     if let Some(a) = v.get("address").filter(|a| a.is_object()) {
-        let addr = postal(a);
+        let addr = postal(a, &c.addresses);
         c.addresses = if addr.is_empty() {
             c.addresses.iter().skip(1).cloned().collect()
         } else {

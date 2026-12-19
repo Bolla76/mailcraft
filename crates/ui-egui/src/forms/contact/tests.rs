@@ -136,7 +136,13 @@ fn each_of_a_contacts_addresses_is_edited_on_its_own() {
     f.addresses[1] = no_address("home");
     let (command, params) = f.command();
     s.run(command, &params).unwrap();
-    assert_eq!(s.mailbox.contact(lin).unwrap().addresses, [work, long]);
+    assert_eq!(s.mailbox.contact(lin).unwrap().addresses, [work.clone(), long.clone()]);
+    // One field changed, the others of that address stay as they were too.
+    let mut f = ContactForm::edit(&s, &json!({"id": lin})).unwrap();
+    f.addresses[1].country = "Norland".into();
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    assert_eq!(s.mailbox.contact(lin).unwrap().addresses, [work, PostalAddress { country: "Norland".into(), ..long }]);
 }
 
 /// An address a synchronisation brings while the form is open is kept when another is changed and
