@@ -433,12 +433,8 @@ impl MailApp {
             // they were: it is quiet ([`crate::ews_folder_look`]).
             let kept = self.folder_look_running(account).then(|| (self.session.sync_progress.clone(), self.session.sync_status.clone()));
             let quiet_look = kept.is_some();
-            // (What waited to go before a piece that says what became of what the run took up.)
-            let before = says_what_went_up(&piece).then(|| self.waiting_to_go(account));
-            let applied = apply_ews_mail(&mut self.session, piece);
-            if let Some(before) = before {
-                self.run_line_down(account, before);
-            }
+            let (applied, took) = self.take_counted(account, piece, apply_ews_mail);
+            self.run_line_down(account, took);
             if let Some((progress, status)) = kept {
                 (self.session.sync_progress, self.session.sync_status) = (progress, status);
             }
@@ -534,14 +530,31 @@ impl MailApp {
         }
     }
 
-    /// The run under way of `account` took in a piece that said what became of something it took
-    /// up, `before` being what waited to go just before it: what the server took lowers the line
-    /// a change of the owner's is told by ([`MailApp::auto_sync`]). The line is what waited when
-    /// the run began, and the run takes that up first: left where it was, a message the owner sends
-    /// afterwards doesn't cross it, and waits in the Outbox for the whole read to end. Lowered only
-    /// by what the piece itself took, so that what the owner did meanwhile still counts.
-    fn run_line_down(&mut self, account: Id, before: usize) {
-        let took = before.saturating_sub(self.waiting_to_go(account));
+    /// Take in `piece` of a run of `account` with `apply` ([`apply_ews_mail`]): what that answered,
+    /// and how much of what waited to go the piece took when it says what became of something the
+    /// run took up ([`says_what_went_up`]; else none). What waits is counted before and after at
+    /// one time, so that a message whose Send time comes while the piece is taken in counts as
+    /// still waiting both times, not as one taken up less (#2950 review).
+    pub(crate) fn take_counted<R>(
+        &mut self,
+        account: Id,
+        piece: EwsMailResult,
+        apply: impl FnOnce(&mut mailcraft_engine::Session, EwsMailResult) -> R,
+    ) -> (R, usize) {
+        let now = self.session.now();
+        let before = says_what_went_up(&piece).then(|| self.waiting_to_go_at(account, now));
+        let applied = apply(&mut self.session, piece);
+        let took = before.map_or(0, |before| before.saturating_sub(self.waiting_to_go_at(account, now)));
+        (applied, took)
+    }
+
+    /// The run under way of `account` took in a piece that took up `took` of what waited to go
+    /// ([`MailApp::take_counted`]): that lowers the line a change of the owner's is told by
+    /// ([`MailApp::auto_sync`]). The line is what waited when the run began, and the run takes that
+    /// up first: left where it was, a message the owner sends afterwards doesn't cross it, and
+    /// waits in the Outbox for the whole read to end. Lowered only by what the piece itself took,
+    /// so that what the owner did meanwhile still counts.
+    pub(crate) fn run_line_down(&mut self, account: Id, took: usize) {
         if took == 0 {
             return;
         }

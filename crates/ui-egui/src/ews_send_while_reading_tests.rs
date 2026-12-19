@@ -258,3 +258,42 @@ fn a_message_sent_right_after_a_run_beside_the_first_took_up_what_waited_calls_i
     assert!(jobs.lock().unwrap()[at].cancel.load(Ordering::Relaxed), "its run is called off for the message to go first");
     assert!(app.waiting_to_go(first) == 0 && !jobs.lock().unwrap()[0].cancel.load(Ordering::Relaxed), "the first account's read goes on");
 }
+
+/// A message the owner sent for later falls due while the run's piece saying what went up is taken
+/// in. What waits is counted before and after that piece at one time: counted after at the later
+/// time, the message would seem to stand for the change the piece took, the line would stay up, and
+/// the message would wait for the whole read. Counted at one time, the piece took the change, the
+/// line comes down, and the message, due by the next look, calls the read off and goes first. (The
+/// extra runs beside the first take their pieces in the same way, [`MailApp::take_counted`].)
+#[test]
+fn a_message_falling_due_while_a_piece_is_taken_in_is_not_counted_as_what_the_piece_took() {
+    const T: i64 = 1_700_000_100;
+    let (mut app, account, message, jobs) = window();
+    app.session.clock.now = Some(T);
+    app.execute("mail.new", json!({"account": account, "to": "bo@example.org", "subject": "Later"})).unwrap();
+    let later = app.execute("compose.sendLater", json!({"at": T + 120})).unwrap()["id"].as_u64().unwrap();
+    app.execute("mail.markRead", json!({"ids": [message]})).unwrap();
+    assert_eq!(app.waiting_to_go(account), 1, "the read mark waits; the message not yet");
+    assert_eq!(app.execute("ui.sync", json!({"account": account})).unwrap()["started"], true);
+    assert!(jobs.lock().unwrap()[0].request.sends.is_empty(), "not before its time");
+    let [change]: [MessageChange; 1] = changes_of(&jobs, 0).try_into().unwrap();
+    // The server took the read mark; the message's time comes while that is taken in.
+    let answer = EwsMailResult { messages: vec![done(change)], ..piece(account) };
+    let (applied, took) = app.take_counted(account, answer, |s, p| {
+        let applied = apply_ews_mail(s, p);
+        s.clock.now = Some(T + 180);
+        applied
+    });
+    applied.unwrap();
+    assert_eq!(took, 1, "the piece took the read mark");
+    app.run_line_down(account, took);
+    assert_eq!(app.waiting_to_go(account), 1, "the message is due");
+    look(&mut app);
+    assert!(jobs.lock().unwrap()[0].cancel.load(Ordering::Relaxed), "the read is called off for the message to go first");
+    jobs.lock().unwrap()[0].tx.send(EwsMailResult { partial: false, stopped: true, ..piece(account) }).unwrap();
+    app.poll_sync();
+    app.auto_sync();
+    let jobs = jobs.lock().unwrap();
+    let [_, again] = jobs.as_slice() else { panic!("the run is made again") };
+    assert_eq!(again.request.sends.iter().map(|up| up.message).collect::<Vec<_>>(), [later]);
+}

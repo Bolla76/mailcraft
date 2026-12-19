@@ -5188,6 +5188,11 @@ impl MailApp {
         mailcraft_engine::sync_driver::waiting_to_go(&self.session, account)
     }
 
+    /// [`Self::waiting_to_go`] at `now`, for two counts that have to be at one time (#2950).
+    pub(crate) fn waiting_to_go_at(&self, account: Id, now: i64) -> usize {
+        mailcraft_engine::sync_driver::waiting_to_go_at(&self.session, account, now)
+    }
+
     /// A run of `account` is over: what still waits to go to its server, and when that was seen.
     /// What a server refused, or what waits on the owner, then doesn't start a run every few
     /// seconds ([`MailApp::auto_sync`]), whichever way the account is kept in step.
