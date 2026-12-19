@@ -56,14 +56,20 @@ impl Written {
 }
 
 impl Written {
-    /// The stretch of the text as written that `part` of the text handed to egui shows: from the
-    /// first of its characters to the last, as written.
-    pub fn stretch(&self, part: Range<usize>) -> Range<usize> {
-        let from = self.from.get(part.start.min(self.from.len())..part.end.min(self.from.len())).unwrap_or_default();
-        match (from.iter().min(), from.iter().max()) {
-            (Some(&first), Some(&last)) => first as usize..last as usize + 1,
-            _ => part.start..part.start,
+    /// The stretches of the text as written that `part` of the text handed to egui shows, in
+    /// their written order: one, unless `part` cuts through a part that was turned round.
+    pub fn stretches(&self, part: Range<usize>) -> Vec<Range<usize>> {
+        let mut at: Vec<usize> =
+            self.from.get(part.start.min(self.from.len())..part.end.min(self.from.len())).unwrap_or_default().iter().map(|&n| n as usize).collect();
+        at.sort_unstable();
+        let mut stretches: Vec<Range<usize>> = Vec::new();
+        for n in at {
+            match stretches.last_mut() {
+                Some(last) if last.end == n => last.end = n + 1,
+                _ => stretches.push(n..n + 1),
+            }
         }
+        stretches
     }
 }
 
@@ -96,11 +102,23 @@ pub fn job(fonts: &mut FontsView<'_>, job: LayoutJob) -> (LayoutJob, Option<Writ
             let line = if job.break_on_newline { before.matches('\n').count() } else { 0 };
             let Some(row) = rows.get(line) else { continue };
             // Mirrored: the row has it the other way round and nowhere as written. When it has
-            // both (the same number once each way), it is left as the toolkit draws it.
+            // both (`12` and `21` in one line, each drawn as the other), the shaper went by the
+            // line's first letter, as it does in a line in one font: from the right, all of it.
             let written: String = piece.chars().filter(|&c| !is_mark(c)).collect();
             let backwards: String = written.chars().rev().collect();
-            if backwards == written || !stands_in(row, &backwards) || stands_in(row, &written) {
+            if backwards == written || !stands_in(row, &backwards) {
                 continue;
+            }
+            if stands_in(row, &written) {
+                let line_start = before.rfind('\n').map_or(range.start, |at| range.start + at + 1);
+                let line_text = job.text.get(line_start..range.end).unwrap_or_default();
+                let line_text = line_text.split('\n').next().unwrap_or_default();
+                let mut utf8 = [0u8; 4];
+                let from_the_right =
+                    line_text.chars().find(|c| c.is_alphabetic()).is_some_and(|c| mailcraft_html::has_right_to_left(c.encode_utf8(&mut utf8)));
+                if !from_the_right {
+                    continue;
+                }
             }
             turned.push(from..to);
         }

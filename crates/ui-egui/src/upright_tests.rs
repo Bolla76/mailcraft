@@ -144,8 +144,9 @@ fn a_copy_of_part_of_a_turned_number_gives_the_digits_highlighted() {
     assert_eq!(kept.part(2..4), "34");
     assert_eq!(kept.part(0..6), written);
     assert_eq!(kept.part(4..99), "12", "a part past the end stops at it");
-    assert_eq!(kept.stretch(2..4), 4..6, "the written `34`");
-    assert_eq!(kept.stretch(0..2), 0..2, "what isn't turned is where it is");
+    assert_eq!(kept.stretches(2..4), vec![4..6], "the written `34`");
+    assert_eq!(kept.stretches(0..2), vec![0..2], "what isn't turned is where it is");
+    assert_eq!(kept.stretches(0..3), [0..2, 5..6], "`م ` and the `4` shown beside it, not the digits between");
     let (from, to) = (5, 2);
     assert_eq!(kept.part(from..to), "", "a part that ends before it starts is nothing");
     // A letter keeps its mark when its word is turned, and a part with the letter has both.
@@ -166,4 +167,17 @@ fn a_mirrored_number_is_turned_though_the_same_number_is_drawn_right_in_another_
     let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), two);
     assert_eq!(shown.text, "فاتورة 6202 2026");
     assert_eq!(kept.as_ref().map(Written::text), Some("فاتورة 2026 2026"));
+}
+
+#[test]
+fn a_number_and_its_digits_the_other_way_round_in_one_line_are_both_turned() {
+    let mut fonts = fonts();
+    // `12` is drawn as `21` and `21` as `12`: the row has both. The line reads from the right
+    // from its first letter on, so both were drawn mirrored.
+    let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), one("رقم 12 و 21"));
+    assert_eq!(shown.text, "رقم 21 و 12");
+    assert_eq!(kept.as_ref().map(Written::text), Some("رقم 12 و 21"));
+    // A line that begins with a Latin word is shaped from the left: neither is turned.
+    let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), one("Ref 12 رقم 21"));
+    assert_eq!((shown.text.as_str(), kept), ("Ref 12 رقم 21", None));
 }
