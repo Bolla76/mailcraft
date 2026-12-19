@@ -419,6 +419,26 @@ impl Postings {
     }
 }
 
+/// Append `bytes` to `buf` using fallible reservation, falling back to exact capacity so growth
+/// near `isize::MAX` (e.g., 32-bit targets) does not abort by doubling capacity.
+fn try_extend_bytes(buf: &mut Vec<u8>, bytes: &[u8]) -> bool {
+    if buf.try_reserve(bytes.len()).is_err() && buf.try_reserve_exact(bytes.len()).is_err() {
+        return false;
+    }
+    buf.extend_from_slice(bytes);
+    true
+}
+
+/// Append `s` to `buf` using fallible reservation, falling back to exact capacity so growth near
+/// `isize::MAX` (e.g., 32-bit targets) does not abort by doubling capacity.
+fn try_push_str(buf: &mut String, s: &str) -> bool {
+    if buf.try_reserve(s.len()).is_err() && buf.try_reserve_exact(s.len()).is_err() {
+        return false;
+    }
+    buf.push_str(s);
+    true
+}
+
 /// Location and last slot of one word's postings inside [`Index::slab`].
 #[derive(Clone, Copy, Debug)]
 struct SlabSlice {
@@ -584,7 +604,9 @@ impl Index {
         }
         let id = u32::try_from(self.word_ends.len()).ok()?;
         let new_end = u32::try_from(self.word_bytes.len().checked_add(word.len())?).ok()?;
-        self.word_bytes.push_str(word);
+        if self.word_ends.try_reserve(1).is_err() || self.slab_ranges.try_reserve(1).is_err() || !try_push_str(&mut self.word_bytes, word) {
+            return None;
+        }
         self.word_ends.push(new_end);
         self.slab_ranges.push(SlabSlice::EMPTY);
         Some(id)
@@ -819,7 +841,9 @@ impl Index {
                     let start = self.slab.len();
                     let len_u32 = u32::try_from(slice.len()).ok()?;
                     let _ = start.checked_add(len_u32 as usize)?;
-                    self.slab.extend_from_slice(slice);
+                    if !try_extend_bytes(&mut self.slab, slice) {
+                        return None;
+                    }
                     if let Some(target) = self.slab_ranges.get_mut(word as usize) {
                         *target = SlabSlice { start, len: len_u32, last: last.unwrap_or(u32::MAX) };
                     }
@@ -1084,16 +1108,22 @@ impl Index {
                 let w = self.word(id);
                 let Some(new_end) = word_bytes.len().checked_add(w.len()).and_then(|e| u32::try_from(e).ok()) else {
                     log::warn!("search: word arena exceeded u32 offset limit during compaction; keeping existing index");
+                    self.broken = true;
                     return;
                 };
                 let Ok(new_id) = u32::try_from(word_ends.len()) else {
                     log::warn!("search: word count exceeded u32 during compaction; keeping existing index");
+                    self.broken = true;
                     return;
                 };
+                if word_ends.try_reserve(1).is_err() || slab_ranges.try_reserve(1).is_err() || !try_push_str(&mut word_bytes, w) {
+                    log::warn!("search: not enough memory for word arena during compaction; keeping existing index");
+                    self.broken = true;
+                    return;
+                }
                 let start = slab.len();
                 let range = match (u32::try_from(fresh.bytes.len()).ok(), start.checked_add(fresh.bytes.len())) {
-                    (Some(len), Some(_)) => {
-                        slab.extend_from_slice(&fresh.bytes);
+                    (Some(len), Some(_)) if try_extend_bytes(&mut slab, &fresh.bytes) => {
                         SlabSlice { start, len, last: fresh.last.unwrap_or(u32::MAX) }
                     }
                     _ => {
@@ -1102,7 +1132,6 @@ impl Index {
                         SlabSlice::EMPTY
                     }
                 };
-                word_bytes.push_str(w);
                 word_ends.push(new_end);
                 slab_ranges.push(range);
             }
