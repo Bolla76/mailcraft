@@ -209,6 +209,7 @@ fn out_of_sight_clears_content_cache_after_word_index_maintenance() {
     let path = dir.join("mailbox.mailcraft");
 
     let mut mailbox = Mailbox::with_local_account("Avery Quinn", "avery@lumen-works.example");
+    let work = mailbox.add_account(mailcraft_model::Account { name: "Work".into(), email: "avery@work.example".into(), ..Default::default() });
     let inbox = mailbox.inbox().unwrap();
     let body = "Nothing else of note this week, all is well with the project. ".repeat(40);
     let id = mailbox
@@ -224,33 +225,19 @@ fn out_of_sight_clears_content_cache_after_word_index_maintenance() {
         })
         .unwrap();
     mailcraft_engine::store::save(&path, &mailbox).unwrap();
-    // Save with a complete index first, then reopen so the long body is backed by disk.
-    let mut seed = Session::at(mailbox, NOW, 0);
-    seed.path = Some(path.clone());
-    seed.index_words = true;
-    seed.wait_for_word_index();
-    drop(seed);
 
     let mailbox = mailcraft_engine::store::open(&path).unwrap().mailbox;
     let mut session = Session::at(mailbox, NOW, 0);
     session.path = Some(path);
     session.index_words = true;
-    session.view.search.clear();
-    let _ = session.rows();
-    // Wait until the background reader finishes reading while `left` is still 1 (`!complete`),
-    // signalled by `Building { done: 0, total: 0 }`.
-    for _ in 0..200 {
-        if session.word_index() == (mailcraft_engine::WordIndex::Building { done: 0, total: 0 }) {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
-    assert_eq!(session.word_index(), mailcraft_engine::WordIndex::Building { done: 0, total: 0 });
+    session.wait_for_word_index();
+    assert_eq!(session.word_index(), mailcraft_engine::WordIndex::Complete);
 
-    // Change the subject so `in_step()` during `let_go_of_words()` re-reads the on-disk body
-    // after `let_go_of_content()` evicts it and clears the cache the first time.
+    // Deterministically force `in_step()` inside `let_go_of_words()` by removing the second
+    // account (`account_gone == true`), and change the remaining message's subject so `in_step()`
+    // re-reads its evicted on-disk body through `store::fetch` after the first cache clear.
     session.mailbox.message_mut(id).unwrap().subject = "Quarterly report revised".into();
-    session.mailbox_changed();
+    session.run("account.remove", &json!({"id": work})).unwrap();
 
     let mut app = MailApp::new(session, Services::default());
     app.autosave = false;
