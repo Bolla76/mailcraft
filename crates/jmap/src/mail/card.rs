@@ -360,7 +360,7 @@ fn addresses_rebuilt(server: &Value, wanted: &[PostalAddress]) -> Value {
     let named = |key: &str| !key.is_empty() && wanted.iter().filter(|w| w.key == key).count() == 1;
     let mut slots: Vec<Option<usize>> = wanted
         .iter()
-        .map(|w| if named(&w.key) { had.iter().position(|(k, e)| **k == w.key && address_of(e).said() == w.read_as) } else { None })
+        .map(|w| if named(&w.key) { had.iter().position(|(k, e)| **k == w.key && address_of(e).said() == as_written(&w.read_as)) } else { None })
         .collect();
     // Free: not named by any wanted one (a key named twice frees its entry for neither).
     let free: Vec<usize> = (0..had.len()).filter(|i| !slots.contains(&Some(*i))).collect();
@@ -385,6 +385,16 @@ fn addresses_rebuilt(server: &Value, wanted: &[PostalAddress]) -> Value {
         }
     };
     written(server, "addresses", "a", &had, slots, wanted, edit, address_entry)
+}
+
+/// What an address that reads as `said` ([`PostalAddress::said`]) reads as once a card has it: the
+/// same for one read from a card; for one MailCraft sent and the server took, the card's own words
+/// for it (a label `Business` as the `work` context, a street without the spaces around it).
+fn as_written(said: &str) -> String {
+    let parts: Vec<&str> = said.splitn(6, '\u{1f}').collect();
+    let at = |i: usize| parts.get(i).copied().unwrap_or("").to_string();
+    let a = PostalAddress { label: at(0), street: at(1), city: at(2), region: at(3), postal_code: at(4), country: at(5), ..Default::default() };
+    address_of(&address_entry(&a)).said()
 }
 
 /// The map property `property` as written: the entries of `server` that are not among those read

@@ -822,3 +822,23 @@ fn a_corrected_birthday_keeps_its_place() {
     assert_eq!(p["anniversaries"]["b1"]["date"]["day"], 11);
     assert_eq!(p["anniversaries"]["w1"], server["anniversaries"]["w1"]);
 }
+
+/// #3036: an address sent up and taken reads as the text it was sent with until the next download
+/// (MailCraft's own copy, not the card's words for it: a label `Business` the card writes as the
+/// `work` context, a street with spaces around it). A second edit still edits that entry, keeping
+/// its hidden parts.
+#[test]
+fn an_address_edited_twice_before_a_download_is_still_its_own_entry() {
+    let server = two_addresses(["private", "work"]);
+    let mut values = read(&server).unwrap();
+    (values.addresses[1].street, values.addresses[1].label) = (" 22 Engine Row ".into(), "Business".into());
+    let p = patch(&server, &values, &[ContactField::Addresses].into());
+    let mut taken = server.clone();
+    taken["addresses"] = p["addresses"].clone();
+    // As the engine has it once the server took it: read as what was sent.
+    values.addresses[1].read_as = values.addresses[1].said();
+    values.addresses[1].street = "23 Engine Row".into();
+    let p = patch(&taken, &values, &[ContactField::Addresses].into());
+    let got: Vec<_> = p["addresses"].as_object().unwrap().iter().map(|(k, a)| (k.clone(), flat_of(a))).collect();
+    assert_eq!(got, [is("a1", "A"), is("a2", "B")]);
+}
