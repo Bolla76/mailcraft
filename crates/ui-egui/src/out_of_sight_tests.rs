@@ -228,7 +228,7 @@ fn out_of_sight_clears_content_cache_after_word_index_maintenance() {
 
     let mailbox = mailcraft_engine::store::open(&path).unwrap().mailbox;
     let mut session = Session::at(mailbox, NOW, 0);
-    session.path = Some(path);
+    session.path = Some(path.clone());
     session.index_words = true;
     session.wait_for_word_index();
     assert_eq!(session.word_index(), mailcraft_engine::WordIndex::Complete);
@@ -248,7 +248,67 @@ fn out_of_sight_clears_content_cache_after_word_index_maintenance() {
     tick_at(&mut app, &ctx, 61_500.0, 60.0);
     assert!(app.out_of_sight.done());
     assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off);
-    assert_eq!(mailcraft_engine::store::cached_bytes(), 0);
+    // Of this mailbox only: tests running beside it fill the cache too.
+    assert_eq!(mailcraft_engine::store::cached_bytes_of(&path), 0);
+
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// An account removed while the window stays out of sight has its words taken off the disk then,
+/// not once the window is back (#2883 review).
+#[cfg(not(target_arch = "wasm32"))]
+#[test]
+fn out_of_sight_an_account_removed_has_its_words_taken_off_the_disk() {
+    let dir = std::env::temp_dir().join(format!("mailcraft-out-of-sight-gone-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let path = dir.join("mailbox.mailcraft");
+    let words_file = mailcraft_engine::store::words_file(&path);
+    let holds = || std::fs::read(&words_file).unwrap().windows(11).any(|w| w == b"nightingale");
+
+    let mut mailbox = Mailbox::with_local_account("Avery Quinn", "avery@lumen-works.example");
+    let work = mailbox.add_account(mailcraft_model::Account { name: "Work".into(), email: "avery@work.example".into(), ..Default::default() });
+    let folder = mailbox.folders.iter().find(|f| f.account == work && f.kind == mailcraft_model::FolderKind::Inbox).unwrap().id;
+    mailbox
+        .add_message(Message {
+            folder,
+            account: work,
+            from: Address::new("Kit", "kit@example.org"),
+            subject: "Rota".into(),
+            date: NOW - 3_600,
+            received: NOW - 3_600,
+            body: Body { text: "The nightingale rota.".into(), html: None },
+            ..Message::default()
+        })
+        .unwrap();
+    mailcraft_engine::store::save(&path, &mailbox).unwrap();
+
+    let mut session = Session::at(mailbox, NOW, 0);
+    session.path = Some(path);
+    session.index_words = true;
+    session.wait_for_word_index();
+    assert!(holds());
+
+    let mut app = MailApp::new(session, Services::default());
+    app.autosave = false;
+    app.session.driver.set_auto_sync(false);
+    let ctx = egui::Context::default();
+    tick_at(&mut app, &ctx, 1_000.0, 60.0);
+    tick_at(&mut app, &ctx, 61_500.0, 60.0);
+    assert!(app.out_of_sight.done());
+    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off);
+
+    app.session.run("account.remove", &json!({"id": work})).unwrap();
+    for n in 0..500 {
+        tick_at(&mut app, &ctx, 62_000.0 + f64::from(n), 60.0);
+        if app.out_of_sight.done() && !holds() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(10));
+    }
+    assert!(!holds(), "the removed account's words are still on the disk");
+    assert!(app.out_of_sight.done());
+    assert_eq!(app.session.word_index(), mailcraft_engine::WordIndex::Off, "let go of again");
 
     let _ = std::fs::remove_dir_all(&dir);
 }

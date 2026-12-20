@@ -784,6 +784,63 @@ mod in_step {
         assert_eq!(s.word_index(), crate::WordIndex::Off);
         assert!(!holds(&file), "account purged directly during let_go_of_words");
     }
+
+    /// Another mailbox opened (a control or MCP `file.open`) while the index of the one before is
+    /// held: letting go of it writes nothing of the new mailbox into the old one's file (#2883
+    /// review).
+    #[test]
+    fn let_go_of_words_never_writes_another_mailbox_into_the_index() {
+        let tmp = Temp::new("other-mailbox");
+        let (path, _, _) = kept(&tmp);
+        let file = crate::store::words_file(&path);
+        let holds = |word: &[u8]| std::fs::read(&file).unwrap().windows(word.len()).any(|w| w == word);
+        let mut s = session(&path);
+        s.wait_for_word_index();
+        assert!(holds(b"nightingale"));
+
+        // The other mailbox lacks the first one's second account.
+        let other = Temp::new("other-mailbox-b");
+        let other_path = other.0.join("mailbox.mailcraft");
+        let mut mb = Mailbox::with_local_account("Avery", "avery@mail.example");
+        let folder = mb.inbox().unwrap();
+        mb.add_message(Message { folder, ..message(0, "Birds", "Kit", "The quetzal came by.") }).unwrap();
+        crate::store::save(&other_path, &mb).unwrap();
+        s.mailbox = crate::store::open(&other_path).unwrap().mailbox;
+        s.path = Some(other_path);
+
+        assert!(s.let_go_of_words());
+        assert_eq!(s.word_index(), crate::WordIndex::Off);
+        assert!(!holds(b"quetzal"), "the other mailbox's words went into this one's index");
+        assert!(holds(b"nightingale"), "this one's index was left as it was");
+    }
+
+    /// A search left in the box when the index was let go of is answered without it: a list
+    /// worked out again (a rule, a command) doesn't bring the index back; a new search does
+    /// (#2883 review).
+    #[test]
+    fn only_a_new_search_brings_a_parked_index_back() {
+        let tmp = Temp::new("old-search");
+        let (path, _, _) = kept(&tmp);
+        let mut s = session(&path);
+        let meeting = id_of(&s, "Meeting");
+        assert_eq!(finds(&mut s, "zymurgy"), [meeting]);
+        assert!(s.let_go_of_words());
+        assert_eq!(s.word_index(), crate::WordIndex::Off);
+
+        // A command (a rule, the control channel) has the list worked out again.
+        let builds = s.list_builds();
+        s.run("mail.flag", &json!({"id": meeting})).unwrap();
+        let rows = s.rows();
+        assert!(s.list_builds() > builds);
+        assert_eq!(rows.iter().map(|r| r.id).collect::<Vec<_>>(), [meeting], "answered without the index");
+        assert_eq!(s.word_index(), crate::WordIndex::Off, "the search left in the box kept it parked");
+
+        s.view.search = "quokka ".into();
+        let lunch = id_of(&s, "Lunch");
+        let rows = s.rows();
+        assert_eq!(rows.iter().map(|r| r.id).collect::<Vec<_>>(), [lunch]);
+        assert_ne!(s.word_index(), crate::WordIndex::Off, "a new search brought it back");
+    }
 }
 
 // ---- built in the background ----

@@ -1855,10 +1855,11 @@ pub struct Session {
     #[cfg(not(target_arch = "wasm32"))]
     words: Option<crate::words::Words>,
     /// Set by [`Session::let_go_of_words`] so the index stays unloaded while the window is out of
-    /// sight: holds the mailbox path and the account ids present when it was parked. Cleared on
-    /// search, account removal, path change, or [`Session::wake_words`].
+    /// sight: holds the mailbox path, the account ids present when it was parked and the search in
+    /// the box then. Cleared on a new search, account removal, path change, or
+    /// [`Session::wake_words`].
     #[cfg(not(target_arch = "wasm32"))]
-    words_parked: Option<(std::path::PathBuf, Vec<Id>)>,
+    words_parked: Option<(std::path::PathBuf, Vec<Id>, String)>,
 }
 
 /// Message `id` was `old` and is `new`, the same message with more or less of it in memory.
@@ -2991,8 +2992,11 @@ impl Session {
             self.words_parked = None;
             return;
         };
-        if let Some((parked_path, accounts)) = &self.words_parked {
+        if let Some((parked_path, accounts, searched)) = &self.words_parked {
             let account_gone = accounts.iter().any(|a| self.mailbox.account(*a).is_none());
+            // The search left in the box when it was parked is answered without it (a rule or a
+            // command working the list out again): only a new one brings it back (#2883 review).
+            let search = search && *searched != self.view.search;
             if !search && !account_gone && *parked_path == path && self.words.is_none() {
                 return;
             }
@@ -3143,7 +3147,7 @@ impl Session {
             // repeated calls: if an account from the earlier snapshot was removed, kick off
             // non-blocking reopen/cleanup instead of overwriting the snapshot.
             if self.words.is_none()
-                && let Some((parked_path, accounts)) = &self.words_parked
+                && let Some((parked_path, accounts, _)) = &mut self.words_parked
                 && self.path.as_ref() == Some(parked_path)
             {
                 if accounts.iter().any(|a| self.mailbox.account(*a).is_none()) {
@@ -3151,17 +3155,17 @@ impl Session {
                     self.list_cache = None;
                     self.words_in_step(false);
                 } else {
-                    let mut merged = accounts.clone();
                     for a in &self.mailbox.accounts {
-                        if !merged.contains(&a.id) {
-                            merged.push(a.id);
+                        if !accounts.contains(&a.id) {
+                            accounts.push(a.id);
                         }
                     }
-                    self.words_parked = Some((parked_path.clone(), merged));
                     return true;
                 }
             }
-            if let Some(mut words) = self.words.take() {
+            // The index of a mailbox open before (another opened by a command since) is dropped
+            // as it is: nothing of this mailbox goes into its file (#2883 review).
+            if let Some(mut words) = self.words.take().filter(|w| self.path.as_deref() == Some(w.mailbox())) {
                 if words.building() {
                     self.words = Some(words);
                     return false;
@@ -3174,8 +3178,11 @@ impl Session {
                     }
                 }
             }
-            self.words_parked =
-                self.path.as_ref().filter(|_| self.index_words).map(|p| (p.clone(), self.mailbox.accounts.iter().map(|a| a.id).collect()));
+            self.words_parked = self
+                .path
+                .as_ref()
+                .filter(|_| self.index_words)
+                .map(|p| (p.clone(), self.mailbox.accounts.iter().map(|a| a.id).collect(), self.view.search.clone()));
             true
         }
         #[cfg(target_arch = "wasm32")]
