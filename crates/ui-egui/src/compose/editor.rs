@@ -1542,7 +1542,8 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
                         crate::web_gif::start(app, &ctx, compose, picture, &html);
                     }
                 }
-                st.spelling_typed_until = if command == "compose.type" { spelling_time + spelling::TYPING_PAUSE } else { 0.0 };
+                st.spelling_typed_until =
+                    if matches!(command, "compose.type" | "compose.delete") { spelling_time + spelling::TYPING_PAUSE } else { 0.0 };
                 own(app, which, &mut st, Some(command));
             }
         }
