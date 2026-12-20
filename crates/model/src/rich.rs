@@ -657,6 +657,10 @@ impl PastedTable {
         if text.len() > MAX_CHARS {
             return None;
         }
+        // The same text: the same table (its runs are not joined anew, which would be a change).
+        if self.cell_text(row, cell)? == text.replace("\r\n", "\n").replace('\r', "\n") {
+            return Some(self.clone());
+        }
         let lines = &self.rows.get(row)?.get(cell)?.lines;
         // Each old character with the look of its run, by reference: a style is copied only for a
         // run that is made (a long cell with a long link would otherwise copy the link for every

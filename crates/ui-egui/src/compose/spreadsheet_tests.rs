@@ -74,7 +74,9 @@ fn a_table_in_a_centred_or_right_paragraph_moves_with_its_row_and_the_caret_and_
     };
     let left = lay(Align::Left).paras.first().unwrap().tables.first().unwrap().rect;
     assert!(left.width() < room - 100.0, "the table is narrower than its room: {left:?}");
-    for (align, expected) in [(Align::Center, (room - left.width()) / 2.0), (Align::Right, room - left.width())] {
+    // (The row reaches as far as the room kept at the table's right for its strip.)
+    let reach = left.width() + GROW_GAP + GROW_STRIP;
+    for (align, expected) in [(Align::Center, (room - reach) / 2.0), (Align::Right, room - reach)] {
         let layout = lay(align);
         let object = layout.paras.first().unwrap().tables.first().unwrap().rect;
         assert!((object.left() - expected).abs() <= 1.0, "{align:?}: the table stands at {object:?}, its row at {expected}");
@@ -83,6 +85,8 @@ fn a_table_in_a_centred_or_right_paragraph_moves_with_its_row_and_the_caret_and_
         assert!((layout.caret(0).min.x - object.left()).abs() <= 1.0, "{align:?}: {:?} {object:?}", layout.caret(0));
         assert!((layout.caret(1).min.x - object.right()).abs() <= 1.0, "{align:?}: {:?} {object:?}", layout.caret(1));
         assert_eq!(layout.table_hit(object.center().to_vec2()), Some(0), "{align:?}");
+        let (right, _) = layout.grow_strips(0).unwrap();
+        assert!(right.max.x <= room + 0.5, "{align:?}: the strip at {right:?} passes {room}");
     }
 }
 
@@ -572,4 +576,18 @@ fn a_selected_table_is_outlined_and_tinted_in_the_selection_s_colours() {
     // Nothing of the selection is painted beside the table, where its strip's room is.
     let beside = Rect::from_min_size(pos2(outline.rect.max.x + 1.0, outline.rect.min.y), vec2(GROW_STRIP, outline.rect.height()));
     assert!(!rects.iter().any(|r| tints.contains(&r.fill) && r.rect.intersects(beside)), "a bar of the selection beside the table");
+}
+
+#[test]
+fn what_is_typed_after_an_undo_that_takes_the_table_away_goes_into_the_message() {
+    let mut h = in_first_cell();
+    h.event(key(egui::Key::Z, egui::Modifiers::COMMAND));
+    h.run_steps(2);
+    // The second undo takes the paste away; the letter after it in its frame is the message's.
+    h.event(key(egui::Key::Z, egui::Modifiers::COMMAND));
+    h.event(Event::Text("q".into()));
+    h.run_steps(3);
+    let body = &h.state().session.compose.as_ref().unwrap().body;
+    assert!(body.text().paragraphs().iter().flat_map(|p| &p.runs).all(|r| r.table.is_none()), "the paste is undone");
+    assert!(body.plain().contains('q'), "what is typed after the undo goes into the message");
 }

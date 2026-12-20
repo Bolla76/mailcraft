@@ -546,7 +546,8 @@ impl Layout {
         // A plain-text message goes out left, and is drawn as it goes.
         if !plain {
             let reach: Vec<(usize, f32)> =
-                pictures.iter().map(|(row, b)| (*row, b.rect.max.x)).chain(grids.iter().map(|(row, g)| (*row, g.rect.max.x))).collect();
+                // (A table reaches as far as the room kept at its right for its strip.)
+                pictures.iter().map(|(row, b)| (*row, b.rect.max.x)).chain(grids.iter().map(|(row, g)| (*row, g.rect.max.x + GROW_GAP + GROW_STRIP))).collect();
             let shifts = align_rows(&mut galley, p.align, room, ctx.pixels_per_point(), &reach);
             let shift = |row: usize| vec2(shifts.get(row).copied().unwrap_or(0.0), 0.0);
             for (row, b) in &mut pictures {
@@ -1498,6 +1499,15 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
     // (While a cell is being written in, the keyboard is the cell's, from the frame its press
     // began it: the body never takes what is typed for it, which would replace the table.)
     let focused = editable && st.cell.is_none() && (resp.has_focus() || ctx.memory(|m| m.has_focus(id)));
+    // What was typed after an undo that took the table away, in the frame of the undo: the
+    // message's, before what this frame brings.
+    if focused && !st.carried.is_empty() {
+        let carried = std::mem::take(&mut st.carried);
+        ui.input_mut(|i| {
+            let now = std::mem::replace(&mut i.events, carried);
+            i.events.extend(now);
+        });
+    }
     // Coming back to the window: the system's input method is armed again (some desktops leave
     // it off after the window was left, and then nothing typed arrives), and what it was
     // composing when the window was left is forgotten.
@@ -1972,9 +1982,10 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
             .and_then(|(b, _)| b.text().table_at(edit.place).map(|t| t.rows().get(row).and_then(|r| r.get(cell)).is_some()))
             .unwrap_or(false);
         if !there {
+            // (What was typed after the undo goes into the message in the next frame.)
             st.cell = None;
-            st.carried.clear();
             body_resp.request_focus();
+            ctx.request_repaint();
             return;
         }
     }

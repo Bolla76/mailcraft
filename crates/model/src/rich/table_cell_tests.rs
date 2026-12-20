@@ -181,3 +181,12 @@ fn a_column_added_beside_a_cell_that_spans_rows_looks_as_that_cell_in_each_row()
         assert_eq!((added.background.as_deref(), added.alignment), (Some("#336699"), CellAlignment::Right), "row {row}");
     }
 }
+
+#[test]
+fn setting_a_cell_to_its_own_text_changes_nothing() {
+    let t = PastedTable::new(1, vec![vec![cell(&[("a", false), ("b", false)])]]).unwrap();
+    assert_eq!(t.with_cell_text(0, 0, "ab").unwrap(), t, "its runs stay as they are");
+    let mut body = RichBody::new(RichText::from_paragraphs(vec![Paragraph::new(vec![Run::table(Arc::new(t))], ListKind::None)]));
+    body.set_table_cell(0, 0, 0, "ab", false).unwrap();
+    assert!(!body.undo(), "no undo step for it");
+}
