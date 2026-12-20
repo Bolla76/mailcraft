@@ -59,6 +59,7 @@ fn a_card_reads_as_the_contact_it_shows() {
             city: "London".into(),
             postal_code: "N1".into(),
             country: "UK".into(),
+            key: "a1".into(),
             ..Default::default()
         }]
     );
@@ -239,115 +240,6 @@ fn an_edited_address_keeps_the_parts_mailcraft_does_not_show() {
     assert_eq!(p["addresses"].as_object().unwrap().len(), 1);
 }
 
-/// A card with two addresses in one town, each with an apartment MailCraft doesn't show.
-fn two_addresses(contexts: [&str; 2]) -> Value {
-    let at = |street: &str, flat: &str, context: &str| {
-        json!({"components": [{"kind": "name", "value": street}, {"kind": "locality", "value": "Kingston upon Hull"},
-            {"kind": "apartment", "value": flat}], "contexts": {context: true}})
-    };
-    json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"},
-        "addresses": {"a1": at("1 Mill Lane", "A", contexts[0]), "a2": at("2 Engine Row", "B", contexts[1])}})
-}
-
-/// The apartments of `server`'s addresses once `change` is saved, by key.
-fn flats(server: &Value, change: impl Fn(&mut Vec<PostalAddress>)) -> Vec<(String, String)> {
-    let mut values = read(server).unwrap();
-    change(&mut values.addresses);
-    let p = patch(server, &values, &[ContactField::Addresses].into());
-    let flat = |a: &Value| {
-        let part = a["components"].as_array().unwrap().iter().find(|c| c["kind"] == "apartment");
-        part.map_or(String::new(), |part| part["value"].as_str().unwrap().to_string())
-    };
-    p["addresses"].as_object().unwrap().iter().map(|(k, a)| (k.clone(), flat(a))).collect()
-}
-
-#[test]
-fn an_address_edited_as_another_is_removed_keeps_its_own_hidden_parts() {
-    let is = |key: &str, flat: &str| (key.to_string(), flat.to_string());
-    let (apart, both_home) = (two_addresses(["private", "work"]), two_addresses(["private", "private"]));
-
-    // The first removed, the second edited: the one most like it, also where both have one label.
-    for server in [&apart, &both_home] {
-        let got = flats(server, |a| {
-            a.remove(0);
-            a[0].street = "22 Engine Row".into();
-        });
-        assert_eq!(got, [is("a2", "B")]);
-    }
-    // Its label changed with it: still the one its street is like.
-    let got = flats(&apart, |a| {
-        a.remove(0);
-        (a[0].street, a[0].label) = ("22 Engine Row".into(), "home".into());
-    });
-    assert_eq!(got, [is("a2", "B")]);
-    // Its street another in the same town, with its label kept: a new address, taking nothing.
-    let got = flats(&apart, |a| {
-        a.remove(0);
-        a[0].street = "5 Station Lane".into();
-    });
-    assert_eq!(got, [is("a3", "")]);
-    // Where it looks like neither, it is a new one, whatever its label.
-    let moved = |label: &'static str| {
-        move |a: &mut Vec<PostalAddress>| *a = vec![PostalAddress { label: label.into(), street: "9 Quay".into(), ..Default::default() }]
-    };
-    assert_eq!(flats(&apart, moved("work")), [is("a3", "")]);
-    assert_eq!(flats(&apart, moved("other")), [is("a3", "")]);
-    assert_eq!(flats(&both_home, moved("home")), [is("a3", "")]);
-    // The first removed, the second edited and one added: the new one gets nothing of the first.
-    let got = flats(&apart, |a| {
-        a[0] = PostalAddress { label: "other".into(), street: "9 Quay".into(), ..Default::default() };
-        a[1].street = "22 Engine Row".into();
-    });
-    assert_eq!(got, [is("a2", "B"), is("a3", "")]);
-    // Both edited beyond recognition: two new addresses, taking nothing.
-    let got = flats(&both_home, |a| a.iter_mut().for_each(|a| (a.street, a.city) = ("9 Quay".into(), "Bath".into())));
-    assert_eq!(got, [is("a3", ""), is("a4", "")]);
-    // Only the town changed, or only the label: still the one it was.
-    let got = flats(&apart, |a| a[0].city = "Hull".into());
-    assert_eq!(got, [is("a1", "A"), is("a2", "B")]);
-    let got = flats(&apart, |a| a[0].label = "other".into());
-    assert_eq!(got, [is("a1", "A"), is("a2", "B")]);
-}
-
-/// The apartments once the address `removed` of two at home in one town goes and the other's street
-/// becomes `street`: which one it was is a guess, so it is a new one, and neither's flat goes to it.
-fn one_removed_the_other_rewritten(removed: usize, street: &str) {
-    let got = flats(&two_addresses(["private", "private"]), |a| {
-        a.remove(removed);
-        a[0].street = street.into();
-    });
-    assert_eq!(got, [("a3".to_string(), String::new())], "{street}");
-}
-
-#[test]
-fn a_shared_town_alone_pairs_no_address_with_another() {
-    one_removed_the_other_rewritten(1, "9 Quay");
-}
-
-#[test]
-fn a_shared_town_and_street_ending_pair_no_address_with_another() {
-    one_removed_the_other_rewritten(0, "5 Station Lane");
-}
-
-#[test]
-fn a_shared_town_pairs_no_address_with_the_other_either_way() {
-    one_removed_the_other_rewritten(1, "7 Ropery Row");
-}
-
-#[test]
-fn an_address_as_much_like_two_pairs_with_neither() {
-    let at = |flat: &str| {
-        json!({"components": [{"kind": "name", "value": "1 Mill Lane"}, {"kind": "locality", "value": "Kingston upon Hull"},
-            {"kind": "apartment", "value": flat}], "contexts": {"private": true}})
-    };
-    let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}, "addresses": {"a1": at("A"), "a2": at("B")}});
-    let got = flats(&server, |a| {
-        a.remove(1);
-        a[0].street = "1 Mill Lanes".into();
-    });
-    assert_eq!(got, [("a3".to_string(), String::new())]);
-}
-
 /// A card with addresses at home in Kingston upon Hull: each a street, a postcode and an apartment
 /// MailCraft doesn't show (an empty street or postcode left out), keyed `a1`, `a2`… in order.
 fn at_home(addresses: &[(&str, &str, &str)]) -> Value {
@@ -362,130 +254,369 @@ fn at_home(addresses: &[(&str, &str, &str)]) -> Value {
     json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}, "addresses": all})
 }
 
-#[test]
-fn an_address_as_much_like_two_takes_neither_by_its_label_when_one_is_added() {
-    let server = at_home(&[("1 Mill Lane", "", "A"), ("1 Mill Lane", "", "B")]);
-    for label in ["home", "other"] {
-        let got = flats(&server, |a| {
-            a.remove(0);
-            a[0].street = "1 Mill Lanes".into();
-            a.push(PostalAddress { label: label.into(), street: "9 Quay".into(), ..Default::default() });
-        });
-        assert!(got.iter().all(|(_, flat)| flat != "A"), "{label}: {got:?}");
-        assert!(!got.iter().any(|(key, _)| key == "a1" || key == "a2"), "{label}: {got:?}");
+/// A card with two addresses in one town, each with an apartment MailCraft doesn't show.
+fn two_addresses(contexts: [&str; 2]) -> Value {
+    let at = |street: &str, flat: &str, context: &str| {
+        json!({"components": [{"kind": "name", "value": street}, {"kind": "locality", "value": "Kingston upon Hull"},
+            {"kind": "apartment", "value": flat}], "contexts": {context: true}})
+    };
+    json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"},
+        "addresses": {"a1": at("1 Mill Lane", "A", contexts[0]), "a2": at("2 Engine Row", "B", contexts[1])}})
+}
+
+/// The apartment of an address entry; empty for none.
+fn flat_of(a: &Value) -> String {
+    let part = a["components"].as_array().and_then(|c| c.iter().find(|c| c["kind"] == "apartment"));
+    part.map_or(String::new(), |part| part["value"].as_str().unwrap_or("").to_string())
+}
+
+/// The apartments of `server`'s addresses once `change` is saved, by key: the addresses as the
+/// form has them, each knowing which of the server's it was read as.
+fn flats(server: &Value, change: impl Fn(&mut Vec<PostalAddress>)) -> Vec<(String, String)> {
+    let mut values = read(server).unwrap();
+    change(&mut values.addresses);
+    let p = patch(server, &values, &[ContactField::Addresses].into());
+    // (None written: the card says it already.)
+    let after = p.get("addresses").unwrap_or(&server["addresses"]);
+    after.as_object().unwrap().iter().map(|(k, a)| (k.clone(), flat_of(a))).collect()
+}
+
+/// As [`flats`], with the addresses as text alone (a saved mailbox from before #3036, a command
+/// that says no key): which entry each was isn't known.
+fn flats_unkeyed(server: &Value, change: impl Fn(&mut Vec<PostalAddress>)) -> Vec<(String, String)> {
+    flats(server, |a| {
+        a.iter_mut().for_each(|a| a.key.clear());
+        change(a);
+    })
+}
+
+fn is(key: &str, flat: &str) -> (String, String) {
+    (key.to_string(), flat.to_string())
+}
+
+/// One change to the addresses the form has, in a property test.
+#[derive(Clone, Debug)]
+enum Step {
+    /// The row at (the place, modulo the count) goes.
+    Remove(usize),
+    /// Its street becomes this.
+    Street(usize, String),
+    /// Its label becomes this.
+    Label(usize, String),
+    /// It says just what another row says (the second place).
+    Copy(usize, usize),
+    /// A new row with this street.
+    Add(String),
+    /// Its key becomes another row's (a hostile command).
+    Steal(usize, usize),
+    /// Its key becomes this (one the server may not have).
+    Key(usize, String),
+    /// Its key goes.
+    Forget(usize),
+}
+
+fn any_step() -> impl Strategy<Value = Step> {
+    let street =
+        prop::sample::select(vec!["1 Mill Lane", "1 Mill Lanes", "11 Mill Lane", "2 Engine Row", "9 Quay", "", "1 Mill"]).prop_map(String::from);
+    let label = prop::sample::select(vec!["home", "work", "other"]).prop_map(String::from);
+    let key = prop::sample::select(vec!["a1", "a2", "a3", "zz", ""]).prop_map(String::from);
+    prop_oneof![
+        any::<usize>().prop_map(Step::Remove),
+        (any::<usize>(), street.clone()).prop_map(|(n, s)| Step::Street(n, s)),
+        (any::<usize>(), label).prop_map(|(n, l)| Step::Label(n, l)),
+        (any::<usize>(), any::<usize>()).prop_map(|(n, m)| Step::Copy(n, m)),
+        street.prop_map(Step::Add),
+        (any::<usize>(), any::<usize>()).prop_map(|(n, m)| Step::Steal(n, m)),
+        (any::<usize>(), key).prop_map(|(n, k)| Step::Key(n, k)),
+        any::<usize>().prop_map(Step::Forget),
+    ]
+}
+
+fn apply(rows: &mut Vec<PostalAddress>, step: &Step) {
+    let at = |n: &usize, len: usize| if len == 0 { None } else { Some(n % len) };
+    let len = rows.len();
+    match step {
+        Step::Remove(n) => {
+            if let Some(n) = at(n, len) {
+                rows.remove(n);
+            }
+        }
+        Step::Street(n, street) => at(n, len).into_iter().for_each(|n| rows[n].street = street.clone()),
+        Step::Label(n, label) => at(n, len).into_iter().for_each(|n| rows[n].label = label.clone()),
+        Step::Copy(n, m) => {
+            if let (Some(n), Some(m)) = (at(n, len), at(m, len)) {
+                rows[n] = PostalAddress { key: rows[n].key.clone(), ..rows[m].clone() };
+            }
+        }
+        Step::Add(street) => rows.push(PostalAddress { label: "home".into(), street: street.clone(), ..Default::default() }),
+        Step::Steal(n, m) => {
+            if let (Some(n), Some(m)) = (at(n, len), at(m, len)) {
+                rows[n].key = rows[m].key.clone();
+            }
+        }
+        Step::Key(n, key) => at(n, len).into_iter().for_each(|n| rows[n].key = key.clone()),
+        Step::Forget(n) => at(n, len).into_iter().for_each(|n| rows[n].key.clear()),
+    }
+}
+
+proptest! {
+    /// #3036, the invariant: a saved address keeps a server entry's key and hidden parts only if it
+    /// is the one row that names that entry (as the form carries it from the entry it was read
+    /// from), however its text changed; or, where no row names it, if it says word for word what
+    /// that entry does and that text and entry are each the only one of their kind. Any other row
+    /// is a new entry with nothing hidden; an entry no row keeps goes. Hidden parts never move, and
+    /// the order of the rows changes nothing.
+    #[test]
+    fn a_saved_address_keeps_only_the_hidden_parts_of_the_entry_it_is(
+        streets in prop::collection::vec(prop::sample::select(vec!["1 Mill Lane", "1 Mill Lanes", "11 Mill Lane", "2 Engine Row", ""]), 0..4),
+        steps in prop::collection::vec(any_step(), 0..8),
+    ) {
+        let flats = ["A", "B", "C", "D"];
+        let shown: Vec<(&str, &str, &str)> = streets.iter().zip(flats).map(|(s, f)| (*s, if s.is_empty() { "HU1 1AA" } else { "" }, f)).collect();
+        let server = at_home(&shown);
+        let mut rows = read(&server).unwrap().addresses;
+        for step in &steps {
+            apply(&mut rows, step);
+        }
+        let had = server["addresses"].as_object().unwrap().clone();
+        let text = |a: &PostalAddress| PostalAddress { key: String::new(), ..a.clone() };
+        let saved = |rows: &[PostalAddress]| {
+            let values = RemoteContact { addresses: rows.to_vec(), ..read(&server).unwrap() };
+            let p = patch(&server, &values, &[ContactField::Addresses].into());
+            match p.get("addresses") {
+                Some(Value::Object(m)) => m.clone(),
+                // (Not written: as the server has it.)
+                None => server["addresses"].as_object().cloned().unwrap_or_default(),
+                _ => serde_json::Map::new(),
+            }
+        };
+        let out = saved(&rows);
+        let wanted: Vec<&PostalAddress> = rows.iter().filter(|a| !a.is_empty()).collect();
+        let before = read(&server).unwrap().addresses;
+        // (Where the card would say just what it says, nothing is written.)
+        let sorted = |list: Vec<PostalAddress>| {
+            let mut all: Vec<String> = list.iter().map(|a| format!("{a:?}")).collect();
+            all.sort();
+            all
+        };
+        let written = sorted(wanted.iter().map(|a| text(a)).collect()) != sorted(before.iter().map(text).collect());
+        // Every row is written once.
+        if written {
+            prop_assert_eq!(out.len(), wanted.len(), "{:?} -> {:?}", rows, out);
+        }
+        for (key, entry) in out.iter().filter(|_| written) {
+            let read_as = read(&json!({"id": "CC1", "addresses": {key.clone(): entry.clone()}})).unwrap().addresses;
+            let Some(old) = had.get(key) else {
+                // New: nothing hidden in it.
+                prop_assert_eq!(flat_of(entry), "", "{} {:?}", key, rows);
+                continue;
+            };
+            // Kept: its own hidden parts, never another's.
+            prop_assert_eq!(flat_of(entry), flat_of(old), "{} {:?}", key, rows);
+            let named: Vec<&&PostalAddress> = wanted.iter().filter(|a| a.key == *key).collect();
+            let was = before.iter().find(|a| a.key == *key).map(text);
+            if named.len() == 1 {
+                prop_assert_eq!(read_as.iter().map(text).collect::<Vec<_>>(), vec![text(named[0])]);
+            } else {
+                // Not named by one row: only an unchanged, unique value keeps it.
+                prop_assert_eq!(read_as.iter().map(text).next(), was.clone());
+                let open = |a: &&&PostalAddress| a.key.is_empty() || wanted.iter().filter(|b| b.key == a.key).count() != 1 || !had.contains_key(&a.key);
+                let twins = wanted.iter().filter(open).filter(|a| Some(text(a)) == was).count();
+                prop_assert_eq!(twins, 1, "{} {:?}", key, rows);
+                // (Of the entries no row names once.)
+                let free = |a: &&PostalAddress| wanted.iter().filter(|b| b.key == a.key).count() != 1;
+                let copies = before.iter().filter(free).filter(|a| Some(text(a)) == was).count();
+                prop_assert_eq!(copies, 1, "{} {:?}", key, rows);
+            }
+        }
+        // The order changes nothing.
+        let reversed: Vec<PostalAddress> = rows.iter().rev().cloned().collect();
+        let mut back = saved(&reversed);
+        let mut forth = out.clone();
+        // (New keys are given in order: only those the server had are compared.)
+        back.retain(|k, _| had.contains_key(k));
+        forth.retain(|k, _| had.contains_key(k));
+        prop_assert_eq!(forth, back);
     }
 }
 
 #[test]
-fn an_address_whose_best_match_went_to_another_and_next_two_tie_is_new() {
-    let server = at_home(&[("12 Mill Lane", "", "A"), ("1 Mill Lane", "", "B"), ("1 Mill Lane", "", "C")]);
-    let got = flats(&server, |a| {
-        a.truncate(2);
-        (a[0].street, a[1].street) = ("12 Mill Lanes".into(), "2 Mill Lane".into());
+fn an_edited_address_keeps_its_own_hidden_parts_whatever_its_text_becomes() {
+    let (apart, both_home) = (two_addresses(["private", "work"]), two_addresses(["private", "private"]));
+    for server in [&apart, &both_home] {
+        // The first removed, the second edited: still the second, whether its street is like it or not.
+        for street in ["22 Engine Row", "5 Station Lane", "9 Quay", "1 Mill Lane"] {
+            let got = flats(server, |a| {
+                a.remove(0);
+                a[0].street = street.into();
+            });
+            assert_eq!(got, [is("a2", "B")], "{street}");
+        }
+        // Edited beyond recognition, both: each its own.
+        let got = flats(server, |a| a.iter_mut().for_each(|a| (a.street, a.city) = ("9 Quay".into(), "Bath".into())));
+        assert_eq!(got, [is("a1", "A"), is("a2", "B")]);
+    }
+    // Its label changed with it: still the second.
+    let got = flats(&apart, |a| {
+        a.remove(0);
+        (a[0].street, a[0].label) = ("22 Engine Row".into(), "home".into());
     });
-    let is = |key: &str, flat: &str| (key.to_string(), flat.to_string());
-    assert_eq!(got, [is("a1", "A"), is("a4", "")]);
+    assert_eq!(got, [is("a2", "B")]);
+    // The first replaced by a new one, the second edited: the new one gets nothing of the first.
+    let got = flats(&apart, |a| {
+        a[0] = PostalAddress { label: "other".into(), street: "9 Quay".into(), ..Default::default() };
+        a[1].street = "22 Engine Row".into();
+    });
+    assert_eq!(got, [is("a2", "B"), is("a3", "")]);
+    // Only the town, or only the label: still the one it was.
+    assert_eq!(flats(&apart, |a| a[0].city = "Hull".into()), [is("a1", "A"), is("a2", "B")]);
+    assert_eq!(flats(&apart, |a| a[0].label = "other".into()), [is("a1", "A"), is("a2", "B")]);
 }
 
 #[test]
-fn with_no_street_only_the_same_postcode_pairs_an_address() {
-    let is = |key: &str, flat: &str| (key.to_string(), flat.to_string());
-    let server = at_home(&[("", "HU1 1AA", "A"), ("", "HU9 9ZZ", "B")]);
-    // The first removed, the second's postcode changed: the town is no address, so it is new.
+fn an_address_added_takes_nothing_of_one_removed() {
+    let moved = |label: &'static str| {
+        move |a: &mut Vec<PostalAddress>| *a = vec![PostalAddress { label: label.into(), street: "9 Quay".into(), ..Default::default() }]
+    };
+    let (apart, both_home) = (two_addresses(["private", "work"]), two_addresses(["private", "private"]));
+    assert_eq!(flats(&apart, moved("work")), [is("a3", "")]);
+    assert_eq!(flats(&apart, moved("other")), [is("a3", "")]);
+    assert_eq!(flats(&both_home, moved("home")), [is("a3", "")]);
+    // One added with the removed one's text word for word: the card says that already.
+    let got = flats(&apart, |a| {
+        a.remove(0);
+        a.push(PostalAddress { label: "home".into(), street: "1 Mill Lane".into(), city: "Kingston upon Hull".into(), ..Default::default() });
+    });
+    assert_eq!(got, [is("a1", "A"), is("a2", "B")]);
+}
+
+#[test]
+fn without_its_key_only_an_unchanged_address_keeps_its_entry() {
+    let both_home = two_addresses(["private", "private"]);
+    // The earlier rounds' scenarios: one removed and the other's street rewritten, in one town.
+    for (removed, street) in [(1, "9 Quay"), (0, "5 Station Lane"), (1, "7 Ropery Row"), (0, "22 Engine Row")] {
+        let got = flats_unkeyed(&both_home, |a| {
+            a.remove(removed);
+            a[0].street = street.into();
+        });
+        assert_eq!(got, [is("a3", "")], "{street}");
+    }
+    // Unchanged: kept whole; relabelled or edited: new.
+    assert_eq!(flats_unkeyed(&both_home, |a| a[1].label = "work".into()), [is("a1", "A"), is("a3", "")]);
+    let got = flats_unkeyed(&both_home, |a| {
+        a.remove(0);
+    });
+    assert_eq!(got, [is("a2", "B")]);
+}
+
+#[test]
+fn a_street_that_contains_another_takes_nothing_from_it() {
+    // (A street containing the wanted one outscored a one-character fix, by likeness.)
+    let server = at_home(&[("12 Mill Lane", "", "A"), ("2 Mill Lan", "", "B")]);
+    let got = flats(&server, |a| a[1].street = "2 Mill Lane".into());
+    assert_eq!(got, [is("a1", "A"), is("a2", "B")]);
     let got = flats(&server, |a| {
         a.remove(0);
-        a[0].postal_code = "HU1 9AB".into();
+        a[0].street = "2 Mill Lane".into();
     });
-    assert_eq!(got, [is("a3", "")]);
-    // The second removed, the first's town changed under the same postcode: still the first.
+    assert_eq!(got, [is("a2", "B")]);
     let got = flats(&server, |a| {
         a.remove(1);
-        a[0].city = "Hull".into();
+        a[0].street = "2 Mill Lane".into();
     });
     assert_eq!(got, [is("a1", "A")]);
+    let got = flats_unkeyed(&server, |a| a[1].street = "2 Mill Lane".into());
+    assert_eq!(got, [is("a1", "A"), is("a3", "")]);
 }
 
 #[test]
-fn an_entry_of_hidden_parts_alone_is_like_no_address() {
-    let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}, "addresses": {
-        "a1": {"components": [{"kind": "apartment", "value": "A"}], "contexts": {"private": true}},
-        "a2": {"components": [{"kind": "name", "value": "2 Engine Row"}, {"kind": "apartment", "value": "B"}], "contexts": {"work": true}}}});
-    let got = flats(&server, |a| a.push(PostalAddress { label: "other".into(), city: "Kingston upon Hull".into(), ..Default::default() }));
-    let is = |key: &str, flat: &str| (key.to_string(), flat.to_string());
-    assert_eq!(got, [is("a2", "B"), is("a3", "")]);
-}
-
-/// What `server`'s addresses say once `change` is saved: each one's street, the key it has (`new` for
-/// one the server didn't have) and its apartment, in order of street.
-fn kept(server: &Value, change: impl Fn(&mut Vec<PostalAddress>)) -> Vec<(String, String, String)> {
-    let mut values = read(server).unwrap();
-    change(&mut values.addresses);
-    let p = patch(server, &values, &[ContactField::Addresses].into());
-    let part = |a: &Value, kind: &str| {
-        let part = a["components"].as_array().unwrap().iter().find(|c| c["kind"] == kind);
-        part.map_or(String::new(), |part| part["value"].as_str().unwrap().to_string())
-    };
-    let had = server["addresses"].as_object().unwrap();
-    let mut out: Vec<_> = p["addresses"]
-        .as_object()
-        .unwrap()
-        .iter()
-        .map(|(k, a)| (part(a, "name"), if had.contains_key(k) { k.clone() } else { "new".into() }, part(a, "apartment")))
-        .collect();
-    out.sort();
-    out
-}
-
-#[test]
-fn an_address_freed_by_a_guess_goes_to_no_other_by_its_label() {
-    let server = at_home(&[("12 Mill Lane", "", "A"), ("1 Mill Lane", "", "B"), ("1 Mill Lane", "", "C")]);
+fn copies_of_one_address_each_keep_their_own() {
+    let server = at_home(&[("1 Mill Lane", "", "A"), ("1 Mill Lane", "", "B"), ("12 Mill Lane", "", "C")]);
+    // One removed: the other keeps its own, also the one after it.
+    assert_eq!(flats(&server, |a| drop(a.remove(0))), [is("a2", "B"), is("a3", "C")]);
+    assert_eq!(flats(&server, |a| drop(a.remove(1))), [is("a1", "A"), is("a3", "C")]);
+    // One removed and the other edited, and one added: each its own, the new one nothing.
     let got = flats(&server, |a| {
-        a.truncate(2);
-        (a[0].street, a[1].street) = ("12 Mill Lanes".into(), "2 Mill Lane".into());
-        a.push(PostalAddress { label: "home".into(), street: "9 Quay".into(), ..Default::default() });
-    });
-    let is = |key: &str, flat: &str| (key.to_string(), flat.to_string());
-    assert_eq!(got, [is("a1", "A"), is("a4", ""), is("a5", "")]);
-}
-
-#[test]
-fn an_address_removed_and_one_added_with_its_label_gives_the_new_one_nothing() {
-    let got = flats(&two_addresses(["private", "work"]), |a| {
         a.remove(0);
+        a[0].street = "1 Mill Lanes".into();
+        a[1].street = "12 Mill Lanes".into();
         a.push(PostalAddress { label: "home".into(), street: "9 Quay".into(), ..Default::default() });
     });
-    let is = |key: &str, flat: &str| (key.to_string(), flat.to_string());
-    assert_eq!(got, [is("a2", "B"), is("a3", "")]);
+    assert_eq!(got, [is("a2", "B"), is("a3", "C"), is("a4", "")]);
+    // Without keys, which copy is which is a guess (as is one retired by a guess): neither kept.
+    let got = flats_unkeyed(&server, |a| {
+        a.remove(0);
+    });
+    assert_eq!(got, [is("a3", "C"), is("a4", "")]);
+    let got = flats_unkeyed(&server, |a| {
+        a.remove(0);
+        a[0].street = "1 Mill Lanes".into();
+    });
+    assert_eq!(got, [is("a3", "C"), is("a4", "")]);
 }
 
 #[test]
 fn the_order_of_the_addresses_saved_does_not_change_which_is_which() {
-    let at = |street: &str| PostalAddress { label: "home".into(), street: street.into(), ..Default::default() };
-    let cases: [(Value, Vec<PostalAddress>); 2] = [
-        (at_home(&[("1 Mill Lane", "", "A"), ("2 Engine Row", "", "B")]), vec![at("1 Mill Lanex"), at("1 Mill Laney")]),
-        (
-            at_home(&[("12 Mill Lane", "", "A"), ("1 Mill Lane", "", "B"), ("1 Mill Lane", "", "C")]),
-            vec![at("12 Mill Lanes"), at("2 Mill Lane"), at("9 Quay")],
-        ),
-    ];
-    for (server, wanted) in cases {
-        let forward = kept(&server, |a| *a = wanted.clone());
-        let backward = kept(&server, |a| *a = wanted.iter().rev().cloned().collect());
-        assert_eq!(forward, backward);
-        assert!(forward.iter().all(|(street, key, flat)| key == "new" && flat.is_empty() || street.starts_with("12 Mill")), "{forward:?}");
-    }
+    let server = at_home(&[("12 Mill Lane", "", "A"), ("1 Mill Lane", "", "B"), ("1 Mill Lane", "", "C")]);
+    let edit = |a: &mut Vec<PostalAddress>| {
+        a.remove(1);
+        (a[0].street, a[1].street) = ("2 Mill Lane".into(), "12 Mill Lane".into());
+    };
+    assert_eq!(flats(&server, edit), [is("a1", "A"), is("a3", "C")]);
+    let got = flats(&server, |a| {
+        edit(a);
+        a.reverse();
+    });
+    assert_eq!(got, [is("a1", "A"), is("a3", "C")]);
 }
 
 #[test]
-fn of_two_copies_of_one_address_one_kept_is_a_guess_and_both_kept_stay() {
-    let server = at_home(&[("1 Mill Lane", "", "A"), ("1 Mill Lane", "", "B")]);
-    let is = |key: &str, flat: &str| (key.to_string(), flat.to_string());
-    let got = flats(&server, |a| a.push(PostalAddress { label: "other".into(), street: "9 Quay".into(), ..Default::default() }));
-    assert_eq!(got, [is("a1", "A"), is("a2", "B"), is("a3", "")]);
+fn a_key_the_server_lacks_or_two_rows_claim_keeps_nothing() {
+    let server = two_addresses(["private", "work"]);
+    // A key the server has no entry under: a new one.
     let got = flats(&server, |a| {
         a.remove(0);
+        (a[0].key, a[0].street) = ("zz".into(), "9 Quay".into());
     });
     assert_eq!(got, [is("a3", "")]);
+    // Two rows naming one entry: neither has it by its key. The one that says just what it does
+    // keeps it as an unchanged one does; the other is new.
+    let got = flats(&server, |a| {
+        a[1].key = "a1".into();
+        a[1].street = "9 Quay".into();
+    });
+    assert_eq!(got, [is("a1", "A"), is("a3", "")]);
+    let got = flats(&server, |a| {
+        a[1].key = "a1".into();
+        (a[0].street, a[1].street) = ("8 Quay".into(), "9 Quay".into());
+    });
+    assert_eq!(got, [is("a3", ""), is("a4", "")]);
+}
+
+#[test]
+fn with_no_street_an_address_is_still_the_one_it_was() {
+    let server = at_home(&[("", "HU1 1AA", "A"), ("", "HU9 9ZZ", "B")]);
+    let got = flats(&server, |a| {
+        a.remove(0);
+        a[0].postal_code = "HU1 9AB".into();
+    });
+    assert_eq!(got, [is("a2", "B")]);
+    let got = flats_unkeyed(&server, |a| {
+        a.remove(0);
+        a[0].postal_code = "HU1 9AB".into();
+    });
+    assert_eq!(got, [is("a3", "")]);
+}
+
+#[test]
+fn an_entry_never_shown_stays_as_it_is() {
+    // An entry of hidden parts alone reads as no address: it was never in the form, so it stays.
+    let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}, "addresses": {
+        "a1": {"components": [{"kind": "apartment", "value": "A"}], "contexts": {"private": true}},
+        "a2": {"components": [{"kind": "name", "value": "2 Engine Row"}, {"kind": "apartment", "value": "B"}], "contexts": {"work": true}}}});
+    let got = flats(&server, |a| a.push(PostalAddress { label: "other".into(), city: "Kingston upon Hull".into(), ..Default::default() }));
+    assert_eq!(got, [is("a1", "A"), is("a2", "B"), is("a3", "")]);
+    assert_eq!(flats(&server, Vec::clear), [is("a1", "A")]);
 }
 
 /// `server`'s `property` once `change` is saved, each entry as text with its key (`new` for one the
@@ -499,21 +630,6 @@ fn settled(server: &Value, property: &str, field: ContactField, change: impl Fn(
         p[property].as_object().unwrap().iter().map(|(k, e)| format!("{} {e}", if had.contains_key(k) { k.as_str() } else { "new" })).collect();
     out.sort();
     out
-}
-
-#[test]
-fn a_street_as_like_two_is_a_guess_whatever_the_label() {
-    let at = |street: &str, flat: &str, context: &str| {
-        json!({"components": [{"kind": "name", "value": street}, {"kind": "locality", "value": "Kingston upon Hull"},
-            {"kind": "apartment", "value": flat}], "contexts": {context: true}})
-    };
-    let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"},
-        "addresses": {"a1": at("1 Mill Lane", "A", "private"), "a2": at("2 Mill Lane", "B", "work")}});
-    let got = flats(&server, |a| {
-        a.remove(0);
-        (a[0].street, a[0].label) = ("3 Mill Lane".into(), "home".into());
-    });
-    assert_eq!(got, [("a3".to_string(), String::new())]);
 }
 
 #[test]
