@@ -300,7 +300,7 @@ fn tag_name(raw: &str) -> String {
 /// HTML Living Standard's tokenizer ends it: an empty one at once (`<!-->`, `<!--->`), any other
 /// at the first `--` followed by `>` or by `!>` (an error the standard forgives, ending it all the
 /// same), and nowhere else (not at `-- >`, `--!->` or `<!--!>`). One pass over `rest`.
-pub fn comment_end(rest: &[u8]) -> Option<usize> {
+fn comment_end(rest: &[u8]) -> Option<usize> {
     match rest {
         [b'>', ..] => return Some(1),
         [b'-', b'>', ..] => return Some(2),
