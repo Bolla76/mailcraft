@@ -199,3 +199,24 @@ fn a_frame_takes_a_refusal_found_after_the_last_one() {
     h.step();
     assert!(h.state().has_sync_problems(), "the frame took it");
 }
+
+/// The same mailbox reopened by another spelling of its path keeps what was said, and its
+/// folders, given back under that spelling, are not counted again (#3059 review).
+#[test]
+fn the_same_folder_under_another_spelling_of_the_path_is_not_counted_again() {
+    let scratch = Scratch::new("spelling");
+    let (mut a, file) = with_a_refusal(&scratch);
+    if file.as_os_str().is_empty() {
+        return;
+    }
+    let said = a.sync_problem_lines();
+    let here = std::env::current_dir().unwrap();
+    let up: std::path::PathBuf = here.components().skip(1).map(|_| "..").collect();
+    let relative = up.join(file.strip_prefix("/").unwrap());
+    assert_ne!(relative, file);
+    a.execute("file.open", json!({"path": relative.to_string_lossy()})).unwrap();
+    mailcraft_engine::dav_raw::retry_removals(&relative);
+    mailcraft_engine::dav_raw::settle();
+    a.note_refused_documents();
+    assert_eq!(a.sync_problem_lines(), said, "the same folder, however its path is spelled");
+}

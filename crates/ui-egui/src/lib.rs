@@ -3456,8 +3456,7 @@ impl MailApp {
                 opening::after_swap(self, copied);
                 // What the last mailbox's documents refused is not this one's; the same mailbox
                 // opened again keeps what was said, which nothing else will say again.
-                let whole = |p: &std::path::Path| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
-                if id == "file.new" || self.session.path.as_deref().map(whole) != was_open.as_deref().map(whole) {
+                if id == "file.new" || self.session.path.as_deref().map(same_place) != was_open.as_deref().map(same_place) {
                     self.forget_refused_documents();
                 }
             }
@@ -6619,13 +6618,14 @@ impl MailApp {
         let report = &mut self.refused_docs;
         let before = (report.named.len(), report.more.len());
         for refused in found.named.into_iter().chain(found.more) {
-            if report.named.iter().any(|(folder, _)| *folder == refused.folder) || report.more.contains(&refused.folder) {
+            let folder = same_place(&refused.folder);
+            if report.named.iter().any(|(named, _)| *named == folder) || report.more.contains(&folder) {
                 continue;
             }
             if report.named.len() < MAX_REFUSED_SHOWN {
-                report.named.push((refused.folder, refused.said));
+                report.named.push((folder, refused.said));
             } else if report.more.len() < MAX_REFUSED_COUNTED {
-                report.more.insert(refused.folder);
+                report.more.insert(folder);
             }
         }
         let added = (report.named.len(), report.more.len()) != before;
@@ -7785,6 +7785,12 @@ pub(crate) struct RefusedReport {
     /// The folders named, each with what was said of it.
     named: Vec<(std::path::PathBuf, String)>,
     more: std::collections::HashSet<std::path::PathBuf>,
+}
+
+/// Where `path` is, however it was spelled (relative, with `..`, through a link): the same place
+/// gives the same answer. A path that can't be resolved is made whole as it stands.
+fn same_place(path: &std::path::Path) -> std::path::PathBuf {
+    std::fs::canonicalize(path).or_else(|_| std::path::absolute(path)).unwrap_or_else(|_| path.to_path_buf())
 }
 
 /// What [`MailApp::note_refused_documents`] found: whether the documents' thread was still busy,
