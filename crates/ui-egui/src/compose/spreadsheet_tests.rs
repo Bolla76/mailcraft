@@ -445,16 +445,16 @@ fn coming_back_to_a_cell_and_changing_nothing_keeps_the_visits_apart() {
     // Out of the cell and back into it.
     click_in_body(&mut h, egui::vec2(20.0, 120.0));
     click_in_body(&mut h, egui::vec2(20.0, 10.0));
-    // Something typed and taken back in one frame, then a letter.
+    // Something typed and taken back in one frame, then a digit.
     h.event(Event::Text("x".into()));
     h.event(key(egui::Key::Backspace, egui::Modifiers::NONE));
     h.run_steps(2);
-    h.event(Event::Text("y".into()));
+    h.event(Event::Text("7".into()));
     h.run_steps(2);
-    assert!(cell_text(h.state(), 0, 0).contains('y'), "{}", cell_text(h.state(), 0, 0));
+    assert!(cell_text(h.state(), 0, 0).contains('7'), "{}", cell_text(h.state(), 0, 0));
     h.state_mut().execute("compose.undo", json!({})).unwrap();
     let back = cell_text(h.state(), 0, 0);
-    assert!(back.contains('4') && !back.contains('y'), "one undo takes back the second visit only: {back:?}");
+    assert!(back.contains('4') && !back.contains('7'), "one undo takes back the second visit only: {back:?}");
 }
 
 #[test]
@@ -571,9 +571,5 @@ fn a_selected_table_is_outlined_and_tinted_in_the_selection_s_colours() {
     assert!(rects.iter().any(|r| tints.contains(&r.fill) && r.rect == outline.rect), "a tint over the table");
     // Nothing of the selection is painted beside the table, where its strip's room is.
     let beside = Rect::from_min_size(pos2(outline.rect.max.x + 1.0, outline.rect.min.y), vec2(GROW_STRIP, outline.rect.height()));
-    assert!(!rects.iter().any(|r| r.fill == ui_fill(&h) && r.rect.intersects(beside)), "a bar of the selection beside the table");
-}
-
-fn ui_fill(h: &crate::compose::tests::Window) -> egui::Color32 {
-    h.ctx.style().visuals.selection.bg_fill
+    assert!(!rects.iter().any(|r| tints.contains(&r.fill) && r.rect.intersects(beside)), "a bar of the selection beside the table");
 }
