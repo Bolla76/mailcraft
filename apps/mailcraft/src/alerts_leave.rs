@@ -10,14 +10,15 @@
 //! and the system tells only when asked (it answers at once, without asking the owner again).
 //! What the system last said is kept apart from a question still waiting for its answer, so a
 //! refusal is shown as it stands while it is asked about again, and an alert due meanwhile waits
-//! for the answer instead of being dropped. Reading whether alerts are off (`ui.alerts`) never
-//! asks.
+//! for the answer instead of being dropped. A no drops what waited, and the window is told which
+//! alerts, so that `ui.alerts` doesn't list them as shown. Reading whether alerts are off
+//! (`ui.alerts`) never asks.
 
 use std::time::{Duration, Instant};
 
 use mailcraft_ui_egui::alerts::DesktopAlert;
 
-/// How many alerts wait for the owner's answer about permission; more are dropped.
+/// How many alerts wait for the owner's answer about permission; more are refused ([`Step::Full`]).
 pub const WAITING: usize = 20;
 
 /// How long a refusal is taken as it stands before the system is asked again.
@@ -50,6 +51,8 @@ pub enum Step {
     Refused,
     /// It waits for the answer already asked for.
     Wait,
+    /// [`WAITING`] alerts wait for that answer already: this one isn't shown.
+    Full,
     /// Ask the system; it waits for the answer.
     Ask,
 }
@@ -58,9 +61,10 @@ impl Leave {
     /// An alert due at `now`.
     pub fn show(&mut self, alert: &DesktopAlert, now: Instant) -> Step {
         if let Some(waiting) = &mut self.asking {
-            if waiting.len() < WAITING {
-                waiting.push(alert.clone());
+            if waiting.len() >= WAITING {
+                return Step::Full;
             }
+            waiting.push(alert.clone());
             return Step::Wait;
         }
         match self.answer {
@@ -99,12 +103,26 @@ impl Leave {
         matches!(self.answer, Answer::Refused(_))
     }
 
-    /// The system's answer, at `now`: the alerts that waited for it, to post now.
-    pub fn answered(&mut self, granted: bool, now: Instant) -> Vec<DesktopAlert> {
+    /// The system's answer, at `now`: what becomes of the alerts that waited for it.
+    pub fn answered(&mut self, granted: bool, now: Instant) -> Answered {
         let waiting = self.asking.take().unwrap_or_default();
         self.answer = if granted { Answer::Granted } else { Answer::Refused(now) };
-        if granted { waiting } else { Vec::new() }
+        if granted {
+            Answered { post: waiting, dropped: Vec::new() }
+        } else {
+            Answered { post: Vec::new(), dropped: waiting.iter().map(|alert| alert.key).collect() }
+        }
     }
+}
+
+/// What becomes of the alerts that waited for the system's answer ([`Leave::answered`]).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct Answered {
+    /// Yes: these are posted now.
+    pub post: Vec<DesktopAlert>,
+    /// No: these are dropped, by their keys. The window had them as shown (the host said yes to
+    /// them while they waited) and takes them off (`AlertHost::dropped`).
+    pub dropped: Vec<u64>,
 }
 
 #[cfg(test)]

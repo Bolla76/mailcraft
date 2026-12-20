@@ -406,11 +406,18 @@ mod apple {
         UNAuthorizationOptions, UNMutableNotificationContent, UNNotificationRequest, UNNotificationSound, UNUserNotificationCenter,
     };
 
-    use super::leave::{Leave, Step};
+    use super::leave::{Leave, Step, WAITING};
+
+    /// How many dropped alerts are kept for the window to take in: a few answers' worth (it takes
+    /// them in at its next frame).
+    const DROPPED: usize = WAITING * 4;
 
     pub struct Notifications {
         in_app: bool,
         permission: Arc<Mutex<Leave>>,
+        /// The keys of alerts that waited for leave and were dropped on a no, for
+        /// [`AlertHost::dropped`]; at most [`DROPPED`].
+        dropped: Arc<Mutex<Vec<u64>>>,
         /// Woken when the system answers, so that File › Options shows the answer at once.
         ctx: egui::Context,
     }
@@ -421,7 +428,7 @@ mod apple {
             // for it ends the program.
             let bundle = NSBundle::mainBundle();
             let in_app = bundle.bundleIdentifier().is_some() && bundle.bundlePath().to_string().ends_with(".app");
-            Notifications { in_app, permission: Default::default(), ctx }
+            Notifications { in_app, permission: Default::default(), dropped: Default::default(), ctx }
         }
 
         /// Ask the notification centre for leave to show alerts, play their sound and put the
@@ -430,13 +437,24 @@ mod apple {
         /// owner chose, in System Settings too. Never called with the lock held.
         fn request(&self) {
             let shared = self.permission.clone();
+            let dropped = self.dropped.clone();
             let ctx = self.ctx.clone();
             let answered = RcBlock::new(move |granted: Bool, _: *mut NSError| {
                 let Ok(mut leave) = shared.lock() else { return };
-                let waited = leave.answered(granted.as_bool(), Instant::now());
+                let answered = leave.answered(granted.as_bool(), Instant::now());
                 drop(leave);
-                waited.iter().for_each(post);
-                // File › Options may be showing the refusal this answer ends (CodeRabbit on #3050).
+                answered.post.iter().for_each(post);
+                // The window counted these as shown while they waited; it takes them off
+                // (CodeRabbit on #3050).
+                if !answered.dropped.is_empty()
+                    && let Ok(mut keys) = dropped.lock()
+                {
+                    keys.extend(answered.dropped);
+                    let over = keys.len().saturating_sub(DROPPED);
+                    keys.drain(..over);
+                }
+                // File › Options may be showing the refusal this answer ends (CodeRabbit on #3050),
+                // and the window takes in what was dropped.
                 ctx.request_repaint();
             });
             // Badge too: the Dock icon shows the unread count (`dock_badge`, #2859), and the Dock
@@ -471,6 +489,7 @@ mod apple {
                     Ok(())
                 }
                 Step::Refused => Err("turned off in System Settings".into()),
+                Step::Full => Err("too many alerts wait for leave to show them".into()),
                 Step::Wait => Ok(()),
                 Step::Ask => {
                     self.request();
@@ -506,6 +525,9 @@ mod apple {
             if again {
                 self.request();
             }
+        }
+        fn dropped(&self) -> Vec<u64> {
+            self.dropped.lock().map(|mut keys| std::mem::take(&mut *keys)).unwrap_or_default()
         }
     }
 }

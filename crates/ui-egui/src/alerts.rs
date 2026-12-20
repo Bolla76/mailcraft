@@ -149,6 +149,13 @@ pub trait AlertHost {
     fn clicked(&self) -> Vec<u64> {
         Vec::new()
     }
+    /// The alerts [`AlertHost::show`] said yes to and the system then dropped without showing,
+    /// since the last call, by their [`DesktopAlert::key`]: on macOS, those that waited for leave
+    /// to show alerts when the answer was no (#2859). The window takes them off what it says was
+    /// shown (`ui.alerts`). Returns at once.
+    fn dropped(&self) -> Vec<u64> {
+        Vec::new()
+    }
     /// Ask the system now for leave to show alerts and put a number on the app's icon, when it
     /// hasn't been asked yet; nothing is shown. On macOS the Dock draws the unread count (#2859)
     /// only for an app the notification centre knows and lets badge it, and the centre learns of
@@ -339,9 +346,10 @@ fn busy(app: &MailApp) -> bool {
 
 /// Every frame, before anything else: ask once for the leave the Dock's count needs; mark the
 /// mailbox while no Send/Receive is under way; once one is over, tell of the new mail it brought;
-/// take in the clicks on alerts.
+/// take in the clicks on alerts, and the alerts the system dropped.
 pub fn tick(app: &mut MailApp, ctx: &egui::Context) {
     clicks(app, ctx);
+    dropped(app);
     // The Dock's unread count needs the system's leave (#2859): asked for once it is on, not at
     // the first alert, which may come days later, or never while the window stays in front.
     if app.ui.dock_badge
@@ -485,6 +493,19 @@ fn clicks(app: &mut MailApp, ctx: &egui::Context) {
         let Some(opens) = app.alerts.shown.iter().find(|a| a.key == key).map(|a| a.opens) else { continue };
         open(app, ctx, opens);
     }
+}
+
+/// Alerts the system dropped after the host said yes to them come off what `ui.alerts` says was
+/// shown.
+fn dropped(app: &mut MailApp) {
+    let Some(host) = &app.services.alert else { return };
+    let keys = host.dropped();
+    if keys.is_empty() {
+        return;
+    }
+    // Only the newest can still be on the list, which holds at most KEPT.
+    let keys = keys.get(keys.len().saturating_sub(KEPT)..).unwrap_or_default();
+    app.alerts.shown.retain(|alert| !keys.contains(&alert.key));
 }
 
 /// Bring the window in front and open what an alert was about.
