@@ -50,8 +50,7 @@ pub fn host(ctx: egui::Context) -> Option<Box<dyn AlertHost>> {
     }
     #[cfg(target_os = "macos")]
     {
-        let _ = ctx;
-        Some(Box::new(apple::Notifications::new()))
+        Some(Box::new(apple::Notifications::new(ctx)))
     }
     #[cfg(not(any(
         target_os = "linux",
@@ -412,15 +411,17 @@ mod apple {
     pub struct Notifications {
         in_app: bool,
         permission: Arc<Mutex<Leave>>,
+        /// Woken when the system answers, so that File › Options shows the answer at once.
+        ctx: egui::Context,
     }
 
     impl Notifications {
-        pub fn new() -> Notifications {
+        pub fn new(ctx: egui::Context) -> Notifications {
             // Outside an app bundle there is no notification centre for the program, and asking
             // for it ends the program.
             let bundle = NSBundle::mainBundle();
             let in_app = bundle.bundleIdentifier().is_some() && bundle.bundlePath().to_string().ends_with(".app");
-            Notifications { in_app, permission: Default::default() }
+            Notifications { in_app, permission: Default::default(), ctx }
         }
 
         /// Ask the notification centre for leave to show alerts, play their sound and put the
@@ -429,11 +430,14 @@ mod apple {
         /// owner chose, in System Settings too. Never called with the lock held.
         fn request(&self) {
             let shared = self.permission.clone();
+            let ctx = self.ctx.clone();
             let answered = RcBlock::new(move |granted: Bool, _: *mut NSError| {
                 let Ok(mut leave) = shared.lock() else { return };
                 let waited = leave.answered(granted.as_bool(), Instant::now());
                 drop(leave);
                 waited.iter().for_each(post);
+                // File › Options may be showing the refusal this answer ends (CodeRabbit on #3050).
+                ctx.request_repaint();
             });
             // Badge too: the Dock icon shows the unread count (`dock_badge`, #2859), and the Dock
             // draws it only for an app the notification centre knows and lets badge it.
