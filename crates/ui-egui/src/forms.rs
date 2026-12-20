@@ -3942,10 +3942,36 @@ mod contact {
                 return;
             }
             let opened: Vec<PostalAddress> = serde_json::from_value(before).unwrap_or_default();
-            // Compared by what they say: a download that only told which entry each is (#3036)
-            // changed none of them.
-            let says = |list: &[PostalAddress], a: &PostalAddress| list.iter().any(|b| b.text() == a.text());
-            self.addresses.retain(|a| !says(&opened, a) || says(&contact.addresses, a));
+            let theirs: Vec<&PostalAddress> = contact.addresses.iter().filter(|a| !a.is_empty()).collect();
+            // Counted by what they say: a download that only told which entry each is (#3036)
+            // changed none of them, and each copy of one address is one.
+            let mut texts: Vec<PostalAddress> = Vec::new();
+            for t in opened.iter().chain(theirs.iter().copied()).map(PostalAddress::text) {
+                if !texts.contains(&t) {
+                    texts.push(t);
+                }
+            }
+            let counts = |rows: &[PostalAddress], t: &PostalAddress| {
+                let n = |list: &mut dyn Iterator<Item = &PostalAddress>| list.filter(|a| a.text() == *t).count();
+                (n(&mut opened.iter()), n(&mut theirs.iter().copied()), n(&mut rows.iter()))
+            };
+            // Went there: as many go here as weren't taken away here too, those whose entry went
+            // first.
+            for t in &texts {
+                let (o, c, f) = counts(&self.addresses, t);
+                let gone = |a: &PostalAddress| !a.key.is_empty() && !theirs.iter().any(|b| b.key == a.key && b.text() == *t);
+                for _ in 0..o.saturating_sub(c).min(f.saturating_sub(c)) {
+                    let rows = &self.addresses;
+                    let at = rows
+                        .iter()
+                        .rposition(|a| a.text() == *t && gone(a))
+                        .or_else(|| rows.iter().rposition(|a| a.text() == *t && a.key.is_empty()))
+                        .or_else(|| rows.iter().rposition(|a| a.text() == *t));
+                    if let Some(at) = at {
+                        self.addresses.remove(at);
+                    }
+                }
+            }
             // A row says which of its server's entries it is only while that entry says what it
             // said when the form opened (read anew as the same, it is the same); else which is
             // which is no longer known, and the row goes as text alone.
@@ -3955,11 +3981,15 @@ mod contact {
                     *a = a.text();
                 }
             }
-            for a in contact.addresses.iter().filter(|a| !a.is_empty() && !says(&opened, a)) {
-                if !says(&self.addresses, a) {
-                    self.addresses.push(a.clone());
-                }
+            // Came there: as many join as weren't put here too, those whose entry no row is.
+            let mut came = Vec::new();
+            for t in &texts {
+                let (o, c, f) = counts(&self.addresses, t);
+                let held = |a: &PostalAddress| !a.key.is_empty() && self.addresses.iter().any(|r| r.key == a.key);
+                let new = theirs.iter().filter(|a| a.text() == *t && !held(a)).take(c.saturating_sub(o).min(c.saturating_sub(f)));
+                came.extend(new.map(|a| (*a).clone()));
             }
+            self.addresses.extend(came);
             // One that says just what one of the contact's does, the only one of its kind on both
             // sides, is that one: it takes which entry it is.
             let rows: Vec<PostalAddress> = self.addresses.iter().map(PostalAddress::text).collect();

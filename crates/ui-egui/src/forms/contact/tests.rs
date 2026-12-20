@@ -371,3 +371,29 @@ fn an_entry_read_anew_as_the_same_text_keeps_its_key_in_the_form() {
     let got: Vec<_> = s.mailbox.contact(lin).unwrap().addresses.iter().map(|a| (a.street.clone(), a.key.clone())).collect();
     assert_eq!(got, [("1 Hill Street".to_string(), "a1".to_string()), ("9 Quay".to_string(), "a2".to_string())]);
 }
+
+/// #3036: copies of one address are counted, not just seen: one of two taken away while the form
+/// was open stays away, and a second copy that came is kept, each with its own entry.
+#[test]
+fn copies_of_an_address_that_came_or_went_while_the_form_was_open_are_counted() {
+    let mut s = session();
+    let lin = contact_id(&s, "Lin Zhao");
+    let at = |street: &str| PostalAddress { label: "home".into(), street: street.into(), ..Default::default() };
+    let keyed = |street: &str, key: &str| PostalAddress { key: key.into(), read_as: at(street).said(), ..at(street) };
+    let keys = |s: &Session| s.mailbox.contact(lin).unwrap().addresses.iter().map(|a| (a.street.clone(), a.key.clone())).collect::<Vec<_>>();
+    let pair = |street: &str, key: &str| (street.to_string(), key.to_string());
+    let two = vec![keyed("1 Hill Street", "a1"), keyed("2 Dock Road", "a3"), keyed("2 Dock Road", "a4")];
+    let one = vec![keyed("1 Hill Street", "a1"), keyed("2 Dock Road", "a3")];
+    for (then, now) in [(two.clone(), one.clone()), (one, two)] {
+        s.mailbox.contact_mut(lin).unwrap().addresses = then;
+        let mut f = ContactForm::edit(&s, &json!({"id": lin})).unwrap();
+        f.addresses[0].street = "9 Quay".into();
+        s.mailbox.contact_mut(lin).unwrap().addresses = now.clone();
+        f.follow_addresses(&s);
+        let (command, params) = f.command();
+        s.run(command, &params).unwrap();
+        let mut want = vec![pair("9 Quay", "a1")];
+        want.extend(now.iter().skip(1).map(|a| pair(&a.street, &a.key)));
+        assert_eq!(keys(&s), want);
+    }
+}
