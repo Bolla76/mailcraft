@@ -989,9 +989,9 @@ pub(crate) fn message_in_viewport(app: &MailApp, viewport: egui::ViewportId) -> 
     same_message(seen, now).then_some(*message)
 }
 
-/// Whether this native window is one of a message being written.
-pub(crate) fn composes_in_viewport(app: &MailApp, viewport: egui::ViewportId) -> bool {
-    in_viewport(app, viewport).is_some_and(|w| w.what.compose().is_some())
+/// The message being written in this native window, if it is one of those.
+pub(crate) fn compose_in_viewport(app: &MailApp, viewport: egui::ViewportId) -> Option<u64> {
+    in_viewport(app, viewport)?.what.compose()
 }
 
 /// The viewports of the windows that are open.

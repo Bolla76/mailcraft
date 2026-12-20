@@ -55,6 +55,10 @@ pub enum Action {
     /// A command of a focused native reading window's own action row (Reply, Delete, Flag…),
     /// which that window runs on its message as its button does.
     WindowCommand { window: u64, command: &'static str },
+    /// A command on a message being written, for that message only: the one in the window that
+    /// had the keyboard in the frame it was chosen, run with its id as `compose`, so that it never
+    /// falls to another message being written (#2937).
+    Compose { id: &'static str, compose: u64 },
     /// One of the Edit menu's standard items.
     Edit(EditKey),
 }
@@ -426,9 +430,10 @@ const MAIN_VIEW: &[&str] = &[
 /// the window updates its remembered focus. For a window of its own that has the keyboard
 /// (#2937): a message window runs the commands of its own action row on its message (Mark as Read
 /// and Unread too); a command that takes a selection, a folder in view or a message being written
-/// acts on the main window or its reading pane, so it is greyed there, except the commands on a
-/// message being written in a window of its own that is that window
-/// ([`crate::windows::compose_window::acts_here`]). The commands that take neither run as from
+/// acts on the main window or its reading pane, so it is greyed there. A command on a message
+/// being written, from any window, becomes [`Action::Compose`] for the message of the window that
+/// has the keyboard this frame (the reading pane's, for the main window), and only while that one
+/// is current; otherwise, or when where the keyboard is isn't known, it is greyed. The commands that take neither run as from
 /// the main window. When the main window reports no keyboard and no other window reports it
 /// either (the keyboard is moving between windows), the destination is unknown: it is treated as
 /// a window of its own that is none of those, so what could act on the wrong window is greyed.
@@ -440,6 +445,23 @@ pub fn for_focus(app: &MailApp, ctx: &egui::Context, action: &Action) -> Option<
         let child = viewports.iter().find_map(|(&id, info)| (id != ViewportId::ROOT && info.focused == Some(true)).then_some(id));
         (main, child)
     });
+    // A command on a message being written acts only on the one in the window that has the
+    // keyboard this frame, and only while it is current: the remembered focus is a frame behind,
+    // and the engine would otherwise take the current one, perhaps a message in a window behind
+    // (#2937). Where the keyboard is isn't known: greyed.
+    if let Some(run) = keys::window_command(app, id)
+        && app.session.registry.get(run).is_some_and(|spec| spec.writing)
+    {
+        let here = if ctx.embed_viewports() {
+            crate::windows::compose_window::target(app)
+        } else if main == Some(true) {
+            crate::windows::compose_window::pane_compose(app)
+        } else {
+            child.and_then(|viewport| crate::windows::compose_in_viewport(app, viewport))
+        };
+        let compose = here.filter(|c| app.session.compose_id() == Some(*c))?;
+        return Some(Action::Compose { id: run, compose });
+    }
     if main == Some(true) || (main.is_none() && child.is_none()) {
         return Some(action.clone());
     }
@@ -452,8 +474,7 @@ pub fn for_focus(app: &MailApp, ctx: &egui::Context, action: &Action) -> Option<
     {
         return Some(Action::WindowCommand { window, command });
     }
-    let composing = child.is_some_and(|viewport| crate::windows::composes_in_viewport(app, viewport));
-    let main_only = MAIN_VIEW.contains(id) || app.session.registry.get(id).is_some_and(|spec| spec.selection || (spec.writing && !composing));
+    let main_only = MAIN_VIEW.contains(id) || app.session.registry.get(id).is_some_and(|spec| spec.selection || spec.writing);
     (!main_only).then(|| action.clone())
 }
 
@@ -469,6 +490,9 @@ pub fn enabled(app: &MailApp, action: &Action) -> bool {
         }
 
         Action::WindowCommand { window, .. } => keys::takes_commands(app) && crate::windows::is_open(app, *window),
+        Action::Compose { id, compose } => {
+            keys::takes_commands(app) && keys::window_command(app, id) == Some(*id) && app.session.compose_id() == Some(*compose) && app.enabled(id)
+        }
         Action::MarkMessage { message, .. } => !app.is_opening() && keys::takes_commands(app) && app.session.mailbox.message(*message).is_some(),
         Action::Edit(_) => true,
     }
@@ -486,8 +510,17 @@ pub fn run(app: &mut MailApp, action: &Action, clipboard_text: impl FnOnce() -> 
     match action {
         Action::Command { id, params } => {
             let Some(id) = keys::window_command(app, id) else { return };
-            let params = serde_json::from_str::<Value>(params).ok().filter(Value::is_object).unwrap_or_else(|| serde_json::json!({}));
+            let mut params = serde_json::from_str::<Value>(params).ok().filter(Value::is_object).unwrap_or_else(|| serde_json::json!({}));
+            // (Named, so that the engine can't take another message being written.)
+            if app.session.registry.get(id).is_some_and(|spec| spec.writing)
+                && let (Some(compose), Some(map)) = (app.session.compose_id(), params.as_object_mut())
+            {
+                map.insert("compose".into(), compose.into());
+            }
             let _ = app.run(id, params);
+        }
+        Action::Compose { id, compose } => {
+            let _ = app.run(id, serde_json::json!({"compose": compose}));
         }
         Action::WindowCommand { window, command } => crate::windows::ask_from_menu(app, *window, command),
         Action::MarkMessage { message, read } => {

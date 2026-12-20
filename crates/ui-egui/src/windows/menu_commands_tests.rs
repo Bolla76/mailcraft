@@ -182,3 +182,121 @@ fn the_queue_is_bounded_by_what_the_menu_bar_takes_in_a_frame() {
     queue(&mut h, window, "mail.toggleFlag");
     assert_eq!(h.state().windows.menu_asked.len(), 32);
 }
+
+/// Two messages being written in windows of their own, the first current and remembered as
+/// having the keyboard (as after a frame in it), and a third in the reading pane when `pane`.
+/// Answers `(app, first, second, pane's)`.
+fn writing_two(pane: bool) -> (MailApp, u64, u64, Option<u64>) {
+    let mut app = MailApp::new(Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0), Services::default());
+    app.autosave = false;
+    app.session.driver.set_auto_sync(false);
+    let new = |app: &mut MailApp, subject: &str, window: bool| {
+        let c = app.execute("mail.new", json!({})).unwrap()["compose"].as_u64().unwrap();
+        app.execute("compose.set", json!({"compose": c, "to": "pat@example.org", "subject": subject})).unwrap();
+        if window {
+            app.execute("ui.openWindow", json!({"compose": c})).unwrap();
+        }
+        c
+    };
+    let in_pane = pane.then(|| new(&mut app, "The pane's", false));
+    let (first, second) = (new(&mut app, "The first", true), new(&mut app, "The second", true));
+    assert!(app.windows.of_compose(first).is_some() && app.windows.of_compose(second).is_some());
+    if let Some(p) = in_pane {
+        app.windows.pane = Some(p);
+        assert_eq!(crate::windows::compose_window::pane_compose(&app), Some(p));
+    }
+    // (Each has changes not saved: starting the next saved the one before.)
+    for c in [Some(first), Some(second), in_pane].into_iter().flatten() {
+        app.execute("compose.set", json!({"compose": c, "body": "Changed."})).unwrap();
+        assert!(!saved(&app, c));
+    }
+    app.session.show_compose(first);
+    app.windows.focus = Some(first);
+    (app, first, second, in_pane)
+}
+
+/// Choose `id` from the menu bar in a frame where `focused` has the keyboard (ROOT: the main
+/// window) and the window has not caught up yet: what it resolved to.
+fn choose_in_frame(app: &mut MailApp, focused: egui::ViewportId, id: &'static str) -> Option<Action> {
+    let ctx = egui::Context::default();
+    ctx.set_embed_viewports(false);
+    let mut input = egui::RawInput::default();
+    input.viewports.entry(egui::ViewportId::ROOT).or_default().focused = Some(focused == egui::ViewportId::ROOT);
+    if focused != egui::ViewportId::ROOT {
+        input.viewports.entry(focused).or_default().focused = Some(true);
+    }
+    let mut action = None;
+    let _ = ctx.run_logic(&input, |ctx| action = menubar::for_focus(app, ctx, &Action::Command { id, params: "{}" }));
+    if let Some(a) = &action
+        && menubar::enabled(app, a)
+    {
+        menubar::run(app, a, String::new);
+    }
+    action
+}
+
+fn writing(app: &MailApp, c: u64) -> bool {
+    app.session.composing_by_id(c).is_some()
+}
+
+/// Whether the message being written `c` has no changes that aren't saved.
+fn saved(app: &MailApp, c: u64) -> bool {
+    app.session.composing_by_id(c).is_some_and(|c| !c.dirty)
+}
+
+/// The keyboard moves from the first window to the second in the frame ⌘Enter is pressed: the
+/// first, in the window behind, is never sent; the second is sent only while it is current.
+#[test]
+fn send_as_the_keyboard_moves_between_windows_never_sends_the_one_behind() {
+    let (mut app, first, second, _) = writing_two(false);
+    let to = viewport_of(app.windows.of_compose(second).unwrap());
+    assert_eq!(choose_in_frame(&mut app, to, "compose.send"), None, "greyed: the second isn't current yet");
+    assert!(writing(&app, first) && writing(&app, second), "nothing is sent");
+    assert_eq!(choose_in_frame(&mut app, to, "compose.saveDraft"), None);
+    assert!(!saved(&app, first));
+
+    // Once the second is current, the menu bar acts on it, by name.
+    app.session.show_compose(second);
+    let action = choose_in_frame(&mut app, to, "compose.send");
+    assert_eq!(action, Some(Action::Compose { id: "compose.send", compose: second }));
+    assert!(writing(&app, first), "the first was sent");
+    assert!(!writing(&app, second), "the second wasn't sent");
+}
+
+/// The keyboard moves from a window to the main window in the frame ⌘Enter is pressed: the
+/// window's message is never sent; the reading pane's is, while it is current.
+#[test]
+fn send_as_the_keyboard_moves_to_the_main_window_never_sends_the_window_behind() {
+    let (mut app, first, _, _) = writing_two(false);
+    let main = egui::ViewportId::ROOT;
+    assert_eq!(choose_in_frame(&mut app, main, "compose.send"), None, "greyed: the reading pane has none");
+    assert_eq!(choose_in_frame(&mut app, main, "compose.saveDraft"), None);
+    assert!(writing(&app, first));
+    assert!(!saved(&app, first));
+
+    let (mut app, first, _, pane) = writing_two(true);
+    let pane = pane.unwrap();
+    assert_eq!(choose_in_frame(&mut app, main, "compose.saveDraft"), None, "greyed: the pane's isn't current yet");
+    assert!(!saved(&app, first));
+    app.session.show_compose(pane);
+    assert_eq!(choose_in_frame(&mut app, main, "compose.saveDraft"), Some(Action::Compose { id: "compose.saveDraft", compose: pane }));
+    assert!(saved(&app, pane) && !saved(&app, first));
+    choose_in_frame(&mut app, main, "compose.send");
+    assert!(writing(&app, first) && !writing(&app, pane));
+}
+
+/// Where the keyboard is isn't known (it is between windows): greyed.
+#[test]
+fn a_command_on_a_message_being_written_is_greyed_while_the_keyboard_is_nowhere() {
+    let (mut app, first, _, _) = writing_two(false);
+    let ctx = egui::Context::default();
+    ctx.set_embed_viewports(false);
+    let mut action = Some(Action::Edit(crate::menubar::EditKey::Copy));
+    let _ = ctx.run_logic(&egui::RawInput::default(), |ctx| {
+        action = menubar::for_focus(&app, ctx, &Action::Command { id: "compose.send", params: "{}" });
+    });
+    assert_eq!(action, None);
+    let own = viewport_of(app.windows.of_compose(first).unwrap());
+    let _ = choose_in_frame(&mut app, own, "compose.saveDraft");
+    assert!(saved(&app, first), "with the keyboard in its own window, it acts on it");
+}
