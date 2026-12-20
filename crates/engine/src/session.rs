@@ -1706,6 +1706,9 @@ pub struct Session {
     /// What each folder holds, as of the revision and message count it was counted at
     /// ([`Session::folder_counts`]).
     pub(crate) counts_cache: Option<((u64, usize), Arc<crate::counts::FolderCounts>)>,
+    /// The messages the cached counts were last counted over, while they stand for them
+    /// ([`Session::folder_counts`], #2594).
+    pub(crate) counts_seen: Option<crate::counts::Seen>,
     /// The conversation last asked for ([`Session::conversation`]), as of the revision, message
     /// count and message it was worked out for.
     conversation_cache: Option<((u64, usize, Id), Arc<Vec<Id>>)>,
@@ -2081,6 +2084,7 @@ impl Session {
             calendar_settled: None,
             list_cache: None,
             counts_cache: None,
+            counts_seen: None,
             conversation_cache: None,
             threads_cache: Default::default(),
             unpushed_cache: Default::default(),
@@ -3989,6 +3993,15 @@ impl Session {
         #[cfg(not(target_arch = "wasm32"))]
         {
             let Some(path) = self.path.clone() else { return };
+            if self.resident_bytes <= self.loaded_budget {
+                return;
+            }
+            // The counts' map of messages would hold what goes here in memory (#2594): it goes
+            // now, the counts first brought in step with the mailbox as it is (it can have changed
+            // under the same revision, #3025 review), and the mailbox's is taken again after, as
+            // letting go changes nothing they count.
+            let seen = self.counts_seen.take();
+            let counted = self.counts_caught_up(seen);
             let mut tries = self.resident.len().min(EVICT_TRIES);
             while self.resident_bytes > self.loaded_budget && tries > 0 {
                 tries -= 1;
@@ -4026,6 +4039,9 @@ impl Session {
                     None => self.resident.push_back((id, bytes)),
                 }
             }
+            if counted {
+                self.counts_seen_again();
+            }
         }
         #[cfg(target_arch = "wasm32")]
         let _ = keep;
@@ -4061,8 +4077,12 @@ impl Session {
                 return from;
             }
             let path = self.path.clone()?;
+            // As the budget's eviction does: the counts' map of messages lets go too (#2594).
+            let seen = self.counts_seen.take();
+            let counted = self.counts_caught_up(seen);
             let mut next = from.map_or(std::ops::Bound::Unbounded, std::ops::Bound::Excluded);
             let mut left = most.max(1);
+            let mut stopped = None;
             loop {
                 let found = self
                     .mailbox
@@ -4080,8 +4100,15 @@ impl Session {
                 // Each one looked at counts, let go of or not: a slice is never a walk of all.
                 left -= 1;
                 if left == 0 {
-                    return Some(id);
+                    stopped = Some(id);
+                    break;
                 }
+            }
+            if counted {
+                self.counts_seen_again();
+            }
+            if stopped.is_some() {
+                return stopped;
             }
             // What is counted as brought in is what of it is still in memory and could go.
             let messages = &self.mailbox.messages;
@@ -5006,6 +5033,13 @@ impl Session {
     pub fn forget_history(&mut self) {
         self.history.clear();
         self.redo.clear();
+        // (Nor the counts' messages from before: nothing in memory names what is gone. They are
+        // brought in step with the mailbox as it is first: a sync moves what it sent to Sent
+        // Items before it says the mailbox changed, #3025 review.)
+        let seen = self.counts_seen.take();
+        if self.counts_caught_up(seen) {
+            self.counts_seen_again();
+        }
         self.steps_moved = self.steps_moved.wrapping_add(1);
     }
 
@@ -5655,7 +5689,24 @@ impl Session {
     /// (`cmd::compose::saves_first`, #442) saves it to Drafts first, as a Save Draft step of its
     /// own; when the command then fails, that Save Draft step stays behind, and the draft with it.
     pub fn run(&mut self, id: &str, params: &Value) -> Result<Value, CmdError> {
-        self.run_on_message(id, params)
+        let out = self.run_on_message(id, params);
+        self.counts_seen_now();
+        out
+    }
+
+    /// The messages the cached counts stand for are the mailbox's as it is after a command,
+    /// or none: never a map from before it, which would hold messages the command took away
+    /// in memory (their content kept from a sweep) until the next count (#2594).
+    ///
+    /// Counts the command made of the mailbox it left (carried through its changes, or counted
+    /// as it ran) stand for it as they are; those it left alone are brought in step with it.
+    fn counts_seen_now(&mut self) {
+        let seen = self.counts_seen.take();
+        let key = (self.rev(), self.mailbox.messages.len());
+        let made = self.counts_cache.as_ref().is_some_and(|(at, counts)| *at == key && !seen.as_ref().is_some_and(|seen| seen.of(counts)));
+        if made || self.counts_caught_up(seen) {
+            self.counts_seen_again();
+        }
     }
 
     /// The messages whose original couldn't be read (#30) ask for it again at the next
