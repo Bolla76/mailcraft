@@ -13,7 +13,7 @@ Closes #
 ## CASA controls this touches
 
 <!-- Whoever raises the pull request checks it against docs/casa-requirements.md first.
-     Name each control it touches (e.g. "5.1: …") and how it still holds, or say why it touches none. -->
+     Name each control it touches (e.g. "5.1.5: …") and how it still holds, or say why it touches none. -->
 
 
 - [ ] `cargo xtask ci` passes

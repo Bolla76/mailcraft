@@ -59,8 +59,8 @@ Before raising it:
 1. **Run the review below on your own change** ([How a security review uses this list](#how-a-security-review-uses-this-list)):
    find the controls it touches, and confirm each touched row still holds.
 2. **Check that nothing erodes.** The change does not:
-   - lower a row's status (Met or By design to Gap, or anything to Not applicable without a reason
-     that holds);
+   - lower a row's status (Met, By design or Owner to Gap, or anything to Not applicable without a
+     reason that holds);
    - remove, weaken or skip the code or test a row names as its evidence;
    - widen a "Not applicable" reason, or bring in a surface that makes it untrue (a new server, a
      new port, a new way in for commands or mail);
