@@ -150,6 +150,7 @@ fn unmarked(m: mime::Message) -> Message {
         headers_cut,
         fresh_stamps,
         results_end_dropped,
+        results_aside_end_dropped,
         original,
     } = m;
     // What is read by name stays on the message; every other line goes to its block, in place.
@@ -199,7 +200,7 @@ fn unmarked(m: mime::Message) -> Message {
         results_ends_kept: !results_end_dropped,
         // (Its run read past the lines the server writes among its results: they and the line
         // after them stayed, #2706.)
-        results_asides_kept: !results_end_dropped,
+        results_asides_kept: !results_end_dropped && !results_aside_end_dropped,
         original: original.map(|data| Original { data, kept: None }),
         ..Message::default()
     }
@@ -309,7 +310,8 @@ pub fn from_model(m: &Message) -> mime::Message {
         read_header_cut: m.read_header_cut,
         headers_cut: m.headers_cut,
         fresh_stamps: m.fresh_stamps,
-        results_end_dropped: !m.results_ends_kept || !m.results_asides_kept,
+        results_end_dropped: !m.results_ends_kept,
+        results_aside_end_dropped: !m.results_asides_kept,
         original: m.original.as_ref().filter(|o| !o.data.is_empty()).map(|o| o.data.clone()),
     }
 }

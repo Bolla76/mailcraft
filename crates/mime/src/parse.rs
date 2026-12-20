@@ -117,6 +117,9 @@ fn read_headers(headers: &Headers, m: &mut Message) {
     let mut complete = false;
     // Whether the field before was an `Authentication-Results` kept in `headers`.
     let mut after_results = false;
+    // Whether the field before was one the server writes among its results, standing in a run of
+    // them and kept in `headers` (#2706).
+    let mut after_aside = false;
     for field in &headers.0 {
         let name = field.name.to_ascii_lowercase();
         let results = name == "authentication-results";
@@ -230,8 +233,10 @@ fn read_headers(headers: &Headers, m: &mut Message) {
         }
         let kept = m.headers.len() > kept_before;
         m.results_end_dropped |= after_results && !kept;
+        m.results_aside_end_dropped |= after_aside && !kept;
         // A line the server writes among its results keeps the run going (#2706).
-        after_results = (results || (after_results && is_results_aside(&name))) && kept;
+        after_aside = (after_results || after_aside) && !results && is_results_aside(&name) && kept;
+        after_results = results && kept;
     }
     if complete {
         m.flag = FlagStatus::Complete;

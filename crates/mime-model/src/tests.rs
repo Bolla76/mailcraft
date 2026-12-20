@@ -1158,4 +1158,14 @@ fn icloud_mail_with_its_own_lines_among_its_results_vouches_as_it_is_read() {
     let forged = read(format!("{head}Subject: Your statement\r\n{spf}From: alerts@bank.example\r\n\r\nbody\r\n"));
     assert!(!forged.results_asides_kept);
     assert!(!mailcraft_model::auth_results::vouched(Some(&icloud), &forged));
+    // A run whole before such a line is still read, however the line after it was taken
+    // (#3107 review): only reading past the line needs it.
+    let whole_first = read(format!(
+        "Authentication-Results: bimi.icloud.com; bimi=none\r\nAuthentication-Results: arc.icloud.com; arc=none\r\n\
+         Authentication-Results: dmarc.icloud.com; dmarc=pass header.from=bank.example\r\n\
+         Authentication-Results: dkim-verifier.icloud.com; dkim=pass header.d=bank.example header.i=@bank.example\r\n\
+         {spf}Received-SPF: pass\r\n{tail}"
+    ));
+    assert!(whole_first.results_ends_kept && !whole_first.results_asides_kept);
+    assert!(mailcraft_model::auth_results::vouched(Some(&icloud), &whole_first), "{:?}", whole_first.headers);
 }
