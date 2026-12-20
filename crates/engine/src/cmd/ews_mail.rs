@@ -124,6 +124,7 @@ fn show_archive(s: &mut Session, v: &Value) -> CmdResult {
             (server.archive_hidden, server.archive_absent) = (false, 0);
         }
         server.archive_recheck = true;
+        server.archive_asked = server.archive_asked.wrapping_add(1);
         // An archive the setup found in Exchange Online: the account's own server is asked once
         // whether it has it after all (nothing goes to Microsoft), [`take_archive`] (#1834 review).
         if server.cloud_archive {
@@ -239,6 +240,7 @@ pub fn ews_mail_request(s: &Session, account: Id, light: bool) -> Result<EwsMail
     let rests = own.archive_absent >= 2 && (0..ARCHIVE_ABSENT_REST).contains(&s.now().saturating_sub(own.archive_absent_at));
     request.probe_archive =
         ((request.list_folders && !rests) || own.archive_recheck) && !request.archive && !own.archive_hidden && !own.cloud_archive;
+    request.archive_asked = own.archive_asked;
     let wanted = |id: &str| match &request.scope {
         EwsScope::All => true,
         EwsScope::Light { also } => inbox.as_deref() == Some(id) || also.iter().any(|a| a == id),
@@ -756,12 +758,15 @@ fn take_in(s: &mut Session, result: EwsMailResult) -> CmdResult {
         super::signature::follow_unedited(s, name);
     }
     // What the server said of an online archive (#1818).
-    let asked = s.mailbox.account(account).and_then(|a| a.ews.as_ref()).is_some_and(|e| e.archive_recheck);
-    let archived = result.archive.is_some_and(|seen| take_archive(s, account, seen));
+    let (asked, times) = s.mailbox.account(account).and_then(|a| a.ews.as_ref()).map_or((false, 0), |e| (e.archive_recheck, e.archive_asked));
+    // (An answer to a run that started before the owner last asked to show it says nothing: the
+    // next run asks again, #2683.)
+    let seen = result.archive.filter(|_| result.archive_asked == times);
+    let archived = seen.is_some_and(|seen| take_archive(s, account, seen));
     // The owner asked for it, and there is none: they are told. (One in Exchange Online is told of
     // by the host, `cloud_archive_told`.)
     let no_archive = asked
-        && result.archive == Some(ArchiveSeen::Absent)
+        && seen == Some(ArchiveSeen::Absent)
         && s.mailbox.archive_of(account).is_none()
         && s.mailbox.account(account).and_then(|a| a.ews.as_ref()).is_some_and(|e| !e.cloud_archive);
     if archived || taken != Taken::default() || down.took_anything() || !result.pages.is_empty() || threaded || signed.is_some() {
