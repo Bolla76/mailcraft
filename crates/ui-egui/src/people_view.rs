@@ -963,12 +963,12 @@ fn card_kept_in(app: &MailApp, ui: &mut Ui, c: &Contact) {
                     ui.add(egui::Label::new(RichText::new(tl!("Not sent yet")).font(regular(13.0))).wrap());
                 });
             }
-            return;
+        } else {
+            field(ui, "sync", tl!("Not sent yet"), "", false)
+                .on_hover_text(tl!("This change is on this computer and goes to the server at the next Send/Receive."));
         }
-        field(ui, "sync", tl!("Not sent yet"), "", false)
-            .on_hover_text(tl!("This change is on this computer and goes to the server at the next Send/Receive."));
-        // What the server last said, when it said no for now (it is tried again): a line of its
-        // own, wrapped, so a long one never hides "Not sent yet".
+        // Keep the reason visible beside either status. An unconfirmed create can
+        // still need permission, even though it is held out of the upload queue.
         let why = one_line(&change.error, 300);
         if !why.is_empty() {
             let t = Tokens::get(ui.ctx());

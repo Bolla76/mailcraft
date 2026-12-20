@@ -139,6 +139,11 @@ fn the_card_says_when_a_new_exchange_contact_is_waiting_for_confirmation() {
     run(&mut w, "people.edit", json!({"id": id, "title": ""}));
     assert!(w.query_by_label(waiting).is_some());
     assert!(w.query_by_label("Not sent yet").is_none(), "reverting to the sent values clears the unsent status");
+    mailcraft_engine::cmd::contacts_remote::wait_for_permission(&mut w.state_mut().session, account);
+    w.run();
+    assert!(w.query_by_label(waiting).is_some());
+    let reason = "Waiting for your permission to change this account's contacts on its server: File › Info › Ask again";
+    assert!(w.query_by_label(reason).is_some(), "the confirmation status should not hide the permission reason");
 }
 
 #[test]
