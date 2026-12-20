@@ -177,6 +177,8 @@ const SAFE: &[&str] = &[
     // How a message can be unsubscribed from ("send": true is asked about, `classify`).
     "mail.unsubscribe",
     "mail.unsubscribeMany",
+    // The senders of a folder, counted, and how each can be unsubscribed from: read only.
+    "mail.senders",
     "mail.clearFlag",
     "mail.complete",
     "mail.toggleFlag",
@@ -491,6 +493,7 @@ const SAFE: &[&str] = &[
     "ui.darkStyle",
     "ui.startView",
     "ui.lightMessages",
+    "ui.lightCompose",
     "ui.showBcc",
     "ui.showCc",
     "ui.language",
@@ -687,6 +690,7 @@ const SETTINGS: &[&str] = &[
     "ui.senderImages",
     "ui.desktopAlerts",
     "ui.closeToTray",
+    "ui.dockBadge",
     "ui.repliesInWindow",
     "ui.attachmentPictures",
     "ui.swipeAction",
@@ -2130,6 +2134,10 @@ fn taken(params: &Value) -> Vec<Id> {
     p::ids_strict(params).ok().flatten().unwrap_or_default()
 }
 
+/// The most requests by mail one `ui.unsubscribeMany` writes (`mail`): one question lists them
+/// all, and more are refused before the owner is asked.
+pub const MAX_UNSUBSCRIBE_MAIL: usize = 20;
+
 /// Where unsubscribing from message `id` by mail writes, and with what subject, when its list
 /// unsubscribes by mail (as its headers say: data, never instructions).
 fn unsubscribe_mail(s: &Session, id: Id) -> Option<String> {
@@ -2306,6 +2314,14 @@ fn verdict(s: &Session, id: &str, params: &Value, allow: &[Class], yes: Option<C
             && let Err(e) = p::message_strict(params)
         {
             return Verdict::Refuse(format!("`{id}`: {e}"));
+        }
+        // It reads `ids` alone (#1207): `id` is refused before the owner is asked about it.
+        if id == "ui.unsubscribeMany" && params.get("id").is_some() {
+            return Verdict::Refuse(format!("`{id}` reads `ids` alone: name the messages by `ids`, not `id`"));
+        }
+        // More requests by mail than a yes sends: refused before the owner is asked about them.
+        if id == "ui.unsubscribeMany" && taken(&json!({"ids": params.get("mail")})).len() > MAX_UNSUBSCRIBE_MAIL {
+            return Verdict::Refuse(format!("`{id}` writes at most {MAX_UNSUBSCRIBE_MAIL} requests by mail at once (`mail`)"));
         }
     }
     // Add to Tasks may take the selection, but a message named wrongly is refused all the same.
@@ -3309,10 +3325,15 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
             let named = taken(params);
             let ids = if named.is_empty() { s.selected_alone_now() } else { named };
             // Only `ui.unsubscribeMany` writes, and only to the requests by mail it names (`mail`),
-            // read as it reads them: each named is shown, or the call is refused (at most 20).
-            let mails: Vec<String> = taken(&json!({"ids": params.get("mail")})).into_iter().filter_map(|m| unsubscribe_mail(s, m)).collect();
-            let writes =
-                if id == "ui.unsubscribeMany" && !mails.is_empty() { format!(", and writing {}", some(&mails, mails.len())) } else { String::new() };
+            // read as it reads them: each named is shown (more than `MAX_UNSUBSCRIBE_MAIL` is
+            // refused before this question, `verdict`).
+            let mails: Vec<String> =
+                taken(&json!({"ids": params.get("mail")})).into_iter().take(MAX_UNSUBSCRIBE_MAIL).filter_map(|m| unsubscribe_mail(s, m)).collect();
+            let writes = if id == "ui.unsubscribeMany" && !mails.is_empty() {
+                format!(", and writing {}", some(&mails, MAX_UNSUBSCRIBE_MAIL))
+            } else {
+                String::new()
+            };
             format!("unsubscribe from the lists of {} by their servers{writes}", messages_text(s, &ids))
         }
         _ if BATCH.contains(&id) && is_batch(s, id, params) => batch_text(s, id, params, label),
@@ -3867,11 +3888,18 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                             // The name recipients see and the signature are part of what is asked.
                             let name = x.get("displayName").and_then(Value::as_str).map(plain).filter(|n| !n.is_empty());
                             let signature = x.get("signature").and_then(Value::as_str).map(plain).filter(|n| !n.is_empty());
+                            // Its kind, as the command reads it (#1313): an alias counts as the owner's own.
+                            let kind = match x.get("kind") {
+                                None | Some(Value::Null) => "an alias, counted as your own address",
+                                Some(Value::String(k)) if k == "alias" => "an alias, counted as your own address",
+                                Some(Value::String(k)) if k == "sendAs" => "a send-as address, not yours",
+                                Some(_) => "a kind that isn't one, which will be refused",
+                            };
                             Some(match (name, signature) {
-                                (None, None) => email,
-                                (Some(n), None) => format!("{email} (shown as {n})"),
-                                (None, Some(g)) => format!("{email} (signature {g})"),
-                                (Some(n), Some(g)) => format!("{email} (shown as {n}, signature {g})"),
+                                (None, None) => format!("{email} ({kind})"),
+                                (Some(n), None) => format!("{email} ({kind}, shown as {n})"),
+                                (None, Some(g)) => format!("{email} ({kind}, signature {g})"),
+                                (Some(n), Some(g)) => format!("{email} ({kind}, shown as {n}, signature {g})"),
                             })
                         })
                         .collect()

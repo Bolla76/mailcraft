@@ -1193,8 +1193,8 @@ fn answers_in_chunks_too_long_or_not_http() {
 
 #[test]
 fn a_server_that_is_not_there_is_a_connection_error() {
-    // A port that was just free: nothing listens there.
-    let port = TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    // A port nothing listens on.
+    let (port, _held) = crate::fake::refusing_port();
     let endpoints = Endpoints {
         authorize: format!("http://127.0.0.1:{port}/a"),
         token: format!("http://127.0.0.1:{port}/t"),
@@ -1350,6 +1350,10 @@ fn how_long_a_token_lasts() {
     for forever in [r#","expires_in":99999999999"#, r#","expires_in":1e300"#, r#","expires_in":18446744073709551615"#] {
         assert_eq!(lasting(forever).expires_at, 1_000 + MAX_LIFETIME, "{forever}");
     }
+    // Never believed for more than a day after it was issued, whatever the server says (#2633).
+    assert_eq!(MAX_LIFETIME, 86_400);
+    assert_eq!(lasting(r#","expires_in":100000"#).expires_at, 1_000 + 86_400);
+    assert_eq!(lasting(r#","expires_in":86400"#).expires_at, 1_000 + 86_400);
     // A clock at the end of time doesn't wrap around.
     let answer = Answer { status: 200, body: br#"{"access_token":"acc-ess","expires_in":3600}"#.to_vec() };
     assert_eq!(tokens_from(&answer, "", MS, i64::MAX, &[]).unwrap().expires_at, i64::MAX);
