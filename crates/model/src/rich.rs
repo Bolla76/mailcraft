@@ -818,8 +818,9 @@ fn append_plain_run(out: &mut String, text: &str, style: &Style) {
     } else {
         out.push_str(text);
     }
-    if let Some(url) = &style.link {
-        append_plain_link(out, text, url);
+    // Only an address the HTML part would write, as it writes it (trimmed).
+    if let Some(url) = style.link.as_deref().and_then(safe_link) {
+        append_plain_link(out, text, &url);
     }
 }
 
@@ -1824,7 +1825,11 @@ pub fn numbers(paragraphs: &[Paragraph]) -> Vec<u32> {
 #[cfg(test)]
 mod align_tests;
 #[cfg(test)]
+mod auto_link_tests;
+#[cfg(test)]
 mod picture_link_tests;
+#[cfg(test)]
+mod plain_link_tests;
 #[cfg(test)]
 mod table_cell_tests;
 #[cfg(test)]
