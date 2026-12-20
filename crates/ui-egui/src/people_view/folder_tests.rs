@@ -129,6 +129,16 @@ fn the_card_says_when_a_new_exchange_contact_is_waiting_for_confirmation() {
     w.run();
     assert!(w.query_by_label(waiting).is_some());
     assert!(contact_upload(&w.state().session, account).unwrap().ops.is_empty());
+    assert!(w.query_by_label("Not sent yet").is_none());
+
+    run(&mut w, "people.edit", json!({"id": id, "title": "Lead"}));
+    assert!(w.query_by_label(waiting).is_some());
+    assert!(contact_upload(&w.state().session, account).unwrap().ops.is_empty());
+    assert!(w.query_by_label("Not sent yet").is_some(), "later edits should be shown as unsent");
+
+    run(&mut w, "people.edit", json!({"id": id, "title": ""}));
+    assert!(w.query_by_label(waiting).is_some());
+    assert!(w.query_by_label("Not sent yet").is_none(), "reverting to the sent values clears the unsent status");
 }
 
 #[test]

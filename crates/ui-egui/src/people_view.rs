@@ -10,7 +10,7 @@ use std::sync::Arc;
 use egui::{Align2, Color32, FontId, Rect, RichText, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_engine::PeopleSort;
 use mailcraft_engine::cmd::people;
-use mailcraft_model::contact_sync::LocalOnly;
+use mailcraft_model::contact_sync::{ContactField, LocalOnly};
 use mailcraft_model::{AccountChoice, Address, Contact, Id, Mailbox};
 use mailcraft_time::Date;
 use serde_json::json;
@@ -957,6 +957,12 @@ fn card_kept_in(app: &MailApp, ui: &mut Ui, c: &Contact) {
                 icons::paint(ui.painter(), Rect::from_center_size(icon.center(), vec2(16.0, 16.0)), "sync", t.text_dim, t.accent);
                 ui.add(egui::Label::new(RichText::new(tl!("Waiting for the server to confirm this contact")).font(regular(13.0))).wrap());
             });
+            if change.base.as_deref().is_some_and(|sent| ContactField::ALL.into_iter().any(|f| f.differs(c, sent))) {
+                ui.horizontal_top(|ui| {
+                    ui.add_space(30.0);
+                    ui.add(egui::Label::new(RichText::new(tl!("Not sent yet")).font(regular(13.0))).wrap());
+                });
+            }
             return;
         }
         field(ui, "sync", tl!("Not sent yet"), "", false)
