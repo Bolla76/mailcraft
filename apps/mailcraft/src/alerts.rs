@@ -18,8 +18,11 @@
 //!   that call is `unsafe` in the bindings, which this program forbids; started from the shortcut,
 //!   it is the shortcut's.)
 //! - **macOS**: the UserNotifications framework, only for a copy that runs from the MailCraft app
-//!   (outside one, the framework would end the program). Permission is asked for when the first
-//!   alert is due, not at start; refused, Options says it is turned off in System Settings. A click
+//!   (outside one, the framework would end the program). Permission is asked for at the start
+//!   while the Dock shows the unread count (#2859), else when the first alert is due; refused,
+//!   Options says it is turned off in System Settings, and the system is asked again, at most
+//!   every 30 seconds, when an alert is due or Options shows that, since the owner may turn alerts
+//!   on there in the meantime (`alerts_leave.rs`). A click
 //!   brings MailCraft in front, which the system does by itself; which alert was clicked isn't
 //!   known here (that needs a delegate object, which can't be made without `unsafe`).
 //!
@@ -30,6 +33,10 @@
 use std::sync::mpsc::{Receiver, Sender};
 
 use mailcraft_ui_egui::alerts::AlertHost;
+
+#[cfg(any(target_os = "macos", test))]
+#[path = "alerts_leave.rs"]
+mod leave;
 
 /// The system's notifications for this window, where it has some. Clicks wake `ctx`.
 pub fn host(ctx: egui::Context) -> Option<Box<dyn AlertHost>> {
@@ -390,6 +397,7 @@ mod toasts {
 #[cfg(target_os = "macos")]
 mod apple {
     use std::sync::{Arc, Mutex};
+    use std::time::Instant;
 
     use block2::RcBlock;
     use mailcraft_ui_egui::alerts::{AlertHost, AlertTrouble, DesktopAlert};
@@ -399,23 +407,11 @@ mod apple {
         UNAuthorizationOptions, UNMutableNotificationContent, UNNotificationRequest, UNNotificationSound, UNUserNotificationCenter,
     };
 
-    /// How many alerts wait for the owner's answer about permission; more are dropped.
-    const WAITING: usize = 20;
-
-    #[derive(Default)]
-    enum Permission {
-        /// Not asked yet.
-        #[default]
-        Unknown,
-        /// Asked: these wait for the answer.
-        Asking(Vec<DesktopAlert>),
-        Granted,
-        Refused,
-    }
+    use super::leave::{Leave, Step};
 
     pub struct Notifications {
         in_app: bool,
-        permission: Arc<Mutex<Permission>>,
+        permission: Arc<Mutex<Leave>>,
     }
 
     impl Notifications {
@@ -428,21 +424,16 @@ mod apple {
         }
 
         /// Ask the notification centre for leave to show alerts, play their sound and put the
-        /// unread count on the Dock icon, once ([`Permission::Asking`] set first); what waits is
-        /// posted when it is given. Asked once; afterwards the system answers at once with what
-        /// the owner chose.
+        /// unread count on the Dock icon ([`Leave`] says when); what waits is posted when it is
+        /// given. The owner is asked once; afterwards the system answers at once with what the
+        /// owner chose, in System Settings too. Never called with the lock held.
         fn request(&self) {
             let shared = self.permission.clone();
             let answered = RcBlock::new(move |granted: Bool, _: *mut NSError| {
-                let Ok(mut permission) = shared.lock() else { return };
-                let waiting = match std::mem::take(&mut *permission) {
-                    Permission::Asking(waiting) => waiting,
-                    _ => Vec::new(),
-                };
-                *permission = if granted.as_bool() { Permission::Granted } else { Permission::Refused };
-                if granted.as_bool() {
-                    waiting.iter().for_each(post);
-                }
+                let Ok(mut leave) = shared.lock() else { return };
+                let waited = leave.answered(granted.as_bool(), Instant::now());
+                drop(leave);
+                waited.iter().for_each(post);
             });
             // Badge too: the Dock icon shows the unread count (`dock_badge`, #2859), and the Dock
             // draws it only for an app the notification centre knows and lets badge it.
@@ -467,22 +458,17 @@ mod apple {
             if !self.in_app {
                 return Err("not running from the app".into());
             }
-            let Ok(mut permission) = self.permission.lock() else { return Err("the permission's state is lost".into()) };
-            match &mut *permission {
-                Permission::Granted => {
+            let Ok(mut leave) = self.permission.lock() else { return Err("the permission's state is lost".into()) };
+            let step = leave.show(alert, Instant::now());
+            drop(leave);
+            match step {
+                Step::Post => {
                     post(alert);
                     Ok(())
                 }
-                Permission::Refused => Err("turned off in System Settings".into()),
-                Permission::Asking(waiting) => {
-                    if waiting.len() < WAITING {
-                        waiting.push(alert.clone());
-                    }
-                    Ok(())
-                }
-                Permission::Unknown => {
-                    *permission = Permission::Asking(vec![alert.clone()]);
-                    drop(permission);
+                Step::Refused => Err("turned off in System Settings".into()),
+                Step::Wait => Ok(()),
+                Step::Ask => {
                     self.request();
                     Ok(())
                 }
@@ -492,10 +478,10 @@ mod apple {
             if !self.in_app {
                 return;
             }
-            let Ok(mut permission) = self.permission.lock() else { return };
-            if matches!(*permission, Permission::Unknown) {
-                *permission = Permission::Asking(Vec::new());
-                drop(permission);
+            let Ok(mut leave) = self.permission.lock() else { return };
+            let ask = leave.ask();
+            drop(leave);
+            if ask {
                 self.request();
             }
         }
@@ -503,7 +489,13 @@ mod apple {
             if !self.in_app {
                 return Some(AlertTrouble::OutsideApp);
             }
-            matches!(self.permission.lock().as_deref(), Ok(Permission::Refused)).then_some(AlertTrouble::TurnedOff)
+            let Ok(mut leave) = self.permission.lock() else { return None };
+            let (refused, again) = leave.refused(Instant::now());
+            drop(leave);
+            if again {
+                self.request();
+            }
+            refused.then_some(AlertTrouble::TurnedOff)
         }
     }
 }
