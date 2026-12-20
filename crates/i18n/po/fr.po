@@ -4702,7 +4702,7 @@ msgid "Couldn't send \"{subject}\": it isn't downloaded yet"
 msgstr "Impossible d’envoyer « {subject} », car le message n’a pas encore été téléchargé."
 
 #. why a mail server couldn't be used
-#: crates/net/src/sync.rs
+#: crates/net/src/graph/mail/smtp_send.rs crates/net/src/sync.rs
 #, fuzzy
 msgid "Couldn't send \"{subject}\": {error}"
 msgstr "Impossible d'envoyer « {subject} » : {error}"
