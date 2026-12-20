@@ -3708,9 +3708,12 @@ impl Session {
             if self.resident_bytes <= self.loaded_budget {
                 return;
             }
-            // The counts' map of messages would hold what goes here in memory (#2594): it is
-            // taken now and the mailbox's as it is afterwards kept, as the counts still stand.
-            let counted = self.counts_seen.take().is_some();
+            // The counts' map of messages would hold what goes here in memory (#2594): it goes
+            // now, the counts first brought in step with the mailbox as it is (it can have changed
+            // under the same revision, #3025 review), and the mailbox's is taken again after, as
+            // letting go changes nothing they count.
+            let seen = self.counts_seen.take();
+            let counted = self.counts_caught_up(seen);
             let mut tries = self.resident.len().min(EVICT_TRIES);
             while self.resident_bytes > self.loaded_budget && tries > 0 {
                 tries -= 1;
@@ -3749,7 +3752,7 @@ impl Session {
                 }
             }
             if counted {
-                self.counts_seen_now();
+                self.counts_seen_again();
             }
         }
         #[cfg(target_arch = "wasm32")]
@@ -3787,7 +3790,8 @@ impl Session {
             }
             let path = self.path.clone()?;
             // As the budget's eviction does: the counts' map of messages lets go too (#2594).
-            let counted = self.counts_seen.take().is_some();
+            let seen = self.counts_seen.take();
+            let counted = self.counts_caught_up(seen);
             let mut next = from.map_or(std::ops::Bound::Unbounded, std::ops::Bound::Excluded);
             let mut left = most.max(1);
             let mut stopped = None;
@@ -3813,7 +3817,7 @@ impl Session {
                 }
             }
             if counted {
-                self.counts_seen_now();
+                self.counts_seen_again();
             }
             if stopped.is_some() {
                 return stopped;
@@ -4738,8 +4742,13 @@ impl Session {
     pub fn forget_history(&mut self) {
         self.history.clear();
         self.redo.clear();
-        // (Nor the counts' messages from before: nothing in memory names what is gone.)
-        self.counts_seen_now();
+        // (Nor the counts' messages from before: nothing in memory names what is gone. They are
+        // brought in step with the mailbox as it is first: a sync moves what it sent to Sent
+        // Items before it says the mailbox changed, #3025 review.)
+        let seen = self.counts_seen.take();
+        if self.counts_caught_up(seen) {
+            self.counts_seen_again();
+        }
         self.steps_moved = self.steps_moved.wrapping_add(1);
     }
 
@@ -5372,12 +5381,16 @@ impl Session {
     /// The messages the cached counts stand for are the mailbox's as it is after a command,
     /// or none: never a map from before it, which would hold messages the command took away
     /// in memory (their content kept from a sweep) until the next count (#2594).
+    ///
+    /// Counts the command made of the mailbox it left (carried through its changes, or counted
+    /// as it ran) stand for it as they are; those it left alone are brought in step with it.
     fn counts_seen_now(&mut self) {
+        let seen = self.counts_seen.take();
         let key = (self.rev(), self.mailbox.messages.len());
-        self.counts_seen = match &self.counts_cache {
-            Some((at, counts)) if *at == key => Some(crate::counts::Seen::new(counts, &self.mailbox.messages)),
-            _ => None,
-        };
+        let made = self.counts_cache.as_ref().is_some_and(|(at, counts)| *at == key && !seen.as_ref().is_some_and(|seen| seen.of(counts)));
+        if made || self.counts_caught_up(seen) {
+            self.counts_seen_again();
+        }
     }
 
     /// The messages whose original couldn't be read (#30) ask for it again at the next

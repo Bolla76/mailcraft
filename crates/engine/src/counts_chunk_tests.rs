@@ -136,3 +136,21 @@ fn counts_chunk_bench() {
         afresh[4], carried[4]
     );
 }
+
+/// A sync that sent mail moves it from the Outbox to Sent Items and lets go of the Undo steps
+/// before it says the mailbox changed (#3025 review): the move, which leaves as many messages, is
+/// counted once it says so.
+#[test]
+fn a_move_before_the_steps_are_let_go_of_is_counted() {
+    let (mb, folders) = mailbox(3_000, 4);
+    let mut s = Session::at(mb, NOW, 0);
+    as_counted(&mut s, "at first");
+    let id = s.mailbox.messages.values().nth(10).map(|m| m.id).unwrap();
+    let m = s.mailbox.message_mut(id).unwrap();
+    assert_ne!(m.folder, folders[3]);
+    m.folder = folders[3];
+    m.read = !m.read;
+    s.forget_history();
+    s.mailbox_changed();
+    as_counted(&mut s, "moved, the steps let go of, then told");
+}
