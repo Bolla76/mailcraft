@@ -3943,6 +3943,15 @@ mod contact {
             }
             let opened: Vec<PostalAddress> = serde_json::from_value(before).unwrap_or_default();
             self.addresses.retain(|a| !opened.contains(a) || contact.addresses.contains(a));
+            // A row says which of its server's entries it is (#3036) only while that entry is as
+            // it was when the form opened; else which is which is no longer known, and the row
+            // goes as text alone.
+            let entry = |list: &[PostalAddress], key: &str| list.iter().find(|a| a.key == key).cloned();
+            for a in self.addresses.iter_mut().filter(|a| !a.key.is_empty()) {
+                if entry(&opened, &a.key).is_none() || entry(&opened, &a.key) != entry(&contact.addresses, &a.key) {
+                    a.key.clear();
+                }
+            }
             for a in contact.addresses.iter().filter(|a| !a.is_empty() && !opened.contains(a)) {
                 if !self.addresses.contains(a) {
                     self.addresses.push(a.clone());

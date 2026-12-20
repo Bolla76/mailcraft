@@ -35,6 +35,7 @@ fn a_new_contact_sends_what_was_filled_in() {
         region: String::new(),
         postal_code: "SW1Y 4JH".into(),
         country: "UK".into(),
+        key: String::new(),
     };
     f.website = "https://example.org/ada".into();
     f.birthday = "1815-12-10".into();
@@ -193,6 +194,52 @@ fn an_address_that_came_stays_deleted_at_the_next_save() {
     let (command, params) = f.command();
     s.run(command, &params).unwrap();
     assert_eq!(s.mailbox.contact(lin).unwrap().addresses, mine);
+}
+
+/// #3036: an address keeps, through the form, which of its server's entries it was read as, however
+/// much of it is changed; one added there has none.
+#[test]
+fn an_address_keeps_which_server_entry_it_is_through_the_form() {
+    let mut s = session();
+    let lin = contact_id(&s, "Lin Zhao");
+    let at = |street: &str, key: &str| PostalAddress { label: "home".into(), street: street.into(), key: key.into(), ..Default::default() };
+    s.mailbox.contact_mut(lin).unwrap().addresses = vec![at("1 Hill Street", "a1"), at("2 Dock Road", "a2")];
+    let mut f = ContactForm::edit(&s, &json!({"id": lin})).unwrap();
+    f.addresses.remove(0);
+    (f.addresses[0].street, f.addresses[0].city) = ("9 Quay".into(), "Bath".into());
+    f.addresses.push(at("2 Dock Road", ""));
+    f.follow_addresses(&s);
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    let got: Vec<_> = s.mailbox.contact(lin).unwrap().addresses.iter().map(|a| (a.street.clone(), a.key.clone())).collect();
+    assert_eq!(got, [("9 Quay".to_string(), "a2".to_string()), ("2 Dock Road".to_string(), String::new())]);
+}
+
+/// #3036: where its entry changed while the form was open (a synchronisation), or another address
+/// came under its key, which entry an edited address is isn't known any more: it goes as text alone.
+#[test]
+fn an_address_whose_entry_changed_under_the_form_forgets_it() {
+    let mut s = session();
+    let lin = contact_id(&s, "Lin Zhao");
+    let at = |street: &str, key: &str| PostalAddress { label: "home".into(), street: street.into(), key: key.into(), ..Default::default() };
+    let keys = |s: &Session| s.mailbox.contact(lin).unwrap().addresses.iter().map(|a| (a.street.clone(), a.key.clone())).collect::<Vec<_>>();
+    let pair = |street: &str, key: &str| (street.to_string(), key.to_string());
+    for (then, now) in [
+        // Changed there.
+        (vec![at("1 Hill Street", "a1"), at("2 Dock Road", "a2")], vec![at("1 Hill Street", "a1"), at("2 Dock Rd", "a2")]),
+        // Gone there, and another under its key.
+        (vec![at("1 Hill Street", "a1"), at("2 Dock Road", "a2")], vec![at("1 Hill Street", "a1"), at("5 New Street", "a2")]),
+    ] {
+        s.mailbox.contact_mut(lin).unwrap().addresses = then;
+        let mut f = ContactForm::edit(&s, &json!({"id": lin})).unwrap();
+        f.addresses[1].street = "9 Quay".into();
+        s.mailbox.contact_mut(lin).unwrap().addresses = now.clone();
+        f.follow_addresses(&s);
+        let (command, params) = f.command();
+        s.run(command, &params).unwrap();
+        // The one unchanged on both sides keeps its own; what came there stays as it is.
+        assert_eq!(keys(&s), [pair("1 Hill Street", "a1"), pair("9 Quay", ""), pair(&now[1].street, "a2")]);
+    }
 }
 
 /// The button after the last address adds one, under the next label nobody has, up to three.
