@@ -51,7 +51,7 @@ struct Known {
     /// against it is worked out again.
     generation: u64,
     /// The owner's accounts as they were last read (address, name, shared), each followed by
-    /// its other sender addresses under the owner's name on it ([`FactsBuilder::accounts`]).
+    /// its aliases under the owner's name on it (not its send-as addresses, #1313) ([`FactsBuilder::accounts`]).
     accounts: Vec<(String, String, bool)>,
 }
 
@@ -75,7 +75,7 @@ impl Known {
             .iter()
             .flat_map(|a| {
                 let own = std::iter::once((a.email.trim().to_lowercase(), a.display_name.clone(), a.is_shared()));
-                own.chain(a.sender_addresses().map(|s| (s.email.trim().to_lowercase(), a.display_name.clone(), false)))
+                own.chain(a.aliases().map(|s| (s.email.trim().to_lowercase(), a.display_name.clone(), false)))
             })
             .collect();
         if accounts != self.accounts {

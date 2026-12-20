@@ -174,11 +174,16 @@ fn a_known_name_or_the_owners_on_another_address() {
 fn the_owners_other_sender_addresses_are_their_own() {
     // Avery sends from an alias too (#797), which recipients see as "Studio Desk".
     let mut me = imap("avery@lumen.example", "Avery Quinn");
-    me.sender_addresses =
-        vec![crate::SenderAddress { email: "Avery.Quinn@studio.example".into(), display_name: "Studio Desk".into(), ..Default::default() }];
+    me.sender_addresses = vec![
+        crate::SenderAddress { email: "Avery.Quinn@studio.example".into(), display_name: "Studio Desk".into(), ..Default::default() },
+        crate::SenderAddress { email: "team@lumen.example".into(), kind: crate::SenderKind::SendAs, ..Default::default() },
+    ];
     let facts = FactsBuilder::default().accounts([&me]).build();
     let warned = |m: &Message| check(m, Some(&me), Some(FolderKind::Inbox), &facts, None::<Vec<(&str, &str)>>);
     assert!(facts.is_own("avery.quinn@studio.example"));
+    // A list Avery may send as is others' too (#1313): Avery's name on it is still a stranger's.
+    assert!(!facts.is_own("team@lumen.example"));
+    assert!(matches!(&warned(&from("Avery Quinn", "team@lumen.example"))[..], [Warning::NameHidesAddress { reason: NameReason::OwnName, .. }, ..]));
     // In Avery's name from the alias, as from another of Avery's accounts: nothing.
     assert!(warned(&from("Avery Quinn", "avery.quinn@studio.example")).is_empty());
     // Avery's name on a stranger's address still is.

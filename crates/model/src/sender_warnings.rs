@@ -252,13 +252,14 @@ pub struct FactsBuilder {
 }
 
 impl FactsBuilder {
-    /// The owner's own accounts and shared mailboxes, each with the other addresses it sends from
-    /// (#797): an alias is the owner's own as much as the account's address, under the owner's
-    /// name on the account. Its own display name ("Support") is a role's, not the owner's.
+    /// The owner's own accounts and shared mailboxes, each with its aliases (#797): an alias is the
+    /// owner's own as much as the account's address, under the owner's name on the account. Its
+    /// own display name ("Support") is a role's, not the owner's. A send-as address is not the
+    /// owner's own (#1313): others send from it too.
     pub fn accounts<'a>(self, accounts: impl IntoIterator<Item = &'a Account>) -> Self {
         self.accounts_by(accounts.into_iter().flat_map(|a| {
             let own = std::iter::once((a.email.as_str(), a.display_name.as_str(), a.is_shared()));
-            own.chain(a.sender_addresses().map(move |s| (s.email.as_str(), a.display_name.as_str(), false)))
+            own.chain(a.aliases().map(move |s| (s.email.as_str(), a.display_name.as_str(), false)))
         }))
     }
 
