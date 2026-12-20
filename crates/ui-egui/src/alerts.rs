@@ -135,10 +135,16 @@ impl AlertTrouble {
 pub trait AlertHost {
     /// Ask the system to show `alert`. An error says why it couldn't (for the log).
     fn show(&self, alert: &DesktopAlert) -> Result<(), String>;
-    /// Why the system won't show them, when that is known; `None` when it will (or may).
+    /// Why the system won't show them, when that is known; `None` when it will (or may). Only
+    /// reads: `ui.alerts` asks it too.
     fn trouble(&self) -> Option<AlertTrouble> {
         None
     }
+    /// File › Options is showing whether alerts can be shown: a system that keeps a refusal may
+    /// ask now whether it still stands, since the owner may have changed it in the system's
+    /// settings (macOS, #2859). Returns at once; the answer comes later. Never called by what only
+    /// reads (`ui.alerts`).
+    fn refresh(&self) {}
     /// The alerts clicked since the last call, by their [`DesktopAlert::key`]. Returns at once.
     fn clicked(&self) -> Vec<u64> {
         Vec::new()
@@ -544,6 +550,9 @@ pub(crate) fn options(app: &mut MailApp, ui: &mut egui::Ui, t: &crate::theme::To
     let mut reminders = app.ui.alert_reminders;
     if ui.checkbox(&mut reminders, tl!("Show a desktop alert for reminders")).changed() {
         let _ = app.run("ui.desktopAlerts", json!({"reminders": reminders}));
+    }
+    if let Some(host) = app.services.alert.as_ref() {
+        host.refresh();
     }
     if let Some(trouble) = app.services.alert.as_ref().and_then(|h| h.trouble()) {
         ui.label(egui::RichText::new(trouble.notice()).color(t.text_dim));

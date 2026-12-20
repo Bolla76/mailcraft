@@ -489,13 +489,19 @@ mod apple {
             if !self.in_app {
                 return Some(AlertTrouble::OutsideApp);
             }
-            let Ok(mut leave) = self.permission.lock() else { return None };
-            let (refused, again) = leave.refused(Instant::now());
+            let refused = self.permission.lock().is_ok_and(|leave| leave.refused());
+            refused.then_some(AlertTrouble::TurnedOff)
+        }
+        fn refresh(&self) {
+            if !self.in_app {
+                return;
+            }
+            let Ok(mut leave) = self.permission.lock() else { return };
+            let again = leave.refresh(Instant::now());
             drop(leave);
             if again {
                 self.request();
             }
-            refused.then_some(AlertTrouble::TurnedOff)
         }
     }
 }

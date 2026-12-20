@@ -5,9 +5,13 @@
 //! on every system.
 //!
 //! Asked once at the start (for the Dock's count, #2859) or at the first alert. A refusal is taken
-//! as it stands for [`RECHECK`], then asked about again when an alert is due or File › Options
-//! says alerts are off: the owner may have turned them on in System Settings since, and the
-//! system tells only when asked (it answers at once, without asking the owner again).
+//! as it stands for [`RECHECK`], then asked about again when an alert is due or while File ›
+//! Options shows that alerts are off: the owner may have turned them on in System Settings since,
+//! and the system tells only when asked (it answers at once, without asking the owner again).
+//! What the system last said is kept apart from a question still waiting for its answer, so a
+//! refusal is shown as it stands while it is asked about again, and an alert due meanwhile waits
+//! for the answer instead of being dropped. Reading whether alerts are off (`ui.alerts`) never
+//! asks.
 
 use std::time::{Duration, Instant};
 
@@ -19,16 +23,22 @@ pub const WAITING: usize = 20;
 /// How long a refusal is taken as it stands before the system is asked again.
 pub const RECHECK: Duration = Duration::from_secs(30);
 
-#[derive(Debug, Default)]
-pub enum Leave {
-    /// Not asked yet.
+/// What the system last said.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum Answer {
+    /// Not answered yet.
     #[default]
     Unknown,
-    /// Asked: these wait for the answer.
-    Asking(Vec<DesktopAlert>),
     Granted,
-    /// Refused, as the system last said (or was last asked) at this moment.
+    /// Refused, as the system said at this moment.
     Refused(Instant),
+}
+
+#[derive(Debug, Default)]
+pub struct Leave {
+    answer: Answer,
+    /// Asked and not answered yet: these alerts wait for the answer.
+    asking: Option<Vec<DesktopAlert>>,
 }
 
 /// What the host does with an alert ([`Leave::show`]).
@@ -47,17 +57,17 @@ pub enum Step {
 impl Leave {
     /// An alert due at `now`.
     pub fn show(&mut self, alert: &DesktopAlert, now: Instant) -> Step {
-        match self {
-            Leave::Granted => Step::Post,
-            Leave::Refused(at) if now.saturating_duration_since(*at) < RECHECK => Step::Refused,
-            Leave::Asking(waiting) => {
-                if waiting.len() < WAITING {
-                    waiting.push(alert.clone());
-                }
-                Step::Wait
+        if let Some(waiting) = &mut self.asking {
+            if waiting.len() < WAITING {
+                waiting.push(alert.clone());
             }
-            Leave::Unknown | Leave::Refused(_) => {
-                *self = Leave::Asking(vec![alert.clone()]);
+            return Step::Wait;
+        }
+        match self.answer {
+            Answer::Granted => Step::Post,
+            Answer::Refused(at) if now.saturating_duration_since(at) < RECHECK => Step::Refused,
+            Answer::Unknown | Answer::Refused(_) => {
+                self.asking = Some(vec![alert.clone()]);
                 Step::Ask
             }
         }
@@ -66,36 +76,33 @@ impl Leave {
     /// The start's question (`AlertHost::ask`): whether to ask the system now, which is only when
     /// it hasn't been asked.
     pub fn ask(&mut self) -> bool {
-        let unasked = matches!(self, Leave::Unknown);
+        let unasked = self.answer == Answer::Unknown && self.asking.is_none();
         if unasked {
-            *self = Leave::Asking(Vec::new());
+            self.asking = Some(Vec::new());
         }
         unasked
     }
 
-    /// Whether the system said no (`AlertHost::trouble`), and whether to ask it again now: a
-    /// refusal older than [`RECHECK`] is, at most once each [`RECHECK`]. It stays a refusal until
-    /// the answer says otherwise, so what Options shows doesn't flicker meanwhile.
-    pub fn refused(&mut self, now: Instant) -> (bool, bool) {
-        match self {
-            Leave::Refused(at) => {
-                let again = now.saturating_duration_since(*at) >= RECHECK;
-                if again {
-                    *at = now;
-                }
-                (true, again)
-            }
-            _ => (false, false),
+    /// File › Options is showing whether alerts are off (`AlertHost::refresh`): whether to ask the
+    /// system again now, which is for a refusal older than [`RECHECK`] that isn't being asked about
+    /// already. The refusal stands until the answer says otherwise.
+    pub fn refresh(&mut self, now: Instant) -> bool {
+        let again = self.asking.is_none() && matches!(self.answer, Answer::Refused(at) if now.saturating_duration_since(at) >= RECHECK);
+        if again {
+            self.asking = Some(Vec::new());
         }
+        again
+    }
+
+    /// Whether the system said no when it was last asked (`AlertHost::trouble`). Only reads.
+    pub fn refused(&self) -> bool {
+        matches!(self.answer, Answer::Refused(_))
     }
 
     /// The system's answer, at `now`: the alerts that waited for it, to post now.
     pub fn answered(&mut self, granted: bool, now: Instant) -> Vec<DesktopAlert> {
-        let waiting = match std::mem::take(self) {
-            Leave::Asking(waiting) => waiting,
-            _ => Vec::new(),
-        };
-        *self = if granted { Leave::Granted } else { Leave::Refused(now) };
+        let waiting = self.asking.take().unwrap_or_default();
+        self.answer = if granted { Answer::Granted } else { Answer::Refused(now) };
         if granted { waiting } else { Vec::new() }
     }
 }

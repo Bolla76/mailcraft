@@ -17,6 +17,7 @@ struct Recorder {
     shown: Arc<Mutex<Vec<DesktopAlert>>>,
     clicks: Arc<Mutex<Vec<u64>>>,
     trouble: Option<AlertTrouble>,
+    refreshed: Arc<Mutex<usize>>,
 }
 
 impl AlertHost for Recorder {
@@ -29,6 +30,9 @@ impl AlertHost for Recorder {
     }
     fn clicked(&self) -> Vec<u64> {
         std::mem::take(&mut *self.clicks.lock().unwrap())
+    }
+    fn refresh(&self) {
+        *self.refreshed.lock().unwrap() += 1;
     }
 }
 
@@ -331,6 +335,22 @@ fn why_alerts_cant_be_shown_is_said() {
     for t in [AlertTrouble::NotInstalled, AlertTrouble::OutsideApp, AlertTrouble::TurnedOff, AlertTrouble::NoService] {
         assert!(!t.notice().is_empty());
     }
+}
+
+/// CodeRabbit on #3050: `ui.alerts` only reads whether alerts can be shown; File › Options, which
+/// shows it, is what lets the system be asked again whether a refusal still stands.
+#[test]
+fn only_options_lets_the_system_be_asked_again() {
+    let (mut app, ..) = window();
+    let recorder = Recorder { trouble: Some(AlertTrouble::TurnedOff), ..Default::default() };
+    let refreshed = recorder.refreshed.clone();
+    app.services.alert = Some(Box::new(recorder));
+    assert_eq!(inspect(&app, &json!({}))["trouble"], "turnedOff");
+    assert_eq!(*refreshed.lock().unwrap(), 0, "a read never asks");
+    let t = crate::theme::Tokens::light();
+    let ctx = egui::Context::default();
+    ctx.run_ui(egui::RawInput::default(), |ui| options(&mut app, ui, &t)).textures_delta.clear();
+    assert_eq!(*refreshed.lock().unwrap(), 1);
 }
 
 /// "Desktop alerts can't be shown" is translated once and each reason by itself (#912), and the
