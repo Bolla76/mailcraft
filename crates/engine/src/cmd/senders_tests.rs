@@ -384,7 +384,10 @@ fn a_new_reader_of_sender_addresses_is_looked_at() {
 #[test]
 fn mail_the_owner_sent_as_a_send_as_address_is_still_the_owners() {
     const TEAM: &str = "team@company.example";
+    // Another of the owner's accounts, copied in.
+    const HOME: &str = "jorgen@home.example";
     let (mut s, id) = session();
+    s.run("account.add", &json!({"email": HOME, "incoming": {"host": "imap.home.example"}, "outgoing": {"host": "smtp.home.example"}})).unwrap();
     s.run("account.setSenderAddresses", &json!({"id": id, "addresses": [{"email": SUPPORT}, {"email": TEAM, "kind": "sendAs"}]})).unwrap();
     // `copied`: the list also in Reply-To and Cc, as a list's own copy often is.
     let filed = |s: &mut Session, kind: FolderKind, copied: bool| {
@@ -394,7 +397,7 @@ fn mail_the_owner_sent_as_a_send_as_address_is_still_the_owners() {
             folder,
             from: Address::new("Team", TEAM),
             to: list(&["partner@example.net"]),
-            cc: list(if copied { &["colleague@example.net", TEAM] } else { &["colleague@example.net"] }),
+            cc: list(if copied { &["colleague@example.net", TEAM, HOME] } else { &["colleague@example.net"] }),
             reply_to: if copied { list(&[TEAM]) } else { Vec::new() },
             subject: "Offer".into(),
             date: 1_791_000_000,
@@ -408,7 +411,10 @@ fn mail_the_owner_sent_as_a_send_as_address_is_still_the_owners() {
         let (from, to, _) = respond(&mut s, "mail.reply", sent);
         assert_eq!((from.as_str(), to.as_str()), (TEAM, "partner@example.net"), "{kind:?}");
         let (from, to, cc) = respond(&mut s, "mail.replyAll", sent);
-        assert!(from == TEAM && !to.contains(TEAM) && !cc.contains(TEAM) && cc.contains("colleague@example.net"), "{kind:?}: {to} / {cc}");
+        assert!(
+            from == TEAM && !to.contains(TEAM) && !cc.contains(TEAM) && !cc.contains(HOME) && cc.contains("colleague@example.net"),
+            "{kind:?}: {to} / {cc}"
+        );
         s.run("mail.resend", &json!({"id": sent})).unwrap();
         s.compose = None;
     }

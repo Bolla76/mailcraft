@@ -804,7 +804,11 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
             }
             let mut cc = Vec::new();
             if mode == ComposeMode::ReplyAll {
-                let skip = |a: &Address| reply_all_skips(s, m.account, &m.from, a) || sent_as_from(a);
+                // The owner's own Sent copy as a send-as address is mail the owner sent: every
+                // owner address is left out, as for one sent from the owner's own.
+                let skip = |a: &Address| {
+                    if sent_as.is_some() { is_owners(s, &a.email) || sent_as_from(a) } else { reply_all_skips(s, m.account, &m.from, a) }
+                };
                 for a in m.to.iter().filter(|a| !skip(a)) {
                     add(&mut to, &[], a);
                 }
