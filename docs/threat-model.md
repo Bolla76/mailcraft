@@ -371,10 +371,12 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   `X-Original-To` and `Delivered-To`, but only among the owner's own addresses: what a sender
   writes there can't make the owner's mail claim to be from an address the owner didn't list.
   An agent changes the list only on the owner's yes (class accounts), shown every address and
-  its kind. Each alias listed is the owner's own (#3056): mail from it is warned of only for a
-  failed SPF, DKIM or DMARC check, is never tagged External and is never reacted to, and the
-  question an agent's ask puts says so (`crates/engine/src/agent.rs`). Mail from a send-as
-  address is checked as anyone else's.
+  its kind. Each alias listed is the owner's own (#3056): mail from it is warned of only when the
+  account's server says it failed DMARC, or SPF where it gives no DMARC verdict
+  (`auth_results::failed_check`; a DKIM failure alone isn't one), is never tagged External and is
+  never reacted to, and the question an agent's ask puts says so, and that other addresses at its
+  domain are the organisation's unless the domain is a public mail provider's
+  (`crates/engine/src/agent.rs`). Mail from a send-as address is checked as anyone else's.
 - **Whose a sender address is (#1313).** Each sender address is an alias (another address of the
   owner's own mailbox) or a send-as address (a distribution list, a group, another person's
   mailbox), as the owner names it; older lists read as aliases, and a kind a file names that
