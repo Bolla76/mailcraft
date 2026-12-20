@@ -882,6 +882,31 @@ fn a_refusal_not_yet_said_moves_with_the_mailbox_saved_elsewhere() {
     assert_eq!(s.take_refused_documents().named.len(), 1, "said where the mailbox is kept now");
 }
 
+/// A clean-up queued before a save elsewhere records its refusal under the old place; the save
+/// waits for it, so the warning moves with the mailbox (#3059 review).
+#[cfg(unix)]
+#[test]
+fn a_cleanup_queued_before_a_save_elsewhere_has_its_refusal_moved_too() {
+    let scratch = Scratch::new("place-moved-late");
+    let mut locked = Locked(Vec::new());
+    let Some(mut s) = opened_with_a_refusal(&scratch, &mut locked) else { return };
+    assert_eq!(s.take_refused_documents().named.len(), 1);
+    let path = s.mailbox_place().unwrap();
+    let (hold, release) = std::sync::mpsc::channel::<()>();
+    crate::dav_raw::queue(Box::new(move || {
+        let _ = release.recv();
+    }));
+    crate::dav_raw::retry_removals(&path);
+    let later = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        let _ = hold.send(());
+    });
+    std::fs::create_dir_all(scratch.0.join("copy")).unwrap();
+    s.run("file.save", &json!({"path": scratch.0.join("copy").join("mailbox.mailcraft").to_string_lossy()})).unwrap();
+    later.join().unwrap();
+    assert_eq!(s.take_refused_documents().named.len(), 1, "recorded late, said where the mailbox is kept now");
+}
+
 #[cfg(unix)]
 #[test]
 fn a_documents_folder_that_is_a_link_is_never_followed() {

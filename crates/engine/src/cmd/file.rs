@@ -320,6 +320,9 @@ fn kept_at(s: &mut Session, path: std::path::PathBuf) {
     s.path = Some(path);
     #[cfg(not(target_arch = "wasm32"))]
     if let (Some(was), Some(now)) = (was, s.mailbox_place()) {
+        // Clean-ups queued before this run on the documents' thread: let them record (or clear)
+        // their refusals under the old place before it moves.
+        crate::dav_raw::settle();
         crate::dav_raw::move_refused(&was, &now);
     }
 }
