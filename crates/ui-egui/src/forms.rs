@@ -3942,19 +3942,36 @@ mod contact {
                 return;
             }
             let opened: Vec<PostalAddress> = serde_json::from_value(before).unwrap_or_default();
-            self.addresses.retain(|a| !opened.contains(a) || contact.addresses.contains(a));
-            // A row says which of its server's entries it is (#3036) only while that entry is as
-            // it was when the form opened; else which is which is no longer known, and the row
-            // goes as text alone.
+            // Compared by what they say: a download that only told which entry each is (#3036)
+            // changed none of them.
+            let says = |list: &[PostalAddress], a: &PostalAddress| list.iter().any(|b| b.text() == a.text());
+            self.addresses.retain(|a| !says(&opened, a) || says(&contact.addresses, a));
+            // A row says which of its server's entries it is only while that entry is as it was
+            // when the form opened; else which is which is no longer known, and the row goes as
+            // text alone.
             let entry = |list: &[PostalAddress], key: &str| list.iter().find(|a| a.key == key).cloned();
             for a in self.addresses.iter_mut().filter(|a| !a.key.is_empty()) {
                 if entry(&opened, &a.key).is_none() || entry(&opened, &a.key) != entry(&contact.addresses, &a.key) {
-                    a.key.clear();
+                    *a = a.text();
                 }
             }
-            for a in contact.addresses.iter().filter(|a| !a.is_empty() && !opened.contains(a)) {
-                if !self.addresses.contains(a) {
+            for a in contact.addresses.iter().filter(|a| !a.is_empty() && !says(&opened, a)) {
+                if !says(&self.addresses, a) {
                     self.addresses.push(a.clone());
+                }
+            }
+            // One that says just what one of the contact's does, the only one of its kind on both
+            // sides, is that one: it takes which entry it is.
+            let rows: Vec<PostalAddress> = self.addresses.iter().map(PostalAddress::text).collect();
+            let held: Vec<String> = self.addresses.iter().map(|a| a.key.clone()).filter(|k| !k.is_empty()).collect();
+            for a in self.addresses.iter_mut().filter(|a| a.key.is_empty()) {
+                let same: Vec<&PostalAddress> = contact.addresses.iter().filter(|c| c.text() == a.text()).collect();
+                if let [one] = same.as_slice()
+                    && !one.key.is_empty()
+                    && !held.contains(&one.key)
+                    && rows.iter().filter(|r| **r == a.text()).count() == 1
+                {
+                    *a = (*one).clone();
                 }
             }
             // (Followed once: should the save fail, one deleted here before the next stays deleted.)

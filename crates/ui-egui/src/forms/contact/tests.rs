@@ -35,7 +35,7 @@ fn a_new_contact_sends_what_was_filled_in() {
         region: String::new(),
         postal_code: "SW1Y 4JH".into(),
         country: "UK".into(),
-        key: String::new(),
+        ..Default::default()
     };
     f.website = "https://example.org/ada".into();
     f.birthday = "1815-12-10".into();
@@ -240,6 +240,26 @@ fn an_address_whose_entry_changed_under_the_form_forgets_it() {
         // The one unchanged on both sides keeps its own; what came there stays as it is.
         assert_eq!(keys(&s), [pair("1 Hill Street", "a1"), pair("9 Quay", ""), pair(&now[1].street, "a2")]);
     }
+}
+
+/// #3036: a download that only told which server entry each address is, while the form was open,
+/// changes none of them: the one edited there goes as edited, and its old text doesn't come back.
+#[test]
+fn keys_that_came_while_the_form_was_open_bring_back_no_address() {
+    let mut s = session();
+    let lin = contact_id(&s, "Lin Zhao");
+    let at = |street: &str| PostalAddress { label: "home".into(), street: street.into(), ..Default::default() };
+    let keyed = |street: &str, key: &str| PostalAddress { key: key.into(), read_as: at(street).said(), ..at(street) };
+    s.mailbox.contact_mut(lin).unwrap().addresses = vec![at("1 Hill Street"), at("2 Dock Road")];
+    let mut f = ContactForm::edit(&s, &json!({"id": lin})).unwrap();
+    f.addresses[1].street = "9 Quay".into();
+    s.mailbox.contact_mut(lin).unwrap().addresses = vec![keyed("1 Hill Street", "a1"), keyed("2 Dock Road", "a2")];
+    f.follow_addresses(&s);
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    let got: Vec<_> = s.mailbox.contact(lin).unwrap().addresses.iter().map(|a| (a.street.clone(), a.key.clone())).collect();
+    // (The unchanged one is the entry it says just what of.)
+    assert_eq!(got, [("1 Hill Street".to_string(), "a1".to_string()), ("9 Quay".to_string(), String::new())]);
 }
 
 /// The button after the last address adds one, under the next label nobody has, up to three.
