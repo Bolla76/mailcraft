@@ -1363,8 +1363,8 @@ msgstr "Přidat účet"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "Přidat adresu"
+msgid "Add alias"
+msgstr "Přidat alias"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1413,6 +1413,12 @@ msgstr "Přidat filtry"
 #, fuzzy
 msgid "Add from file…"
 msgstr "Přidat ze souboru…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "Přidat adresu pro odesílání jménem"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -1543,8 +1549,14 @@ msgstr "Adresy oddělené ; (nechte prázdné, aby odpovědi chodily vám)"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "Adresy, ze kterých váš poštovní server dovolí tomuto účtu odesílat se stejným přihlášením, například aliasy. Odpovědi se odesílají z adresy, na kterou zpráva přišla."
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "Adresy, které patří jiným, například skupině nebo distribučnímu seznamu, a ze kterých vás server nechá odesílat. Nikdy se nepočítají jako vaše: odesílat z nich mohou i jiní."
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "Adresy, jejichž jménem smíte odesílat"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -11895,6 +11907,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "Posunout toto pravidlo nahoru: poběží dříve"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "Přesunout do Adresy, jejichž jménem smíte odesílat"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11947,6 +11965,12 @@ msgstr "Přesunout do kalendáře mého účtu"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "Přesunout do kalendáře vašeho účtu"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "Přesunout do Vaše další adresy (aliasy)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -14631,8 +14655,8 @@ msgstr "Další účty a V tomto počítači"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "Další adresy odesílatele"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "Další adresy této schránky, ze kterých ji poštovní server nechá odesílat. Počítají se jako vaše: odpověď na poštu poslanou na jednu z nich se odešle z ní."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -26113,6 +26137,12 @@ msgid "Your organization may have blocked MailCraft: ask your Google Workspace a
 msgstr "Vaše organizace mohla MailCraft zablokovat: požádejte správce Google Workspace, aby jej povolil. Vaše poštovní schránka se nezměnila."
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "Vaše další adresy (aliasy)"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
@@ -33299,6 +33329,18 @@ msgstr "−Binární"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Řádky"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "Přidat adresu"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "Adresy, ze kterých váš poštovní server dovolí tomuto účtu odesílat se stejným přihlášením, například aliasy. Odpovědi se odesílají z adresy, na kterou zpráva přišla."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "Další adresy odesílatele"
 
 #, fuzzy
 #~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."

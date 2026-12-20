@@ -1359,8 +1359,8 @@ msgstr "添加账户"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "添加地址"
+msgid "Add alias"
+msgstr "添加别名"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1409,6 +1409,12 @@ msgstr "添加过滤器"
 #, fuzzy
 msgid "Add from file…"
 msgstr "从文件添加…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "添加代为发送的地址"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -1539,8 +1545,14 @@ msgstr "多个地址用分号（;）分隔；留空则将回复发送给您"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "邮件服务器允许此账户使用同一登录信息发送邮件的地址，例如别名。回复将从邮件送达的地址发出。"
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "属于他人的地址（例如组或通讯组列表），服务器允许您以这些地址发送。它们从不算作您的地址：其他人也可能从这些地址发送。"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "您可以代为发送的地址"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -11846,6 +11858,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "将此规则上移，使其提前执行"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "移到“您可以代为发送的地址”"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11898,6 +11916,12 @@ msgstr "移至我账户的日历"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "移至您账户的日历"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "移到“您的其他地址（别名）”"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -14576,8 +14600,8 @@ msgstr "其他账户和“在此计算机上”"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "您发送邮件时使用的其他地址"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "此邮箱的其他地址，邮件服务器允许从这些地址发送。它们算作您的地址：回复发到其中某个地址的邮件时，从该地址发送。"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -25988,6 +26012,12 @@ msgid "Your organization may have blocked MailCraft: ask your Google Workspace a
 msgstr "您的组织可能已阻止 MailCraft：请联系 Google Workspace 管理员允许其访问。您的邮箱没有更改。"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "您的其他地址（别名）"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
@@ -32870,6 +32900,18 @@ msgstr "−二进制"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "添加地址"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "邮件服务器允许此账户使用同一登录信息发送邮件的地址，例如别名。回复将从邮件送达的地址发出。"
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "您发送邮件时使用的其他地址"
 
 #, fuzzy
 #~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."

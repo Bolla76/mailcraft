@@ -1361,8 +1361,8 @@ msgstr "ანგარიშის დამატება"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "მისამართის დამატება"
+msgid "Add alias"
+msgstr "ფსევდონიმის დამატება"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1411,6 +1411,12 @@ msgstr "ფილტრების დამატება"
 #, fuzzy
 msgid "Add from file…"
 msgstr "ფაილიდან დამატება…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "გასაგზავნი მისამართის დამატება"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -1543,8 +1549,14 @@ msgstr "მისამართები ; ნიშნით გამოყ�
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "მისამართები, საიდანაც თქვენი ფოსტის სერვერი ამ ანგარიშს იმავე შესვლით გაგზავნის უფლებას აძლევს, მაგალითად, ფსევდონიმები. პასუხები იგზავნება იმ მისამართიდან, რომელზეც წერილი მოვიდა."
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "სხვებს კუთვნილი მისამართები, მაგალითად ჯგუფის ან გავრცელების სიის, რომელთა სახელითაც სერვერი გაგზავნის უფლებას გაძლევთ. ისინი არასოდეს ითვლება თქვენად: მათგან სხვებსაც შეუძლიათ გაგზავნა."
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "მისამართები, რომელთა სახელითაც შეგიძლიათ გაგზავნა"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -11873,6 +11885,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "ამ წესის აწევა: ის უფრო ადრე შესრულდება"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "გადატანა: მისამართები, რომელთა სახელითაც შეგიძლიათ გაგზავნა"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11925,6 +11943,12 @@ msgstr "ჩემი ანგარიშის კალენდარში 
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "თქვენი ანგარიშის კალენდარში გადატანა"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "გადატანა: თქვენი სხვა მისამართები (ფსევდონიმები)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -14607,8 +14631,8 @@ msgstr "სხვა ანგარიშები და „ამ კომ�
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "სხვა მისამართები, საიდანაც აგზავნით"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "ამ საფოსტო ყუთის სხვა მისამართები, რომლებიდანაც ფოსტის სერვერი გაგზავნის უფლებას იძლევა. ისინი თქვენად ითვლება: მათგან ერთ-ერთზე გამოგზავნილ წერილზე პასუხი მისგან იგზავნება."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -26056,6 +26080,12 @@ msgid "Your organization may have blocked MailCraft: ask your Google Workspace a
 msgstr "შესაძლოა თქვენმა ორგანიზაციამ MailCraft დაბლოკა: სთხოვეთ თქვენს Google Workspace-ის ადმინისტრატორს, რომ ის დაუშვას. თქვენი საფოსტო ყუთი არ შეცვლილა."
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "თქვენი სხვა მისამართები (ფსევდონიმები)"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
@@ -33090,6 +33120,18 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−სტრ."
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "მისამართის დამატება"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "მისამართები, საიდანაც თქვენი ფოსტის სერვერი ამ ანგარიშს იმავე შესვლით გაგზავნის უფლებას აძლევს, მაგალითად, ფსევდონიმები. პასუხები იგზავნება იმ მისამართიდან, რომელზეც წერილი მოვიდა."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "სხვა მისამართები, საიდანაც აგზავნით"
 
 #, fuzzy
 #~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."

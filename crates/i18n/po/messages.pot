@@ -1130,7 +1130,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
-msgid "Add address"
+msgid "Add alias"
 msgstr ""
 
 #. interface
@@ -1171,6 +1171,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "Add from file…"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+msgid "Add send-as address"
 msgstr ""
 
 #. android
@@ -1279,7 +1284,12 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+msgid "Addresses you may send as"
 msgstr ""
 
 #. android
@@ -9849,6 +9859,11 @@ msgid "Move this rule up: it runs earlier"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+msgid "Move to Addresses you may send as"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 msgid "Move to Bcc"
 msgstr ""
@@ -9891,6 +9906,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "Move to Your Account's Calendar"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+msgid "Move to Your other addresses (aliases)"
 msgstr ""
 
 #. android
@@ -12114,7 +12134,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
-msgid "Other addresses you send from"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
 msgstr ""
 
 #. what a command says
@@ -21601,6 +21621,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
 msgid "Your organization may have blocked MailCraft: ask your Google Workspace administrator to allow it. Your mailbox was not changed."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+msgid "Your other addresses (aliases)"
 msgstr ""
 
 #. interface

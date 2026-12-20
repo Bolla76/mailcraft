@@ -1363,8 +1363,8 @@ msgstr "Adăugare cont"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "Adăugare adresă"
+msgid "Add alias"
+msgstr "Adăugați un alias"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1413,6 +1413,12 @@ msgstr "Adăugare filtre"
 #, fuzzy
 msgid "Add from file…"
 msgstr "Adăugare din fișier…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "Adăugați o adresă de trimitere în numele"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -1543,8 +1549,14 @@ msgstr "Adrese separate prin ; (lăsați gol ca răspunsurile să vină la dvs.)
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "Adresele de la care serverul de poștă permite acestui cont să trimită cu aceeași autentificare, de exemplu aliasuri. Răspunsurile sunt trimise de la adresa la care a ajuns mesajul."
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "Adrese care aparțin altora, cum ar fi un grup sau o listă de distribuție, în numele cărora serverul vă permite să trimiteți. Nu contează niciodată ca ale dvs.: și alții pot trimite de pe ele."
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "Adrese în numele cărora puteți trimite"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -11893,6 +11905,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "Mutați această regulă mai sus: rulează mai devreme"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "Mutați în Adrese în numele cărora puteți trimite"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11945,6 +11963,12 @@ msgstr "Mutare în calendarul contului meu"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "Mutare în calendarul contului dvs."
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "Mutați în Celelalte adrese ale dvs. (aliasuri)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -14629,8 +14653,8 @@ msgstr "Alte conturi și Pe acest computer"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "Alte adrese de la care trimiteți"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "Alte adrese ale acestei cutii poștale de pe care serverul de e-mail permite trimiterea. Contează ca ale dvs.: răspunsul la un mesaj trimis la una dintre ele pleacă de pe aceasta."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -26109,6 +26133,12 @@ msgid "Your organization may have blocked MailCraft: ask your Google Workspace a
 msgstr "Este posibil ca organizația dvs. să fi blocat MailCraft: cereți administratorului Google Workspace să îl permită. Cutia poștală nu a fost modificată."
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "Celelalte adrese ale dvs. (aliasuri)"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
@@ -33293,6 +33323,18 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linii"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "Adăugare adresă"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "Adresele de la care serverul de poștă permite acestui cont să trimită cu aceeași autentificare, de exemplu aliasuri. Răspunsurile sunt trimise de la adresa la care a ajuns mesajul."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "Alte adrese de la care trimiteți"
 
 #, fuzzy
 #~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."

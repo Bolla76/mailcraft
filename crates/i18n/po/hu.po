@@ -1364,8 +1364,8 @@ msgstr "Fiók hozzáadása"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "Cím hozzáadása"
+msgid "Add alias"
+msgstr "Alias hozzáadása"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1414,6 +1414,12 @@ msgstr "Szűrők hozzáadása"
 #, fuzzy
 msgid "Add from file…"
 msgstr "Hozzáadás fájlból…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "Küldési cím hozzáadása"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -1544,8 +1550,14 @@ msgstr "Címek külön; (hagyja üresen a válaszokat, hogy jöjjön Önhöz)"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "Azok a címek, amelyekről a levelezőszerver engedi ennek a fióknak a küldést ugyanazzal a bejelentkezéssel, például az álnevek. A válaszok arról a címről mennek, amelyre az üzenet érkezett."
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "Másokhoz tartozó címek, például egy csoporté vagy terjesztési listáé, amelyek nevében a kiszolgáló engedi a küldést. Sosem számítanak az Önéinek: mások is küldhetnek róluk."
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "Címek, amelyek nevében küldhet"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -11852,6 +11864,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "A szabály feljebb helyezése. Korábban fog lefutni."
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "Áthelyezés ide: Címek, amelyek nevében küldhet"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11904,6 +11922,12 @@ msgstr "Áthelyezés a fiók naptárába"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "Mozgás a fiók naptárába"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "Áthelyezés ide: További címei (aliasok)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -14584,8 +14608,8 @@ msgstr "Más fiókok és a helyi fiók"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "További címek, amelyekről küld"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "A postafiók további címei, amelyekről a levelezőkiszolgáló engedi a küldést. Ezek az Ön címeinek számítanak: az egyikre küldött levélre adott válasz arról a címről megy."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -26016,6 +26040,12 @@ msgid "Your organization may have blocked MailCraft: ask your Google Workspace a
 msgstr "Lehet, hogy a szervezete blokkolta a MailCraft-t: kérje meg a Google Workspace adminisztrátorát, hogy engedélyezze. A postafiókja nem változott."
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "További címei (aliasok)"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
@@ -33050,6 +33080,18 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Sorok"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "Cím hozzáadása"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "Azok a címek, amelyekről a levelezőszerver engedi ennek a fióknak a küldést ugyanazzal a bejelentkezéssel, például az álnevek. A válaszok arról a címről mennek, amelyre az üzenet érkezett."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "További címek, amelyekről küld"
 
 #, fuzzy
 #~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."

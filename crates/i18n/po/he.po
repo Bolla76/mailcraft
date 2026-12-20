@@ -1360,8 +1360,8 @@ msgstr "הוספת חשבון"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "הוספת כתובת"
+msgid "Add alias"
+msgstr "הוספת כינוי"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1410,6 +1410,12 @@ msgstr "הוספת מסננים"
 #, fuzzy
 msgid "Add from file…"
 msgstr "הוספה מקובץ…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "הוספת כתובת לשליחה בשמה"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -1542,8 +1548,14 @@ msgstr "כתובות מופרדות ב-; (יש להשאיר ריק כדי שתש
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "כתובות ששרת הדואר מאפשר לחשבון זה לשלוח מהן באותה התחברות, כגון כינויים. תשובות נשלחות מהכתובת שאליה הגיעה ההודעה."
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "כתובות השייכות לאחרים, כגון קבוצה או רשימת תפוצה, שהשרת מאפשר לך לשלוח בשמן. הן לעולם אינן נחשבות שלך: גם אחרים עשויים לשלוח מהן."
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "כתובות שמותר לך לשלוח בשמן"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -11873,6 +11885,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "הזזת כלל זה למעלה: הכלל יופעל מוקדם יותר"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "העברה אל כתובות שמותר לך לשלוח בשמן"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11925,6 +11943,12 @@ msgstr "העברה ללוח השנה של החשבון שלי"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "העברה ללוח השנה של החשבון"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "העברה אל הכתובות האחרות שלך (כינויים)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -14607,8 +14631,8 @@ msgstr "חשבונות אחרים ובמחשב זה"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "כתובות נוספות לשליחה"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "כתובות אחרות של תיבת דואר זו ששרת הדואר מאפשר לשלוח מהן. הן נחשבות שלך: תשובה לדואר שנשלח לאחת מהן נשלחת ממנה."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -26058,6 +26082,12 @@ msgid "Your organization may have blocked MailCraft: ask your Google Workspace a
 msgstr "ייתכן שהארגון חסם את MailCraft: יש לבקש ממנהל ה־Google Workspace לאפשר אותו. תיבת הדואר לא שונתה."
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "הכתובות האחרות שלך (כינויים)"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
@@ -33092,6 +33122,18 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "הוספת כתובת"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "כתובות ששרת הדואר מאפשר לחשבון זה לשלוח מהן באותה התחברות, כגון כינויים. תשובות נשלחות מהכתובת שאליה הגיעה ההודעה."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "כתובות נוספות לשליחה"
 
 #, fuzzy
 #~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."

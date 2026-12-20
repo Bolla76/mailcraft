@@ -1363,8 +1363,8 @@ msgstr "Hesap ekle"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "Adres ekle"
+msgid "Add alias"
+msgstr "Takma ad ekle"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1413,6 +1413,12 @@ msgstr "Filtre ekle"
 #, fuzzy
 msgid "Add from file…"
 msgstr "Dosyadan ekle…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "Adına gönderilecek adres ekle"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -1545,8 +1551,14 @@ msgstr "; ile ayrılmış adresler (yanıtların size gelmesi için boş bırak�
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "Posta sunucunuzun bu hesabın aynı oturumla göndermesine izin verdiği diğer adlar gibi adresler. Yanıtlar, iletinin geldiği adresten gönderilir."
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "Bir grup veya dağıtım listesi gibi başkalarına ait olan ve sunucunun adına gönderim yapmanıza izin verdiği adresler. Asla sizin sayılmazlar: başkaları da bu adreslerden gönderebilir."
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "Adına gönderebileceğiniz adresler"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -11876,6 +11888,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "Bu kuralı yukarı taşı: daha önce çalışır"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "Adına gönderebileceğiniz adresler listesine taşı"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11928,6 +11946,12 @@ msgstr "Hesabımın Takvimine Taşı"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "Hesabınızın Takvimine Taşı"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "Diğer adresleriniz (takma adlar) listesine taşı"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -14610,8 +14634,8 @@ msgstr "Diğer hesaplar ve Bu bilgisayarda"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "Gönderim yaptığınız diğer adresler"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "Posta sunucusunun bu posta kutusundan gönderime izin verdiği diğer adresleri. Sizin sayılırlar: birine gönderilen postaya yanıt o adresten gönderilir."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -26058,6 +26082,12 @@ msgid "Your organization may have blocked MailCraft: ask your Google Workspace a
 msgstr "Kuruluşunuz MailCraft'ı engellemiş olabilir: Google Workspace yöneticinizden buna izin vermesini isteyin. Posta kutunuz değiştirilmedi."
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "Diğer adresleriniz (takma adlar)"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
@@ -33090,6 +33120,18 @@ msgstr "−İkili"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Satır"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "Adres ekle"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "Posta sunucunuzun bu hesabın aynı oturumla göndermesine izin verdiği diğer adlar gibi adresler. Yanıtlar, iletinin geldiği adresten gönderilir."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "Gönderim yaptığınız diğer adresler"
 
 #, fuzzy
 #~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."

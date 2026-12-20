@@ -1338,8 +1338,8 @@ msgstr "Account toevoegen"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "Adres toevoegen"
+msgid "Add alias"
+msgstr "Alias toevoegen"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1388,6 +1388,12 @@ msgstr "Filters toevoegen"
 #, fuzzy
 msgid "Add from file…"
 msgstr "Toevoegen uit bestand…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "Adres toevoegen om namens te verzenden"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -1513,8 +1519,14 @@ msgstr "Adressen gescheiden door ; (leeg laten als antwoorden naar u moeten kome
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "Adressen waarvandaan uw mailserver dit account met dezelfde aanmelding laat verzenden, zoals aliassen. Antwoorden worden verzonden vanaf het adres waarop een bericht binnenkwam."
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "Adressen van anderen, zoals een groep of een distributielijst, waarnamens de server u laat verzenden. Ze tellen nooit als de uwe: anderen kunnen er ook vandaan verzenden."
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "Adressen waarnamens u mag verzenden"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -11510,6 +11522,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "Deze regel omhoog verplaatsen: hij wordt eerder uitgevoerd"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "Verplaatsen naar Adressen waarnamens u mag verzenden"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11559,6 +11577,12 @@ msgstr "Naar de agenda van mijn account verplaatsen"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "Naar de agenda van uw account verplaatsen"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "Verplaatsen naar Uw andere adressen (aliassen)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -14189,8 +14213,8 @@ msgstr "Andere accounts en Op deze computer"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "Andere adressen waarvandaan u verzendt"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "Andere adressen van dit postvak waarvandaan de mailserver het laat verzenden. Ze tellen als de uwe: een antwoord op mail aan een ervan wordt ervandaan verzonden."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -25408,6 +25432,12 @@ msgid "Your organization may have blocked MailCraft: ask your Google Workspace a
 msgstr "Uw organisatie heeft MailCraft mogelijk geblokkeerd: vraag uw Google Workspace-beheerder het toe te staan. Uw postvak is niet gewijzigd."
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "Uw andere adressen (aliassen)"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
@@ -32438,6 +32468,18 @@ msgstr "−Regels"
 #, fuzzy
 #~ msgid "If MailCraft is still in Google's testing mode, ask its developer to add this address to the Test users list. If your organization blocked access, ask your Google Workspace administrator. Your mailbox was not changed."
 #~ msgstr "Als MailCraft nog in de testmodus van Google is, vraag de ontwikkelaar ervan dit adres op de lijst Testgebruikers te zetten. Als uw organisatie de toegang blokkeerde, vraag uw Google Workspace-beheerder. Uw postvak is niet gewijzigd."
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "Adres toevoegen"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "Adressen waarvandaan uw mailserver dit account met dezelfde aanmelding laat verzenden, zoals aliassen. Antwoorden worden verzonden vanaf het adres waarop een bericht binnenkwam."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "Andere adressen waarvandaan u verzendt"
 
 #, fuzzy
 #~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."

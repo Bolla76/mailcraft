@@ -1361,8 +1361,8 @@ msgstr "Adicionar conta"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "Adicionar endereço"
+msgid "Add alias"
+msgstr "Adicionar alias"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1411,6 +1411,12 @@ msgstr "Adicionar filtros"
 #, fuzzy
 msgid "Add from file…"
 msgstr "Adicionar de arquivo…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "Adicionar endereço para enviar como"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -1543,8 +1549,14 @@ msgstr "Endereços separados por ; (deixe vazio para as respostas virem a você)
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "Endereços dos quais seu servidor deixa esta conta enviar com a mesma entrada, como aliases. Respostas são enviadas do endereço a que a mensagem chegou."
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "Endereços que pertencem a outros, como um grupo ou uma lista de distribuição, como os quais o servidor permite que você envie. Nunca contam como seus: outros também podem enviar deles."
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "Endereços como os quais você pode enviar"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -11872,6 +11884,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "Mover esta regra para cima: executa antes"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "Mover para Endereços como os quais você pode enviar"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11924,6 +11942,12 @@ msgstr "Mover para o Calendário da Minha Conta"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "Mover para o Calendário da Sua Conta"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "Mover para Seus outros endereços (aliases)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -14606,8 +14630,8 @@ msgstr "Outras contas e Neste computador"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "Outros endereços dos quais você envia"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "Outros endereços desta caixa de correio dos quais o servidor de e-mail permite enviar. Contam como seus: a resposta a um e-mail enviado a um deles sai dele."
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -26054,6 +26078,12 @@ msgid "Your organization may have blocked MailCraft: ask your Google Workspace a
 msgstr "Sua organização pode ter bloqueado o MailCraft: peça ao administrador do Google Workspace para permitir. Sua caixa não foi alterada."
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "Seus outros endereços (aliases)"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
@@ -33087,6 +33117,18 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linhas"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "Adicionar endereço"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "Endereços dos quais seu servidor deixa esta conta enviar com a mesma entrada, como aliases. Respostas são enviadas do endereço a que a mensagem chegou."
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "Outros endereços dos quais você envia"
 
 #, fuzzy
 #~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."

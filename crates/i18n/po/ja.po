@@ -1361,8 +1361,8 @@ msgstr "アカウントの追加"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "アドレスの追加"
+msgid "Add alias"
+msgstr "エイリアスを追加"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1411,6 +1411,12 @@ msgstr "フィルターの追加"
 #, fuzzy
 msgid "Add from file…"
 msgstr "ファイルから追加…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "代理送信アドレスを追加"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -1541,8 +1547,14 @@ msgstr "アドレスを ; で区切ります (返信を自分宛てにする場�
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
-msgstr "メール サーバーが、同じサインインでこのアカウントからの送信を許可しているアドレス (エイリアスなど)。返信は、メッセージが届いたアドレスから送信されます。"
+msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
+msgstr "グループや配布リストなど、他者に属するアドレスで、サーバーがそのアドレスとしての送信を許可しているもの。あなたのアドレスとしては扱われません。他の人もそこから送信できます。"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Addresses you may send as"
+msgstr "代理で送信できるアドレス"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -11850,6 +11862,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "このルールを上に移動: 実行順が前になります"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "「代理で送信できるアドレス」へ移動"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11902,6 +11920,12 @@ msgstr "自分のアカウントの予定表に移動"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "自分のアカウントの予定表に移動"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "「その他のアドレス (エイリアス)」へ移動"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -14582,8 +14606,8 @@ msgstr "その他のアカウントとこのコンピューター上"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Other addresses you send from"
-msgstr "送信に使う他のアドレス"
+msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
+msgstr "このメールボックスの他のアドレスで、メール サーバーが送信を許可しているもの。あなたのアドレスとして扱われます。いずれかに届いたメールへの返信はそのアドレスから送信されます。"
 
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
@@ -25994,6 +26018,12 @@ msgid "Your organization may have blocked MailCraft: ask your Google Workspace a
 msgstr "組織が MailCraft をブロックしている可能性があります。Google Workspace の管理者に許可を依頼してください。メールボックスは変更されていません。"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Your other addresses (aliases)"
+msgstr "その他のアドレス (エイリアス)"
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Your own certificates and keys are used by MailCraft's desktop program: here Digital signatures are checked, and nothing is signed or decrypted."
@@ -32875,6 +32905,18 @@ msgstr "−バイナリ"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "アドレスの追加"
+
+#, fuzzy
+#~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
+#~ msgstr "メール サーバーが、同じサインインでこのアカウントからの送信を許可しているアドレス (エイリアスなど)。返信は、メッセージが届いたアドレスから送信されます。"
+
+#, fuzzy
+#~ msgid "Other addresses you send from"
+#~ msgstr "送信に使う他のアドレス"
 
 #, fuzzy
 #~ msgid "{service} didn't accept the password. {service} wants an app password: make one on its security page (the steps are below), then paste it here in place of your usual password."
