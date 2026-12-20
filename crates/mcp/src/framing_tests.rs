@@ -154,6 +154,7 @@ fn fixture() -> Fixture {
             region: marked("region"),
             postal_code: marked("postalCode"),
             country: marked("country"),
+            key: marked("key"),
         }],
         websites: vec![format!("https://example.org/{}", marked("website"))],
         notes: marked("notes"),

@@ -188,6 +188,7 @@ mod tests {
                     region: "CA".into(),
                     postal_code: "94000".into(),
                     country: "USA".into(),
+                    key: String::new(),
                 },
                 PostalAddress { label: "home".into(), ..Default::default() },
                 PostalAddress { label: "Cabin".into(), city: "Pinewood".into(), ..Default::default() },

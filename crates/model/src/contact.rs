@@ -30,6 +30,12 @@ pub struct PostalAddress {
     pub region: String,
     pub postal_code: String,
     pub country: String,
+    /// Which of its server's addresses this is: the key a JMAP card keeps it under, as read
+    /// (#3036). Empty for one made here or read from any other server. A change sent up edits
+    /// that entry, whatever its text became, so what MailCraft doesn't show of it (an apartment,
+    /// coordinates) stays with it and goes to no other. Not shown, and not written to a vCard.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub key: String,
 }
 
 impl PostalAddress {

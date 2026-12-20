@@ -404,6 +404,7 @@ impl RemoteContact {
                 region: line(&a.region, MAX_LINE),
                 postal_code: line(&a.postal_code, MAX_LINE),
                 country: line(&a.country, MAX_LINE),
+                key: key(&a.key),
             })
             .filter(|a| !a.is_empty())
             .take(MAX_ENTRIES)
