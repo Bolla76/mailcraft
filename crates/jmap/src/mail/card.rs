@@ -277,51 +277,35 @@ fn fresh_key(map: &Map<String, Value>, prefix: &str) -> String {
     }
 }
 
-/// How much an entry wanted that looks like one there is looks like it, the most telling first: how
-/// much of what says which it is (an address's street) is the same, how much of the rest is, and
-/// whether it has its label.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-struct Likeness {
-    same: usize,
-    rest: usize,
-    labelled: bool,
-}
-
-/// How much the address `new` looks like `old`, if it does (none: it doesn't): it does when half of its street or more is the same
-/// from its start and its end (as the vCard writer has it); the town and the rest of it, then its
-/// label, only tell apart those that do, as two streets of one town are two addresses. Where neither
-/// has a street, a town says nothing of which address it is: only the same postcode does.
-fn address_likeness(old: &PostalAddress, new: &PostalAddress) -> Option<Likeness> {
+/// How much the address `new` looks like `old`, if it does (none: it doesn't): how much of its street
+/// is the same from its start and its end, where that is half of it or more (as the vCard writer has
+/// it). Nothing else counts, not the town nor the label: two streets as like it are two addresses it
+/// could be. Where neither has a street, a town says nothing of which address it is: only the same
+/// postcode does.
+fn address_likeness(old: &PostalAddress, new: &PostalAddress) -> Option<usize> {
     // (Cut: a server's address can be of any length.)
-    let chars = |parts: &[&String]| -> Vec<char> {
-        parts.iter().filter(|part| !part.is_empty()).flat_map(|part| part.chars().chain([' '])).take(1000).collect()
-    };
-    // How much of `a` and `b` is the same from their start and their end, and the longer one's length.
-    let shared = |a: &[char], b: &[char]| -> (usize, usize) {
-        let (short, long) = (a.len().min(b.len()), a.len().max(b.len()));
-        let start = a.iter().zip(b).take_while(|(a, b)| a == b).count();
-        let end = a.iter().rev().zip(b.iter().rev()).take(short.saturating_sub(start)).take_while(|(a, b)| a == b).count();
-        (start.saturating_add(end), long)
-    };
-    let rest = |a: &PostalAddress| chars(&[&a.city, &a.region, &a.postal_code, &a.country]);
-    let street = |a: &PostalAddress| chars(&[&a.street]);
-    let (rest_same, _) = shared(&rest(old), &rest(new));
-    let (alike, same) = if old.street.is_empty() && new.street.is_empty() {
+    let street =
+        |a: &PostalAddress| -> Vec<char> { if a.street.is_empty() { Vec::new() } else { a.street.chars().chain([' ']).take(1000).collect() } };
+    if old.street.is_empty() && new.street.is_empty() {
         let code = new.postal_code.trim();
-        (!code.is_empty() && old.postal_code.trim().eq_ignore_ascii_case(code), rest_same)
-    } else {
-        let (same, long) = shared(&street(old), &street(new));
-        (long > 0 && same.saturating_mul(2) >= long, same)
-    };
-    alike.then_some(Likeness { same, rest: rest_same, labelled: old.label == new.label })
+        return (!code.is_empty() && old.postal_code.trim().eq_ignore_ascii_case(code)).then(|| code.chars().take(1000).count());
+    }
+    let (a, b) = (street(old), street(new));
+    let (short, long) = (a.len().min(b.len()), a.len().max(b.len()));
+    let start = a.iter().zip(&b).take_while(|(a, b)| a == b).count();
+    let end = a.iter().rev().zip(b.iter().rev()).take(short.saturating_sub(start)).take_while(|(a, b)| a == b).count();
+    let same = start.saturating_add(end);
+    (long > 0 && same.saturating_mul(2) >= long).then_some(same)
 }
 
 /// A map property rebuilt from `wanted`: an entry the server has that still reads as one wanted is
 /// kept whole under its key (each once); then one with the same value (`same`) is given the wanted
 /// label by `make`, under its key; then one still left takes the server entry still left that it is
 /// most `alike` (none: never), and `make` changes that one (an edit keeps what MailCraft doesn't show
-/// of it). Only where which one it was is no guess: of copies of one value, as many wanted as the
-/// server has; and a most alike that no other entry, wanted or there, is as much alike to. Else, as
+/// of it). Only where which one it was is no guess: of copies of one value, at least as many wanted
+/// as the server has; of the same value with another label, one there and one wanted; and a most
+/// alike that no other entry, wanted or there, is as much alike to. The server entries of a guess go
+/// to none. Else, as
 /// for one that looks like none (a street written anew is a new address, whatever its label), it is
 /// made by `make` under a new key: what isn't shown of one is lost, never moved to another. Entries
 /// no longer wanted go; those past what was read ([`MAX_ENTRIES`]) were never shown, and stay as
@@ -332,7 +316,7 @@ fn rebuilt<T: PartialEq>(
     property: &str,
     prefix: &str,
     wanted: &[T],
-    alike: impl Fn(&T, &T) -> Option<Likeness>,
+    alike: impl Fn(&T, &T) -> Option<usize>,
     read: impl Fn(&Map<String, Value>) -> T,
     same: impl Fn(&Map<String, Value>, &T) -> bool,
     make: impl Fn(Option<&Map<String, Value>>, &T) -> Map<String, Value>,
@@ -355,11 +339,13 @@ fn rebuilt<T: PartialEq>(
             let free: Vec<usize> =
                 (0..had.len()).filter(|i| used.get(*i) == Some(&false) && had.get(*i).is_some_and(|(_, e)| fits(e, want))).collect();
             let Some((_, first)) = free.first().and_then(|i| had.get(*i)) else { continue };
-            // More copies there than wanted: which went is a guess.
+            // More copies there than wanted, or of one value relabelled more than one: which is which is
+            // a guess, and none of them goes to anything.
             let peers: Vec<usize> =
                 (0..wanted.len()).filter(|k| open(&slots, &guessed, *k) && wanted.get(*k).is_some_and(|w| fits(first, w))).collect();
-            if free.len() > peers.len() {
+            if free.len() > peers.len() || (pass > 0 && (free.len(), peers.len()) != (1, 1)) {
                 peers.iter().for_each(|k| guessed.get_mut(*k).into_iter().for_each(|g| *g = true));
+                free.iter().for_each(|i| used.get_mut(*i).into_iter().for_each(|u| *u = true));
             } else if let (Some(slot), Some(i)) = (slots.get_mut(j), free.first()) {
                 *slot = Some(*i);
                 used.get_mut(*i).into_iter().for_each(|u| *u = true);
@@ -367,7 +353,7 @@ fn rebuilt<T: PartialEq>(
         }
     }
     let left: Vec<(usize, T)> = had.iter().enumerate().filter(|(i, _)| used.get(*i) == Some(&false)).map(|(i, (_, e))| (i, read(e))).collect();
-    let mut pairs: Vec<(Likeness, usize, usize)> = Vec::new();
+    let mut pairs: Vec<(usize, usize, usize)> = Vec::new();
     for (j, want) in wanted.iter().enumerate().filter(|(j, _)| open(&slots, &guessed, *j)) {
         pairs.extend(left.iter().filter_map(|(i, old)| Some((alike(old, want)?, j, *i))));
     }

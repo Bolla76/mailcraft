@@ -5,6 +5,7 @@
 use std::collections::BTreeSet;
 
 use mailcraft_model::contact_sync::ContactField;
+use mailcraft_model::remote::RemoteContact;
 use mailcraft_model::{Labeled, PostalAddress};
 use mailcraft_time::Date;
 use proptest::prelude::*;
@@ -485,6 +486,69 @@ fn of_two_copies_of_one_address_one_kept_is_a_guess_and_both_kept_stay() {
         a.remove(0);
     });
     assert_eq!(got, [is("a3", "")]);
+}
+
+/// `server`'s `property` once `change` is saved, each entry as text with its key (`new` for one the
+/// server didn't have), in order.
+fn settled(server: &Value, property: &str, field: ContactField, change: impl Fn(&mut RemoteContact)) -> Vec<String> {
+    let mut values = read(server).unwrap();
+    change(&mut values);
+    let p = patch(server, &values, &[field].into());
+    let had = server[property].as_object().unwrap();
+    let mut out: Vec<String> =
+        p[property].as_object().unwrap().iter().map(|(k, e)| format!("{} {e}", if had.contains_key(k) { k.as_str() } else { "new" })).collect();
+    out.sort();
+    out
+}
+
+#[test]
+fn a_street_as_like_two_is_a_guess_whatever_the_label() {
+    let at = |street: &str, flat: &str, context: &str| {
+        json!({"components": [{"kind": "name", "value": street}, {"kind": "locality", "value": "Kingston upon Hull"},
+            {"kind": "apartment", "value": flat}], "contexts": {context: true}})
+    };
+    let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"},
+        "addresses": {"a1": at("1 Mill Lane", "A", "private"), "a2": at("2 Mill Lane", "B", "work")}});
+    let got = flats(&server, |a| {
+        a.remove(0);
+        (a[0].street, a[0].label) = ("3 Mill Lane".into(), "home".into());
+    });
+    assert_eq!(got, [("a3".to_string(), String::new())]);
+}
+
+#[test]
+fn copies_whose_pairing_is_a_guess_go_to_no_other_address() {
+    let at = |flat: &str, context: &str| json!({"components": [{"kind": "name", "value": "1 Mill Lane"}, {"kind": "apartment", "value": flat}], "contexts": {context: true}});
+    let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"},
+        "addresses": {"a1": at("A", "private"), "a2": at("B", "work")}});
+    let at = |label: &str, street: &str| PostalAddress { label: label.into(), street: street.into(), ..Default::default() };
+    let wanted = [at("other", "1 Mill Lane"), at("home", "1 Mill Lanes")];
+    let forward = settled(&server, "addresses", ContactField::Addresses, |v| v.addresses = wanted.to_vec());
+    let backward = settled(&server, "addresses", ContactField::Addresses, |v| v.addresses = wanted.iter().rev().cloned().collect());
+    assert_eq!(forward, backward);
+    assert!(forward.iter().all(|e| e.starts_with("new ") && !e.contains("apartment")), "{forward:?}");
+}
+
+#[test]
+fn copies_of_a_phone_both_relabelled_are_new_whatever_their_order() {
+    let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}, "phones": {
+        "p1": {"number": "123", "contexts": {"private": true}, "hidden": "A"},
+        "p2": {"number": "123", "contexts": {"work": true}, "hidden": "B"}}});
+    let wanted = [Labeled::new("mobile", "123"), Labeled::new("fax", "123")];
+    let forward = settled(&server, "phones", ContactField::Phones, |v| v.phones = wanted.to_vec());
+    let backward = settled(&server, "phones", ContactField::Phones, |v| v.phones = wanted.iter().rev().cloned().collect());
+    assert_eq!(forward, backward);
+    assert!(forward.iter().all(|e| e.starts_with("new ") && !e.contains("hidden")), "{forward:?}");
+}
+
+#[test]
+fn of_two_copies_of_an_email_one_kept_takes_neither_hidden_member() {
+    let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}, "emails": {
+        "e1": {"address": "ada@example.org", "contexts": {"work": true}, "hidden": "A"},
+        "e2": {"address": "ada@example.org", "contexts": {"work": true}, "hidden": "B"}}});
+    let got = settled(&server, "emails", ContactField::Emails, |v| v.emails = vec![Labeled::new("work", "ada@example.org")]);
+    assert_eq!(got.len(), 1);
+    assert!(got.iter().all(|e| e.starts_with("new ") && !e.contains("hidden")), "{got:?}");
 }
 
 #[test]
