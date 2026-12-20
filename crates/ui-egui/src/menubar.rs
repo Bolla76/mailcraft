@@ -433,8 +433,10 @@ const MAIN_VIEW: &[&str] = &[
 /// acts on the main window or its reading pane, so it is greyed there. A command on a message
 /// being written, from any window, becomes [`Action::Compose`] for the message of the window that
 /// has the keyboard this frame (the reading pane's, for the main window), and only while that one
-/// is current; otherwise, or when where the keyboard is isn't known, it is greyed. The commands that take neither run as from
-/// the main window. When the main window reports no keyboard and no other window reports it
+/// is current; otherwise, or when where the keyboard is isn't known, it is greyed. Under
+/// `ctx.embed_viewports()` there is one window and the keyboard isn't reported per window, so
+/// the remembered focus is used, which is a frame behind. The commands that take neither run as
+/// from the main window. When the main window reports no keyboard and no other window reports it
 /// either (the keyboard is moving between windows), the destination is unknown: it is treated as
 /// a window of its own that is none of those, so what could act on the wrong window is greyed.
 pub fn for_focus(app: &MailApp, ctx: &egui::Context, action: &Action) -> Option<Action> {
@@ -446,9 +448,9 @@ pub fn for_focus(app: &MailApp, ctx: &egui::Context, action: &Action) -> Option<
         (main, child)
     });
     // A command on a message being written acts only on the one in the window that has the
-    // keyboard this frame, and only while it is current: the remembered focus is a frame behind,
-    // and the engine would otherwise take the current one, perhaps a message in a window behind
-    // (#2937). Where the keyboard is isn't known: greyed.
+    // keyboard this frame (embedded viewports: the remembered focus, a frame behind), and only
+    // while it is current: the engine would otherwise take the current one, perhaps a message in
+    // a window behind (#2937). Where the keyboard is isn't known: greyed.
     if let Some(run) = keys::window_command(app, id)
         && app.session.registry.get(run).is_some_and(|spec| spec.writing)
     {
@@ -499,8 +501,8 @@ pub fn enabled(app: &MailApp, action: &Action) -> bool {
 }
 
 /// Choose an item: a command runs as its key does in the window (the same id: Search focuses the
-/// search box, Send/Receive is the host's), as the ribbon runs it (a failure shows in the status bar); an
-/// Edit item becomes the input a text field takes on its next frame, in the window that has the
+/// search box, Send/Receive is the host's), as the ribbon runs it (a failure shows in the status
+/// bar); an Edit item becomes the input a text field takes on its next frame, in the window that has the
 /// keyboard. `clipboard_text` is asked for only by Paste.
 pub fn run(app: &mut MailApp, action: &Action, clipboard_text: impl FnOnce() -> String) {
     // A choice that arrives late is checked again.
@@ -510,16 +512,11 @@ pub fn run(app: &mut MailApp, action: &Action, clipboard_text: impl FnOnce() -> 
     match action {
         Action::Command { id, params } => {
             let Some(id) = keys::window_command(app, id) else { return };
-            let mut params = serde_json::from_str::<Value>(params).ok().filter(Value::is_object).unwrap_or_else(|| serde_json::json!({}));
-            // (Named, so that the engine can't take another message being written.)
-            if app.session.registry.get(id).is_some_and(|spec| spec.writing)
-                && let (Some(compose), Some(map)) = (app.session.compose_id(), params.as_object_mut())
-            {
-                map.insert("compose".into(), compose.into());
-            }
+            let params = serde_json::from_str::<Value>(params).ok().filter(Value::is_object).unwrap_or_else(|| serde_json::json!({}));
             let _ = app.run(id, params);
         }
         Action::Compose { id, compose } => {
+            // Only `{"compose": id}` goes: an item's own params are dropped (none has any today).
             let _ = app.run(id, serde_json::json!({"compose": compose}));
         }
         Action::WindowCommand { window, command } => crate::windows::ask_from_menu(app, *window, command),

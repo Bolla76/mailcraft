@@ -285,6 +285,27 @@ fn send_as_the_keyboard_moves_to_the_main_window_never_sends_the_window_behind()
     assert!(writing(&app, first) && !writing(&app, pane));
 }
 
+/// A choice resolved by `for_focus` is greyed again at `run` if its message closes, or another
+/// becomes the current one, in between.
+#[test]
+fn a_resolved_choice_is_greyed_when_its_message_closes_or_stops_being_current() {
+    let (mut app, first, second, _) = writing_two(false);
+    app.session.show_compose(second);
+    let action = Action::Compose { id: "compose.send", compose: second };
+    assert!(menubar::enabled(&app, &action));
+    // Another message becomes the current one.
+    app.session.show_compose(first);
+    assert!(!menubar::enabled(&app, &action));
+    menubar::run(&mut app, &action, String::new);
+    assert!(writing(&app, first) && writing(&app, second), "nothing is sent");
+    // The message closes.
+    app.session.show_compose(second);
+    assert!(menubar::enabled(&app, &action));
+    let _ = app.run("compose.discard", serde_json::json!({"compose": second}));
+    assert!(!writing(&app, second));
+    assert!(!menubar::enabled(&app, &action));
+}
+
 /// Where the keyboard is isn't known (it is between windows): greyed.
 #[test]
 fn a_command_on_a_message_being_written_is_greyed_while_the_keyboard_is_nowhere() {
