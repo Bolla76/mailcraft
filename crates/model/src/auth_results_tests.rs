@@ -1205,6 +1205,13 @@ fn icloud_results_with_its_own_lines_among_them_vouch_for_the_sender() {
     // header (`bimi`) alone (#3107 review).
     let said = summary(Some(&icloud_account()), &m).unwrap();
     assert_eq!((said.spf.as_deref(), said.dkim.as_deref(), said.dmarc.as_deref()), (Some("pass"), Some("pass"), Some("pass")));
+    // And whose signature passed comes from the same block: two signatures, the first failing.
+    assert_eq!(said.dkim_domain.as_deref(), Some("bank.example"));
+    let mut two = icloud_as_it_comes();
+    two[11].1 = "dkim-verifier.icloud.com; dkim=fail header.d=mailer.example header.i=@mailer.example".into();
+    two.insert(12, h("Authentication-Results", "dkim-verifier.icloud.com; dkim=pass header.d=bank.example header.i=@bank.example"));
+    let said = summary(Some(&icloud_account()), &split_icloud(two, true)).unwrap();
+    assert_eq!((said.dkim.as_deref(), said.dkim_domain.as_deref()), (Some("pass"), Some("bank.example")));
     // Its DMARC failure is read there too, and warns.
     let mut failed = icloud_as_it_comes();
     failed[8].1 = "dmarc.icloud.com; dmarc=fail header.from=bank.example".into();
