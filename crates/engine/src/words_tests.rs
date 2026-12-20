@@ -834,6 +834,7 @@ mod in_step {
         assert!(s.list_builds() > builds);
         assert_eq!(rows.iter().map(|r| r.id).collect::<Vec<_>>(), [meeting], "answered without the index");
         assert_eq!(s.word_index(), crate::WordIndex::Off, "the search left in the box kept it parked");
+        assert!(s.let_go_of_words(), "a search answered without the index doesn't hold it");
 
         s.view.search = "quokka ".into();
         let lunch = id_of(&s, "Lunch");

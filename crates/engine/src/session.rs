@@ -3135,12 +3135,14 @@ impl Session {
     /// Drop the in-memory word index while keeping its file on disk, and park it so non-search
     /// list refreshes do not immediately reopen it. Advances non-blocking maintenance if the
     /// background finished reading or an account was removed, and preserves account-removal
-    /// evidence across repeated calls while parked. Returns `false` if a command, search, or
-    /// index build is still in progress.
+    /// evidence across repeated calls while parked. Returns `false` if a command or an index build
+    /// is still in progress.
     pub fn let_go_of_words(&mut self) -> bool {
         #[cfg(not(target_arch = "wasm32"))]
         {
-            if self.swaps.is_some() || self.search_pass.is_some() {
+            // (Not held back by a search's `search_pass`: that is kept until the list changes,
+            // and the index reads no message into memory; #2883 review.)
+            if self.swaps.is_some() {
                 return false;
             }
             // If already parked for this mailbox, preserve account-removal evidence across
