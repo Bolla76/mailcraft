@@ -321,3 +321,35 @@ fn a_command_on_a_message_being_written_is_greyed_while_the_keyboard_is_nowhere(
     let _ = choose_in_frame(&mut app, own, "compose.saveDraft");
     assert!(saved(&app, first), "with the keyboard in its own window, it acts on it");
 }
+
+/// The keyboard moves to the second window: the frame's menu was drawn while the first was
+/// still current, so catching up asks for another frame, where the writing items are enabled.
+#[test]
+fn focusing_a_writing_window_asks_for_the_menu_to_be_drawn_again() {
+    let (mut app, first, second, _) = writing_two(false);
+    let to = viewport_of(app.windows.of_compose(second).unwrap());
+    let ctx = egui::Context::default();
+    ctx.set_embed_viewports(false);
+    let mut input = egui::RawInput::default();
+    input.viewports.entry(egui::ViewportId::ROOT).or_default().focused = Some(false);
+    input.viewports.entry(to).or_default().focused = Some(true);
+    let asked = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let count = asked.clone();
+    ctx.set_request_repaint_callback(move |_| {
+        count.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+    });
+    let pass = |app: &mut MailApp| {
+        let before = asked.load(std::sync::atomic::Ordering::SeqCst);
+        let _ = ctx.run_logic(&input, |ctx| crate::windows::compose_window::follow_focus(app, ctx));
+        asked.load(std::sync::atomic::Ordering::SeqCst) > before
+    };
+    // (Passes of its own, then the keyboard moves: egui itself repaints for what is new to it.)
+    app.windows.focus = Some(second);
+    let _ = pass(&mut app);
+    assert!(!pass(&mut app), "nothing changed: no repaint");
+    app.windows.focus = Some(first);
+    assert!(pass(&mut app), "the second became current: draw again");
+    assert_eq!(app.session.compose_id(), Some(second));
+    let action = Action::Compose { id: "compose.send", compose: second };
+    assert!(menubar::enabled(&app, &action));
+}
