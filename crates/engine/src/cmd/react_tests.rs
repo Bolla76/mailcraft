@@ -159,7 +159,7 @@ fn drafts_and_the_owners_own_mail_are_refused() {
 }
 
 /// Mail from one of the owner's aliases (#3056) is the owner's own as much as mail from the
-/// account's address: no reaction is offered or sent to it.
+/// account's address: no reaction is offered or sent to it. A send-as address (#1313) is others'.
 #[test]
 fn mail_from_the_owners_own_alias_is_refused() {
     let (mut s, a, _) = imap();
@@ -176,6 +176,11 @@ fn mail_from_the_owners_own_alias_is_refused() {
     // Until Ada lists it, the address is anybody's.
     let shown = super::react::recipient(&s, s.mailbox.message(id).unwrap());
     assert_eq!(shown.map(|a| a.email), Some("Ada.Lovelace@studio.example".to_string()));
+    // Listed as a send-as address it is still others' (#1313): the reaction goes to it.
+    s.run("account.setSenderAddresses", &json!({"id": a, "addresses": [{"email": "ada.lovelace@studio.example", "kind": "sendAs"}]})).unwrap();
+    let m = s.mailbox.message(id).unwrap();
+    assert_eq!(super::react::why_not(&s, m), None);
+    assert_eq!(super::react::recipient(&s, m).map(|a| a.email), Some("Ada.Lovelace@studio.example".to_string()));
     s.run("account.setSenderAddresses", &json!({"id": a, "addresses": [{"email": "ada.lovelace@studio.example"}]})).unwrap();
     let m = s.mailbox.message(id).unwrap();
     assert_eq!(super::react::why_not(&s, m), Some(super::react::Why::Own));
