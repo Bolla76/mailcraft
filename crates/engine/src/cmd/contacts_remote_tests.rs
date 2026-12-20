@@ -1074,3 +1074,25 @@ fn an_address_sent_up_reads_as_what_it_was_sent_as() {
     let said = |street: &str| mailcraft_model::PostalAddress { label: "home".into(), street: street.into(), ..Default::default() }.said();
     assert_eq!(sent, [("6 Hill Street", "k1", said("3 Hill Street").as_str()), ("4 Dock Road", "k2", said("4 Dock Road").as_str())]);
 }
+
+/// #3036: a command that gives an address another address's key (home's text with work's key,
+/// as pairing keys by position can) sends neither key: each address then finds its own entry by
+/// its text, so work's hidden parts (an apartment, coordinates) never land on home's street.
+#[test]
+fn an_address_with_another_addresss_key_keeps_neither() {
+    let (mut s, account) = session();
+    let home = mailcraft_model::PostalAddress { label: "home".into(), street: "1 Hill Street".into(), key: "a1".into(), ..Default::default() };
+    let home = mailcraft_model::PostalAddress { read_as: home.said(), ..home };
+    let work = mailcraft_model::PostalAddress { label: "work".into(), street: "2 Dock Road".into(), key: "a2".into(), ..Default::default() };
+    let work = mailcraft_model::PostalAddress { read_as: work.said(), ..work };
+    let bo = RemoteContact { addresses: vec![home, work], ..person("c-bo", "Bo") };
+    run(&mut s, "sync.applyContacts", json!({"download": download(account, vec![bo])}));
+    let bo = called(&s, "Bo");
+    let mut listed = run(&mut s, "people.get", json!({"id": bo}))["addresses"].clone();
+    listed[0]["key"] = json!("a2");
+    listed[1]["key"] = json!("a1");
+    run(&mut s, "people.edit", json!({"id": bo, "addresses": listed}));
+    let op = upload(&mut s, account).ops.remove(0);
+    let sent: Vec<(&str, &str, &str)> = op.values.addresses.iter().map(|a| (a.street.as_str(), a.key.as_str(), a.read_as.as_str())).collect();
+    assert_eq!(sent, [("1 Hill Street", "", ""), ("2 Dock Road", "", "")]);
+}

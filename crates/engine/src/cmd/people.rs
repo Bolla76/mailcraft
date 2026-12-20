@@ -233,7 +233,7 @@ fn postal(a: &Value, had: &[PostalAddress]) -> PostalAddress {
     let typed = |key: &str| line(a, key).unwrap_or_default();
     // (What its entry said comes with the key from the contact, never from the command.)
     let from = p::str(a, "key").filter(|k| !k.is_empty()).and_then(|k| had.iter().find(|o| o.key == k));
-    PostalAddress {
+    let addr = PostalAddress {
         label: field("label", |o| &o.label, line(a, "label").unwrap_or_else(|| "work".into())),
         street: field("street", |o| &o.street, p::str(a, "street").unwrap_or("").trim().chars().take(500).collect()),
         city: field("city", |o| &o.city, typed("city")),
@@ -242,7 +242,12 @@ fn postal(a: &Value, had: &[PostalAddress]) -> PostalAddress {
         country: field("country", |o| &o.country, typed("country")),
         key: from.map(|o| o.key.clone()).unwrap_or_default(),
         read_as: from.map(|o| o.read_as.clone()).unwrap_or_default(),
-    }
+    };
+    // A row that says another of the contact's addresses, not the one its key names, is that
+    // other one under a borrowed key (keys paired by position): it keeps none and is matched by
+    // its text, so the named entry's hidden parts don't follow it to the wrong address.
+    let borrowed = from.is_some_and(|f| f.text() != addr.text() && had.iter().any(|o| o.key != f.key && o.text() == addr.text()));
+    if borrowed { PostalAddress { key: String::new(), read_as: String::new(), ..addr } } else { addr }
 }
 
 /// A key more than one of `list` claims says which of them is which no longer: none keeps it.
