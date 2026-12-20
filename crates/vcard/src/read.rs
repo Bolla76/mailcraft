@@ -343,7 +343,7 @@ END:VCARD\r\n";
                     region: "NW".into(),
                     postal_code: "50667".into(),
                     country: "Deutschland".into(),
-                    key: String::new(),
+                    ..Default::default()
                 }],
                 websites: vec!["http://example.org/~jm".into()],
                 birthday: Some(d(1972, 3, 14)),
@@ -411,7 +411,7 @@ END:VCARD\r\n";
                     region: "CA".into(),
                     postal_code: "94000".into(),
                     country: "USA".into(),
-                    key: String::new(),
+                    ..Default::default()
                 }],
                 websites: vec!["https://example.org/~nadia".into()],
                 birthday: Some(d(1985, 4, 12)),
@@ -468,7 +468,7 @@ END:VCARD\r\n";
                     region: "Tokyo".into(),
                     postal_code: "105-0000".into(),
                     country: "Japan".into(),
-                    key: String::new(),
+                    ..Default::default()
                 }],
                 websites: vec!["https://example.org/mei".into(), "https://design.example.org/team/mei".into()],
                 birthday: Some(d(1991, 7, 4)),

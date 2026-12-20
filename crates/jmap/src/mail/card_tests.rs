@@ -60,6 +60,7 @@ fn a_card_reads_as_the_contact_it_shows() {
             postal_code: "N1".into(),
             country: "UK".into(),
             key: "a1".into(),
+            read_as: "work\u{1f}12 Engine Row\u{1f}London\u{1f}\u{1f}N1\u{1f}UK".into(),
             ..Default::default()
         }]
     );
@@ -285,7 +286,7 @@ fn flats(server: &Value, change: impl Fn(&mut Vec<PostalAddress>)) -> Vec<(Strin
 /// that says no key): which entry each was isn't known.
 fn flats_unkeyed(server: &Value, change: impl Fn(&mut Vec<PostalAddress>)) -> Vec<(String, String)> {
     flats(server, |a| {
-        a.iter_mut().for_each(|a| a.key.clear());
+        a.iter_mut().for_each(|a| *a = a.text());
         change(a);
     })
 }
@@ -351,11 +352,11 @@ fn apply(rows: &mut Vec<PostalAddress>, step: &Step) {
         Step::Add(street) => rows.push(PostalAddress { label: "home".into(), street: street.clone(), ..Default::default() }),
         Step::Steal(n, m) => {
             if let (Some(n), Some(m)) = (at(n, len), at(m, len)) {
-                rows[n].key = rows[m].key.clone();
+                (rows[n].key, rows[n].read_as) = (rows[m].key.clone(), rows[m].read_as.clone());
             }
         }
         Step::Key(n, key) => at(n, len).into_iter().for_each(|n| rows[n].key = key.clone()),
-        Step::Forget(n) => at(n, len).into_iter().for_each(|n| rows[n].key.clear()),
+        Step::Forget(n) => at(n, len).into_iter().for_each(|n| rows[n] = rows[n].text()),
     }
 }
 
@@ -379,7 +380,7 @@ proptest! {
             apply(&mut rows, step);
         }
         let had = server["addresses"].as_object().unwrap().clone();
-        let text = |a: &PostalAddress| PostalAddress { key: String::new(), ..a.clone() };
+        let text = |a: &PostalAddress| a.text();
         let saved = |rows: &[PostalAddress]| {
             let values = RemoteContact { addresses: rows.to_vec(), ..read(&server).unwrap() };
             let p = patch(&server, &values, &[ContactField::Addresses].into());
@@ -415,16 +416,22 @@ proptest! {
             prop_assert_eq!(flat_of(entry), flat_of(old), "{} {:?}", key, rows);
             let named: Vec<&&PostalAddress> = wanted.iter().filter(|a| a.key == *key).collect();
             let was = before.iter().find(|a| a.key == *key).map(text);
-            if named.len() == 1 {
+            // Which entry a row is holds: named by it alone, and saying then what the entry says.
+            let holds = |a: &PostalAddress| {
+                !a.key.is_empty()
+                    && wanted.iter().filter(|b| b.key == a.key).count() == 1
+                    && before.iter().any(|e| e.key == a.key && e.text().said() == a.read_as)
+            };
+            if named.len() == 1 && holds(named[0]) {
                 prop_assert_eq!(read_as.iter().map(text).collect::<Vec<_>>(), vec![text(named[0])]);
             } else {
                 // Not named by one row: only an unchanged, unique value keeps it.
                 prop_assert_eq!(read_as.iter().map(text).next(), was.clone());
-                let open = |a: &&&PostalAddress| a.key.is_empty() || wanted.iter().filter(|b| b.key == a.key).count() != 1 || !had.contains_key(&a.key);
+                let open = |a: &&&PostalAddress| !holds(a);
                 let twins = wanted.iter().filter(open).filter(|a| Some(text(a)) == was).count();
                 prop_assert_eq!(twins, 1, "{} {:?}", key, rows);
                 // (Of the entries no row names once.)
-                let free = |a: &&PostalAddress| wanted.iter().filter(|b| b.key == a.key).count() != 1;
+                let free = |a: &&PostalAddress| !wanted.iter().any(|b| b.key == a.key && holds(b));
                 let copies = before.iter().filter(free).filter(|a| Some(text(a)) == was).count();
                 prop_assert_eq!(copies, 1, "{} {:?}", key, rows);
             }
@@ -438,6 +445,93 @@ proptest! {
         forth.retain(|k, _| had.contains_key(k));
         prop_assert_eq!(forth, back);
     }
+}
+
+/// `server` with its address entries' keys turned round by `by` (the entry under the n-th key goes
+/// under the one `by` after it): another device that removed them and added them again.
+fn rekeyed(server: &Value, by: usize) -> Value {
+    let all = server["addresses"].as_object().unwrap();
+    let keys: Vec<&String> = all.keys().collect();
+    let entries: Vec<&Value> = all.values().collect();
+    let turned: serde_json::Map<String, Value> = (0..keys.len()).map(|n| (keys[(n + by) % keys.len()].clone(), entries[n].clone())).collect();
+    let mut out = server.clone();
+    out["addresses"] = Value::Object(turned);
+    out
+}
+
+proptest! {
+    /// #3036: the server's card changed between the read the rows came from and the save (another
+    /// device removed an address and gave its key to another, or changed what one says): an entry
+    /// is edited only by the row read from it while it still says what it said then. Any other
+    /// entry kept says just what it said.
+    #[test]
+    fn a_key_given_to_another_address_since_it_was_read_edits_nothing(
+        streets in prop::collection::vec(prop::sample::select(vec!["1 Mill Lane", "1 Mill Lanes", "2 Engine Row", ""]), 1..4),
+        by in 0usize..4,
+        moved in any::<usize>(),
+        steps in prop::collection::vec(any_step(), 0..8),
+    ) {
+        let flats = ["A", "B", "C", "D"];
+        let shown: Vec<(&str, &str, &str)> = streets.iter().zip(flats).map(|(s, f)| (*s, if s.is_empty() { "HU1 1AA" } else { "" }, f)).collect();
+        let then = at_home(&shown);
+        let mut rows = read(&then).unwrap().addresses;
+        for step in &steps {
+            apply(&mut rows, step);
+        }
+        let mut now = rekeyed(&then, by);
+        // And one's street changed there.
+        if moved % 2 == 0 {
+            let all = now["addresses"].as_object_mut().unwrap();
+            let key = all.keys().nth(moved / 2 % all.len()).unwrap().clone();
+            let parts = all[&key]["components"].as_array_mut().unwrap();
+            parts.push(json!({"kind": "name", "value": "9 Oak Ave"}));
+            parts.retain(|p| p["kind"] != "name" || p["value"] == "9 Oak Ave");
+        }
+        let values = RemoteContact { addresses: rows.clone(), ..read(&now).unwrap() };
+        let p = patch(&now, &values, &[ContactField::Addresses].into());
+        let Some(Value::Object(out)) = p.get("addresses") else { return Ok(()) };
+        let had = now["addresses"].as_object().unwrap();
+        let said = |e: &Value| read(&json!({"id": "CC1", "addresses": {"k": e}})).unwrap().addresses.first().map(|a| a.text().said());
+        for (key, entry) in out {
+            let Some(old) = had.get(key) else {
+                prop_assert_eq!(flat_of(entry), "", "{} {:?}", key, rows);
+                continue;
+            };
+            prop_assert_eq!(flat_of(entry), flat_of(old));
+            if said(entry) != said(old) {
+                // Edited: by the one row read from that entry as it says now.
+                let by_key: Vec<&PostalAddress> = rows.iter().filter(|r| !r.is_empty() && r.key == *key).collect();
+                prop_assert_eq!(by_key.len(), 1, "{} {:?}", key, rows);
+                prop_assert_eq!(Some(by_key[0].read_as.clone()), said(old), "{} {:?}", key, rows);
+            }
+        }
+    }
+}
+
+#[test]
+fn an_edit_waiting_while_another_device_gave_its_key_to_another_address_edits_nothing() {
+    // Read: a1 Mill Lane (A), a2 Engine Row (B). The owner edits a2 here; meanwhile another device
+    // removes it and adds 9 Oak Ave (C) under a2.
+    let then = two_addresses(["private", "work"]);
+    let mut values = read(&then).unwrap();
+    values.addresses[1].street = "22 Engine Row".into();
+    let mut now = then.clone();
+    now["addresses"]["a2"] =
+        json!({"components": [{"kind": "name", "value": "9 Oak Ave"}, {"kind": "apartment", "value": "C"}], "contexts": {"work": true}});
+    let p = patch(&now, &values, &[ContactField::Addresses].into());
+    let got: Vec<_> = p["addresses"].as_object().unwrap().iter().map(|(k, a)| (k.clone(), flat_of(a))).collect();
+    assert_eq!(got, [is("a1", "A"), is("a3", "")]);
+    // An undo that puts its old text back, after a download that gave a2 to Oak Ave: the same.
+    let undone = RemoteContact { addresses: read(&then).unwrap().addresses, ..values.clone() };
+    let p = patch(&now, &undone, &[ContactField::Addresses].into());
+    let got: Vec<_> = p["addresses"].as_object().unwrap().iter().map(|(k, a)| (k.clone(), flat_of(a))).collect();
+    assert_eq!(got, [is("a1", "A"), is("a3", "")]);
+    // Only a part MailCraft doesn't show changed there: still the same entry, with the new part.
+    let mut now = then.clone();
+    now["addresses"]["a2"]["components"][2] = json!({"kind": "apartment", "value": "B2"});
+    let p = patch(&now, &values, &[ContactField::Addresses].into());
+    let got: Vec<_> = p["addresses"].as_object().unwrap().iter().map(|(k, a)| (k.clone(), flat_of(a))).collect();
+    assert_eq!(got, [is("a1", "A"), is("a2", "B2")]);
 }
 
 #[test]

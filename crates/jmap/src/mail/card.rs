@@ -249,7 +249,10 @@ fn fields_of(card: &Value) -> RemoteContact {
     c.phones = entries(card, "phones").into_iter().map(|(_, p)| Labeled::new(label_of(p), text(p, "number").trim())).collect();
     c.addresses = entries(card, "addresses")
         .into_iter()
-        .map(|(key, a)| PostalAddress { key: key.clone(), ..address_of(a) })
+        .map(|(key, a)| {
+            let read = address_of(a);
+            PostalAddress { key: key.clone(), read_as: read.said(), ..read }
+        })
         .filter(|a| !a.is_empty())
         .collect();
     c.websites = entries(card, "links").into_iter().map(|(_, l)| text(l, "uri").trim().to_string()).filter(|u| !u.is_empty()).collect();
@@ -342,19 +345,23 @@ fn rebuilt<T: PartialEq>(
 }
 
 /// The `addresses` property rebuilt from `wanted` (#3036). Each keeps the server entry its
-/// [`PostalAddress::key`] names, however much its text changed, where the server has that entry
-/// and no other wanted one names it: the one it was read from, as the owner edited it. One with no
-/// such key keeps an entry only where it says just what that entry does, and that entry and its
-/// text are the only ones of their kind on both sides (no guess); any other is a new entry. So an
-/// entry's hidden parts (an apartment, coordinates) stay with it or are lost with it, and never go
-/// to another address. Entries no longer wanted go; those never shown (past [`MAX_ENTRIES`], or
-/// with nothing MailCraft shows) stay as they are. The order of `wanted` changes nothing.
+/// [`PostalAddress::key`] names, however much its text changed, where the server has that entry,
+/// the entry still says what it said when the key was read ([`PostalAddress::read_as`]: a key
+/// given since to another address names nothing), and no other wanted one names it: the one it was
+/// read from, as the owner edited it. One with no such key keeps an entry only where it says just
+/// what that entry does, and that entry and its text are the only ones of their kind among those
+/// left on both sides (no guess); any other is a new entry. So an entry's hidden parts (an
+/// apartment, coordinates) stay with it or are lost with it, and never go to another address.
+/// Entries no longer wanted go; those never shown (past [`MAX_ENTRIES`], or with nothing MailCraft
+/// shows) stay as they are. The order of `wanted` changes nothing.
 fn addresses_rebuilt(server: &Value, wanted: &[PostalAddress]) -> Value {
     let had: Vec<(&String, &Map<String, Value>)> = entries(server, "addresses").into_iter().filter(|(_, e)| !address_of(e).is_empty()).collect();
-    let text = |a: &PostalAddress| PostalAddress { key: String::new(), ..a.clone() };
+    let text = PostalAddress::text;
     let named = |key: &str| !key.is_empty() && wanted.iter().filter(|w| w.key == key).count() == 1;
-    let mut slots: Vec<Option<usize>> =
-        wanted.iter().map(|w| if named(&w.key) { had.iter().position(|(k, _)| **k == w.key) } else { None }).collect();
+    let mut slots: Vec<Option<usize>> = wanted
+        .iter()
+        .map(|w| if named(&w.key) { had.iter().position(|(k, e)| **k == w.key && address_of(e).said() == w.read_as) } else { None })
+        .collect();
     // Free: not named by any wanted one (a key named twice frees its entry for neither).
     let free: Vec<usize> = (0..had.len()).filter(|i| !slots.contains(&Some(*i))).collect();
     let open: Vec<usize> = (0..wanted.len()).filter(|j| slots.get(*j) == Some(&None)).collect();
@@ -648,11 +655,11 @@ pub(super) fn patch(server: &Value, values: &RemoteContact, fields: &std::collec
     }
     let addresses: Vec<PostalAddress> = values.addresses.iter().filter(|a| !a.is_empty()).cloned().collect();
     // (Which entry each is, and their order, change nothing the card says.)
-    fn said(list: &[PostalAddress]) -> Vec<[&String; 6]> {
-        let mut all: Vec<[&String; 6]> = list.iter().map(|a| [&a.label, &a.street, &a.city, &a.region, &a.postal_code, &a.country]).collect();
+    let said = |list: &[PostalAddress]| {
+        let mut all: Vec<String> = list.iter().map(PostalAddress::said).collect();
         all.sort();
         all
-    }
+    };
     if wants(F::Addresses) && said(&now.addresses) != said(&addresses) {
         out.insert("addresses".into(), addresses_rebuilt(server, &addresses));
     }

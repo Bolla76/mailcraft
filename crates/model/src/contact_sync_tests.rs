@@ -735,13 +735,22 @@ fn which_server_entry_an_address_is_goes_through_a_file_and_old_files_load() {
     assert_eq!(old.addresses[0].key, "");
     assert!(!serde_json::to_string(&old).unwrap().contains("key"));
     let mut c = old.clone();
-    c.addresses[0].key = "a1".into();
+    (c.addresses[0].key, c.addresses[0].read_as) = ("a1".into(), c.addresses[0].said());
     let back: Contact = serde_json::from_str(&serde_json::to_string(&c).unwrap()).unwrap();
     assert_eq!(back.addresses[0].key, "a1");
     // Equal only with the same key: a new one from the server is taken in.
     assert_ne!(back, old);
     let mut remote = crate::remote::RemoteContact::of(&back);
-    remote.addresses.push(crate::PostalAddress { street: "2 Dock Road".into(), key: "a 2".into(), ..Default::default() });
+    // A key that is none as it came (tidying would change it), or without what its entry said:
+    // none.
+    let at = |key: &str, read_as: &str| crate::PostalAddress {
+        street: "2 Dock Road".into(),
+        key: key.into(),
+        read_as: read_as.into(),
+        ..Default::default()
+    };
+    remote.addresses.extend([at("a 2", "x"), at(" a3", "x"), at("a4", ""), at("a5", "x")]);
     remote.tidy();
-    assert_eq!(remote.addresses.iter().map(|a| a.key.as_str()).collect::<Vec<_>>(), ["a1", ""]);
+    let keys: Vec<(&str, &str)> = remote.addresses.iter().map(|a| (a.key.as_str(), a.read_as.as_str())).collect();
+    assert_eq!(keys, [("a1", back.addresses[0].read_as.as_str()), ("", ""), ("", ""), ("", ""), ("a5", "x")]);
 }

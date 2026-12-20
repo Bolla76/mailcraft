@@ -375,7 +375,7 @@ fn people(b: &mut Builder) {
         region: "".into(),
         postal_code: "20417".into(),
         country: "".into(),
-        key: String::new(),
+        ..Default::default()
     }];
     lin.websites = vec!["https://harborworks.example".into()];
     lin.categories = vec!["Orange category".into()];
