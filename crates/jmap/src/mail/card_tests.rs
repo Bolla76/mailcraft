@@ -842,3 +842,17 @@ fn an_address_edited_twice_before_a_download_is_still_its_own_entry() {
     let got: Vec<_> = p["addresses"].as_object().unwrap().iter().map(|(k, a)| (k.clone(), flat_of(a))).collect();
     assert_eq!(got, [is("a1", "A"), is("a2", "B")]);
 }
+
+/// #3036: an entry whose label is the card's own word for it ("Home", " Office ", not trimmed or
+/// lower-cased as MailCraft writes one) keeps its key, and its hidden parts, when its street is
+/// edited: what it read as is matched as read.
+#[test]
+fn an_entry_labelled_in_its_own_words_keeps_its_key_when_edited() {
+    for label in ["Home", " Office "] {
+        let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}, "addresses": {"a1": {
+            "label": label, "components": [{"kind": "name", "value": "1 Hill St"}, {"kind": "apartment", "value": "4B"}],
+            "coordinates": "geo:53.74,-0.33"}}});
+        let got = flats(&server, |a| a[0].street = "2 Hill St".into());
+        assert_eq!(got, [is("a1", "4B")], "{label:?}");
+    }
+}

@@ -360,7 +360,15 @@ fn addresses_rebuilt(server: &Value, wanted: &[PostalAddress]) -> Value {
     let named = |key: &str| !key.is_empty() && wanted.iter().filter(|w| w.key == key).count() == 1;
     let mut slots: Vec<Option<usize>> = wanted
         .iter()
-        .map(|w| if named(&w.key) { had.iter().position(|(k, e)| **k == w.key && address_of(e).said() == as_written(&w.read_as)) } else { None })
+        .map(|w| {
+            if named(&w.key) {
+                // As read from the card, or as MailCraft wrote it there since.
+                let as_read = |said: String| said == w.read_as || said == as_written(&w.read_as);
+                had.iter().position(|(k, e)| **k == w.key && as_read(address_of(e).said()))
+            } else {
+                None
+            }
+        })
         .collect();
     // Free: not named by any wanted one (a key named twice frees its entry for neither).
     let free: Vec<usize> = (0..had.len()).filter(|i| !slots.contains(&Some(*i))).collect();
@@ -387,9 +395,11 @@ fn addresses_rebuilt(server: &Value, wanted: &[PostalAddress]) -> Value {
     written(server, "addresses", "a", &had, slots, wanted, edit, address_entry)
 }
 
-/// What an address that reads as `said` ([`PostalAddress::said`]) reads as once a card has it: the
-/// same for one read from a card; for one MailCraft sent and the server took, the card's own words
-/// for it (a label `Business` as the `work` context, a street without the spaces around it).
+/// What an address that reads as `said` ([`PostalAddress::said`]) reads as once MailCraft has
+/// written it to a card: the card's words for it (a label `Business` as the `work` context, one
+/// with spaces around it trimmed, a street without them). For one MailCraft sent and the server
+/// took. Not what one read from a card says, whose own label member (`Home`, ` Office `) stays as
+/// it was: that is matched as read.
 fn as_written(said: &str) -> String {
     let parts: Vec<&str> = said.splitn(6, '\u{1f}').collect();
     let at = |i: usize| parts.get(i).copied().unwrap_or("").to_string();
