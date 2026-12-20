@@ -1230,13 +1230,15 @@ msgstr "Dodaj udostępnioną skrzynkę pocztową…"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Add Table Column"
-msgstr ""
+msgstr "Dodaj kolumnę tabeli"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Add Table Row"
-msgstr ""
+msgstr "Dodaj wiersz tabeli"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
@@ -1246,8 +1248,9 @@ msgstr "Dodaj konto Microsoft, aby czytać tutaj swoją pocztę."
 
 #. interface
 #: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
 msgid "Add a column"
-msgstr ""
+msgstr "Dodaj kolumnę"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -1257,8 +1260,9 @@ msgstr "Dodaj konto serwera poczty w Plik › Dodaj konto, aby wysyłać i odbie
 
 #. interface
 #: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
 msgid "Add a row"
-msgstr ""
+msgstr "Dodaj wiersz"
 
 #. interface
 #: crates/ui-egui/src/tasks_view.rs
@@ -6335,8 +6339,9 @@ msgstr "Edytuj podpis jako tekst"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Edit Table Cell"
-msgstr ""
+msgstr "Edytuj komórkę tabeli"
 
 #. command label
 #: crates/engine/src/cmd/tasks.rs

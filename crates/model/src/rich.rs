@@ -744,37 +744,43 @@ impl PastedTable {
         Self::new(self.columns, rows)
     }
 
-    /// This table with an empty column after its last one: each row gets one cell more, with the
-    /// look of the row's last cell, in the new column. A row that is short of the old columns
-    /// (counting the cells of rows above that reach into it) gets empty cells first, so that
-    /// its new cell is in the new column too. `None` past a cap.
+    /// This table with an empty column after its last one: each row gets one cell more, in the
+    /// new column, with the look of the cell beside it (one of a row above that reaches into this
+    /// row too), else of the row's last cell. A row that is short of the old columns (counting
+    /// the cells of rows above that reach into it) gets empty cells first, so that its new cell
+    /// is in the new column too. `None` past a cap.
     pub fn with_column_added(&self) -> Option<Self> {
         let columns = usize::from(self.columns);
-        // How many rows more each column is taken by a cell of a row above.
-        let mut taken_below = vec![0usize; columns];
+        // The cell that covers each column, as the rows are laid out: its row, its place in the
+        // row, and the row it ends before.
+        let mut covering: Vec<Option<(usize, usize, usize)>> = vec![None; columns];
         let mut rows = self.rows.clone();
-        for row in &mut rows {
-            let mut taken: Vec<bool> = taken_below.iter().map(|rows| *rows > 0).collect();
+        for (r, row) in rows.iter_mut().enumerate() {
+            let mut taken: Vec<bool> = covering.iter().map(|c| c.is_some_and(|(_, _, end)| end > r)).collect();
             let mut at = 0;
-            for cell in row.iter() {
+            for (i, cell) in row.iter().enumerate() {
                 while taken.get(at).copied().unwrap_or(false) {
                     at += 1;
                 }
                 let span = usize::from(cell.colspan.max(1));
+                let end = r.saturating_add(usize::from(cell.rowspan.max(1)));
                 for column in at..at.saturating_add(span).min(columns) {
-                    if let (Some(slot), Some(rows)) = (taken.get_mut(column), taken_below.get_mut(column)) {
-                        (*slot, *rows) = (true, usize::from(cell.rowspan.max(1)));
+                    if let (Some(slot), Some(cover)) = (taken.get_mut(column), covering.get_mut(column)) {
+                        (*slot, *cover) = (true, Some((r, i, end)));
                     }
                 }
                 at = at.saturating_add(span);
             }
             let short = taken.iter().filter(|slot| !**slot).count();
-            let cell = Self::empty_like(row.last());
+            let beside = covering
+                .last()
+                .copied()
+                .flatten()
+                .filter(|(_, _, end)| *end > r)
+                .and_then(|(from, i, _)| self.rows.get(from)?.get(i));
+            let cell = Self::empty_like(beside.or(row.last()));
             row.extend((0..short).map(|_| Self::empty_like(None)));
             row.push(cell);
-            for rows in &mut taken_below {
-                *rows = rows.saturating_sub(1);
-            }
         }
         Self::new(self.columns.checked_add(1)?, rows)
     }

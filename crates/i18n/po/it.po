@@ -1227,13 +1227,15 @@ msgstr "Aggiungi cassetta postale condivisa…"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Add Table Column"
-msgstr ""
+msgstr "Aggiungi colonna alla tabella"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Add Table Row"
-msgstr ""
+msgstr "Aggiungi riga alla tabella"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
@@ -1243,6 +1245,7 @@ msgstr "Aggiungi un account Microsoft per leggere qui la tua posta."
 
 #. interface
 #: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
 msgid "Add a column"
 msgstr "Aggiungi una colonna"
 
@@ -1254,6 +1257,7 @@ msgstr "Per inviare e ricevere, aggiungere un account di un server di posta in F
 
 #. interface
 #: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
 msgid "Add a row"
 msgstr "Aggiungi una riga"
 
@@ -6318,8 +6322,9 @@ msgstr "Modifica firma come testo"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Edit Table Cell"
-msgstr ""
+msgstr "Modifica cella della tabella"
 
 #. command label
 #: crates/engine/src/cmd/tasks.rs

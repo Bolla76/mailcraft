@@ -170,3 +170,14 @@ fn a_row_added_under_a_cell_that_spans_columns_looks_as_that_cell() {
         assert_eq!((c.background.as_deref(), c.alignment), (Some("#336699"), CellAlignment::Right));
     }
 }
+
+#[test]
+fn a_column_added_beside_a_cell_that_spans_rows_looks_as_that_cell_in_each_row() {
+    let tall = TableCell { rowspan: 2, background: Some("#336699".into()), alignment: CellAlignment::Right, ..cell(&[("b", false)]) };
+    let t = PastedTable::new(2, vec![vec![cell(&[("a", false)]), tall], vec![cell(&[("c", false)])]]).unwrap();
+    let t = t.with_column_added().unwrap();
+    for row in 0..2 {
+        let added = t.rows()[row].last().unwrap();
+        assert_eq!((added.background.as_deref(), added.alignment), (Some("#336699"), CellAlignment::Right), "row {row}");
+    }
+}

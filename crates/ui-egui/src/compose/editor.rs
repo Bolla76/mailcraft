@@ -439,10 +439,15 @@ impl Layout {
                 let glued = last.is_some_and(|c| !c.is_whitespace() || c == '\u{A0}');
                 sized.push((r, local, Some(id), size, glued));
             } else if let Some(source) = &run.table {
-                let grid = if plain { table::TableLayout::plain(ctx, source, t, room) } else { table::TableLayout::new(ctx, source, t, room, marks) };
                 // Room is kept at its right and under it for the strips that grow it (`grow_table`),
-                // so that they never lie over text: a press there is always the strip's.
+                // so that they never lie over text: a press there is always the strip's. The grid
+                // is laid out narrower by as much, so that the strip at its right stays in the body.
                 let strips = if plain { Vec2::ZERO } else { Vec2::splat(GROW_GAP + GROW_STRIP) };
+                let grid = if plain {
+                    table::TableLayout::plain(ctx, source, t, room)
+                } else {
+                    table::TableLayout::new(ctx, source, t, (room - strips.x).max(24.0), marks)
+                };
                 sized.push((r, local, None, grid.size + strips, true));
                 tables.insert(r, grid);
             }
@@ -1064,8 +1069,9 @@ struct State {
     told: Option<(usize, usize)>,
     /// The table cell being typed in.
     cell: Option<CellEdit>,
-    /// What was typed after a Tab in the frame of the Tab: it goes into the cell the Tab moves to.
-    carried: Vec<String>,
+    /// What was typed after a Tab, an undo or a redo in its frame: it goes into the cell open in
+    /// the next frame, after the Tab or the undo did its part.
+    carried: Vec<egui::Event>,
 }
 
 /// Typing in a cell: the table's place in the text, the cell (row, place in it), whether it has
@@ -1305,9 +1311,10 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
     // by words or paragraphs, keeping that one; Shift and a click selects from where the
     // selection started. Asked in every pass, so that every click is counted.
     let unit = crate::clicks::pressed(&ctx).unwrap_or(Unit::Char);
-    // The table whose strips show: the one the pointer is over, else the one being typed in.
+    // The table whose strips show: the one the pointer is over (or over its strips), only then,
+    // so that a table being typed in looks as it will be sent.
     let grow = if editable && body(app, which).is_some_and(|(_, plain)| !plain) {
-        ctx.pointer_hover_pos().and_then(|p| layout.table_near(p - origin)).or(st.cell.map(|c| c.place))
+        ctx.pointer_hover_pos().and_then(|p| layout.table_near(p - origin))
     } else {
         None
     };
@@ -1329,11 +1336,15 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
             && let Some((place, cell)) = layout.cell_hit(pointer - origin)
         {
             st.cell = Some(CellEdit { place, cell, changed: false, new: true, click: Some(pointer) });
+            st.carried.clear();
             st.anchor = None;
+            // (The table is selected for the commands that act on it, not for the owner: the
+            // primary selection is not given the whole table for a click in a cell.)
             let _ = app.execute("compose.select", json!({"from": place, "to": place + 1}));
-            own(app, which, &mut st, Some("compose.select"));
+            own(app, which, &mut st, None);
         } else if pressed {
             st.cell = None;
+            st.carried.clear();
         }
         let in_cell = st.cell.is_some();
         let object = if pressed && !shift && !in_cell {
@@ -1676,8 +1687,14 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
             let rect = table.rect.translate(at.to_vec2());
             table.grid.paint(painter, rect.min, &t, app.ui.show_formatting_marks.then_some(t.blue));
             let index = p.start + table.local;
-            if sel.start() <= index && sel.end() > index {
-                painter.rect_stroke(rect, 0.0, Stroke::new(2.0, fill), egui::StrokeKind::Inside);
+            // A selected table is tinted all over and outlined, in the colours of a selection (a
+            // table a cell of which is being typed in is selected only for the commands on it).
+            let typed_in = st.cell.is_some_and(|c| c.place == index);
+            if sel.start() <= index && sel.end() > index && !typed_in {
+                let (tint, edge) =
+                    if focused { (t.text_selection, t.selection_edge) } else { (t.text_selection.gamma_multiply(0.55), t.selection_edge_unfocused) };
+                painter.rect_filled(rect, 0.0, tint);
+                painter.rect_stroke(rect, 0.0, Stroke::new(2.0, edge), egui::StrokeKind::Inside);
             }
         }
         for b in &p.pictures {
@@ -1781,6 +1798,7 @@ pub(crate) fn show_doc(app: &mut MailApp, ui: &mut Ui, which: Which, min_height:
         }
     } else {
         st.cell = None;
+        st.carried.clear();
     }
     drop(layout);
     if editable {
@@ -1815,60 +1833,94 @@ fn grow_table(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, layo
     }
 }
 
+/// What ends a run of typing in a cell: a Tab (`true`: with Shift), or the message's undo or
+/// redo.
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum CellStop {
+    Tab(bool),
+    History(&'static str),
+}
+
+/// What `event` is, when it ends a run of typing in a cell. (Redo is asked first: the chord for
+/// undo would take Shift with it.)
+fn cell_stop(event: &egui::Event) -> Option<CellStop> {
+    let egui::Event::Key { key, pressed: true, modifiers, .. } = event else { return None };
+    match key {
+        Key::Tab if !modifiers.command && !modifiers.alt && !modifiers.ctrl => Some(CellStop::Tab(modifiers.shift)),
+        Key::Z if modifiers.matches_logically(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT) => Some(CellStop::History("compose.redo")),
+        Key::Y if modifiers.matches_logically(egui::Modifiers::COMMAND) => Some(CellStop::History("compose.redo")),
+        Key::Z if modifiers.matches_logically(egui::Modifiers::COMMAND) => Some(CellStop::History("compose.undo")),
+        _ => None,
+    }
+}
+
+/// The input of a frame in a cell, cut at the first Tab, undo or redo: that one is taken out
+/// and given back, what came before it stays for the cell, and what typing came after it is
+/// taken out too, in its order, for the frames after (each one to the cell that is open then).
+fn cut_at_stop(events: &mut Vec<egui::Event>) -> (Option<CellStop>, Vec<egui::Event>) {
+    let Some((at, stop)) = events.iter().enumerate().find_map(|(at, e)| Some((at, cell_stop(e)?))) else { return (None, Vec::new()) };
+    let after = events.split_off(at.saturating_add(1));
+    events.truncate(at);
+    let typing = |e: &egui::Event| {
+        matches!(e, egui::Event::Text(_) | egui::Event::Key { .. } | egui::Event::Paste(_) | egui::Event::Copy | egui::Event::Cut | egui::Event::Ime(_))
+    };
+    let (later, others): (Vec<_>, Vec<_>) = after.into_iter().partition(typing);
+    events.extend(others);
+    (Some(stop), later)
+}
+
 /// The box of the table cell being typed in, over that cell, and what is typed there.
 fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, layout: &Layout, origin: egui::Pos2, body_resp: &egui::Response) {
-    let Some(mut edit) = st.cell else { return };
+    let Some(mut edit) = st.cell else {
+        st.carried.clear();
+        return;
+    };
     let ctx = ui.ctx().clone();
     let t = Tokens::get(&ctx);
     let id = body_resp.id.with(("cell", edit.place, edit.cell));
-    // Undo and redo are the message's, as in the body: the box's own history never sees them.
-    let history = ui.input_mut(|i| {
-        // (Redo first: the chord for undo would take Shift with it.)
-        let redo = i.consume_key(egui::Modifiers::COMMAND | egui::Modifiers::SHIFT, Key::Z) || i.consume_key(egui::Modifiers::COMMAND, Key::Y);
-        if redo { Some("compose.redo") } else { i.consume_key(egui::Modifiers::COMMAND, Key::Z).then_some("compose.undo") }
-    });
-    // Tab and Shift+Tab go from cell to cell, once what came before them was typed in this one.
-    // What is typed after the Tab in its frame is taken out of this cell's input, for the next.
-    let (tab, carried) = ui.input_mut(|i| {
-        let at = i.events.iter().position(|e| {
-            matches!(e, egui::Event::Key { key: Key::Tab, pressed: true, modifiers, .. } if !modifiers.command && !modifiers.alt && !modifiers.ctrl)
-        });
-        let Some(at) = at else { return (None, Vec::new()) };
-        let shift = matches!(i.events.get(at), Some(egui::Event::Key { modifiers, .. }) if modifiers.shift);
-        let after = i.events.split_off(at.saturating_add(1));
-        i.events.truncate(at);
-        let (texts, others): (Vec<_>, Vec<_>) = after.into_iter().partition(|e| matches!(e, egui::Event::Text(_)));
-        i.events.extend(others);
-        let texts = texts.into_iter().filter_map(|e| if let egui::Event::Text(t) = e { Some(t) } else { None }).collect();
-        (Some(shift), texts)
-    });
-    let found = layout.cell_box(edit.place, edit.cell, tab == Some(true));
+    let found = layout.cell_box(edit.place, edit.cell, false);
     let table = body(app, which).filter(|(_, plain)| !plain).and_then(|(b, _)| b.text().table_at(edit.place).cloned());
-    let (Some((rect, next)), Some(table)) = (found, table) else {
-        cell_history(app, which, st, history, &ctx);
+    let (Some((rect, _)), Some(table)) = (found, table) else {
+        let (stop, _) = ui.input_mut(|i| cut_at_stop(&mut i.events));
+        cell_history(app, which, st, if let Some(CellStop::History(command)) = stop { Some(command) } else { None }, &ctx);
         // The table is gone (an undo took it away): the writing goes on in the message.
         st.cell = None;
+        st.carried.clear();
         body_resp.request_focus();
         return;
     };
     if edit.new {
         ctx.memory_mut(|m| m.request_focus(id));
     }
-    // What was typed after the Tab that brought the box here, once it has the keyboard.
-    if !st.carried.is_empty() && ctx.memory(|m| m.has_focus(id)) {
-        let carried = std::mem::take(&mut st.carried);
-        ui.input_mut(|i| i.events.extend(carried.into_iter().map(egui::Event::Text)));
-    }
+    // What was typed after a Tab, an undo or a redo in a frame before, once the box has the
+    // keyboard: before what this frame brings, in the order it was typed.
+    let replay = !st.carried.is_empty() && ctx.memory(|m| m.has_focus(id));
+    let carried = if replay { std::mem::take(&mut st.carried) } else { Vec::new() };
+    // Tab and Shift+Tab go from cell to cell, and undo and redo are the message's (the box's own
+    // history never sees them), once what came before them was typed in this cell: one of them
+    // a frame, and what comes after it waits for the next frame.
+    let (stop, later) = ui.input_mut(|i| {
+        if !carried.is_empty() {
+            let now = std::mem::replace(&mut i.events, carried);
+            i.events.extend(now);
+        }
+        cut_at_stop(&mut i.events)
+    });
+    let history = if let Some(CellStop::History(command)) = stop { Some(command) } else { None };
+    let tab = if let Some(CellStop::Tab(back)) = stop { Some(back) } else { None };
     let click = edit.click.take();
     let Some((typed, resp)) = table::edit_cell(ui, id, &table, edit.cell, rect.translate(origin.to_vec2()), click, &t) else {
         cell_history(app, which, st, history, &ctx);
         st.cell = None;
+        st.carried.clear();
         return;
     };
     // (Escape is the cell's: it leaves the cell, not the message.)
     crate::keys::hold_escape(&ctx, ui.layer_id(), id);
-    if let Some(text) = typed {
-        let (row, cell) = edit.cell;
+    let (row, cell) = edit.cell;
+    // Only a change of the text is a change: a frame whose typing left it as it was does not
+    // make the next one join the step of an earlier visit to this cell.
+    if let Some(text) = typed.filter(|text| table.cell_text(row, cell).as_ref() != Some(text)) {
         let params = json!({"at": edit.place, "row": row, "cell": cell, "text": text, "more": edit.changed});
         if app.execute("compose.setTableCell", params).is_ok() {
             edit.changed = true;
@@ -1876,12 +1928,15 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
             ctx.request_repaint();
         }
     }
+    st.carried.extend(later);
+    if !st.carried.is_empty() {
+        ctx.request_repaint();
+    }
     // Undo and redo after what was typed before them in the frame, so that they undo it too.
     if cell_history(app, which, st, history, &ctx) {
         // (What is typed next is a step of its own.)
         edit.changed = false;
         // An undo that took the table or the cell away: the message has the keyboard at once.
-        let (row, cell) = edit.cell;
         let there = body(app, which)
             .filter(|(_, plain)| !plain)
             .and_then(|(b, _)| b.text().table_at(edit.place).map(|t| t.rows().get(row).and_then(|r| r.get(cell)).is_some()))
@@ -1893,16 +1948,16 @@ fn type_in_cell(app: &mut MailApp, ui: &mut Ui, which: Which, st: &mut State, la
             return;
         }
     }
-    if tab.is_some()
-        && let Some(cell) = next
+    if let Some(back) = tab
+        && let Some((_, Some(cell))) = layout.cell_box(edit.place, edit.cell, back)
     {
         st.cell = Some(CellEdit { place: edit.place, cell, changed: false, new: true, click: None });
-        st.carried = carried;
         ctx.request_repaint();
         return;
     }
     if !edit.new && resp.lost_focus() {
         st.cell = None;
+        st.carried.clear();
         if crate::keys::take_escape_any(&ctx, ui.layer_id()) {
             body_resp.request_focus();
         }
@@ -2109,8 +2164,27 @@ fn paint_selection(painter: &egui::Painter, p: &Para, at: egui::Pos2, sel: Selec
             (None, true) => Some(sliver(x1)),
             (r, false) => r,
         };
-        if let Some(r) = shown {
-            painter.rect_filled(r, 0.0, fill);
+        let Some(r) = shown else { continue };
+        // A selected table is marked over itself when it is drawn: neither it nor the room kept
+        // at its right for its strip is painted here, so no bar of the selection stands beside it.
+        let mut skip: Vec<(f32, f32)> = p
+            .tables
+            .iter()
+            .filter(|b| (lo..hi).contains(&b.local))
+            .map(|b| b.rect.translate(at.to_vec2()))
+            .filter(|t| t.min.y < r.max.y && t.max.y > r.min.y)
+            .map(|t| (t.min.x, t.max.x + GROW_GAP + GROW_STRIP))
+            .collect();
+        skip.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let mut from = r.min.x;
+        for (start, end) in skip {
+            if start > from {
+                painter.rect_filled(Rect::from_min_max(pos2(from, r.min.y), pos2(start.min(r.max.x), r.max.y)), 0.0, fill);
+            }
+            from = from.max(end);
+        }
+        if r.max.x > from {
+            painter.rect_filled(Rect::from_min_max(pos2(from, r.min.y), r.max), 0.0, fill);
         }
     }
 }

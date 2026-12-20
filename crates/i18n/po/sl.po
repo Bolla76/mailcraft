@@ -1232,13 +1232,15 @@ msgstr "Dodaj nabiralnik v skupni rabi…"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Add Table Column"
-msgstr ""
+msgstr "Dodaj stolpec tabele"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Add Table Row"
-msgstr ""
+msgstr "Dodaj vrstico tabele"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
@@ -1248,8 +1250,9 @@ msgstr "Dodajte Microsoftov račun, da tukaj berete svojo pošto."
 
 #. interface
 #: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
 msgid "Add a column"
-msgstr ""
+msgstr "Dodaj stolpec"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -1259,8 +1262,9 @@ msgstr "Dodajte račun poštnega strežnika v Datoteka › Dodaj račun, da poš
 
 #. interface
 #: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
 msgid "Add a row"
-msgstr ""
+msgstr "Dodaj vrstico"
 
 #. interface
 #: crates/ui-egui/src/tasks_view.rs
@@ -6344,8 +6348,9 @@ msgstr "Uredi podpis kot besedilo"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Edit Table Cell"
-msgstr ""
+msgstr "Uredi celico tabele"
 
 #. command label
 #: crates/engine/src/cmd/tasks.rs

@@ -1228,13 +1228,15 @@ msgstr "საერთო საფოსტო ყუთის დამატ
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Add Table Column"
-msgstr ""
+msgstr "ცხრილში სვეტის დამატება"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Add Table Row"
-msgstr ""
+msgstr "ცხრილში მწკრივის დამატება"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
@@ -1244,8 +1246,9 @@ msgstr "დაამატეთ Microsoft-ის ანგარიში, რ�
 
 #. interface
 #: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
 msgid "Add a column"
-msgstr ""
+msgstr "სვეტის დამატება"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -1255,8 +1258,9 @@ msgstr "გასაგზავნად და მისაღებად დ
 
 #. interface
 #: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
 msgid "Add a row"
-msgstr ""
+msgstr "მწკრივის დამატება"
 
 #. interface
 #: crates/ui-egui/src/tasks_view.rs
@@ -6327,8 +6331,9 @@ msgstr "ხელმოწერის რედაქტირება ტე�
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Edit Table Cell"
-msgstr ""
+msgstr "ცხრილის უჯრის რედაქტირება"
 
 #. command label
 #: crates/engine/src/cmd/tasks.rs

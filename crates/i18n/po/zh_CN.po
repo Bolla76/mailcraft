@@ -1226,13 +1226,15 @@ msgstr "添加共享邮箱…"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Add Table Column"
-msgstr ""
+msgstr "添加表格列"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Add Table Row"
-msgstr ""
+msgstr "添加表格行"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
@@ -1242,8 +1244,9 @@ msgstr "添加 Microsoft 账户即可在此阅读邮件。"
 
 #. interface
 #: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
 msgid "Add a column"
-msgstr ""
+msgstr "添加一列"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -1253,8 +1256,9 @@ msgstr "请在“文件 › 添加账户”中添加邮件服务器账户，以�
 
 #. interface
 #: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
 msgid "Add a row"
-msgstr ""
+msgstr "添加一行"
 
 #. interface
 #: crates/ui-egui/src/tasks_view.rs
@@ -6318,8 +6322,9 @@ msgstr "将签名编辑为文本"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Edit Table Cell"
-msgstr ""
+msgstr "编辑表格单元格"
 
 #. command label
 #: crates/engine/src/cmd/tasks.rs

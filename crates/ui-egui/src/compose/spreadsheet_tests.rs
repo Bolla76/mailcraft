@@ -380,3 +380,200 @@ fn what_is_typed_after_tab_in_its_frame_goes_into_the_next_cell() {
     assert!(cell_text(h.state(), 0, 0).contains('4') && !cell_text(h.state(), 0, 0).contains('!'), "{}", cell_text(h.state(), 0, 0));
     assert!(cell_text(h.state(), 0, 1).contains('!'), "{}", cell_text(h.state(), 0, 1));
 }
+
+/// A press and a release of the primary button at `at` of the body, the pointer there first.
+fn click_in_body(h: &mut crate::compose::tests::Window, at: egui::Vec2) {
+    let at = h.state().hit.rect("composeBody", 0).expect("the body").min + at;
+    let button = |pressed| Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    h.event(Event::PointerMoved(at));
+    h.step();
+    h.event(button(true));
+    h.step();
+    h.event(button(false));
+    h.run_steps(2);
+}
+
+#[test]
+fn a_wide_table_keeps_its_strip_inside_the_body() {
+    let wide = "<table><tr><td>A long heading that does not fit</td><td>Another long heading here</td></tr></table>";
+    let fragment = mailcraft_mime_model::rich::from_html_for_compose(wide);
+    let paragraph = fragment.paragraphs().first().unwrap();
+    let room = 160.0;
+    let ctx = egui::Context::default();
+    let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
+        let tokens = Tokens::light();
+        let para =
+            Layout::default().lay(ui.ctx(), paragraph, 0, LayoutKey::at(false, false), &[], &tokens, room, &mut crate::fonts::Chooser::none());
+        let table = para.tables.first().unwrap();
+        assert!(table.rect.max.x + GROW_GAP + GROW_STRIP <= room + 0.5, "the strip at {:?} passes {room}", table.rect);
+    });
+    frame.textures_delta.clear();
+}
+
+#[test]
+fn a_click_in_a_cell_does_not_give_the_whole_table_to_the_primary_selection() {
+    let mut a = app();
+    a.services.clipboard = Some(Box::new(SpreadsheetClipboard));
+    a.execute("mail.new", json!({"to":"test@example.org", "subject":"Grid"})).unwrap();
+    a.want_body_focus();
+    let mut h = window(a);
+    h.event(Event::Paste("Quantity\tPrice\n\t12,30".into()));
+    h.run_steps(2);
+    let at = h.state().hit.rect("composeBody", 0).expect("the body").min + egui::vec2(20.0, 10.0);
+    let button = |pressed| Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed, modifiers: egui::Modifiers::NONE };
+    let told = |h: &crate::compose::tests::Window| {
+        h.output().platform_output.commands.iter().any(|c| matches!(c, egui::OutputCommand::TextSelectionSettled(t) if t.contains("Quantity")))
+    };
+    let mut any = false;
+    for event in [Event::PointerMoved(at), button(true), button(false)] {
+        h.event(event);
+        h.step();
+        any |= told(&h);
+    }
+    for _ in 0..3 {
+        h.step();
+        any |= told(&h);
+    }
+    assert!(!any, "the table went to the primary selection");
+}
+
+#[test]
+fn coming_back_to_a_cell_and_changing_nothing_keeps_the_visits_apart() {
+    let mut h = in_first_cell();
+    h.event(Event::Text("4".into()));
+    h.run_steps(2);
+    // Out of the cell and back into it.
+    click_in_body(&mut h, egui::vec2(20.0, 120.0));
+    click_in_body(&mut h, egui::vec2(20.0, 10.0));
+    // Something typed and taken back in one frame, then a letter.
+    h.event(Event::Text("x".into()));
+    h.event(key(egui::Key::Backspace, egui::Modifiers::NONE));
+    h.run_steps(2);
+    h.event(Event::Text("y".into()));
+    h.run_steps(2);
+    assert!(cell_text(h.state(), 0, 0).contains('y'), "{}", cell_text(h.state(), 0, 0));
+    h.state_mut().execute("compose.undo", json!({})).unwrap();
+    let back = cell_text(h.state(), 0, 0);
+    assert!(back.contains('4') && !back.contains('y'), "one undo takes back the second visit only: {back:?}");
+}
+
+#[test]
+fn two_tabs_in_one_frame_go_two_cells_on() {
+    let mut h = in_first_cell();
+    h.event(key(egui::Key::Tab, egui::Modifiers::NONE));
+    h.event(key(egui::Key::Tab, egui::Modifiers::NONE));
+    h.event(Event::Text("x".into()));
+    h.run_steps(5);
+    assert_eq!(cell_text(h.state(), 0, 1), "Price");
+    assert_eq!(cell_text(h.state(), 1, 0), "x");
+}
+
+#[test]
+fn a_paste_or_a_backspace_after_tab_in_its_frame_is_the_next_cell_s() {
+    let mut h = in_first_cell();
+    let first = cell_text(h.state(), 0, 0);
+    h.event(key(egui::Key::Tab, egui::Modifiers::NONE));
+    h.event(key(egui::Key::End, egui::Modifiers::NONE));
+    h.event(key(egui::Key::Backspace, egui::Modifiers::NONE));
+    h.event(Event::Paste("P".into()));
+    h.run_steps(4);
+    assert_eq!(cell_text(h.state(), 0, 0), first, "the cell left is as it was");
+    let next = cell_text(h.state(), 0, 1);
+    assert!(next.starts_with("Pric") && next.contains('P') && !next.contains("Price"), "{next:?}");
+}
+
+#[test]
+fn what_was_carried_goes_in_before_what_the_next_frame_brings() {
+    let mut h = in_first_cell();
+    h.event(key(egui::Key::Tab, egui::Modifiers::NONE));
+    h.event(Event::Text("a".into()));
+    h.step();
+    h.event(Event::Text("b".into()));
+    h.run_steps(3);
+    assert!(cell_text(h.state(), 0, 1).contains("ab"), "{}", cell_text(h.state(), 0, 1));
+}
+
+#[test]
+fn what_is_typed_after_undo_in_its_frame_stays_after_it() {
+    let mut h = in_first_cell();
+    h.event(Event::Text("4".into()));
+    h.run_steps(2);
+    h.event(key(egui::Key::Z, egui::Modifiers::COMMAND));
+    h.event(Event::Text("C".into()));
+    h.run_steps(3);
+    let typed = cell_text(h.state(), 0, 0);
+    assert!(typed.contains('C') && typed.replace('C', "") == "Quantity", "{typed:?}");
+}
+
+#[test]
+fn a_click_elsewhere_drops_what_was_carried_after_tab() {
+    let mut h = in_first_cell();
+    h.event(key(egui::Key::Tab, egui::Modifiers::NONE));
+    h.event(Event::Text("a".into()));
+    // The press comes in the very next frame, before the carried letter went anywhere.
+    let at = h.state().hit.rect("composeBody", 0).expect("the body").min + egui::vec2(80.0, 40.0);
+    h.step();
+    h.event(Event::PointerMoved(at));
+    h.event(Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: true, modifiers: egui::Modifiers::NONE });
+    h.step();
+    h.event(Event::PointerButton { pos: at, button: egui::PointerButton::Primary, pressed: false, modifiers: egui::Modifiers::NONE });
+    h.run_steps(3);
+    assert_eq!(cell_text(h.state(), 1, 1), "12,30", "the clicked cell did not get it");
+}
+
+/// Every shape drawn in the last frame, out of the lists that hold some.
+fn shapes_of(h: &crate::compose::tests::Window) -> Vec<egui::Shape> {
+    fn flat(shape: &egui::Shape, out: &mut Vec<egui::Shape>) {
+        match shape {
+            egui::Shape::Vec(list) => list.iter().for_each(|s| flat(s, out)),
+            s => out.push(s.clone()),
+        }
+    }
+    let mut out = Vec::new();
+    h.output().shapes.iter().for_each(|c| flat(&c.shape, &mut out));
+    out
+}
+
+#[test]
+fn the_strips_show_only_while_the_pointer_is_near_the_table() {
+    let mut h = in_first_cell();
+    let plus = |h: &crate::compose::tests::Window| shapes_of(h).iter().filter(|s| matches!(s, egui::Shape::Text(t) if t.galley.text() == "+")).count();
+    let near = plus(&h);
+    // The pointer goes away; the caret stays in the cell.
+    let away = h.state().hit.rect("composeBody", 0).expect("the body").min + egui::vec2(400.0, 300.0);
+    h.event(Event::PointerMoved(away));
+    h.run_steps(2);
+    assert!(h.state().session.compose.is_some());
+    assert_eq!(plus(&h) + 2, near, "the two strips went with the pointer");
+}
+
+#[test]
+fn a_selected_table_is_outlined_and_tinted_in_the_selection_s_colours() {
+    let mut a = app();
+    a.services.clipboard = Some(Box::new(SpreadsheetClipboard));
+    a.execute("mail.new", json!({"to":"test@example.org", "subject":"Grid"})).unwrap();
+    a.want_body_focus();
+    let mut h = window(a);
+    h.event(Event::Paste("Quantity\tPrice\n\t12,30".into()));
+    h.run_steps(2);
+    let at = {
+        let (body, _) = body(h.state(), Which::Message).unwrap();
+        (0..body.text().len()).find(|i| body.text().table_at(*i).is_some()).unwrap()
+    };
+    h.state_mut().execute("compose.select", json!({"from": at, "to": at + 1})).unwrap();
+    h.run_steps(2);
+    let t = Tokens::get(&h.ctx);
+    let shapes = shapes_of(&h);
+    let rects: Vec<&egui::epaint::RectShape> = shapes.iter().filter_map(|s| if let egui::Shape::Rect(r) = s { Some(r) } else { None }).collect();
+    let tints = [t.text_selection, t.text_selection.gamma_multiply(0.55)];
+    let edges = [t.selection_edge, t.selection_edge_unfocused];
+    let outline = rects.iter().find(|r| edges.contains(&r.stroke.color) && r.stroke.width >= 2.0 && r.rect.width() >= 90.0).expect("an outline");
+    assert!(rects.iter().any(|r| tints.contains(&r.fill) && r.rect == outline.rect), "a tint over the table");
+    // Nothing of the selection is painted beside the table, where its strip's room is.
+    let beside = Rect::from_min_size(pos2(outline.rect.max.x + 1.0, outline.rect.min.y), vec2(GROW_STRIP, outline.rect.height()));
+    assert!(!rects.iter().any(|r| r.fill == ui_fill(&h) && r.rect.intersects(beside)), "a bar of the selection beside the table");
+}
+
+fn ui_fill(h: &crate::compose::tests::Window) -> egui::Color32 {
+    h.ctx.style().visuals.selection.bg_fill
+}

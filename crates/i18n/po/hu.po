@@ -1231,13 +1231,15 @@ msgstr "Megosztott postafiók hozzáadása…"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Add Table Column"
-msgstr ""
+msgstr "Táblázatoszlop hozzáadása"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Add Table Row"
-msgstr ""
+msgstr "Táblázatsor hozzáadása"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
@@ -1247,8 +1249,9 @@ msgstr "Adjon hozzá egy Microsoft-fiókot, hogy itt olvashassa a leveleit."
 
 #. interface
 #: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
 msgid "Add a column"
-msgstr ""
+msgstr "Oszlop hozzáadása"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
@@ -1258,8 +1261,9 @@ msgstr "A küldéshez és fogadáshoz adjon hozzá egy fiókot a Fájl › Fiók
 
 #. interface
 #: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
 msgid "Add a row"
-msgstr ""
+msgstr "Sor hozzáadása"
 
 #. interface
 #: crates/ui-egui/src/tasks_view.rs
@@ -6318,8 +6322,9 @@ msgstr "Az aláírás szerkesztése szövegként"
 
 #. command label
 #: crates/engine/src/cmd/format.rs
+#, fuzzy
 msgid "Edit Table Cell"
-msgstr ""
+msgstr "Táblázatcella szerkesztése"
 
 #. command label
 #: crates/engine/src/cmd/tasks.rs
