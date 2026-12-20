@@ -1240,8 +1240,10 @@ fn a_line_among_the_results_does_not_let_a_sender_complete_the_run() {
     assert!(!vouched(Some(&icloud_account()), &split_icloud(foreign, true)));
     // A sender who writes one of those lines itself below a run the server left short gains
     // nothing (#3107 review): the same results written right below the server's, with no line
-    // between, read the same, as they did before #2706. That a sender can't write a result under
-    // iCloud's ids at all is the provider's premise (`provider::authserv_ids`).
+    // between, read the same, as they did before #2706: both complete the run and vouch.
+    // What keeps a sender from doing either is an assumption about the provider, not this
+    // reader: iCloud strips results under its own `*.icloud.com` ids from mail as it comes in,
+    // so any it carries are its own (`provider::authserv_ids`).
     let short_run = || {
         let mut all = icloud_as_it_comes();
         all.truncate(12);
@@ -1252,5 +1254,6 @@ fn a_line_among_the_results_does_not_let_a_sender_complete_the_run() {
     bare.push(spf.clone());
     let mut with_aside = short_run();
     with_aside.extend([h("X-DMARC-Policy", "v=DMARC1; p=none"), spf]);
-    assert_eq!(vouched(Some(&icloud_account()), &split_icloud(with_aside, true)), vouched(Some(&icloud_account()), &split_icloud(bare, true)));
+    assert!(vouched(Some(&icloud_account()), &split_icloud(bare, true)));
+    assert!(vouched(Some(&icloud_account()), &split_icloud(with_aside, true)));
 }
