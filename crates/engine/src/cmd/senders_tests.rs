@@ -386,14 +386,16 @@ fn mail_the_owner_sent_as_a_send_as_address_is_still_the_owners() {
     const TEAM: &str = "team@company.example";
     let (mut s, id) = session();
     s.run("account.setSenderAddresses", &json!({"id": id, "addresses": [{"email": SUPPORT}, {"email": TEAM, "kind": "sendAs"}]})).unwrap();
-    let filed = |s: &mut Session, kind: FolderKind| {
+    // `copied`: the list also in Reply-To and Cc, as a list's own copy often is.
+    let filed = |s: &mut Session, kind: FolderKind, copied: bool| {
         let folder = s.mailbox.folder_of_kind(id, kind).unwrap();
         let m = Message {
             account: id,
             folder,
             from: Address::new("Team", TEAM),
             to: list(&["partner@example.net"]),
-            cc: list(&["colleague@example.net"]),
+            cc: list(if copied { &["colleague@example.net", TEAM] } else { &["colleague@example.net"] }),
+            reply_to: if copied { list(&[TEAM]) } else { Vec::new() },
             subject: "Offer".into(),
             date: 1_791_000_000,
             body: mailcraft_model::Body { text: "Here is the offer.".into(), html: None },
@@ -401,8 +403,8 @@ fn mail_the_owner_sent_as_a_send_as_address_is_still_the_owners() {
         };
         s.mailbox.add_message(m).unwrap()
     };
-    for kind in [FolderKind::Sent, FolderKind::Outbox] {
-        let sent = filed(&mut s, kind);
+    for (kind, copied) in [(FolderKind::Sent, false), (FolderKind::Outbox, false), (FolderKind::Sent, true)] {
+        let sent = filed(&mut s, kind, copied);
         let (from, to, _) = respond(&mut s, "mail.reply", sent);
         assert_eq!((from.as_str(), to.as_str()), (TEAM, "partner@example.net"), "{kind:?}");
         let (from, to, cc) = respond(&mut s, "mail.replyAll", sent);
@@ -411,7 +413,7 @@ fn mail_the_owner_sent_as_a_send_as_address_is_still_the_owners() {
         s.compose = None;
     }
     // In the Inbox it is someone else's: answered to the list, from the account's own address.
-    let inbox = filed(&mut s, FolderKind::Inbox);
+    let inbox = filed(&mut s, FolderKind::Inbox, false);
     let (from, to, _) = respond(&mut s, "mail.reply", inbox);
     assert_eq!((from.as_str(), to.as_str()), ("", "Team <team@company.example>"));
     assert!(s.run("mail.resend", &json!({"id": inbox})).is_err());

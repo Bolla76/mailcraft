@@ -764,11 +764,14 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
     }
     // (Answered from the account that sends: the copy here is this command's own.)
     m.account = composing_account(s, m.account);
-    let is_mine = |a: &Address| is_owners(s, &a.email);
     // From the address the original was sent to (#797), or the one the owner sent it from.
     let sent_as = own_sent_copy_from(s, &m);
     let from = sent_as.clone().unwrap_or_else(|| reply_from(s, &m));
     let is_from = |a: &Address| s.mailbox.account(m.account).is_some_and(|acc| acc.from_address(&from).same_mailbox(a));
+    // The owner's own Sent copy as a send-as address: that address is the reply's From, so it is
+    // left out of Reply-To and Reply All too (only there: in the Inbox it is someone else's).
+    let sent_as_from = |a: &Address| sent_as.is_some() && is_from(a);
+    let is_mine = |a: &Address| is_owners(s, &a.email) || sent_as_from(a);
     let (to, cc) = match mode {
         ComposeMode::Forward => (Vec::new(), Vec::new()),
         _ => {
@@ -801,7 +804,7 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
             }
             let mut cc = Vec::new();
             if mode == ComposeMode::ReplyAll {
-                let skip = |a: &Address| reply_all_skips(s, m.account, &m.from, a);
+                let skip = |a: &Address| reply_all_skips(s, m.account, &m.from, a) || sent_as_from(a);
                 for a in m.to.iter().filter(|a| !skip(a)) {
                     add(&mut to, &[], a);
                 }

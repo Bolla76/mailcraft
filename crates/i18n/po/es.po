@@ -1495,13 +1495,13 @@ msgstr "Direcciones separadas por ; (déjelo vacío para que las respuestas le l
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
 msgid "Addresses that belong to others, such as a group or a distribution list, that the server lets you send as. They never count as yours: others may send from them too."
-msgstr "Direcciones que pertenecen a otros, como un grupo o una lista de distribución, como las que el servidor le permite enviar. Nunca cuentan como suyas: otros también pueden enviar desde ellas."
+msgstr "Direcciones que pertenecen a otros, como un grupo o una lista de distribución, desde las que el servidor le permite enviar. Nunca cuentan como suyas: otros también pueden enviar desde ellas."
 
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
 msgid "Addresses you may send as"
-msgstr "Direcciones como las que puede enviar"
+msgstr "Direcciones desde las que puede enviar"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt
@@ -11820,7 +11820,7 @@ msgstr "Subir esta regla: se ejecuta antes"
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
 msgid "Move to Addresses you may send as"
-msgstr "Mover a Direcciones como las que puede enviar"
+msgstr "Mover a Direcciones desde las que puede enviar"
 
 #. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
