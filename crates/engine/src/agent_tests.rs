@@ -416,6 +416,8 @@ fn the_sender_addresses_question_names_the_names_and_the_replacement() {
             && d.contains("sales@example.org"),
         "{d}"
     );
+    // And what an alias does: it is then the owner's own to the sender warnings (#3056).
+    assert!(d.contains("Each alias then counts as the owner's own address") && d.contains("External") && d.contains("DMARC"), "{d}");
     // A signature the owner picked is part of the question too.
     let list = json!([{"email": "support@example.org", "displayName": "Example Support", "signature": "Support"}, {"email": "sales@example.org", "signature": "Sales"}]);
     let d = describe(&s, "account.setSenderAddresses", &json!({"id": id, "addresses": list}));
@@ -428,10 +430,14 @@ fn the_sender_addresses_question_names_the_names_and_the_replacement() {
         d.contains("team@example.org (a send-as address, not yours)") && d.contains("ada@example.net (an alias, counted as your own address)"),
         "{d}"
     );
+    assert!(d.contains("Each alias then counts as the owner's own address"), "{d}");
+    // Send-as addresses only: none of them is the owner's own, so the warnings stay as they were.
+    let d = describe(&s, "account.setSenderAddresses", &json!({"id": id, "addresses": [{"email": "team@example.org", "kind": "sendAs"}]}));
+    assert!(d.contains("team@example.org (a send-as address, not yours)") && !d.contains("owner's own"), "{d}");
     let d = describe(&s, "account.setSenderAddresses", &json!({"id": id, "addresses": [{"email": "boss@example.org", "kind": "boss"}]}));
     assert!(d.contains("boss@example.org (a kind that isn't one, which will be refused)"), "{d}");
     let d = describe(&s, "account.setSenderAddresses", &json!({"id": id, "addresses": []}));
-    assert!(d.contains("whole list") && d.contains("none"), "{d}");
+    assert!(d.contains("whole list") && d.contains("none") && !d.contains("owner's own"), "{d}");
 }
 
 /// An agent's ask for keeping an account in step with Outlook (#661) names the account and what

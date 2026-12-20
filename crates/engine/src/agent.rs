@@ -3905,10 +3905,23 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                         .collect()
                 })
                 .unwrap_or_default();
+            // An alias is the owner's own; a send-as address never is (#1313), as the command reads them.
+            let any_alias = params.get("addresses").and_then(Value::as_array).is_some_and(|list| {
+                list.iter().any(|x| match x.get("kind") {
+                    None | Some(Value::Null) => true,
+                    Some(k) => k.as_str() == Some("alias"),
+                })
+            });
             if listed.is_empty() {
                 format!("replace the account {a}'s whole list of sender addresses with none, so that it sends from its own address only")
-            } else {
+            } else if any_alias {
                 // Every one, in full: the owner is never asked about what they can't read.
+                // What listing an alias does to the warnings is part of the yes (#3056).
+                format!(
+                    "replace the account {a}'s whole list of sender addresses with: {}. Each alias then counts as the owner's own address: mail from it is no longer warned of as from a stranger, nor tagged External, unless it fails its sender checks (SPF, DKIM or DMARC)",
+                    listed.join(", ")
+                )
+            } else {
                 format!("replace the account {a}'s whole list of sender addresses with: {}", listed.join(", "))
             }
         }
