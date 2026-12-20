@@ -1517,6 +1517,23 @@ pub(crate) struct Undo {
     mail: bool,
 }
 
+/// What a mailbox's documents refused to be let go of ([`Session::take_refused_documents`]).
+#[derive(Debug, Default, PartialEq, Eq)]
+pub struct RefusedDocuments {
+    /// The first folders.
+    pub named: Vec<RefusedDocument>,
+    /// The folders past those.
+    pub more: Vec<RefusedDocument>,
+}
+
+/// A folder of documents that stays: where it is (the same folder refused again is the same, in
+/// whatever language it is said) and what is said of it in the interface language.
+#[derive(Debug, PartialEq, Eq)]
+pub struct RefusedDocument {
+    pub folder: std::path::PathBuf,
+    pub said: String,
+}
+
 pub struct Session {
     /// Trusted host settings only, never loaded from a mailbox or exposed as command parameters.
     /// Called afresh when a message chooses its account's default signature.
@@ -1549,6 +1566,9 @@ pub struct Session {
     pub registry: Arc<Registry>,
     /// The mailbox file, once opened from or saved to one.
     pub path: Option<PathBuf>,
+    /// The path above and its one spelling ([`crate::dav_raw::place`]), worked out once for each
+    /// path ([`Session::mailbox_place`]).
+    place: Option<(PathBuf, PathBuf)>,
     /// The mailbox changed since it was opened or saved.
     pub dirty: bool,
     pub clock: Clock,
@@ -2001,6 +2021,7 @@ impl Session {
             prefs: Prefs::default(),
             registry: Arc::new(crate::cmd::registry()),
             path: None,
+            place: None,
             dirty: false,
             clock,
             fallback_offset: None,
@@ -5507,6 +5528,70 @@ impl Session {
             self.rev += 1;
             self.dirty = true;
         }
+    }
+
+    /// What the computer refused when the documents kept beside the mailbox (#209,
+    /// [`crate::dav_raw`]) were let go of, found by the documents' thread after the command had
+    /// answered: a line for each folder that stays, in the interface language, for a host to say
+    /// where Send/Receive doesn't write. The first 32 folders and the
+    /// ones past those are told apart, so that a host can name a few and count the rest.
+    /// (Whether and when it is tried again is told in [`crate::dav_raw`].)
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn take_refused_documents(&mut self) -> RefusedDocuments {
+        // Called every frame: nothing pending is an answer from memory alone.
+        if !crate::dav_raw::any_refused() {
+            return RefusedDocuments::default();
+        }
+        let Some(place) = self.mailbox_place() else { return RefusedDocuments::default() };
+        let refused = crate::dav_raw::take_refused(&place);
+        let lang = self.interface_language;
+        let say = |folder: &std::path::Path| RefusedDocument {
+            folder: folder.to_path_buf(),
+            said: mailcraft_i18n::fmt(
+                lang.t("The calendar and contacts documents in {folder} couldn't all be removed."),
+                &[("folder", &folder.display().to_string())],
+            ),
+        };
+        RefusedDocuments {
+            named: refused.folders.iter().map(|r| say(&r.folder)).collect(),
+            more: refused.more.iter().map(|folder| say(folder)).collect(),
+        }
+    }
+
+    /// Where the mailbox file is, in the one spelling its refusals are kept under
+    /// ([`crate::dav_raw::place`]). Worked out once for each path the mailbox is kept at (when it
+    /// is opened, created or saved elsewhere), then answered from memory: no file system call each
+    /// frame, and a refusal recorded under it is found under it, whatever happens to the folder's
+    /// permissions meanwhile (#3059 review). (The browser has no folders: there, the path as it is.)
+    pub fn mailbox_place(&mut self) -> Option<PathBuf> {
+        let path = self.path.as_ref()?;
+        if let Some((of, place)) = &self.place
+            && of == path
+        {
+            return Some(place.clone());
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        let place = crate::dav_raw::place(path);
+        #[cfg(target_arch = "wasm32")]
+        let place = path.clone();
+        self.place = Some((path.clone(), place.clone()));
+        Some(place)
+    }
+
+    /// "{n} more folders ... couldn't be removed", for a host that names only some
+    /// ([`Session::take_refused_documents`]).
+    pub fn refused_documents_more(&self, n: usize) -> String {
+        let line = self.interface_language.tn(
+            n as u64,
+            "{n} more folder of such documents couldn't be removed.",
+            "{n} more folders of such documents couldn't be removed.",
+        );
+        mailcraft_i18n::fmt(line, &[("n", &n.to_string())])
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn take_refused_documents(&mut self) -> RefusedDocuments {
+        RefusedDocuments::default()
     }
 
     /// Ask for the original of message `id` (#30) again: from its server

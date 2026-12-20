@@ -3319,6 +3319,12 @@ msgid "Calendar and contacts"
 msgstr "Kalendář a kontakty"
 
 #. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Calendar and contacts documents"
+msgstr "Dokumenty kalendáře a kontaktů"
+
+#. interface
 #: crates/ui-egui/src/calendar_sync.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Calendar and contacts need your permission: File › Info › Connect calendar and contacts"
@@ -20626,6 +20632,12 @@ msgid "The calendar \"{name}\" only shows when its owner is busy: this account c
 msgstr "Kalendář „{name}“ ukazuje jen, kdy je vlastník zaneprázdněn: tento účet ho nemůže měnit."
 
 #. what a command says
+#: crates/engine/src/session.rs
+#, fuzzy
+msgid "The calendar and contacts documents in {folder} couldn't all be removed."
+msgstr "Dokumenty kalendáře a kontaktů ve složce {folder} se nepodařilo odstranit všechny."
+
+#. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
 #, fuzzy
 msgid "The calendar changes couldn't be taken in: {error}"
@@ -32534,6 +32546,15 @@ msgid_plural "{n} more folders aren't listed."
 msgstr[0] "{n} další složka není uvedena."
 msgstr[1] "{n} další složky nejsou uvedeny."
 msgstr[2] "{n} dalších složek není uvedeno."
+
+#. what a command says
+#: crates/engine/src/session.rs
+#, fuzzy
+msgid "{n} more folder of such documents couldn't be removed."
+msgid_plural "{n} more folders of such documents couldn't be removed."
+msgstr[0] "{n} další složku obsahující takové dokumenty se nepodařilo odstranit."
+msgstr[1] "{n} další složky obsahující takové dokumenty se nepodařilo odstranit."
+msgstr[2] "{n} dalších složek obsahujících takové dokumenty se nepodařilo odstranit."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
