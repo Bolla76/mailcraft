@@ -428,6 +428,8 @@ fn the_sender_addresses_question_names_the_names_and_the_replacement() {
         d.contains("team@example.org (a send-as address, not yours)") && d.contains("ada@example.net (an alias, counted as your own address)"),
         "{d}"
     );
+    let d = describe(&s, "account.setSenderAddresses", &json!({"id": id, "addresses": [{"email": "boss@example.org", "kind": "boss"}]}));
+    assert!(d.contains("boss@example.org (a kind that isn't one, which will be refused)"), "{d}");
     let d = describe(&s, "account.setSenderAddresses", &json!({"id": id, "addresses": []}));
     assert!(d.contains("whole list") && d.contains("none"), "{d}");
 }

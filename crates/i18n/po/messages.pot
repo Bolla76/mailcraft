@@ -1085,7 +1085,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
-msgid "Add address"
+msgid "Add alias"
 msgstr ""
 
 #. interface
@@ -1126,6 +1126,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/forms.rs
 msgid "Add from file…"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+msgid "Add send-as address"
 msgstr ""
 
 #. android
@@ -9809,6 +9814,11 @@ msgid "Move this rule up: it runs earlier"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+msgid "Move to Addresses you may send as"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 msgid "Move to Bcc"
 msgstr ""
@@ -9851,6 +9861,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "Move to Your Account's Calendar"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+msgid "Move to Your other addresses (aliases)"
 msgstr ""
 
 #. android

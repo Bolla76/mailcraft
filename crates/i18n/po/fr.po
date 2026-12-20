@@ -1122,8 +1122,9 @@ msgstr "Ajouter un compte"
 
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
-msgid "Add address"
-msgstr "Ajouter une adresse"
+#, fuzzy
+msgid "Add alias"
+msgstr "Ajouter un alias"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1164,6 +1165,12 @@ msgstr "Ajouter des filtres"
 #: crates/ui-egui/src/forms.rs
 msgid "Add from file…"
 msgstr "Ajouter depuis un fichier…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "Ajouter une adresse d'envoi au nom de"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -11343,6 +11350,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "Monter cette règle : elle s'exécute plus tôt"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "Déplacer vers Adresses au nom desquelles vous pouvez envoyer"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11393,6 +11406,12 @@ msgstr "Déplacer vers le calendrier de mon compte"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "Déplacer vers le calendrier de votre compte"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "Déplacer vers Vos autres adresses (alias)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -32355,6 +32374,9 @@ msgstr "−Bin"
 #: crates/ui-egui/src/credits.rs
 msgid "−Lines"
 msgstr "−Lignes"
+
+#~ msgid "Add address"
+#~ msgstr "Ajouter une adresse"
 
 #~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
 #~ msgstr "Adresses depuis lesquelles votre serveur de messagerie permet à ce compte d’envoyer avec la même connexion, comme des alias. Les réponses partent de l’adresse à laquelle le message est arrivé."

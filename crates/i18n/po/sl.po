@@ -1311,8 +1311,8 @@ msgstr "Dodaj račun"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "Dodaj naslov"
+msgid "Add alias"
+msgstr "Dodaj vzdevek"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1361,6 +1361,12 @@ msgstr "Dodaj filtre"
 #, fuzzy
 msgid "Add from file…"
 msgstr "Dodaj iz datoteke…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "Dodaj naslov za pošiljanje v imenu"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -11875,6 +11881,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "Premakni to pravilo navzgor: izvede se prej"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "Premakni v Naslovi, v imenu katerih smete pošiljati"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11927,6 +11939,12 @@ msgstr "Premakni v koledar mojega računa"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "Premakni v koledar vašega računa"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "Premakni v Vaši drugi naslovi (vzdevki)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -33459,6 +33477,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Vrstice"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "Dodaj naslov"
 
 #, fuzzy
 #~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."

@@ -125,13 +125,19 @@ impl Senders {
         self.list(ui, signatures, SenderKind::SendAs);
     }
 
-    /// The rows of one kind, and a way to add another of it.
+    /// The rows of one kind, each with a way to move it to the other list, and a way to add
+    /// another of it.
     fn list(&mut self, ui: &mut Ui, signatures: &[String], kind: SenderKind) {
+        let (other, add, move_to, arrow) = match kind {
+            SenderKind::Alias => (SenderKind::SendAs, tl!("Add alias"), tl!("Move to Addresses you may send as"), "↓"),
+            SenderKind::SendAs => (SenderKind::Alias, tl!("Add send-as address"), tl!("Move to Your other addresses (aliases)"), "↑"),
+        };
         let mut gone = None;
+        let mut moved = None;
         for (at, row) in self.rows.iter_mut().enumerate().filter(|(_, r)| r.kind == kind) {
             ui.horizontal(|ui| {
                 let gap = ui.spacing().item_spacing.x;
-                let room = (ui.available_width() - 150.0 - 28.0 - 3.0 * gap).max(160.0);
+                let room = (ui.available_width() - 150.0 - 2.0 * 28.0 - 4.0 * gap).max(160.0);
                 let email = TextEdit::singleline(&mut row.email)
                     .id(field_id(("account", "sender", at, "email")))
                     .desired_width(room * 0.6)
@@ -153,15 +159,21 @@ impl Senders {
                         ui.selectable_value(&mut row.signature, name.clone(), name.as_str());
                     }
                 });
+                if ui.small_button(arrow).on_hover_text(move_to).clicked() {
+                    moved = Some(at);
+                }
                 if ui.small_button("✕").on_hover_text(tl!("Remove this address")).clicked() {
                     gone = Some(at);
                 }
             });
         }
-        if let Some(at) = gone {
+        if let Some(row) = moved.and_then(|at| self.rows.get_mut(at)) {
+            row.kind = other;
+        }
+        if let Some(at) = gone.filter(|at| *at < self.rows.len()) {
             self.rows.remove(at);
         }
-        if self.rows.len() < MAX_SENDER_ADDRESSES && ui.push_id(kind == SenderKind::Alias, |ui| ui.button(tl!("Add address"))).inner.clicked() {
+        if self.rows.len() < MAX_SENDER_ADDRESSES && ui.button(add).clicked() {
             self.rows.push(Row { kind, ..Row::default() });
         }
     }

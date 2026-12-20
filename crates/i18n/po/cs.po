@@ -1309,8 +1309,8 @@ msgstr "Přidat účet"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "Přidat adresu"
+msgid "Add alias"
+msgstr "Přidat alias"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1359,6 +1359,12 @@ msgstr "Přidat filtry"
 #, fuzzy
 msgid "Add from file…"
 msgstr "Přidat ze souboru…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "Přidat adresu pro odesílání jménem"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -11848,6 +11854,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "Posunout toto pravidlo nahoru: poběží dříve"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "Přesunout do Adresy, jejichž jménem smíte odesílat"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11900,6 +11912,12 @@ msgstr "Přesunout do kalendáře mého účtu"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "Přesunout do kalendáře vašeho účtu"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "Přesunout do Vaše další adresy (aliasy)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -33247,6 +33265,10 @@ msgstr "−Binární"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Řádky"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "Přidat adresu"
 
 #, fuzzy
 #~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."

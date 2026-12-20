@@ -376,8 +376,10 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   (`Account::own_addresses`: left out of Reply All and a reply's Reply-To, its mail answered to
   its recipients, offered last in search suggestions); a send-as address is only offered in
   From, since colleagues and spoofers send mail from it too, and mail sent to it is answered
-  from the account's own address. A wrong "send-as" costs the owner a warning; a wrong "alias"
-  would hide others' mail behind the owner's own. `a_send_as_address_is_never_the_owners_own_and_an_alias_is`
+  from the account's own address. The owner's own copy of mail sent as one (in that account's
+  Sent Items or Outbox) is still the owner's for a reply and Resend. A wrong "send-as" costs the
+  owner a Reply All that keeps that address; a wrong "alias" would treat others' mail as the
+  owner's own. `a_send_as_address_is_never_the_owners_own_and_an_alias_is`
   (`crates/engine/src/cmd/senders_tests.rs`) asks every reader.
 
 ### A malicious picture host

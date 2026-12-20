@@ -294,7 +294,7 @@ fn a_send_as_address_is_never_the_owners_own_and_an_alias_is() {
     assert!(!with_reply_to(&mut s, SUPPORT).contains(SUPPORT));
     assert!(with_reply_to(&mut s, TEAM).contains(TEAM));
     // 6. Mail "sent from this account" is answered to its recipients (#1727): from the alias, yes;
-    // from the list (a colleague's), it goes back to the list.
+    // from the list in the Inbox (a colleague's), it goes back to the list (the owner's own Sent copy: `mail_the_owner_sent_as_a_send_as_address_is_still_the_owners`).
     let sent_as = |s: &mut Session, from: &str| {
         let m = message(s, id, &["partner@example.net"], &[], &[]);
         s.mailbox.message_mut(m).unwrap().from = Address::new("", from);
@@ -302,7 +302,7 @@ fn a_send_as_address_is_never_the_owners_own_and_an_alias_is() {
     };
     assert!(sent_as(&mut s, SUPPORT).contains("partner@example.net"));
     assert!(sent_as(&mut s, TEAM).contains(TEAM));
-    // 7. Resend is only for what the owner sent.
+    // 7. Resend is only for what the owner sent (here: in the Inbox).
     let from_team = message(&mut s, id, &["partner@example.net"], &[], &[]);
     s.mailbox.message_mut(from_team).unwrap().from = Address::new("", TEAM);
     assert!(s.run("mail.resend", &json!({"id": from_team})).is_err());
@@ -317,4 +317,102 @@ fn a_send_as_address_is_never_the_owners_own_and_an_alias_is() {
     // them: the list is offered as its mail knows it, not by the owner's name for sending as it.
     let people = crate::cmd::view::search_suggestions(&s, "from:team", 9);
     assert!(people.iter().any(|p| p.address.as_deref() == Some(TEAM)) && !people.iter().any(|p| p.label == "Team (as)"), "{people:?}");
+}
+
+/// Every place outside tests that reads an account's sender addresses (both kinds), counted per
+/// file (#1313). Each of these is for From, a signature, sending, the owner's own Sent copy or the
+/// list itself, never for "is this the owner's own" (that is `own_addresses` / `is_own`, aliases
+/// only). A new one fails here: if it asks whose an address is, use `own_addresses` / `is_own`
+/// and add it to `a_send_as_address_is_never_the_owners_own_and_an_alias_is`; else count it here.
+const SENDER_ADDRESS_READERS: [(&str, usize); 7] = [
+    ("crates/engine/src/cmd/compose.rs", 4),
+    ("crates/engine/src/cmd/senders.rs", 2),
+    ("crates/engine/src/cmd/signature.rs", 2),
+    ("crates/model/src/senders.rs", 9),
+    ("crates/net/src/send.rs", 1),
+    ("crates/ui-egui/src/account_setup/senders.rs", 1),
+    ("crates/ui-egui/src/compose/from_list.rs", 2),
+];
+
+/// `.sender_addresses` (the list or the method) and `.sender_address(` in `text`.
+fn sender_address_reads(text: &str) -> usize {
+    let list = text
+        .match_indices(".sender_addresses")
+        .filter(|(at, m)| !text[at + m.len()..].starts_with(|c: char| c.is_alphanumeric() || c == '_'))
+        .count();
+    list + text.matches(".sender_address(").count()
+}
+
+fn rust_sources(dir: &std::path::Path, out: &mut Vec<std::path::PathBuf>) {
+    let Ok(entries) = std::fs::read_dir(dir) else { return };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let name = entry.file_name().to_string_lossy().to_string();
+        if path.is_dir() {
+            if !["tests", "examples", "benches", "target"].contains(&name.as_str()) {
+                rust_sources(&path, out);
+            }
+        } else if name.ends_with(".rs") && name != "tests.rs" && !name.ends_with("_tests.rs") {
+            out.push(path);
+        }
+    }
+}
+
+#[test]
+fn a_new_reader_of_sender_addresses_is_looked_at() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let mut files = Vec::new();
+    for dir in ["crates", "apps"] {
+        rust_sources(&root.join(dir), &mut files);
+    }
+    let mut found: Vec<(String, usize)> = files
+        .iter()
+        .filter_map(|f| {
+            let n = sender_address_reads(&std::fs::read_to_string(f).ok()?);
+            let name = f.strip_prefix(&root).ok()?.to_string_lossy().replace('\\', "/");
+            (n > 0).then_some((name, n))
+        })
+        .collect();
+    found.sort();
+    let known: Vec<(String, usize)> = SENDER_ADDRESS_READERS.iter().map(|(f, n)| (f.to_string(), *n)).collect();
+    assert_eq!(found, known, "a reader of sender addresses was added or removed: see SENDER_ADDRESS_READERS");
+}
+
+/// The owner's own copy of mail sent as a send-as address (in Sent Items or the Outbox) is still
+/// the owner's for a reply and Resend (#1313): a follow-up goes to its recipients, from the address
+/// it was sent as. The same message in the Inbox (a colleague's, or a spoofer's) is not.
+#[test]
+fn mail_the_owner_sent_as_a_send_as_address_is_still_the_owners() {
+    const TEAM: &str = "team@company.example";
+    let (mut s, id) = session();
+    s.run("account.setSenderAddresses", &json!({"id": id, "addresses": [{"email": SUPPORT}, {"email": TEAM, "kind": "sendAs"}]})).unwrap();
+    let filed = |s: &mut Session, kind: FolderKind| {
+        let folder = s.mailbox.folder_of_kind(id, kind).unwrap();
+        let m = Message {
+            account: id,
+            folder,
+            from: Address::new("Team", TEAM),
+            to: list(&["partner@example.net"]),
+            cc: list(&["colleague@example.net"]),
+            subject: "Offer".into(),
+            date: 1_791_000_000,
+            body: mailcraft_model::Body { text: "Here is the offer.".into(), html: None },
+            ..Default::default()
+        };
+        s.mailbox.add_message(m).unwrap()
+    };
+    for kind in [FolderKind::Sent, FolderKind::Outbox] {
+        let sent = filed(&mut s, kind);
+        let (from, to, _) = respond(&mut s, "mail.reply", sent);
+        assert_eq!((from.as_str(), to.as_str()), (TEAM, "partner@example.net"), "{kind:?}");
+        let (from, to, cc) = respond(&mut s, "mail.replyAll", sent);
+        assert!(from == TEAM && !to.contains(TEAM) && !cc.contains(TEAM) && cc.contains("colleague@example.net"), "{kind:?}: {to} / {cc}");
+        s.run("mail.resend", &json!({"id": sent})).unwrap();
+        s.compose = None;
+    }
+    // In the Inbox it is someone else's: answered to the list, from the account's own address.
+    let inbox = filed(&mut s, FolderKind::Inbox);
+    let (from, to, _) = respond(&mut s, "mail.reply", inbox);
+    assert_eq!((from.as_str(), to.as_str()), ("", "Team <team@company.example>"));
+    assert!(s.run("mail.resend", &json!({"id": inbox})).is_err());
 }

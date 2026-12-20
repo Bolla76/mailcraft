@@ -304,6 +304,15 @@ fn sent_from(s: &Session, account: Id, email: &str) -> bool {
     s.mailbox.accounts.iter().any(|a| (a.id == account || a.shared_of == Some(account)) && a.is_own(email))
 }
 
+/// The sender address (either kind) a message the owner sent is from: `m` in its account's Sent
+/// Items or Outbox, from one of that account's sender addresses (#1313). Mail a colleague sent as a
+/// list never lands there, so the owner's own copy sent as a send-as address is still the owner's
+/// for a reply and Resend, and only there.
+fn sent_here(s: &Session, m: &Message) -> Option<String> {
+    let folder = s.mailbox.folder(m.folder).filter(|f| matches!(f.kind, FolderKind::Sent | FolderKind::Outbox))?;
+    s.mailbox.account(folder.account)?.sender_address(&m.from.email).map(|x| x.email.clone())
+}
+
 /// Whether a Reply All to mail from `from`, answered from `account`, leaves `a` out of its recipients: the
 /// addresses the reply is from, not those of the owner's other accounts; mail the owner sent skips every
 /// owner address.
@@ -756,8 +765,9 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
     // (Answered from the account that sends: the copy here is this command's own.)
     m.account = composing_account(s, m.account);
     let is_mine = |a: &Address| is_owners(s, &a.email);
-    // From the address the original was sent to (#797).
-    let from = reply_from(s, &m);
+    // From the address the original was sent to (#797), or the one the owner sent it from.
+    let sent_as = sent_here(s, &m);
+    let from = sent_as.clone().unwrap_or_else(|| reply_from(s, &m));
     let is_from = |a: &Address| s.mailbox.account(m.account).is_some_and(|acc| acc.from_address(&from).same_mailbox(a));
     let (to, cc) = match mode {
         ComposeMode::Forward => (Vec::new(), Vec::new()),
@@ -781,7 +791,7 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
                 // names nobody but the owner, and when it came from another of his accounts
                 // (#1727).
                 let others: Vec<&Address> = m.to.iter().filter(|a| !is_from(a)).collect();
-                if sent_from(s, m.account, &m.from.email) && !others.is_empty() {
+                if (sent_from(s, m.account, &m.from.email) || sent_as.is_some()) && !others.is_empty() {
                     for a in others {
                         add(&mut to, &[], a);
                     }
@@ -1241,7 +1251,7 @@ fn resend(s: &mut Session, v: &Value) -> CmdResult {
     if m.draft {
         return Err(fail("that message is a draft: open it to send it"));
     }
-    if !is_owners(s, &m.from.email) {
+    if !is_owners(s, &m.from.email) && sent_here(s, &m).is_none() {
         return Err(fail("only a message you sent can be sent again"));
     }
     // An Encrypted message that was sent is kept as the Encrypted message: its text can't be had

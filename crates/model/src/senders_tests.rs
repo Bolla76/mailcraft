@@ -292,11 +292,12 @@ fn ada_with_a_list() -> Account {
 #[test]
 fn an_address_kept_before_there_were_kinds_is_an_alias_and_an_unknown_kind_is_not() {
     // The shape a file had before #1313: no kind.
-    let old = r#"{"email":"ada@example.org","kind":"imap","senderAddresses":[{"email":"support@product.example","displayName":"Product Support"},{"email":"team@company.example","kind":"sendAs"},{"email":"boss@company.example","kind":"owner"}]}"#;
+    let old = r#"{"email":"ada@example.org","kind":"imap","senderAddresses":[{"email":"support@product.example","displayName":"Product Support"},{"email":"team@company.example","kind":"sendAs"},{"email":"boss@company.example","kind":"owner"},{"email":"null@company.example","kind":null},{"email":"five@company.example","kind":5},{"email":"deep@company.example","kind":{"deep":[[]]}}]}"#;
     let a: Account = serde_json::from_str(old).unwrap();
     let kinds: Vec<SenderKind> = a.sender_addresses.iter().map(|s| s.kind).collect();
-    assert_eq!(kinds, [SenderKind::Alias, SenderKind::SendAs, SenderKind::SendAs]);
-    assert!(a.is_own("support@product.example") && !a.is_own("team@company.example") && !a.is_own("boss@company.example"));
+    // Every one is kept (in From); only the one with no kind is the owner's own.
+    assert_eq!(kinds, [SenderKind::Alias, SenderKind::SendAs, SenderKind::SendAs, SenderKind::SendAs, SenderKind::SendAs, SenderKind::SendAs]);
+    assert_eq!(a.own_addresses().collect::<Vec<_>>(), ["ada@example.org", "support@product.example"]);
     // The kind is kept as it was through the check and a file.
     let kept = clean_sender_addresses("ada@example.org", &a.sender_addresses).unwrap();
     assert_eq!(kept.iter().map(|s| s.kind).collect::<Vec<_>>(), kinds);

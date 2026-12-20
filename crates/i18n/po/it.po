@@ -1306,8 +1306,8 @@ msgstr "Aggiungi account"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "Aggiungi indirizzo"
+msgid "Add alias"
+msgstr "Aggiungi alias"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1356,6 +1356,12 @@ msgstr "Aggiungi filtri"
 #, fuzzy
 msgid "Add from file…"
 msgstr "Aggiungi da file…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "Aggiungi indirizzo con cui inviare"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -11806,6 +11812,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "Sposta questa regola in alto: viene eseguita prima"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "Sposta in Indirizzi con cui puoi inviare"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11858,6 +11870,12 @@ msgstr "Sposta nel calendario del mio account"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "Sposta nel calendario dell'account"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "Sposta in Gli altri tuoi indirizzi (alias)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -32973,6 +32991,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Righe"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "Aggiungi indirizzo"
 
 #, fuzzy
 #~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."

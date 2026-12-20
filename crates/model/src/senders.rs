@@ -16,7 +16,8 @@
 //! a permission its server gives, which this does not ask for, and a JMAP account sends nothing
 //! yet. Another account's list is kept in its file as it is and never used.
 
-use serde::{Deserialize, Serialize};
+use serde::de::IgnoredAny;
+use serde::{Deserialize, Deserializer, Serialize};
 
 use crate::{Account, AccountKind, Address, Message, clean_name, mailbox_address};
 
@@ -28,17 +29,32 @@ pub const MAX_SENDER_ADDRESSES: usize = 50;
 /// mailbox's own. Read top down above the first `Received` header, the topmost value of each only.
 const DELIVERED_TO: [&str; 2] = ["x-original-to", "delivered-to"];
 
-/// Whose a sender address is (#1313). An entry from before there were kinds is an alias; a kind
-/// this version doesn't know is a send-as address (never the owner's own).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+/// Whose a sender address is (#1313). An entry from before there were kinds is an alias; any kind
+/// a file names but `"alias"` (one this version doesn't know, a number, `null`) is a send-as
+/// address, never the owner's own ([`kind_or_send_as`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub enum SenderKind {
     /// Another address of the owner's own mailbox: counts as the owner's own.
     #[default]
     Alias,
     /// An address of others' the owner may send as: offered in From, never the owner's own.
-    #[serde(other)]
     SendAs,
+}
+
+/// A sender address's kind as a file has it: `"alias"` is an alias, anything else a send-as
+/// address (fails closed; the address stays in From). Only a kind left out is an alias.
+fn kind_or_send_as<'de, D: Deserializer<'de>>(d: D) -> Result<SenderKind, D::Error> {
+    #[derive(Deserialize)]
+    #[serde(untagged)]
+    enum Any {
+        Text(String),
+        Other(IgnoredAny),
+    }
+    Ok(match Any::deserialize(d)? {
+        Any::Text(t) if t == "alias" => SenderKind::Alias,
+        Any::Text(_) | Any::Other(_) => SenderKind::SendAs,
+    })
 }
 
 impl SenderKind {
@@ -59,6 +75,7 @@ pub struct SenderAddress {
     /// A [`crate::Signature`] name, for new messages, replies and forwards alike.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub signature: String,
+    #[serde(deserialize_with = "kind_or_send_as")]
     pub kind: SenderKind,
 }
 

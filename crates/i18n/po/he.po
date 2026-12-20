@@ -1306,8 +1306,8 @@ msgstr "הוספת חשבון"
 #. interface
 #: crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
-msgid "Add address"
-msgstr "הוספת כתובת"
+msgid "Add alias"
+msgstr "הוספת כינוי"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1356,6 +1356,12 @@ msgstr "הוספת מסננים"
 #, fuzzy
 msgid "Add from file…"
 msgstr "הוספה מקובץ…"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Add send-as address"
+msgstr "הוספת כתובת לשליחה בשמה"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
@@ -11826,6 +11832,12 @@ msgid "Move this rule up: it runs earlier"
 msgstr "הזזת כלל זה למעלה: הכלל יופעל מוקדם יותר"
 
 #. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Addresses you may send as"
+msgstr "העברה אל כתובות שמותר לך לשלוח בשמן"
+
+#. interface
 #: crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "Move to Bcc"
@@ -11878,6 +11890,12 @@ msgstr "העברה ללוח השנה של החשבון שלי"
 #, fuzzy
 msgid "Move to Your Account's Calendar"
 msgstr "העברה ללוח השנה של החשבון"
+
+#. interface
+#: crates/ui-egui/src/account_setup/senders.rs
+#, fuzzy
+msgid "Move to Your other addresses (aliases)"
+msgstr "העברה אל הכתובות האחרות שלך (כינויים)"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt
@@ -33040,6 +33058,10 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
+
+#, fuzzy
+#~ msgid "Add address"
+#~ msgstr "הוספת כתובת"
 
 #, fuzzy
 #~ msgid "Addresses your mail server lets this account send from with the same sign-in, such as aliases. Replies are sent from the address a message came to."
