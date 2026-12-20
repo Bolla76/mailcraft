@@ -1171,9 +1171,10 @@ fn icloud_mail_with_its_own_lines_among_its_results_vouches_as_it_is_read() {
     // A line lost after one of those lines in a run further down (a forwarded message's) takes
     // nothing from the topmost run, which alone is read as the server's (#3107 review).
     let lower = read(format!(
-        "{head}{spf}X-Mailer-Ref: abc\r\nAuthentication-Results: mx.mail.example; spf=pass\r\nReceived-SPF: pass\r\nContent-Type: text/plain\r\n{tail}"
+        "{head}{spf}X-Mailer-Ref: abc\r\nAuthentication-Results: mx.mail.example; spf=pass\r\nReceived-SPF: pass\r\nContent-Type: text/plain\r\n\
+         Authentication-Results: mx.other.example; dkim=pass\r\nDate: Tue, 5 Dec 2026 09:00:00 +0000\r\n{tail}"
     ));
-    assert!(lower.results_asides_kept);
+    assert!(lower.results_ends_kept && lower.results_asides_kept);
     assert!(mailcraft_model::auth_results::vouched(Some(&icloud), &lower), "{:?}", lower.headers);
     // Read as Send/Receive reads mail from the server, both marks are set (#2706: the report
     // wondered whether mail kept from a sync ever had them).

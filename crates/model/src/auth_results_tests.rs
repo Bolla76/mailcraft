@@ -1201,6 +1201,10 @@ fn split_icloud(all: Vec<(String, String)>, asides_kept: bool) -> Message {
 fn icloud_results_with_its_own_lines_among_them_vouch_for_the_sender() {
     let m = split_icloud(icloud_as_it_comes(), true);
     assert!(vouched(Some(&icloud_account()), &m), "{:?}", m.headers);
+    // What the server says of the three checks is read from its whole block, not from its topmost
+    // header (`bimi`) alone (#3107 review).
+    let said = summary(Some(&icloud_account()), &m).unwrap();
+    assert_eq!((said.spf.as_deref(), said.dkim.as_deref(), said.dmarc.as_deref()), (Some("pass"), Some("pass"), Some("pass")));
     // Its DMARC failure is read there too, and warns.
     let mut failed = icloud_as_it_comes();
     failed[8].1 = "dmarc.icloud.com; dmarc=fail header.from=bank.example".into();

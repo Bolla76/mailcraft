@@ -658,13 +658,14 @@ fn result_word(word: &str) -> Option<String> {
     ok.then(|| word.to_ascii_lowercase())
 }
 
-/// What the server of `account` says of `m`'s SPF, DKIM and DMARC checks: read from the one
-/// `Authentication-Results` header it wrote ([`own_results`]: the topmost, and only when it is the
-/// server's), never from a lower one, which the sender could have written. `None` when there is
-/// no such header or it says nothing of the three: nothing is guessed.
+/// What the server of `account` says of `m`'s SPF, DKIM and DMARC checks: read from the
+/// `Authentication-Results` it wrote ([`own_block`]: the topmost, and only when it is the
+/// server's, with the rest of the block of a provider that writes one header per check, as iCloud
+/// does, #2706), never from a lower one, which the sender could have written. `None` when there
+/// is no such header or it says nothing of the three: nothing is guessed.
 pub fn summary(account: Option<&Account>, m: &Message) -> Option<Summary> {
-    let value = own_results(account, m, false)?.first().copied()?;
-    let (parsed, _) = clauses(value);
+    // The server's whole block: iCloud gives each verdict in a header of its own (#2706).
+    let parsed: Vec<Vec<String>> = own_block(account, m, false)?.iter().flat_map(|value| clauses(value).0).collect();
     let first_of =
         |wanted: &str| parsed.iter().filter_map(|words| result(words)).find(|(method, _)| method == wanted).and_then(|(_, word)| result_word(&word));
     // Whether a signature passed does not depend on how long its domain is: only the domain shown

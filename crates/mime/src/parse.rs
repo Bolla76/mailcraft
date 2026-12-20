@@ -121,8 +121,8 @@ fn read_headers(headers: &Headers, m: &mut Message) {
     // them and kept in `headers` (#2706).
     let mut after_aside = false;
     // Whether the topmost run of results is over: only it is read as the server's
-    // (`auth_results::own_block`), so a line lost after one of those lines further down takes
-    // nothing from it (#3107 review).
+    // (`auth_results::own_block`), so a line lost after a result or one of those lines further
+    // down takes nothing from it (#3107 review).
     let mut first_run_over = false;
     for field in &headers.0 {
         let name = field.name.to_ascii_lowercase();
@@ -236,7 +236,7 @@ fn read_headers(headers: &Headers, m: &mut Message) {
             }
         }
         let kept = m.headers.len() > kept_before;
-        m.results_end_dropped |= after_results && !kept;
+        m.results_end_dropped |= after_results && !kept && !first_run_over;
         m.results_aside_end_dropped |= after_aside && !kept && !first_run_over;
         let in_run = after_results || after_aside;
         // A line the server writes among its results keeps the run going (#2706).
