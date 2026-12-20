@@ -3888,10 +3888,11 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                             // The name recipients see and the signature are part of what is asked.
                             let name = x.get("displayName").and_then(Value::as_str).map(plain).filter(|n| !n.is_empty());
                             let signature = x.get("signature").and_then(Value::as_str).map(plain).filter(|n| !n.is_empty());
-                            // Its kind, as the command reads it (#1313): an alias counts as the owner's own.
+                            // Its kind, as the command reads it (#1313). What an alias counts as is said
+                            // once, after the list, to leave room for a long one (#3056).
                             let kind = match x.get("kind") {
-                                None | Some(Value::Null) => "an alias, counted as your own address",
-                                Some(Value::String(k)) if k == "alias" => "an alias, counted as your own address",
+                                None | Some(Value::Null) => "an alias",
+                                Some(Value::String(k)) if k == "alias" => "an alias",
                                 Some(Value::String(k)) if k == "sendAs" => "a send-as address, not yours",
                                 Some(_) => "a kind that isn't one, which will be refused",
                             };
@@ -3917,9 +3918,10 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
             } else if any_alias {
                 // Every one, in full: the owner is never asked about what they can't read.
                 // What listing an alias does to the warnings is part of the yes (#3056), as
-                // `auth_results::failed_check` and the organisation's domains have it.
+                // `auth_results::failed_check` and the organisation's domains have it, said
+                // briefly: the whole list has to fit in `MAX_QUESTION` too.
                 format!(
-                    "replace the account {a}'s whole list of sender addresses with: {}. Each alias then counts as the owner's own address: mail from it is no longer warned of as from a stranger, nor tagged External, unless the account's server says it failed DMARC (or SPF, where the server gives no DMARC verdict); and other addresses at an alias's domain count as the owner's organisation, so they aren't tagged External either, unless the domain is a public mail provider's",
+                    "replace the account {a}'s whole list of sender addresses with: {}. Each alias then counts as the owner's own address: mail from it isn't warned of as a stranger's or tagged External unless the server says it failed DMARC (or SPF, without DMARC), and others at an alias's domain count as the owner's organisation unless it is a public mail provider's",
                     listed.join(", ")
                 )
             } else {
