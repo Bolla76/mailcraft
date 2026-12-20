@@ -995,6 +995,11 @@ struct Shared {
     /// Counts the times the background finished: what was searched before may be answered
     /// otherwise now.
     finished: AtomicU64,
+    /// The messages the background wrote into the index since the last [`Words::in_step`],
+    /// each as it had it when it was given it: their chunks are looked into again (#3019
+    /// review: the mailbox can have gone back meanwhile to what the index held, and a step found
+    /// that held). Locked only with `index` held.
+    written: std::sync::Mutex<Vec<Id>>,
 }
 
 /// What [`Words::in_step`] did.
@@ -1038,6 +1043,7 @@ impl Words {
             building: AtomicBool::new(true),
             cancel: AtomicBool::new(false),
             finished: AtomicU64::new(0),
+            written: std::sync::Mutex::new(Vec::new()),
         });
         // Not complete until it has been brought in step with the mailbox as it is once read.
         let mut words = Words {
@@ -1156,6 +1162,10 @@ impl Words {
             if first || archives != self.archives {
                 self.held.clear();
                 self.archives = archives;
+            }
+            // What the background wrote since, as it had it: not known to be as it is now.
+            for id in std::mem::take(&mut *lock(&self.shared.written)) {
+                self.held.remove(&mailcraft_model::Messages::chunk_key(id));
             }
             let chunks = mb.messages.chunks();
             self.held.retain(|key, (seen, _)| chunks.get(key).is_some_and(|chunk| std::ptr::eq(seen.as_ptr(), Arc::as_ptr(chunk))));
@@ -1327,9 +1337,12 @@ fn build(shared: &Shared, mailbox: &Path, mut messages: Vec<Arc<Message>>, open:
         {
             let mut guard = lock(&shared.index);
             let Some(index) = guard.as_mut() else { break };
+            let mut written = lock(&shared.written);
             for (doc, m) in docs {
+                written.push(m.id);
                 index.insert(doc, Some(&m));
             }
+            drop(written);
             index.flush();
         }
         shared.done.fetch_add(n, Ordering::Relaxed);

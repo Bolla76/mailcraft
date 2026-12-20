@@ -130,3 +130,35 @@ fn words_step_bench() {
         all[4], again[4], one[4]
     );
 }
+
+/// The background writes a message as it had it when the index was opened after a step found
+/// the version the file holds current and the chunk held (#3019 review: the mailbox went back to
+/// that version meanwhile): the next step looks into that chunk again, and the index ends as the
+/// mailbox is.
+#[test]
+fn a_message_the_background_writes_after_its_chunk_was_held_is_looked_at_again() {
+    let temp = Temp::new("step-written");
+    let (mb, _) = mailbox(3_000);
+    let none = |m: &Message, _: &mut mailcraft_model::shown::ShownBudget<'_>| Some(m.body.text.clone());
+    let mut words = opened(&temp, &mb);
+    words.in_step(&mb, &none);
+    drop(words);
+    // Opened again: the file holds the mailbox as it is.
+    let file = temp.file().with_extension("");
+    let mut words = Words::open(&file, Vec::new());
+    words.wait();
+    // The message as the background had it, from the mailbox when the index was opened.
+    let id = mb.messages.values().nth(1_500).map(|m| m.id).unwrap();
+    let mut had = Message::clone(mb.messages.get(&id).unwrap());
+    had.subject = "Quarterly".into();
+    // A step while the background reads: the file's version is the mailbox's, and the chunk is held.
+    words.shared.building.store(true, Ordering::Relaxed);
+    words.in_step(&mb, &none);
+    words.shared.building.store(false, Ordering::Relaxed);
+    assert!(words.held.contains_key(&mailcraft_model::Messages::chunk_key(id)));
+    // The background then writes what it had.
+    build(&words.shared, &file, vec![Arc::new(had)], false);
+    let step = words.in_step(&mb, &none);
+    assert_eq!(step.read, 1, "the message is read again as it is");
+    as_a_look_at_every_message_leaves(&words, &mb, "after the background wrote an older version");
+}
