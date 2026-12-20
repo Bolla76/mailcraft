@@ -1520,10 +1520,18 @@ pub(crate) struct Undo {
 /// What a mailbox's documents refused to be let go of ([`Session::take_refused_documents`]).
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct RefusedDocuments {
-    /// A line for each of the first folders.
-    pub named: Vec<String>,
-    /// A line for each folder past those.
-    pub more: Vec<String>,
+    /// The first folders.
+    pub named: Vec<RefusedDocument>,
+    /// The folders past those.
+    pub more: Vec<RefusedDocument>,
+}
+
+/// A folder of documents that stays: where it is (the same folder refused again is the same, in
+/// whatever language it is said) and what is said of it in the interface language.
+#[derive(Debug, PartialEq, Eq)]
+pub struct RefusedDocument {
+    pub folder: std::path::PathBuf,
+    pub said: String,
 }
 
 pub struct Session {
@@ -5528,11 +5536,12 @@ impl Session {
         let Some(file) = self.path.as_deref() else { return RefusedDocuments::default() };
         let refused = crate::dav_raw::take_refused(file);
         let lang = self.interface_language;
-        let say = |folder: &std::path::Path| {
-            mailcraft_i18n::fmt(
+        let say = |folder: &std::path::Path| RefusedDocument {
+            folder: folder.to_path_buf(),
+            said: mailcraft_i18n::fmt(
                 lang.t("The calendar and contacts documents in {folder} couldn't all be removed."),
                 &[("folder", &folder.display().to_string())],
-            )
+            ),
         };
         RefusedDocuments {
             named: refused.folders.iter().map(|r| say(&r.folder)).collect(),

@@ -3391,6 +3391,7 @@ impl MailApp {
         if matches!(id, "file.open" | "file.new") {
             opening::cancel_ahead(self);
         }
+        let was_open = self.session.path.clone();
         if let Some(r) = self.ui_command(id, &params) {
             return r;
         }
@@ -3453,9 +3454,12 @@ impl MailApp {
             let copied = self.swap_copied.take();
             if r.is_ok() {
                 opening::after_swap(self, copied);
-                // What the last mailbox's documents refused is not this one's: each opening's
-                // retries say again what is still refused.
-                self.forget_refused_documents();
+                // What the last mailbox's documents refused is not this one's; the same mailbox
+                // opened again keeps what was said, which nothing else will say again.
+                let whole = |p: &std::path::Path| std::path::absolute(p).unwrap_or_else(|_| p.to_path_buf());
+                if id == "file.new" || self.session.path.as_deref().map(whole) != was_open.as_deref().map(whole) {
+                    self.forget_refused_documents();
+                }
             }
         }
         self.drop_secrets_if_replaced();
@@ -6606,7 +6610,7 @@ impl MailApp {
     /// Send/Receive writes over. At most [`MAX_REFUSED_SHOWN`] folders are named, however the
     /// refusals arrive, and the rest are counted. Whether that thread was still busy when it
     /// was asked: it may record a refusal after this, so the window is to look again.
-    pub(crate) fn note_refused_documents(&mut self) -> bool {
+    pub(crate) fn note_refused_documents(&mut self) -> Noted {
         #[cfg(not(target_arch = "wasm32"))]
         let busy = mailcraft_engine::dav_raw::busy();
         #[cfg(target_arch = "wasm32")]
@@ -6614,18 +6618,19 @@ impl MailApp {
         let found = self.session.take_refused_documents();
         let report = &mut self.refused_docs;
         let before = (report.named.len(), report.more.len());
-        for line in found.named.into_iter().chain(found.more) {
-            if report.named.contains(&line) || report.more.contains(&line) {
+        for refused in found.named.into_iter().chain(found.more) {
+            if report.named.iter().any(|(folder, _)| *folder == refused.folder) || report.more.contains(&refused.folder) {
                 continue;
             }
             if report.named.len() < MAX_REFUSED_SHOWN {
-                report.named.push(line);
+                report.named.push((refused.folder, refused.said));
             } else if report.more.len() < MAX_REFUSED_COUNTED {
-                report.more.insert(line);
+                report.more.insert(refused.folder);
             }
         }
-        if (report.named.len(), report.more.len()) != before {
-            let mut lines = report.named.clone();
+        let added = (report.named.len(), report.more.len()) != before;
+        if added {
+            let mut lines: Vec<String> = report.named.iter().map(|(_, said)| said.clone()).collect();
             if !report.more.is_empty() {
                 lines.push(self.session.refused_documents_more(report.more.len()));
             }
@@ -6635,7 +6640,7 @@ impl MailApp {
                 *name = tl!("Calendar and contacts documents").to_string();
             }
         }
-        busy
+        Noted { busy, added }
     }
 
     /// A mailbox opened afresh starts with none of the last one's refusals.
@@ -7463,7 +7468,11 @@ impl MailApp {
         // While messages are dragged: the pointer for what is under it (#430).
         drag_pointer::apply(&ctx);
         self.by_hand = false;
-        if self.note_refused_documents() {
+        let noted = self.note_refused_documents();
+        if noted.added {
+            // (The status bar and the problems list were drawn before this frame found it.)
+            ctx.request_repaint();
+        } else if noted.busy {
             // The documents' thread doesn't wake the window: it may record a refusal after this.
             ctx.request_repaint_after(std::time::Duration::from_secs(1));
         }
@@ -7773,8 +7782,16 @@ const MAX_REFUSED_COUNTED: usize = 4096;
 /// What the window has said of documents that were refused (#2816) for the mailbox now open.
 #[derive(Default)]
 pub(crate) struct RefusedReport {
-    named: Vec<String>,
-    more: std::collections::HashSet<String>,
+    /// The folders named, each with what was said of it.
+    named: Vec<(std::path::PathBuf, String)>,
+    more: std::collections::HashSet<std::path::PathBuf>,
+}
+
+/// What [`MailApp::note_refused_documents`] found: whether the documents' thread was still busy,
+/// and whether anything was added to what the window says.
+pub(crate) struct Noted {
+    pub(crate) busy: bool,
+    pub(crate) added: bool,
 }
 
 /// The most characters of a Send/Receive problem that are kept and shown.

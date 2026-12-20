@@ -701,7 +701,7 @@ fn remove_account(s: &mut Session, id: Id) {
 #[cfg(unix)]
 fn said_lines(s: &mut Session) -> Vec<String> {
     let said = s.take_refused_documents();
-    said.named.into_iter().chain(said.more).collect()
+    said.named.into_iter().chain(said.more).map(|d| d.said).collect()
 }
 
 #[cfg(unix)]
@@ -1419,7 +1419,7 @@ fn folders_past_the_limit_refused_again_are_not_counted_again() {
 }
 
 #[test]
-fn the_documents_thread_says_whether_it_is_busy() {
+fn the_documents_thread_says_it_is_busy_while_a_job_is_held() {
     let (hold, release) = std::sync::mpsc::channel::<()>();
     let (started, wait) = std::sync::mpsc::channel::<()>();
     crate::dav_raw::queue(Box::new(move || {
@@ -1427,8 +1427,7 @@ fn the_documents_thread_says_whether_it_is_busy() {
         let _ = release.recv();
     }));
     wait.recv().unwrap();
-    assert!(crate::dav_raw::busy());
+    assert!(crate::dav_raw::busy(), "held: busy, whatever else is queued meanwhile");
     hold.send(()).unwrap();
     crate::dav_raw::settle();
-    assert!(!crate::dav_raw::busy());
 }

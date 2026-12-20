@@ -460,9 +460,11 @@ pub fn retry_removals(mailbox_file: &Path) {
             Err(e) => return record(&mailbox, root, &e),
         };
         resolve(&mailbox, &root);
-        for entry in entries.flatten().take(200_000) {
-            if entry.file_name().to_str().is_some_and(is_gone) {
-                remove_folder(&mailbox, entry.path());
+        for entry in entries.take(200_000) {
+            match entry {
+                Ok(entry) if entry.file_name().to_str().is_some_and(is_gone) => remove_folder(&mailbox, entry.path()),
+                Ok(_) => {}
+                Err(e) => record(&mailbox, root.clone(), &e),
             }
         }
     }));
