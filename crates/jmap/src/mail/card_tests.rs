@@ -338,6 +338,73 @@ fn an_address_as_much_like_two_pairs_with_neither() {
     assert_eq!(got, [("a3".to_string(), String::new())]);
 }
 
+/// A card with addresses at home in Kingston upon Hull: each a street, a postcode and an apartment
+/// MailCraft doesn't show (an empty street or postcode left out), keyed `a1`, `a2`… in order.
+fn at_home(addresses: &[(&str, &str, &str)]) -> Value {
+    let at = |(street, postcode, flat): &(&str, &str, &str)| {
+        let mut parts = vec![json!({"kind": "locality", "value": "Kingston upon Hull"}), json!({"kind": "apartment", "value": flat})];
+        for (kind, value) in [("name", street), ("postcode", postcode)].into_iter().filter(|(_, v)| !v.is_empty()) {
+            parts.push(json!({"kind": kind, "value": value}));
+        }
+        json!({"components": parts, "contexts": {"private": true}})
+    };
+    let all: serde_json::Map<String, Value> = addresses.iter().enumerate().map(|(n, a)| (format!("a{}", n + 1), at(a))).collect();
+    json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}, "addresses": all})
+}
+
+#[test]
+fn an_address_as_much_like_two_takes_neither_by_its_label_when_one_is_added() {
+    let server = at_home(&[("1 Mill Lane", "", "A"), ("1 Mill Lane", "", "B")]);
+    for label in ["home", "other"] {
+        let got = flats(&server, |a| {
+            a.remove(0);
+            a[0].street = "1 Mill Lanes".into();
+            a.push(PostalAddress { label: label.into(), street: "9 Quay".into(), ..Default::default() });
+        });
+        assert!(got.iter().all(|(_, flat)| flat != "A"), "{label}: {got:?}");
+        assert!(!got.iter().any(|(key, _)| key == "a1" || key == "a2"), "{label}: {got:?}");
+    }
+}
+
+#[test]
+fn an_address_whose_best_match_went_to_another_and_next_two_tie_is_new() {
+    let server = at_home(&[("12 Mill Lane", "", "A"), ("1 Mill Lane", "", "B"), ("1 Mill Lane", "", "C")]);
+    let got = flats(&server, |a| {
+        a.truncate(2);
+        (a[0].street, a[1].street) = ("12 Mill Lanes".into(), "2 Mill Lane".into());
+    });
+    let is = |key: &str, flat: &str| (key.to_string(), flat.to_string());
+    assert_eq!(got, [is("a1", "A"), is("a4", "")]);
+}
+
+#[test]
+fn with_no_street_only_the_same_postcode_pairs_an_address() {
+    let is = |key: &str, flat: &str| (key.to_string(), flat.to_string());
+    let server = at_home(&[("", "HU1 1AA", "A"), ("", "HU9 9ZZ", "B")]);
+    // The first removed, the second's postcode changed: the town is no address, so it is new.
+    let got = flats(&server, |a| {
+        a.remove(0);
+        a[0].postal_code = "HU1 9AB".into();
+    });
+    assert_eq!(got, [is("a3", "")]);
+    // The second removed, the first's town changed under the same postcode: still the first.
+    let got = flats(&server, |a| {
+        a.remove(1);
+        a[0].city = "Hull".into();
+    });
+    assert_eq!(got, [is("a1", "A")]);
+}
+
+#[test]
+fn an_entry_of_hidden_parts_alone_is_like_no_address() {
+    let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}, "addresses": {
+        "a1": {"components": [{"kind": "apartment", "value": "A"}], "contexts": {"private": true}},
+        "a2": {"components": [{"kind": "name", "value": "2 Engine Row"}, {"kind": "apartment", "value": "B"}], "contexts": {"work": true}}}});
+    let got = flats(&server, |a| a.push(PostalAddress { label: "other".into(), city: "Kingston upon Hull".into(), ..Default::default() }));
+    let is = |key: &str, flat: &str| (key.to_string(), flat.to_string());
+    assert_eq!(got, [is("a2", "B"), is("a3", "")]);
+}
+
 #[test]
 fn a_cleared_full_name_on_a_name_with_no_parts_takes_the_name_away() {
     let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}});

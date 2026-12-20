@@ -291,7 +291,7 @@ struct Likeness {
 /// How much the address `new` looks like `old`: it does when half of its street or more is the same
 /// from its start and its end (as the vCard writer has it); the town and the rest of it, then its
 /// label, only tell apart those that do, as two streets of one town are two addresses. Where neither
-/// has a street, the rest says which it is.
+/// has a street, a town says nothing of which address it is: only the same postcode does.
 fn address_likeness(old: &PostalAddress, new: &PostalAddress) -> Likeness {
     // (Cut: a server's address can be of any length.)
     let chars = |parts: &[&String]| -> Vec<char> {
@@ -306,9 +306,14 @@ fn address_likeness(old: &PostalAddress, new: &PostalAddress) -> Likeness {
     };
     let rest = |a: &PostalAddress| chars(&[&a.city, &a.region, &a.postal_code, &a.country]);
     let street = |a: &PostalAddress| chars(&[&a.street]);
-    let (rest_same, rest_long) = shared(&rest(old), &rest(new));
-    let (same, long) = if old.street.is_empty() && new.street.is_empty() { (rest_same, rest_long) } else { shared(&street(old), &street(new)) };
-    let alike = long > 0 && same.saturating_mul(2) >= long;
+    let (rest_same, _) = shared(&rest(old), &rest(new));
+    let (alike, same) = if old.street.is_empty() && new.street.is_empty() {
+        let code = new.postal_code.trim();
+        (!code.is_empty() && old.postal_code.trim().eq_ignore_ascii_case(code), rest_same)
+    } else {
+        let (same, long) = shared(&street(old), &street(new));
+        (long > 0 && same.saturating_mul(2) >= long, same)
+    };
     let labelled = old.label == new.label;
     if alike { Likeness { alike, same, rest: rest_same, labelled } } else { Likeness { alike, same: 0, rest: 0, labelled } }
 }
@@ -316,8 +321,9 @@ fn address_likeness(old: &PostalAddress, new: &PostalAddress) -> Likeness {
 /// A map property rebuilt from `wanted`: an entry the server has that still reads as one wanted is
 /// kept whole under its key (each once); then one with the same value (`same`) is given the wanted
 /// label by `make`, under its key; then one still left is paired with the server entry still left
-/// that it is most `alike` (none: never; as much to two: a guess, so to none), and `make` changes
-/// that one (an edit keeps what MailCraft doesn't show of it). One that looks like none of them takes one with its label, in order, but
+/// that it is most `alike` (none: never), and `make` changes that one (an edit keeps what MailCraft
+/// doesn't show of it); one as much alike to two still left is a guess, and takes none, not even by
+/// its label. One that looks like none of them takes one with its label, in order, but
 /// only where no more went than came or no other has that label: else which one it was is a guess,
 /// and what isn't shown of one removed would go to another. A wanted one with none is made by `make`
 /// under a new key. Entries no longer wanted go; those past what was read ([`MAX_ENTRIES`]) were
@@ -354,27 +360,38 @@ fn rebuilt<T: PartialEq>(
         }
     }
     let left: Vec<(usize, T)> = had.iter().enumerate().filter(|(i, _)| used.get(*i) == Some(&false)).map(|(i, (_, e))| (i, read(e))).collect();
-    let in_place = left.len() <= slots.iter().filter(|s| s.is_none()).count();
     let mut pairs: Vec<(Likeness, usize, usize)> = Vec::new();
+    let mut guessed = vec![false; wanted.len()];
     for (j, want) in wanted.iter().enumerate().filter(|(j, _)| slots.get(*j) == Some(&None)) {
-        let mut mine: Vec<(Likeness, usize, usize)> = left.iter().filter_map(|(i, old)| Some((alike(old, want)?, j, *i))).collect();
-        // Alike as much to two: which one it was is a guess, so it is alike to none.
-        let mut best = mine.iter().map(|(l, ..)| *l).filter(|l| l.alike).collect::<Vec<_>>();
-        best.sort_by_key(|l| std::cmp::Reverse(*l));
-        if let [first, second, ..] = best.as_slice()
-            && first == second
-        {
-            mine.iter_mut().for_each(|(l, ..)| *l = Likeness { alike: false, same: 0, rest: 0, labelled: l.labelled });
+        let mine: Vec<(Likeness, usize, usize)> = left.iter().filter_map(|(i, old)| Some((alike(old, want)?, j, *i))).collect();
+        if tied(&mine, |_| true) {
+            if let Some(g) = guessed.get_mut(j) {
+                *g = true;
+            }
+        } else {
+            pairs.extend(mine);
         }
-        pairs.extend(mine);
     }
+    let unsure = slots.iter().zip(&guessed).filter(|(slot, guessed)| slot.is_none() && !**guessed).count();
+    let in_place = left.len() <= unsure;
     let labelled: Vec<(usize, usize)> = pairs.iter().filter(|(l, ..)| l.labelled).map(|(_, j, i)| (*j, *i)).collect();
     let alone = |j: usize, i: usize| labelled.iter().filter(|(a, b)| *a == j || *b == i).count() == 1;
     pairs.retain(|(l, j, i)| l.alike || (l.labelled && (in_place || alone(*j, *i))));
     // The most alike first; those as much alike stay in order.
     pairs.sort_by_key(|(likeness, ..)| std::cmp::Reverse(*likeness));
-    for (_, j, i) in pairs {
-        if let (Some(slot @ None), Some(used @ false)) = (slots.get_mut(j), used.get_mut(i)) {
+    for &(likeness, j, i) in &pairs {
+        if slots.get(j) != Some(&None) || guessed.get(j) != Some(&false) || used.get(i) != Some(&false) {
+            continue;
+        }
+        // Its best still left is as much like another still left: a guess, as above.
+        let mine: Vec<(Likeness, usize, usize)> = pairs.iter().filter(|p| p.1 == j).copied().collect();
+        if likeness.alike && tied(&mine, |i| used.get(i) == Some(&false)) {
+            if let Some(g) = guessed.get_mut(j) {
+                *g = true;
+            }
+            continue;
+        }
+        if let (Some(slot), Some(used)) = (slots.get_mut(j), used.get_mut(i)) {
             (*slot, *used) = (Some(i), true);
         }
     }
@@ -401,6 +418,14 @@ fn rebuilt<T: PartialEq>(
         };
     }
     if out.is_empty() { Value::Null } else { Value::Object(out) }
+}
+
+/// Whether the two most alike of `pairs` whose server entry is `free` are as much alike: which one it
+/// was is then a guess.
+fn tied(pairs: &[(Likeness, usize, usize)], free: impl Fn(usize) -> bool) -> bool {
+    let mut best: Vec<Likeness> = pairs.iter().filter(|(l, _, i)| l.alike && free(*i)).map(|(l, ..)| *l).collect();
+    best.sort_by_key(|l| std::cmp::Reverse(*l));
+    matches!(best.as_slice(), [first, second, ..] if first == second)
 }
 
 /// An e-mail address or a phone number as a card writes it: `entry` (the server's, when it has the
