@@ -308,7 +308,7 @@ fn sent_from(s: &Session, account: Id, email: &str) -> bool {
 /// Items or Outbox, from one of that account's sender addresses (#1313). Mail a colleague sent as a
 /// list never lands there, so the owner's own copy sent as a send-as address is still the owner's
 /// for a reply and Resend, and only there.
-fn sent_here(s: &Session, m: &Message) -> Option<String> {
+fn own_sent_copy_from(s: &Session, m: &Message) -> Option<String> {
     let folder = s.mailbox.folder(m.folder).filter(|f| matches!(f.kind, FolderKind::Sent | FolderKind::Outbox))?;
     s.mailbox.account(folder.account)?.sender_address(&m.from.email).map(|x| x.email.clone())
 }
@@ -766,7 +766,7 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
     m.account = composing_account(s, m.account);
     let is_mine = |a: &Address| is_owners(s, &a.email);
     // From the address the original was sent to (#797), or the one the owner sent it from.
-    let sent_as = sent_here(s, &m);
+    let sent_as = own_sent_copy_from(s, &m);
     let from = sent_as.clone().unwrap_or_else(|| reply_from(s, &m));
     let is_from = |a: &Address| s.mailbox.account(m.account).is_some_and(|acc| acc.from_address(&from).same_mailbox(a));
     let (to, cc) = match mode {
@@ -1251,7 +1251,7 @@ fn resend(s: &mut Session, v: &Value) -> CmdResult {
     if m.draft {
         return Err(fail("that message is a draft: open it to send it"));
     }
-    if !is_owners(s, &m.from.email) && sent_here(s, &m).is_none() {
+    if !is_owners(s, &m.from.email) && own_sent_copy_from(s, &m).is_none() {
         return Err(fail("only a message you sent can be sent again"));
     }
     // An Encrypted message that was sent is kept as the Encrypted message: its text can't be had
