@@ -299,6 +299,45 @@ fn an_address_edited_as_another_is_removed_keeps_its_own_hidden_parts() {
     assert_eq!(got, [is("a1", "A"), is("a2", "B")]);
 }
 
+/// The apartments once the address `removed` of two at home in one town goes and the other's street
+/// becomes `street`: which one it was is a guess, so it is a new one, and neither's flat goes to it.
+fn one_removed_the_other_rewritten(removed: usize, street: &str) {
+    let got = flats(&two_addresses(["private", "private"]), |a| {
+        a.remove(removed);
+        a[0].street = street.into();
+    });
+    assert_eq!(got, [("a3".to_string(), String::new())], "{street}");
+}
+
+#[test]
+fn a_shared_town_alone_pairs_no_address_with_another() {
+    one_removed_the_other_rewritten(1, "9 Quay");
+}
+
+#[test]
+fn a_shared_town_and_street_ending_pair_no_address_with_another() {
+    one_removed_the_other_rewritten(0, "5 Station Lane");
+}
+
+#[test]
+fn a_shared_town_pairs_no_address_with_the_other_either_way() {
+    one_removed_the_other_rewritten(1, "7 Ropery Row");
+}
+
+#[test]
+fn an_address_as_much_like_two_pairs_with_neither() {
+    let at = |flat: &str| {
+        json!({"components": [{"kind": "name", "value": "1 Mill Lane"}, {"kind": "locality", "value": "Kingston upon Hull"},
+            {"kind": "apartment", "value": flat}], "contexts": {"private": true}})
+    };
+    let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}, "addresses": {"a1": at("A"), "a2": at("B")}});
+    let got = flats(&server, |a| {
+        a.remove(1);
+        a[0].street = "1 Mill Lanes".into();
+    });
+    assert_eq!(got, [("a3".to_string(), String::new())]);
+}
+
 #[test]
 fn a_cleared_full_name_on_a_name_with_no_parts_takes_the_name_away() {
     let server = json!({"id": "CC1", "addressBookIds": {"AB1": true}, "name": {"full": "Ada"}});

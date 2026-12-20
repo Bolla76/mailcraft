@@ -278,39 +278,46 @@ fn fresh_key(map: &Map<String, Value>, prefix: &str) -> String {
 }
 
 /// How much an entry wanted looks like one there is, the most telling first: whether it looks like it
-/// at all, how much of it is the same (0 when it doesn't), and whether it has its label.
+/// at all, how much of what says which it is (an address's street) is the same, how much of the rest
+/// is (0 both when it doesn't look like it), and whether it has its label.
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 struct Likeness {
     alike: bool,
     same: usize,
+    rest: usize,
     labelled: bool,
 }
 
-/// How much the address `new` looks like `old`: it does when half of it or more is the same from its
-/// start and its end (as the vCard writer has it). Its label counts as a quarter of it: more than the
-/// few characters two streets of one town share by chance, less than a street that is still there.
+/// How much the address `new` looks like `old`: it does when half of its street or more is the same
+/// from its start and its end (as the vCard writer has it); the town and the rest of it, then its
+/// label, only tell apart those that do, as two streets of one town are two addresses. Where neither
+/// has a street, the rest says which it is.
 fn address_likeness(old: &PostalAddress, new: &PostalAddress) -> Likeness {
     // (Cut: a server's address can be of any length.)
-    let chars = |a: &PostalAddress| -> Vec<char> {
-        let parts = [&a.street, &a.city, &a.region, &a.postal_code, &a.country].into_iter().filter(|part| !part.is_empty());
-        parts.flat_map(|part| part.chars().chain([' '])).take(1000).collect()
+    let chars = |parts: &[&String]| -> Vec<char> {
+        parts.iter().filter(|part| !part.is_empty()).flat_map(|part| part.chars().chain([' '])).take(1000).collect()
     };
-    let (a, b) = (chars(old), chars(new));
-    let (short, long) = (a.len().min(b.len()), a.len().max(b.len()));
-    let start = a.iter().zip(&b).take_while(|(a, b)| a == b).count();
-    let end = a.iter().rev().zip(b.iter().rev()).take(short - start).take_while(|(a, b)| a == b).count();
-    let same = start.saturating_add(end);
-    let alike = same.saturating_mul(2) >= long;
+    // How much of `a` and `b` is the same from their start and their end, and the longer one's length.
+    let shared = |a: &[char], b: &[char]| -> (usize, usize) {
+        let (short, long) = (a.len().min(b.len()), a.len().max(b.len()));
+        let start = a.iter().zip(b).take_while(|(a, b)| a == b).count();
+        let end = a.iter().rev().zip(b.iter().rev()).take(short.saturating_sub(start)).take_while(|(a, b)| a == b).count();
+        (start.saturating_add(end), long)
+    };
+    let rest = |a: &PostalAddress| chars(&[&a.city, &a.region, &a.postal_code, &a.country]);
+    let street = |a: &PostalAddress| chars(&[&a.street]);
+    let (rest_same, rest_long) = shared(&rest(old), &rest(new));
+    let (same, long) = if old.street.is_empty() && new.street.is_empty() { (rest_same, rest_long) } else { shared(&street(old), &street(new)) };
+    let alike = long > 0 && same.saturating_mul(2) >= long;
     let labelled = old.label == new.label;
-    let same = if labelled { same.saturating_add(long / 4) } else { same };
-    Likeness { alike, same: if alike { same } else { 0 }, labelled }
+    if alike { Likeness { alike, same, rest: rest_same, labelled } } else { Likeness { alike, same: 0, rest: 0, labelled } }
 }
 
 /// A map property rebuilt from `wanted`: an entry the server has that still reads as one wanted is
 /// kept whole under its key (each once); then one with the same value (`same`) is given the wanted
 /// label by `make`, under its key; then one still left is paired with the server entry still left
-/// that it is most `alike` (none: never), and `make` changes that one (an edit keeps what MailCraft
-/// doesn't show of it). One that looks like none of them takes one with its label, in order, but
+/// that it is most `alike` (none: never; as much to two: a guess, so to none), and `make` changes
+/// that one (an edit keeps what MailCraft doesn't show of it). One that looks like none of them takes one with its label, in order, but
 /// only where no more went than came or no other has that label: else which one it was is a guess,
 /// and what isn't shown of one removed would go to another. A wanted one with none is made by `make`
 /// under a new key. Entries no longer wanted go; those past what was read ([`MAX_ENTRIES`]) were
@@ -350,7 +357,16 @@ fn rebuilt<T: PartialEq>(
     let in_place = left.len() <= slots.iter().filter(|s| s.is_none()).count();
     let mut pairs: Vec<(Likeness, usize, usize)> = Vec::new();
     for (j, want) in wanted.iter().enumerate().filter(|(j, _)| slots.get(*j) == Some(&None)) {
-        pairs.extend(left.iter().filter_map(|(i, old)| Some((alike(old, want)?, j, *i))));
+        let mut mine: Vec<(Likeness, usize, usize)> = left.iter().filter_map(|(i, old)| Some((alike(old, want)?, j, *i))).collect();
+        // Alike as much to two: which one it was is a guess, so it is alike to none.
+        let mut best = mine.iter().map(|(l, ..)| *l).filter(|l| l.alike).collect::<Vec<_>>();
+        best.sort_by_key(|l| std::cmp::Reverse(*l));
+        if let [first, second, ..] = best.as_slice()
+            && first == second
+        {
+            mine.iter_mut().for_each(|(l, ..)| *l = Likeness { alike: false, same: 0, rest: 0, labelled: l.labelled });
+        }
+        pairs.extend(mine);
     }
     let labelled: Vec<(usize, usize)> = pairs.iter().filter(|(l, ..)| l.labelled).map(|(_, j, i)| (*j, *i)).collect();
     let alone = |j: usize, i: usize| labelled.iter().filter(|(a, b)| *a == j || *b == i).count() == 1;
