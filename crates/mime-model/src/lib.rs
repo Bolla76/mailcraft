@@ -197,6 +197,9 @@ fn unmarked(m: mime::Message) -> Message {
         hops_kept: true,
         // (Not when a field read into the message ended a run of them: where it ended is lost.)
         results_ends_kept: !results_end_dropped,
+        // (Its run read past the lines the server writes among its results: they and the line
+        // after them stayed, #2706.)
+        results_asides_kept: !results_end_dropped,
         original: original.map(|data| Original { data, kept: None }),
         ..Message::default()
     }
@@ -306,7 +309,7 @@ pub fn from_model(m: &Message) -> mime::Message {
         read_header_cut: m.read_header_cut,
         headers_cut: m.headers_cut,
         fresh_stamps: m.fresh_stamps,
-        results_end_dropped: !m.results_ends_kept,
+        results_end_dropped: !m.results_ends_kept || !m.results_asides_kept,
         original: m.original.as_ref().filter(|o| !o.data.is_empty()).map(|o| o.data.clone()),
     }
 }

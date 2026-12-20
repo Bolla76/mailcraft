@@ -450,8 +450,11 @@ fn own_clauses(account: Option<&Account>, m: &Message) -> Option<Vec<Vec<String>
 /// A provider may write one header per check instead of one for all: iCloud writes `bimi`,
 /// `arc`, `dmarc`, `dkim-verifier` and `spf` each under an id of its own, so the verdict that
 /// matters (its `dmarc`) is never in the topmost one, and only the block says what one header
-/// says elsewhere. The server's headers stand together, so the block ends at the first header
-/// that is not one of them.
+/// says elsewhere. The server's headers stand together, but for the lines it writes among them
+/// ([`crate::headers::RESULTS_ASIDE`]: iCloud's `X-DMARC-Policy` after its `dmarc`, its
+/// `Received-SPF` before its `spf`, #2706), which the block is read past until its last check, in
+/// mail split so that the line after them stays on the message ([`Message::results_asides_kept`]).
+/// The block ends at the first other header that is not one of them.
 ///
 /// A sender can write headers of its own, and one of them below the server's would extend the
 /// block if membership of an id were enough. So the block is read only when it is whole and in
@@ -481,7 +484,11 @@ fn own_block<'a>(account: Option<&Account>, m: &'a Message, for_failure: bool) -
     let mut last: Option<String> = None;
     for (name, value) in m.headers.iter().take(MAX_HEADERS_READ) {
         if !name.eq_ignore_ascii_case(RESULTS) {
-            if !block.is_empty() {
+            // A line the server writes among its results stands inside the run while a check is
+            // still to come, in mail split so that the line after it is on the message too
+            // (#2706); any other line ends the run.
+            let aside = m.results_asides_kept && next < ids.len() && crate::headers::is_results_aside(name);
+            if !block.is_empty() && !aside {
                 break;
             }
             continue;

@@ -4,7 +4,7 @@
 
 use std::sync::Arc;
 
-use crate::{AUTH_AS, DIRECTIONALITY, MAX_AUTH_AS};
+use crate::{AUTH_AS, DIRECTIONALITY, MAX_AUTH_AS, is_results_aside};
 use crate::{Attachment, FlagStatus, Importance, Message};
 
 use crate::header::{self, Headers, parse_params};
@@ -230,7 +230,8 @@ fn read_headers(headers: &Headers, m: &mut Message) {
         }
         let kept = m.headers.len() > kept_before;
         m.results_end_dropped |= after_results && !kept;
-        after_results = results && kept;
+        // A line the server writes among its results keeps the run going (#2706).
+        after_results = (results || (after_results && is_results_aside(&name))) && kept;
     }
     if complete {
         m.flag = FlagStatus::Complete;

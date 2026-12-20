@@ -127,7 +127,8 @@ pub struct Message {
     pub fresh_stamps: bool,
     /// A field not kept in `headers` (read into the message, like `Subject`, `From`, `Content-Type`…,
     /// or left out by a cap, an `Authentication-Results` too) came right after an
-    /// `Authentication-Results` kept there: where that run of them ended can't
+    /// `Authentication-Results` kept there, or after a line the server writes among them
+    /// ([`crate::RESULTS_ASIDE`], #2706): where that run of them ended can't
     /// be told from `headers`, and a sender's below it would seem to go on with it (#2393).
     pub results_end_dropped: bool,
     /// The bytes a Digitally signed or Encrypted message came as, in CRLF lines
