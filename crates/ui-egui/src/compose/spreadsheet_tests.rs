@@ -402,8 +402,7 @@ fn a_wide_table_keeps_its_strip_inside_the_body() {
     let ctx = egui::Context::default();
     let mut frame = ctx.run_ui(egui::RawInput::default(), |ui| {
         let tokens = Tokens::light();
-        let para =
-            Layout::default().lay(ui.ctx(), paragraph, 0, LayoutKey::at(false, false), &[], &tokens, room, &mut crate::fonts::Chooser::none());
+        let para = Layout::default().lay(ui.ctx(), paragraph, 0, LayoutKey::at(false, false), &[], &tokens, room, &mut crate::fonts::Chooser::none());
         let table = para.tables.first().unwrap();
         assert!(table.rect.max.x + GROW_GAP + GROW_STRIP <= room + 0.5, "the strip at {:?} passes {room}", table.rect);
     });
@@ -537,7 +536,8 @@ fn shapes_of(h: &crate::compose::tests::Window) -> Vec<egui::Shape> {
 #[test]
 fn the_strips_show_only_while_the_pointer_is_near_the_table() {
     let mut h = in_first_cell();
-    let plus = |h: &crate::compose::tests::Window| shapes_of(h).iter().filter(|s| matches!(s, egui::Shape::Text(t) if t.galley.text() == "+")).count();
+    let plus =
+        |h: &crate::compose::tests::Window| shapes_of(h).iter().filter(|s| matches!(s, egui::Shape::Text(t) if t.galley.text() == "+")).count();
     let near = plus(&h);
     // The pointer goes away; the caret stays in the cell.
     let away = h.state().hit.rect("composeBody", 0).expect("the body").min + egui::vec2(400.0, 300.0);

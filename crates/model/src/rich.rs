@@ -772,12 +772,7 @@ impl PastedTable {
                 at = at.saturating_add(span);
             }
             let short = taken.iter().filter(|slot| !**slot).count();
-            let beside = covering
-                .last()
-                .copied()
-                .flatten()
-                .filter(|(_, _, end)| *end > r)
-                .and_then(|(from, i, _)| self.rows.get(from)?.get(i));
+            let beside = covering.last().copied().flatten().filter(|(_, _, end)| *end > r).and_then(|(from, i, _)| self.rows.get(from)?.get(i));
             let cell = Self::empty_like(beside.or(row.last()));
             row.extend((0..short).map(|_| Self::empty_like(None)));
             row.push(cell);

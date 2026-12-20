@@ -1889,7 +1889,10 @@ fn cut_at_stop(events: &mut Vec<egui::Event>) -> (Option<CellStop>, Vec<egui::Ev
     let after = events.split_off(at.saturating_add(1));
     events.truncate(at);
     let typing = |e: &egui::Event| {
-        matches!(e, egui::Event::Text(_) | egui::Event::Key { .. } | egui::Event::Paste(_) | egui::Event::Copy | egui::Event::Cut | egui::Event::Ime(_))
+        matches!(
+            e,
+            egui::Event::Text(_) | egui::Event::Key { .. } | egui::Event::Paste(_) | egui::Event::Copy | egui::Event::Cut | egui::Event::Ime(_)
+        )
     };
     let (later, others): (Vec<_>, Vec<_>) = after.into_iter().partition(typing);
     events.extend(others);
