@@ -662,7 +662,8 @@ impl Scratch {
         let dir = std::env::temp_dir().join(format!("mc-dav-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
-        Scratch(dir)
+        // Refusals are kept under the mailbox's resolved folder: the scratch is spelled that way.
+        Scratch(std::fs::canonicalize(&dir).unwrap())
     }
 
     fn file(&self) -> std::path::PathBuf {
@@ -805,6 +806,29 @@ fn a_folder_that_is_not_there_is_no_error() {
     crate::dav_raw::retry_removals(&file);
     crate::dav_raw::settle();
     assert!(said_lines(&mut s).is_empty(), "nor is a mailbox that has no folder of documents");
+}
+
+/// A refusal recorded while the mailbox was opened by one spelling of its path is found by
+/// another, and made good by a third (#3059 review): one key for the same place.
+#[cfg(unix)]
+#[test]
+fn a_refusal_is_found_however_the_mailbox_path_is_spelled() {
+    let scratch = Scratch::new("spelling");
+    let file = scratch.file();
+    std::fs::create_dir_all(scratch.0.join("sub")).unwrap();
+    std::os::unix::fs::symlink(&scratch.0, scratch.0.join("linked")).unwrap();
+    let dotted = scratch.0.join("sub").join("..").join("mailbox.mailcraft");
+    let linked = scratch.0.join("linked").join("mailbox.mailcraft");
+    let outside = scratch.0.join("outside");
+    std::fs::create_dir_all(outside.join("2")).unwrap();
+    std::os::unix::fs::symlink(&outside, crate::store::dav_dir(&file)).unwrap();
+    crate::dav_raw::drop_all(&dotted, 2);
+    crate::dav_raw::settle();
+    assert_eq!(crate::dav_raw::take_refused(&linked).folders.len(), 1, "recorded by one spelling, found by another");
+    crate::dav_raw::drop_all(&linked, 2);
+    crate::dav_raw::drop_all(&dotted, 2);
+    crate::dav_raw::settle();
+    assert_eq!(crate::dav_raw::take_refused(&file).folders.len(), 1, "the same folder by two spellings is one refusal");
 }
 
 #[cfg(unix)]

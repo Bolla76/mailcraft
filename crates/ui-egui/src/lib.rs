@@ -6618,7 +6618,8 @@ impl MailApp {
         let report = &mut self.refused_docs;
         let before = (report.named.len(), report.more.len());
         for refused in found.named.into_iter().chain(found.more) {
-            let folder = same_place(&refused.folder);
+            // Already in the engine's one spelling (under the mailbox's place): kept as it is.
+            let folder = refused.folder;
             if report.named.iter().any(|(named, _)| *named == folder) || report.more.contains(&folder) {
                 continue;
             }
@@ -7787,10 +7788,17 @@ pub(crate) struct RefusedReport {
     more: std::collections::HashSet<std::path::PathBuf>,
 }
 
-/// Where `path` is, however it was spelled (relative, with `..`, through a link): the same place
-/// gives the same answer. A path that can't be resolved is made whole as it stands.
+/// Where the mailbox file `path` is, however it was spelled: the engine's one spelling of it
+/// ([`mailcraft_engine::dav_raw::place`]), under which its refusals are kept.
+#[cfg(not(target_arch = "wasm32"))]
 fn same_place(path: &std::path::Path) -> std::path::PathBuf {
-    std::fs::canonicalize(path).or_else(|_| std::path::absolute(path)).unwrap_or_else(|_| path.to_path_buf())
+    mailcraft_engine::dav_raw::place(path)
+}
+
+/// The browser has no files of its own: a path is its own place.
+#[cfg(target_arch = "wasm32")]
+fn same_place(path: &std::path::Path) -> std::path::PathBuf {
+    path.to_path_buf()
 }
 
 /// What [`MailApp::note_refused_documents`] found: whether the documents' thread was still busy,
