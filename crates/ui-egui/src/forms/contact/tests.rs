@@ -352,3 +352,22 @@ fn a_new_contact_takes_the_account_of_the_folder_it_goes_to() {
     assert_eq!(destination(&s, Some(main)), (Some(main), ada));
     assert_eq!(destination(&s, Some(0)), (Some(0), 0));
 }
+
+/// #3036: a refresh that changed only what an entry reads as (the server took an edit of it sent
+/// earlier) changed nothing the form shows: an address edited there keeps which entry it is.
+#[test]
+fn an_entry_read_anew_as_the_same_text_keeps_its_key_in_the_form() {
+    let mut s = session();
+    let lin = contact_id(&s, "Lin Zhao");
+    let at = |street: &str| PostalAddress { label: "home".into(), street: street.into(), ..Default::default() };
+    let keyed = |street: &str, key: &str| PostalAddress { key: key.into(), read_as: at(street).said(), ..at(street) };
+    s.mailbox.contact_mut(lin).unwrap().addresses = vec![keyed("1 Hill Street", "a1"), keyed("2 Dock Road", "a2")];
+    let mut f = ContactForm::edit(&s, &json!({"id": lin})).unwrap();
+    f.addresses[1].street = "9 Quay".into();
+    s.mailbox.contact_mut(lin).unwrap().addresses[1].read_as = at("2 Dock Rd").said();
+    f.follow_addresses(&s);
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    let got: Vec<_> = s.mailbox.contact(lin).unwrap().addresses.iter().map(|a| (a.street.clone(), a.key.clone())).collect();
+    assert_eq!(got, [("1 Hill Street".to_string(), "a1".to_string()), ("9 Quay".to_string(), "a2".to_string())]);
+}

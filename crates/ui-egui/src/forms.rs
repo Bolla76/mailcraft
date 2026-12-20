@@ -3946,10 +3946,10 @@ mod contact {
             // changed none of them.
             let says = |list: &[PostalAddress], a: &PostalAddress| list.iter().any(|b| b.text() == a.text());
             self.addresses.retain(|a| !says(&opened, a) || says(&contact.addresses, a));
-            // A row says which of its server's entries it is only while that entry is as it was
-            // when the form opened; else which is which is no longer known, and the row goes as
-            // text alone.
-            let entry = |list: &[PostalAddress], key: &str| list.iter().find(|a| a.key == key).cloned();
+            // A row says which of its server's entries it is only while that entry says what it
+            // said when the form opened (read anew as the same, it is the same); else which is
+            // which is no longer known, and the row goes as text alone.
+            let entry = |list: &[PostalAddress], key: &str| list.iter().find(|a| a.key == key).map(PostalAddress::text);
             for a in self.addresses.iter_mut().filter(|a| !a.key.is_empty()) {
                 if entry(&opened, &a.key).is_none() || entry(&opened, &a.key) != entry(&contact.addresses, &a.key) {
                     *a = a.text();
