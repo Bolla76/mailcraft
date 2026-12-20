@@ -4190,7 +4190,7 @@ msgid "Couldn't send \"{subject}\": it isn't downloaded yet"
 msgstr ""
 
 #. why a mail server couldn't be used
-#: crates/net/src/sync.rs
+#: crates/net/src/graph/mail/smtp_send.rs crates/net/src/sync.rs
 msgid "Couldn't send \"{subject}\": {error}"
 msgstr ""
 

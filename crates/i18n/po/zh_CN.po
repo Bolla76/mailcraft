@@ -5036,7 +5036,7 @@ msgid "Couldn't send \"{subject}\": it isn't downloaded yet"
 msgstr "无法发送“{subject}”：它尚未下载"
 
 #. why a mail server couldn't be used
-#: crates/net/src/sync.rs
+#: crates/net/src/graph/mail/smtp_send.rs crates/net/src/sync.rs
 #, fuzzy
 msgid "Couldn't send \"{subject}\": {error}"
 msgstr "无法发送“{subject}”：{error}"

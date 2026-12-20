@@ -5045,7 +5045,7 @@ msgid "Couldn't send \"{subject}\": it isn't downloaded yet"
 msgstr "Não foi possível enviar \"{subject}\": ainda não foi transferida"
 
 #. why a mail server couldn't be used
-#: crates/net/src/sync.rs
+#: crates/net/src/graph/mail/smtp_send.rs crates/net/src/sync.rs
 #, fuzzy
 msgid "Couldn't send \"{subject}\": {error}"
 msgstr "Não foi possível enviar \"{subject}\": {error}"
