@@ -417,9 +417,9 @@ fn root_state(root: &Path) -> std::io::Result<Root> {
 /// then removed; when the rename is refused, what can be removed is removed where it is. What the
 /// computer refuses is kept for the window to say ([`take_refused`]); when and by whom it is tried
 /// again depends on what was refused (see the module's notes on folders). A folder that isn't
-/// there is no error.
-pub fn drop_all(mailbox_file: &Path, account: Id) {
-    let mailbox = place(mailbox_file);
+/// there is no error. `mailbox` is the mailbox file's [`place`], worked out by its opener.
+pub fn drop_all(mailbox: &Path, account: Id) {
+    let mailbox = mailbox.to_path_buf();
     let root = crate::store::dav_dir(&mailbox);
     writer::run(Box::new(move || match root_state(&root) {
         Ok(Root::Folder) => let_go(&mailbox, &root, &account.to_string()),
@@ -447,9 +447,10 @@ fn let_go(mailbox: &Path, root: &Path, name: &str) {
 /// folders on their way out ([`GONE`]), which no account uses the names of, by any opener. Only a
 /// folder named as one on its way out is looked at, and no link is followed. A `.dav` that is
 /// missing, a link or a file is nothing to do (only [`drop_all`], which has documents to let go
-/// of, says so); one that can't be inspected or read is said.
-pub fn retry_removals(mailbox_file: &Path) {
-    let mailbox = place(mailbox_file);
+/// of, says so); one that can't be inspected or read is said. `mailbox` is the mailbox file's
+/// [`place`].
+pub fn retry_removals(mailbox: &Path) {
+    let mailbox = mailbox.to_path_buf();
     let root = crate::store::dav_dir(&mailbox);
     writer::run(Box::new(move || {
         match root_state(&root) {
@@ -504,7 +505,9 @@ static REFUSED: std::sync::Mutex<Option<Pending>> = std::sync::Mutex::new(None);
 /// The one spelling of where the mailbox file is, however it was opened (relative, with `..`,
 /// through a linked folder): its folder resolved when that can be, else the path as given. Its own
 /// name is kept, so that its `.dav` stays beside the name it was opened by. Refusals, and the
-/// folders they name, are kept and found under it (#3059 review).
+/// folders they name, are kept and found under it (#3059 review). It touches the file system, so
+/// a host works it out once, when the mailbox is opened or kept elsewhere
+/// ([`crate::Session::mailbox_place`]), never each frame.
 pub fn place(mailbox_file: &Path) -> PathBuf {
     let (Some(dir), Some(name)) = (mailbox_file.parent(), mailbox_file.file_name()) else { return mailbox_file.to_path_buf() };
     let dir = if dir.as_os_str().is_empty() { Path::new(".") } else { dir };
@@ -528,6 +531,11 @@ fn remove_folder(mailbox: &Path, dir: PathBuf) {
 /// Keeps a refusal for [`take_refused`] (once for each folder), and logs it.
 fn record(mailbox: &Path, folder: PathBuf, e: &std::io::Error) {
     log::warn!("{}: couldn't be removed ({e})", folder.display());
+    keep(mailbox, folder);
+}
+
+/// Keeps a refusal for [`take_refused`], once for each folder.
+fn keep(mailbox: &Path, folder: PathBuf) {
     let mut guard = REFUSED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let pending = guard.get_or_insert_with(Pending::default);
     if pending.kept.iter().any(|(m, r)| m == mailbox && r.folder == folder) || pending.more.get(mailbox).is_some_and(|more| more.contains(&folder)) {
@@ -553,9 +561,32 @@ fn resolve(mailbox: &Path, folder: &Path) {
     }
 }
 
-/// What the computer refused to let go of for the mailbox file, once: for a host to say.
+/// Whether any refusal is waiting to be said, for any mailbox: from memory alone.
+pub fn any_refused() -> bool {
+    let guard = REFUSED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    guard.as_ref().is_some_and(|p| !p.kept.is_empty() || p.more.values().any(|more| !more.is_empty()))
+}
+
+/// The refusals not yet said for the mailbox at `from` are now the mailbox's at `to` (Save As):
+/// the folders stay where they are, and are said in the window that keeps the mailbox.
+pub fn move_refused(from: &Path, to: &Path) {
+    if from == to {
+        return;
+    }
+    let mut guard = REFUSED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+    let Some(pending) = guard.as_mut() else { return };
+    let (mine, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut pending.kept).into_iter().partition(|(m, _)| m == from);
+    pending.kept = rest;
+    let more = pending.more.remove(from).unwrap_or_default();
+    drop(guard);
+    for folder in mine.into_iter().map(|(_, r)| r.folder).chain(more) {
+        keep(to, folder);
+    }
+}
+
+/// What the computer refused to let go of for the mailbox at `mailbox_file` (its [`place`]),
+/// once: for a host to say.
 pub fn take_refused(mailbox_file: &Path) -> Refusals {
-    let mailbox_file = &place(mailbox_file);
     let mut guard = REFUSED.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
     let Some(pending) = guard.as_mut() else { return Refusals::default() };
     let (mine, rest): (Vec<_>, Vec<_>) = std::mem::take(&mut pending.kept).into_iter().partition(|(m, _)| m == mailbox_file);

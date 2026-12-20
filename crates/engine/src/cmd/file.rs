@@ -179,8 +179,8 @@ pub fn after_opening(s: &mut Session) -> AfterOpening {
     // IMAP accounts from before their mail kept to a window keep all of it (#653).
     let windowed = s.mailbox.keep_imap_mail_as_it_was();
     #[cfg(not(target_arch = "wasm32"))]
-    if let Some(file) = s.path.as_deref() {
-        crate::dav_raw::retry_removals(file);
+    if let Some(place) = s.mailbox_place() {
+        crate::dav_raw::retry_removals(&place);
     }
     let after = AfterOpening { favorites_now_graph, unreadable, hollow };
     if after.favorites_now_graph > 0 || after.fetched_again() > 0 || windowed > 0 {
@@ -305,11 +305,23 @@ fn save(s: &mut Session, v: &Value) -> CmdResult {
     #[cfg(target_arch = "wasm32")]
     let r = deliver(&json!({"path": path}), "", single_file(s)?)?;
     if r.get("path").is_some() {
-        s.path = Some(path.into());
+        kept_at(s, path.into());
         s.dirty = false;
         s.note_saved();
     }
     Ok(r)
+}
+
+/// The mailbox is kept at `path` from now on: its place is worked out now, and what its documents
+/// refused, not yet said, moves with it.
+fn kept_at(s: &mut Session, path: std::path::PathBuf) {
+    #[cfg(not(target_arch = "wasm32"))]
+    let was = s.mailbox_place();
+    s.path = Some(path);
+    #[cfg(not(target_arch = "wasm32"))]
+    if let (Some(was), Some(now)) = (was, s.mailbox_place()) {
+        crate::dav_raw::move_refused(&was, &now);
+    }
 }
 
 /// Everything in one self-contained file, to carry somewhere or keep as a copy. A mailbox that
@@ -336,7 +348,7 @@ fn save_as(s: &mut Session, v: &Value) -> CmdResult {
     let r = deliver(v, "", single_file(s)?)?;
     let home = s.path.as_ref().is_none_or(|kept| kept.as_path() == std::path::Path::new(&path));
     if r.get("path").is_some() && home {
-        s.path = Some(path.into());
+        kept_at(s, path.into());
         s.dirty = false;
         s.note_saved();
     }

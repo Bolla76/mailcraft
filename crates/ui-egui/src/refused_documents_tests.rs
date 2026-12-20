@@ -58,7 +58,7 @@ fn a_refusal_found_after_the_command_is_shown_once_in_the_send_receive_problems_
         return;
     }
     assert!(!a.has_sync_problems());
-    mailcraft_engine::dav_raw::retry_removals(&file);
+    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
     mailcraft_engine::dav_raw::settle();
     a.note_refused_documents();
     assert!(a.has_sync_problems(), "the status bar's red link is there");
@@ -66,7 +66,7 @@ fn a_refusal_found_after_the_command_is_shown_once_in_the_send_receive_problems_
     assert!(lines.iter().any(|l| l.contains(&stuck.display().to_string())), "with where they are: {lines:?}");
     assert!(a.dialog.is_none() && a.refused.is_none(), "nothing modal for what was found in the background");
     let shown = lines.len();
-    mailcraft_engine::dav_raw::retry_removals(&file);
+    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
     mailcraft_engine::dav_raw::settle();
     a.note_refused_documents();
     a.note_refused_documents();
@@ -96,7 +96,7 @@ fn however_the_refusals_arrive_at_most_thirty_two_folders_are_named_and_the_rest
     };
     for range in [0..20, 20..40] {
         refuse(range);
-        mailcraft_engine::dav_raw::retry_removals(&file);
+        mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
         mailcraft_engine::dav_raw::settle();
         a.note_refused_documents();
     }
@@ -104,7 +104,7 @@ fn however_the_refusals_arrive_at_most_thirty_two_folders_are_named_and_the_rest
     let named = lines.iter().filter(|l| l.contains("gone-1-2-3")).count();
     assert_eq!(named, 32, "{lines:?}");
     assert!(lines.iter().any(|l| l.contains("8 more folders")), "{lines:?}");
-    mailcraft_engine::dav_raw::retry_removals(&file);
+    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
     mailcraft_engine::dav_raw::settle();
     a.note_refused_documents();
     assert_eq!(a.sync_problem_lines(), lines, "the same folders refused again change nothing");
@@ -126,7 +126,7 @@ fn with_a_refusal(scratch: &Scratch) -> (MailApp, std::path::PathBuf) {
         std::fs::set_permissions(&stuck, std::fs::Permissions::from_mode(0o755)).unwrap();
         return (a, std::path::PathBuf::new());
     }
-    mailcraft_engine::dav_raw::retry_removals(&file);
+    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
     mailcraft_engine::dav_raw::settle();
     a.note_refused_documents();
     assert!(a.has_sync_problems());
@@ -168,7 +168,7 @@ fn the_same_folder_refused_again_after_a_change_of_language_is_not_counted_again
     }
     let said = a.sync_problem_lines();
     a.session.interface_language = mailcraft_i18n::Lang::French;
-    mailcraft_engine::dav_raw::retry_removals(&file);
+    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
     mailcraft_engine::dav_raw::settle();
     a.note_refused_documents();
     assert_eq!(a.sync_problem_lines(), said, "the same folder is the same, in any language");
@@ -194,7 +194,7 @@ fn a_frame_takes_a_refusal_found_after_the_last_one() {
             a,
         );
     h.step();
-    mailcraft_engine::dav_raw::retry_removals(&file);
+    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&file));
     mailcraft_engine::dav_raw::settle();
     h.step();
     assert!(h.state().has_sync_problems(), "the frame took it");
@@ -215,7 +215,7 @@ fn the_same_folder_under_another_spelling_of_the_path_is_not_counted_again() {
     let relative = up.join(file.strip_prefix("/").unwrap());
     assert_ne!(relative, file);
     a.execute("file.open", json!({"path": relative.to_string_lossy()})).unwrap();
-    mailcraft_engine::dav_raw::retry_removals(&relative);
+    mailcraft_engine::dav_raw::retry_removals(&mailcraft_engine::dav_raw::place(&relative));
     mailcraft_engine::dav_raw::settle();
     a.note_refused_documents();
     assert_eq!(a.sync_problem_lines(), said, "the same folder, however its path is spelled");

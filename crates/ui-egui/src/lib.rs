@@ -3391,7 +3391,7 @@ impl MailApp {
         if matches!(id, "file.open" | "file.new") {
             opening::cancel_ahead(self);
         }
-        let was_open = self.session.path.clone();
+        let was_open = self.session.mailbox_place();
         if let Some(r) = self.ui_command(id, &params) {
             return r;
         }
@@ -3456,7 +3456,7 @@ impl MailApp {
                 opening::after_swap(self, copied);
                 // What the last mailbox's documents refused is not this one's; the same mailbox
                 // opened again keeps what was said, which nothing else will say again.
-                if id == "file.new" || self.session.path.as_deref().map(same_place) != was_open.as_deref().map(same_place) {
+                if id == "file.new" || self.session.mailbox_place() != was_open {
                     self.forget_refused_documents();
                 }
             }
@@ -7786,19 +7786,6 @@ pub(crate) struct RefusedReport {
     /// The folders named, each with what was said of it.
     named: Vec<(std::path::PathBuf, String)>,
     more: std::collections::HashSet<std::path::PathBuf>,
-}
-
-/// Where the mailbox file `path` is, however it was spelled: the engine's one spelling of it
-/// ([`mailcraft_engine::dav_raw::place`]), under which its refusals are kept.
-#[cfg(not(target_arch = "wasm32"))]
-fn same_place(path: &std::path::Path) -> std::path::PathBuf {
-    mailcraft_engine::dav_raw::place(path)
-}
-
-/// The browser has no files of its own: a path is its own place.
-#[cfg(target_arch = "wasm32")]
-fn same_place(path: &std::path::Path) -> std::path::PathBuf {
-    path.to_path_buf()
 }
 
 /// What [`MailApp::note_refused_documents`] found: whether the documents' thread was still busy,

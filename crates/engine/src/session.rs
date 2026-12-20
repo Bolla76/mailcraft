@@ -1566,6 +1566,9 @@ pub struct Session {
     pub registry: Arc<Registry>,
     /// The mailbox file, once opened from or saved to one.
     pub path: Option<PathBuf>,
+    /// The path above and its one spelling ([`crate::dav_raw::place`]), worked out once for each
+    /// path ([`Session::mailbox_place`]).
+    place: Option<(PathBuf, PathBuf)>,
     /// The mailbox changed since it was opened or saved.
     pub dirty: bool,
     pub clock: Clock,
@@ -2018,6 +2021,7 @@ impl Session {
             prefs: Prefs::default(),
             registry: Arc::new(crate::cmd::registry()),
             path: None,
+            place: None,
             dirty: false,
             clock,
             fallback_offset: None,
@@ -5533,8 +5537,12 @@ impl Session {
     /// (Whether and when it is tried again is told in [`crate::dav_raw`].)
     #[cfg(not(target_arch = "wasm32"))]
     pub fn take_refused_documents(&mut self) -> RefusedDocuments {
-        let Some(file) = self.path.as_deref() else { return RefusedDocuments::default() };
-        let refused = crate::dav_raw::take_refused(file);
+        // Called every frame: nothing pending is an answer from memory alone.
+        if !crate::dav_raw::any_refused() {
+            return RefusedDocuments::default();
+        }
+        let Some(place) = self.mailbox_place() else { return RefusedDocuments::default() };
+        let refused = crate::dav_raw::take_refused(&place);
         let lang = self.interface_language;
         let say = |folder: &std::path::Path| RefusedDocument {
             folder: folder.to_path_buf(),
@@ -5547,6 +5555,26 @@ impl Session {
             named: refused.folders.iter().map(|r| say(&r.folder)).collect(),
             more: refused.more.iter().map(|folder| say(folder)).collect(),
         }
+    }
+
+    /// Where the mailbox file is, in the one spelling its refusals are kept under
+    /// ([`crate::dav_raw::place`]). Worked out once for each path the mailbox is kept at (when it
+    /// is opened, created or saved elsewhere), then answered from memory: no file system call each
+    /// frame, and a refusal recorded under it is found under it, whatever happens to the folder's
+    /// permissions meanwhile (#3059 review). (The browser has no folders: there, the path as it is.)
+    pub fn mailbox_place(&mut self) -> Option<PathBuf> {
+        let path = self.path.as_ref()?;
+        if let Some((of, place)) = &self.place
+            && of == path
+        {
+            return Some(place.clone());
+        }
+        #[cfg(not(target_arch = "wasm32"))]
+        let place = crate::dav_raw::place(path);
+        #[cfg(target_arch = "wasm32")]
+        let place = path.clone();
+        self.place = Some((path.clone(), place.clone()));
+        Some(place)
     }
 
     /// "{n} more folders ... couldn't be removed", for a host that names only some

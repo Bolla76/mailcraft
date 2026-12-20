@@ -822,13 +822,64 @@ fn a_refusal_is_found_however_the_mailbox_path_is_spelled() {
     let outside = scratch.0.join("outside");
     std::fs::create_dir_all(outside.join("2")).unwrap();
     std::os::unix::fs::symlink(&outside, crate::store::dav_dir(&file)).unwrap();
-    crate::dav_raw::drop_all(&dotted, 2);
+    let place = crate::dav_raw::place;
+    crate::dav_raw::drop_all(&place(&dotted), 2);
     crate::dav_raw::settle();
-    assert_eq!(crate::dav_raw::take_refused(&linked).folders.len(), 1, "recorded by one spelling, found by another");
-    crate::dav_raw::drop_all(&linked, 2);
-    crate::dav_raw::drop_all(&dotted, 2);
+    assert_eq!(crate::dav_raw::take_refused(&place(&linked)).folders.len(), 1, "recorded by one spelling, found by another");
+    crate::dav_raw::drop_all(&place(&linked), 2);
+    crate::dav_raw::drop_all(&place(&dotted), 2);
     crate::dav_raw::settle();
-    assert_eq!(crate::dav_raw::take_refused(&file).folders.len(), 1, "the same folder by two spellings is one refusal");
+    assert_eq!(crate::dav_raw::take_refused(&place(&file)).folders.len(), 1, "the same folder by two spellings is one refusal");
+}
+
+/// A mailbox opened through a link, with a folder on its way out that is refused: the refusal is
+/// recorded when it opens. (The scratch `linked` leads to `outer/real`.)
+#[cfg(unix)]
+fn opened_with_a_refusal(scratch: &Scratch, locked: &mut Locked) -> Option<Session> {
+    let real = scratch.0.join("outer").join("real");
+    std::fs::create_dir_all(&real).unwrap();
+    std::os::unix::fs::symlink(&real, scratch.0.join("linked")).unwrap();
+    let stuck = crate::store::dav_dir(&real.join("mailbox.mailcraft")).join("5.gone-1-2-3");
+    std::fs::create_dir_all(&stuck).unwrap();
+    std::fs::write(stuck.join("doc"), "d").unwrap();
+    if !locked.down(&stuck) {
+        return None;
+    }
+    let mut s = Session::empty();
+    s.path = Some(scratch.0.join("linked").join("mailbox.mailcraft"));
+    crate::cmd::file::after_opening(&mut s);
+    crate::dav_raw::settle();
+    Some(s)
+}
+
+/// The mailbox's place is worked out once, when it opens: a refusal recorded then is still found
+/// when its folder can no longer be resolved, as when the permissions above it change meanwhile
+/// (#3059 review).
+#[cfg(unix)]
+#[test]
+fn a_refusal_is_found_when_the_mailbox_folder_can_no_longer_be_resolved() {
+    use std::os::unix::fs::PermissionsExt;
+    let scratch = Scratch::new("place-once");
+    let mut locked = Locked(Vec::new());
+    let Some(mut s) = opened_with_a_refusal(&scratch, &mut locked) else { return };
+    let outer = scratch.0.join("outer");
+    std::fs::set_permissions(&outer, std::fs::Permissions::from_mode(0o000)).unwrap();
+    locked.0.insert(0, outer.clone());
+    let refused = s.take_refused_documents();
+    locked.up(&outer);
+    assert_eq!(refused.named.len(), 1, "found under the place it was recorded under");
+}
+
+/// Saved elsewhere, the mailbox takes the refusals not yet said along (#3059 review).
+#[cfg(unix)]
+#[test]
+fn a_refusal_not_yet_said_moves_with_the_mailbox_saved_elsewhere() {
+    let scratch = Scratch::new("place-moved");
+    let mut locked = Locked(Vec::new());
+    let Some(mut s) = opened_with_a_refusal(&scratch, &mut locked) else { return };
+    std::fs::create_dir_all(scratch.0.join("copy")).unwrap();
+    s.run("file.save", &json!({"path": scratch.0.join("copy").join("mailbox.mailcraft").to_string_lossy()})).unwrap();
+    assert_eq!(s.take_refused_documents().named.len(), 1, "said where the mailbox is kept now");
 }
 
 #[cfg(unix)]
