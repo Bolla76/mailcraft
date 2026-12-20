@@ -22599,6 +22599,12 @@ msgid "The to-dos sent couldn't be noted: {error}"
 msgstr "A küldött feladatok nem voltak megjegyezve: {error}"
 
 #. interface
+#: crates/ui-egui/src/task_sync.rs
+#, fuzzy
+msgid "The to-dos weren't kept in step: the account's sign-in changed while they were being asked for. They're asked for again once the account is signed in."
+msgstr "A feladatok nem lettek szinkronizálva: a fiók bejelentkezése megváltozott, amíg lekérdezték őket. Újra lekérdezi őket, amint a fiók be van jelentkezve."
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "The user name is too long or has a character in it that a name can't have"

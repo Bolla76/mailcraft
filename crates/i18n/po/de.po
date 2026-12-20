@@ -21480,6 +21480,12 @@ msgid "The to-dos sent couldn't be noted: {error}"
 msgstr "Die gesendeten Aufgaben konnten nicht erfasst werden: {error}"
 
 #. interface
+#: crates/ui-egui/src/task_sync.rs
+#, fuzzy
+msgid "The to-dos weren't kept in step: the account's sign-in changed while they were being asked for. They're asked for again once the account is signed in."
+msgstr "Die Aufgaben wurden nicht abgeglichen: Die Anmeldung des Kontos hat sich geändert, während sie abgefragt wurden. Sie werden erneut abgefragt, sobald das Konto angemeldet ist."
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 msgid "The user name is too long or has a character in it that a name can't have"
 msgstr "Der Benutzername ist zu lang oder enthält ein unzulässiges Zeichen"

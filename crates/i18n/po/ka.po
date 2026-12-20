@@ -22631,6 +22631,12 @@ msgid "The to-dos sent couldn't be noted: {error}"
 msgstr "გაგზავნილი To Do-ს დავალებები ვერ აღირიცხა: {error}"
 
 #. interface
+#: crates/ui-egui/src/task_sync.rs
+#, fuzzy
+msgid "The to-dos weren't kept in step: the account's sign-in changed while they were being asked for. They're asked for again once the account is signed in."
+msgstr "ამოცანები არ დასინქრონდა: ანგარიშის შესვლა შეიცვალა მათი მოთხოვნისას. ისინი ხელახლა მოითხოვება, როცა ანგარიში შესული იქნება."
+
+#. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 #, fuzzy
 msgid "The user name is too long or has a character in it that a name can't have"
