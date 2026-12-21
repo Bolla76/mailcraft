@@ -920,6 +920,7 @@ fn an_address_change_names_the_country_by_the_schemas_uri() {
         region: "DC".into(),
         postal_code: "20374".into(),
         country: "USA".into(),
+        ..Default::default()
     };
     let op = ContactOp {
         kind: ContactChangeKind::Change,
