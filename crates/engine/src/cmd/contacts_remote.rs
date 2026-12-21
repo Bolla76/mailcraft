@@ -307,8 +307,9 @@ pub(crate) fn after_undo(mailbox: &mut Mailbox, now: &Mailbox, touched: &crate::
 /// The folder a new contact goes into when the command doesn't say (C8), without making
 /// anything: the folder the list shows alone, when a contact can go there; else with one account
 /// that keeps contacts, its main folder; with more, the account the list shows (On this computer
-/// when it shows that), else the folder last used, else that of the first account that has one
-/// to write to. `Err(account)` is that account's main folder, not made yet.
+/// when it shows that), else the folder last used, else that of the first account down the
+/// folder pane that has one to write to. `Err(account)` is that account's main folder, not made
+/// yet.
 pub fn default_contact_folder(s: &Session) -> Result<Id, Id> {
     let usable = |f: Id| f == 0 || home(&s.mailbox, f).is_some_and(|f| f.writable);
     if let Some(folder) = super::people::shown_folder(s).filter(|f| usable(*f)) {
@@ -903,8 +904,8 @@ pub fn apply_contact_outcomes(s: &mut Session, uploaded: &ContactsUploaded) -> R
                 if let Some(change) = at.and_then(|at| mailbox.contact_changes.get_mut(at)) {
                     hold(change);
                     // It may have reached the server, unless the server said it took nothing
-                    // (too many requests: the rest of the batch wasn't tried either).
-                    if kind == ContactChangeKind::Create && outcome.status != 429 {
+                    // (too many requests: the rest of the batch wasn't tried either; or a refusal).
+                    if kind == ContactChangeKind::Create && outcome.status != 429 && !outcome.taken_nothing {
                         (change.sent, change.tried, change.base) = (true, now, Some(Box::new(contact_from_remote(&outcome.op.values))));
                     }
                     applied.failed += 1;
@@ -961,6 +962,9 @@ pub fn apply_contact_outcomes(s: &mut Session, uploaded: &ContactsUploaded) -> R
                             if !outcome.change_key.is_empty() {
                                 base.origin.change_key.clone_from(&outcome.change_key);
                             }
+                            if outcome.op.fields.contains(&ContactField::Addresses) {
+                                reads_as_sent(&mut base, mailbox.contact_mut(id).ok(), &sent);
+                            }
                         } else if let Some(here) = mailbox.contact(id) {
                             // A download came first (its key stands). What the server took and is
                             // still so here is through: it isn't sent again. A field changed again
@@ -1002,6 +1006,23 @@ pub fn apply_contact_outcomes(s: &mut Session, uploaded: &ContactsUploaded) -> R
         s.mailbox_changed();
     }
     Ok(applied)
+}
+
+/// The server took `sent`'s addresses (#3036): each entry it keyed says the text it was sent with
+/// now, so the address under that key in the server's copy (`base`), and in the contact here
+/// (`live`) where it is still the one sent, reads as that text. Else the next change sent before
+/// a download would find the entry changed under it, and make a new one in its place, losing what
+/// MailCraft doesn't show of it. A key sent twice edited no entry: it is left as it was.
+fn reads_as_sent(base: &mut Contact, live: Option<&mut Contact>, sent: &Contact) {
+    let once = |key: &str| sent.addresses.iter().filter(|a| a.key == key).count() == 1;
+    let mut live = live;
+    for s in sent.addresses.iter().filter(|s| !s.key.is_empty() && once(&s.key)) {
+        let now = s.said();
+        let lists = std::iter::once(&mut base.addresses).chain(live.as_deref_mut().map(|c| &mut c.addresses));
+        for a in lists.flat_map(|l| l.iter_mut()).filter(|a| a.key == s.key && a.read_as == s.read_as) {
+            a.read_as.clone_from(&now);
+        }
+    }
 }
 
 /// The server refused the change at `at` for good: the contact is as the server has it again
