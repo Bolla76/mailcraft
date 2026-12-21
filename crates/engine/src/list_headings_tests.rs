@@ -37,17 +37,20 @@ fn mailbox(n: usize, apart: i64) -> (Mailbox, u64) {
     (mb, folder)
 }
 
-/// Each heading the list shows, and where, as each message's own heading gives them.
+/// Each group the list starts, and where, as each message's own group gives them: kept as its
+/// kind and heading ([`crate::list::group_of`]), with the heading shown over it.
 fn as_each_message_gives(s: &mut Session, step: &str, grouped: bool) {
     let rows = s.rows();
     let mut last: Option<String> = None;
     let mut groups = 0;
     for row in rows.iter().filter(|r| r.under.is_none()) {
-        let heading = crate::list::heading_of(s, row.id);
-        let expected = if heading != last { heading.clone() } else { None };
-        assert_eq!(row.group, expected, "{step}: message {}", row.id);
+        let group = crate::list::group_of(s, row.id);
+        let expected = if group != last { group.clone() } else { None };
+        assert_eq!(row.group_key, expected, "{step}: message {}", row.id);
+        let heading = row.group_key.as_deref().map(|k| crate::Prefs::split_group_key(k).1);
+        assert_eq!(row.group.as_deref(), heading, "{step}: message {}", row.id);
         groups += usize::from(row.group.is_some());
-        last = heading;
+        last = group;
     }
     assert!(!grouped || groups > 3, "{step}: {groups} groups");
 }
