@@ -224,16 +224,18 @@ fn a_long_paragraph_of_numbers_is_read_once() {
 }
 
 #[test]
-fn a_link_keeps_its_own_characters_when_a_number_in_it_is_turned() {
-    // A link is a section of its own, and a number is turned inside its section: the link's
-    // characters are the same ones, so its underline and its click stay on its digits.
+fn a_link_that_ends_inside_a_number_keeps_its_own_digits() {
+    // A link is a section of its own, and a number is turned inside each section it is in: a link
+    // that ends inside `1234` keeps `12` (drawn from `21`), so its underline and its click stay on
+    // the digits it was written over, and `34` beyond it is turned on its own.
     let mut fonts = fonts();
-    let mut three = LayoutJob::default();
-    three.append("الطلب ", 0.0, format());
-    three.append("رقم 1234", 0.0, TextFormat { color: Color32::LIGHT_BLUE, ..format() });
-    three.append(" جاهز", 0.0, format());
-    let link = three.sections[1].byte_range.start.0..three.sections[1].byte_range.end.0;
-    let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), three);
+    let mut two = LayoutJob::default();
+    two.append("الطلب رقم 12", 0.0, TextFormat { color: Color32::LIGHT_BLUE, ..format() });
+    two.append("34 جاهز", 0.0, format());
+    let link = two.sections[0].byte_range.start.0..two.sections[0].byte_range.end.0;
+    let rest = two.sections[1].byte_range.start.0..two.sections[1].byte_range.end.0;
+    let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), two);
     assert!(kept.is_some());
-    assert_eq!(shown.text.get(link), Some("رقم 4321"));
+    assert_eq!(shown.text.get(link), Some("الطلب رقم 21"));
+    assert_eq!(shown.text.get(rest), Some("43 جاهز"));
 }
