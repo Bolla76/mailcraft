@@ -15,6 +15,7 @@
 //! What is copied is the text as it was written: [`job`] gives it back beside the job it lays out,
 //! with where each character handed to egui comes from ([`Written`]).
 
+use std::collections::HashSet;
 use std::ops::Range;
 use std::sync::Arc;
 
@@ -109,42 +110,48 @@ pub fn job(fonts: &mut FontsView<'_>, job: LayoutJob) -> (LayoutJob, Option<Writ
     }
     let mut turned: Vec<Range<usize>> = Vec::new();
     // egui shapes each section on its own, so a section is laid out alone to see how it is drawn,
-    // and a number in one section is never taken for the same number in another.
-    let mut section_rows: Option<(usize, Vec<String>)> = None;
+    // and a number in one section is never taken for the same number in another. What a section
+    // draws is kept as the words of each of its rows (`drawn_rows`), and the line a piece is on is
+    // counted as the pieces go by: the text is read once, however many numbers it holds.
+    let mut section: Option<Section> = None;
     for run in runs {
         // A run is shaped in pieces where it crosses from one section to the next.
         let first_section = job.sections.partition_point(|s| s.byte_range.end.0 <= run.start);
-        for (n, section) in job.sections.iter().enumerate().skip(first_section).take_while(|(_, s)| s.byte_range.start.0 < run.end) {
-            let range = section.byte_range.start.0..section.byte_range.end.0;
+        for (n, layout) in job.sections.iter().enumerate().skip(first_section).take_while(|(_, s)| s.byte_range.start.0 < run.end) {
+            let range = layout.byte_range.start.0..layout.byte_range.end.0;
             let (from, to) = (run.start.max(range.start), run.end.min(range.end));
-            let (Some(piece), Some(before)) = (job.text.get(from..to), job.text.get(range.start..from)) else { continue };
-            if section_rows.as_ref().is_none_or(|(at, _)| *at != n) {
-                section_rows = Some((n, drawn_rows(fonts, &job, section)));
+            if section.as_ref().is_none_or(|at| at.n != n) {
+                section = Some(Section { n, rows: drawn_rows(fonts, &job, layout), at: range.start, line: 0, from_the_right: Vec::new() });
             }
-            let Some((_, rows)) = &section_rows else { continue };
-            // The row the piece is drawn on: one for each line break before it in its section.
-            let line = if job.break_on_newline { before.matches('\n').count() } else { 0 };
-            let Some(row) = rows.get(line) else { continue };
-            // Mirrored: the row has it the other way round and nowhere as written. When it has
-            // both (`12` and `21` in one line, each drawn as the other), the shaper went by the
-            // line's first letter, as it does in a line in one font: from the right, all of it.
-            let written: String = piece.chars().filter(|&c| !is_mark(c)).collect();
-            let backwards: String = written.chars().rev().collect();
-            if backwards == written || !stands_in(row, &backwards) {
-                continue;
-            }
-            if stands_in(row, &written) {
-                let line_start = before.rfind('\n').map_or(range.start, |at| range.start + at + 1);
-                let line_text = job.text.get(line_start..range.end).unwrap_or_default();
-                let line_text = line_text.split('\n').next().unwrap_or_default();
-                let mut utf8 = [0u8; 4];
-                let from_the_right =
-                    line_text.chars().find(|c| c.is_alphabetic()).is_some_and(|c| mailcraft_html::has_right_to_left(c.encode_utf8(&mut utf8)));
-                if !from_the_right {
+            let Some(at) = section.as_mut() else { continue };
+            // Each word of a Latin phrase on its own: a phrase turned whole would be wrapped in the
+            // wrong order. Its words keep the order of the line (#483).
+            for word in words(&job.text, from..to) {
+                // The row the word is drawn on: one for each line break before it in its section.
+                if job.break_on_newline {
+                    at.line += job.text.get(at.at..word.start).map_or(0, |t| t.matches('\n').count());
+                }
+                at.at = word.start;
+                let Some(piece) = job.text.get(word.clone()) else { continue };
+                let Some(row) = at.rows.get(at.line) else { continue };
+                // Mirrored: the row has it the other way round and nowhere as written. When it has
+                // both (`12` and `21` in one line, each drawn as the other), the shaper went by
+                // the line's first letter, as it does in a line in one font: from the right, all
+                // of it.
+                let written: String = piece.chars().filter(|&c| !is_mark(c)).collect();
+                if written.chars().eq(written.chars().rev()) {
                     continue;
                 }
+                // A font draws `fi`, `fl` and `ff` as one glyph, which names only the `f`.
+                let forms = [without_ligatures(&written), written];
+                if !forms.iter().any(|form| row.contains(&form.chars().rev().collect::<String>())) {
+                    continue;
+                }
+                if forms.iter().any(|form| row.contains(form)) && !at.line_from_the_right(&job.text, range.clone(), job.break_on_newline) {
+                    continue;
+                }
+                turned.push(word);
             }
-            turned.push(from..to);
         }
     }
     if turned.is_empty() {
@@ -184,19 +191,132 @@ pub fn job(fonts: &mut FontsView<'_>, job: LayoutJob) -> (LayoutJob, Option<Writ
     (LayoutJob { text: shown, ..job }, Some(written))
 }
 
+/// A section of a job as it is drawn, and where the pieces looked at in it have got to.
+struct Section {
+    n: usize,
+    /// The words of each of its rows ([`drawn_rows`]).
+    rows: Vec<HashSet<String>>,
+    /// The byte the last piece began at, and the line it is on.
+    at: usize,
+    line: usize,
+    /// Whether each line read so far begins with a letter written from the right.
+    from_the_right: Vec<bool>,
+}
+
+impl Section {
+    /// Whether the line the last piece is on (in `range` of `text`, the section's) begins with a
+    /// letter written from the right. Each line is read once.
+    fn line_from_the_right(&mut self, text: &str, range: Range<usize>, break_on_newline: bool) -> bool {
+        if self.from_the_right.is_empty() {
+            let section = text.get(range).unwrap_or_default();
+            let lines: Vec<&str> = if break_on_newline { section.split('\n').collect() } else { vec![section] };
+            let mut utf8 = [0u8; 4];
+            self.from_the_right = lines
+                .iter()
+                .map(|line| line.chars().find(|c| c.is_alphabetic()).is_some_and(|c| mailcraft_html::has_right_to_left(c.encode_utf8(&mut utf8))))
+                .collect();
+        }
+        self.from_the_right.get(self.line).copied().unwrap_or(false)
+    }
+}
+
+/// The words of `range` of `text`: its stretches with no white space in them.
+fn words(text: &str, range: Range<usize>) -> Vec<Range<usize>> {
+    let mut words = Vec::new();
+    let mut start: Option<usize> = None;
+    for (at, c) in text.get(range.clone()).unwrap_or_default().char_indices() {
+        match (c.is_whitespace(), start) {
+            (true, Some(from)) => {
+                words.push(range.start + from..range.start + at);
+                start = None;
+            }
+            (false, None) => start = Some(at),
+            _ => {}
+        }
+    }
+    if let Some(from) = start {
+        words.push(range.start + from..range.end);
+    }
+    words
+}
+
 /// The rows `section` of `job` is drawn in when it is laid out alone with no wrapping (one for
-/// each line), in the order the toolkit draws its glyphs. Glyphs that take no room are left out:
-/// the marks over a letter (egui names each after its letter) and the empty glyphs egui adds
-/// after a run shaped from the right (one for each character after the run's first, in written
-/// order, which would read as the run the right way round).
-fn drawn_rows(fonts: &mut FontsView<'_>, job: &LayoutJob, section: &LayoutSection) -> Vec<String> {
+/// each line), each as the words it shows ([`drawn_words`]), in the order the toolkit draws its
+/// glyphs. Glyphs that take no room are left out: the marks over a letter (egui names each after
+/// its letter) and the empty glyphs egui adds after a run shaped from the right (one for each
+/// character after the run's first, in written order, which would read as the run the right way
+/// round).
+fn drawn_rows(fonts: &mut FontsView<'_>, job: &LayoutJob, section: &LayoutSection) -> Vec<HashSet<String>> {
     let text = job.text.get(section.byte_range.start.0..section.byte_range.end.0).unwrap_or_default();
     let mut probe = LayoutJob::single_section(text.to_string(), section.format.clone());
     probe.wrap = TextWrapping::no_max_width();
     probe.break_on_newline = job.break_on_newline;
     let galley = fonts.layout_job(probe);
-    let rows = galley.rows.iter().map(|row| row.row.glyphs.iter().filter(|g| g.advance_width > 0.0).map(|g| g.chr).collect());
+    let rows = galley.rows.iter().map(|row| {
+        let drawn: String = row.row.glyphs.iter().filter(|g| g.advance_width > 0.0).map(|g| g.chr).collect();
+        drawn_words(&drawn)
+    });
     rows.collect()
+}
+
+/// Every stretch of `row` a number or a Latin word can be drawn as, standing alone: each stretch
+/// between white space and letters written from the right, and each part of one between other
+/// marks (brackets, quotes, then any), each also without up to four of the marks at either end. A word is
+/// drawn whole when it is one of these; never the end of a longer number or word. The row is read
+/// once, and each of its characters goes into at most a few dozen of these.
+fn drawn_words(row: &str) -> HashSet<String> {
+    let mut words = HashSet::new();
+    let chunks = row.split(|c: char| {
+        let mut utf8 = [0u8; 4];
+        c.is_whitespace() || mailcraft_html::has_right_to_left(c.encode_utf8(&mut utf8))
+    });
+    for chunk in chunks.filter(|chunk| !chunk.is_empty()) {
+        add_trimmed(&mut words, chunk);
+        // Its parts between marks a number does not keep (`)43(21`), and between any marks at all
+        // (`fdp.6202`, a name's parts).
+        for part in chunk.split(|c: char| !joins(c) && !in_a_number(c)).chain(chunk.split(|c: char| !joins(c))) {
+            if !part.is_empty() && part.len() < chunk.len() {
+                add_trimmed(&mut words, part);
+            }
+        }
+    }
+    words
+}
+
+/// `word` as a font that joins `fi`, `fl`, `ff`, `ffi` and `ffl` into one glyph names its glyphs:
+/// each such glyph carries the `f` it begins with, and the letters it takes in are not drawn on
+/// their own.
+fn without_ligatures(word: &str) -> String {
+    let mut kept = String::with_capacity(word.len());
+    let mut after_f = false;
+    for c in word.chars() {
+        if !(after_f && matches!(c, 'f' | 'i' | 'l')) {
+            kept.push(c);
+        }
+        after_f = c == 'f';
+    }
+    kept
+}
+
+/// `word`, and `word` without up to four marks that are not a letter or a digit at its start, at its
+/// end or both.
+fn add_trimmed(words: &mut HashSet<String>, word: &str) {
+    let starts: Vec<usize> =
+        std::iter::once(0).chain(word.char_indices().take_while(|&(_, c)| !joins(c)).map(|(at, c)| at + c.len_utf8())).take(5).collect();
+    let ends: Vec<usize> =
+        std::iter::once(word.len()).chain(word.char_indices().rev().take_while(|&(_, c)| !joins(c)).map(|(at, _)| at)).take(5).collect();
+    for &start in &starts {
+        for &end in &ends {
+            if let Some(part) = word.get(start..end).filter(|part| !part.is_empty()) {
+                words.insert(part.to_string());
+            }
+        }
+    }
+}
+
+/// A character a number keeps inside it: its separators and signs (`2,800`, `2026-12-16`, `50%`).
+fn in_a_number(c: char) -> bool {
+    matches!(c, ',' | '.' | '/' | ':' | '-' | '\u{066B}' | '\u{066C}' | '%' | '\u{066A}' | '\u{2030}' | '$' | '€' | '£' | '¥' | '°' | '#')
 }
 
 /// [`job`] for a text in one font and colour: the text to hand to egui, and the text as written
@@ -205,15 +325,6 @@ pub fn text(fonts: &mut FontsView<'_>, text: &str, font: egui::FontId) -> (Strin
     let format = egui::text::TextFormat { font_id: font, ..Default::default() };
     let (job, written) = job(fonts, LayoutJob::single_section(text.to_string(), format));
     (job.text, written)
-}
-
-/// Whether `piece` is drawn in `row` as a whole, not as the end of a longer number or word.
-fn stands_in(row: &str, piece: &str) -> bool {
-    row.match_indices(piece).any(|(at, _)| {
-        let before = row.get(..at).and_then(|t| t.chars().next_back());
-        let after = row.get(at + piece.len()..).and_then(|t| t.chars().next());
-        !before.is_some_and(joins) && !after.is_some_and(joins)
-    })
 }
 
 /// A digit or a letter that reads from the left: next to a number or a Latin word, it is part of it.

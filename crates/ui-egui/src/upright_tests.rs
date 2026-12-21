@@ -50,7 +50,7 @@ fn the_examples_of_the_report_come_out_the_right_way() {
         ("فاتورة شهر 11 لسنة 2026 بمبلغ 2,800 دولار بتاريخ 2026-12-16", &["11", "2026", "2,800", "2026-12-16"][..]),
         ("فاتورة 2026 - تعديل", &["2026"]),
         ("كشف 2026.pdf", &["2026", "pdf"]),
-        ("مرحبا ACME Corp اليوم", &["ACME Corp"]),
+        ("مرحبا ACME Corp اليوم", &["ACME", "Corp"]),
     ] {
         let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), one(written));
         assert_eq!(kept.as_ref().map(Written::text), Some(written));
@@ -72,11 +72,12 @@ fn brackets_inside_a_latin_run_are_swapped_for_the_shaper_to_swap_back() {
     let written = "شركة ACME (UK) Ltd";
     let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), one(written));
     assert_eq!(kept.as_ref().map(Written::text), Some(written));
-    // What is handed over is the run turned round with its brackets the other way about. Shaped
+    // What is handed over is each word turned round with its brackets the other way about. Shaped
     // from the right, each bracket is drawn as its mirror (the glyph keeps the name of the bracket
-    // written), so it reads `ACME (UK) Ltd`.
-    assert!(shown.text.starts_with("شركة dtL (KU) EMCA"), "{:?}", shown.text);
-    assert!(drawn(&mut fonts, shown).starts_with("ACME )UK( Ltd"));
+    // written), so each word reads from the left: `ACME`, `(UK)`, `Ltd`, in the order of the line,
+    // from the right (#483).
+    assert!(shown.text.starts_with("شركة EMCA (KU) dtL"), "{:?}", shown.text);
+    assert!(drawn(&mut fonts, shown).starts_with("Ltd )UK( ACME"));
 }
 
 #[test]
@@ -186,4 +187,53 @@ fn a_number_and_its_digits_the_other_way_round_in_one_line_are_both_turned() {
     // A line that begins with a Latin word is shaped from the left: neither is turned.
     let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), one("Ref 12 رقم 21"));
     assert_eq!((shown.text.as_str(), kept), ("Ref 12 رقم 21", None));
+}
+
+#[test]
+fn a_latin_phrase_that_wraps_keeps_its_words_in_reading_order() {
+    // A phrase turned whole would be wrapped in its turned order, its last words first. Each word
+    // is turned on its own, so wherever the line wraps, each row reads from the right in the
+    // phrase's order. (egui stacks the rows of a wrapped line that reads from the right from the
+    // bottom up, with or without a Latin word in it: that stays with #483.)
+    let mut fonts = fonts();
+    let written = "يرجى الاطلاع Please find the attached invoice for this month شكرا";
+    let mut narrow = one(written);
+    narrow.wrap.max_width = 90.0;
+    let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), narrow);
+    assert_eq!(kept.as_ref().map(Written::text), Some(written));
+    let galley = fonts.with_pixels_per_point(1.0).layout_job(shown);
+    assert!(galley.rows.len() > 2, "it wraps");
+    let mut read: Vec<String> = Vec::new();
+    for row in galley.rows.iter().rev() {
+        let drawn: String = row.row.glyphs.iter().filter(|g| g.advance_width > 0.0).map(|g| g.chr).collect();
+        let latin = drawn.split_whitespace().rev().filter(|w| w.chars().all(|c| c.is_ascii_alphabetic()));
+        read.extend(latin.map(str::to_string));
+    }
+    assert_eq!(read, ["Please", "find", "the", "attached", "invoice", "for", "this", "month"]);
+}
+
+#[test]
+fn a_long_paragraph_of_numbers_is_read_once() {
+    // Thousands of numbers in one paragraph: each line and each row is read once, not once for
+    // each number (which took minutes at this length).
+    let mut fonts = fonts();
+    let written: String = (0..6_000).map(|n| format!("رقم {} ", 1_000 + n)).collect();
+    let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), one(&written));
+    assert_eq!(kept.as_ref().map(Written::text), Some(written.as_str()));
+    assert!(shown.text.starts_with("رقم 0001 رقم 1001"), "{:?}", shown.text.get(..40));
+}
+
+#[test]
+fn a_link_keeps_its_own_characters_when_a_number_in_it_is_turned() {
+    // A link is a section of its own, and a number is turned inside its section: the link's
+    // characters are the same ones, so its underline and its click stay on its digits.
+    let mut fonts = fonts();
+    let mut three = LayoutJob::default();
+    three.append("الطلب ", 0.0, format());
+    three.append("رقم 1234", 0.0, TextFormat { color: Color32::LIGHT_BLUE, ..format() });
+    three.append(" جاهز", 0.0, format());
+    let link = three.sections[1].byte_range.start.0..three.sections[1].byte_range.end.0;
+    let (shown, kept) = job(&mut fonts.with_pixels_per_point(1.0), three);
+    assert!(kept.is_some());
+    assert_eq!(shown.text.get(link), Some("رقم 4321"));
 }
