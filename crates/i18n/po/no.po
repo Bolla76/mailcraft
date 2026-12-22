@@ -143,7 +143,7 @@ msgstr "\"{title}\" er avbrutt, så den kan ikke legges til i utvalget."
 
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
-#, fuzzy
+
 msgid "'{subject}' couldn't be Digitally signed, so it wasn't sent: {why}. It is held in the Outbox."
 msgstr "«{subject}» kunne ikke signeres digitalt, så den ble ikke sendt: {why}. Den ligger i Utboksen."
 
@@ -155,7 +155,7 @@ msgstr "«{subject}» kunne ikke krypteres, så den ble ikke sendt: {why}. Den l
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
-#, fuzzy
+
 msgid "'{subject}' isn't moved on its mail server, which has moved or removed it since: it's kept on this computer only."
 msgstr "«{subject}» flyttes ikke på e-postserveren, som har flyttet eller fjernet den siden: den beholdes bare på denne datamaskinen."
 
@@ -256,7 +256,7 @@ msgstr "(serveren bekreftet ikke avsenderen)"
 
 #. interface
 #: crates/ui-egui/src/folder_properties.rs
-#, fuzzy
+
 msgid "* The sizes leave out messages whose size isn't known here: only their headers are on this computer and their server gave no size, or they were too large to download."
 msgstr "* Størrelsene utelater meldinger der størrelsen ikke er kjent her: bare hodene deres ligger på denne datamaskinen og serveren oppgav ingen størrelse, eller de var for store til å lastes ned."
 
@@ -601,7 +601,7 @@ msgstr "Et kontaktkort har plass til høyst 32 sertifikater og nøkler"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
-#, fuzzy
+
 msgid "A copy can't go into this Outbox: the next Send/Receive would send it"
 msgstr "En kopi kan ikke legges i denne Utboksen: neste Send/motta vil sende den"
 
@@ -673,7 +673,7 @@ msgstr "En stor postkasse tar litt tid. {account} bytter til Microsoft Graph så
 
 #. interface
 #: crates/ui-egui/src/files.rs
-#, fuzzy
+
 msgid "A link asked for a new message, but the one you are writing couldn't be saved first: {why}"
 msgstr "En lenke ba om en ny melding, men den du skriver, kunne ikke lagres først: {why}"
 
@@ -1740,7 +1740,7 @@ msgstr "Legg alltid en digital signatur på meldinger fra denne kontoen"
 
 #. interface
 #: crates/ui-egui/src/reading/remote.rs
-#, fuzzy
+
 msgid "Always download pictures from everybody whose address ends this way. Remembered in the settings; File › Options lists the domains and takes them off again."
 msgstr "Last alltid ned bilder fra alle med en adresse som slutter slik. Huskes i innstillingene; Fil › Innstillinger lister domenene og tar dem ut igjen."
 
@@ -1836,7 +1836,7 @@ msgstr "En adresse uten domene."
 
 #. interface
 #: crates/ui-egui/src/people_view.rs
-#, fuzzy
+
 msgid "An agent made this contact or gave it an address. Until you edit it, its addresses don't bring pictures in mail from your contacts."
 msgstr "En agent laget denne kontakten eller ga den en adresse. Til du redigerer den, henter adressene dens ikke bilder i e-post fra kontaktene dine."
 
@@ -1872,7 +1872,7 @@ msgstr "En avtale merket privat viser bare at du er opptatt. Ingen inviterte nav
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
-#, fuzzy
+
 msgid "An appointment this would move is being changed in its own window and isn't saved: nothing was moved"
 msgstr "En avtale dette ville flytte, endres i sitt eget vindu og er ikke lagret: ingenting ble flyttet"
 
@@ -2339,7 +2339,7 @@ msgstr "Spør først igjen"
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
+
 msgid "Ask for permission to keep your automatic replies in step with Outlook: Microsoft's page opens in your browser. Without it, your automatic replies aren't changed."
 msgstr "Be om tillatelse til å holde de automatiske svarene dine i takt med Outlook: Microsofts side åpnes i nettleseren din. Uten den endres ikke de automatiske svarene dine."
 
@@ -2350,7 +2350,7 @@ msgstr "Be om tillatelse til å holde reglene, de automatiske svarene og kategor
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
+
 msgid "Ask for permission to keep your tasks and automatic replies in step with Outlook: Microsoft's page opens in your browser. Without it, tasks stay on this computer."
 msgstr "Be om tillatelse til å holde oppgavene og de automatiske svarene dine i takt med Outlook: Microsofts side åpnes i nettleseren din. Uten den blir oppgavene liggende på denne datamaskinen."
 
@@ -3614,7 +3614,7 @@ msgstr "Endring av kalenderen trenger tillatelse fra deg: Fil › Info › Koble
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
-#, fuzzy
+
 msgid "Changing your automatic replies needs your permission, once: when you press OK, Microsoft's page opens in your browser to ask you. Reading them doesn't need it."
 msgstr "Å endre de automatiske svarene dine krever tillatelse fra deg, én gang: når du trykker OK, åpnes Microsofts side i nettleseren din og spør deg. Å lese dem krever det ikke."
 
@@ -4525,7 +4525,7 @@ msgstr "Kopier de merkede elementene til mappen:"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
-#, fuzzy
+
 msgid "Copy the version, the platform and the end of MailCraft's own record, to paste into a problem report. No message, address, password or token is in it, and nothing is sent."
 msgstr "Kopier versjonen, plattformen og slutten av MailCrafts egen logg for å lime inn i en problemrapport. Ingen melding, adresse, passord eller token er med, og ingenting sendes."
 
@@ -6731,7 +6731,7 @@ msgstr "Finn en skrift"
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
-#, fuzzy
+
 msgid "Find asks the typed addresses, or else public name servers and the usual places for your address's domain. The password goes only to a server of yours that asks for it, or one you agree to."
 msgstr "Finn spør de adressene du skriver, eller offentlige navneservere og de vanlige stedene for domenet til adressen din. Passordet går bare til en av dine egne servere som ber om det, eller en du godtar."
 
@@ -7854,7 +7854,7 @@ msgstr "Holdt tilbake:"
 
 #. interface
 #: crates/ui-egui/src/approval.rs
-#, fuzzy
+
 msgid ""
 "Hello,\n"
 "\n"
@@ -7878,7 +7878,7 @@ msgstr ""
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
-#, fuzzy
+
 msgid ""
 "Hello,\n"
 "\n"
@@ -10165,13 +10165,13 @@ msgstr "MailCraft holder reglene til denne kontoen på denne datamaskinen: regel
 
 #. what a command says
 #: crates/model/src/mailbox.rs crates/model/src/mailbox_bulk.rs
-#, fuzzy
+
 msgid "MailCraft moves a JMAP account's mail only between the folders its server has: the next Send/Receive would bring it back"
 msgstr "MailCraft flytter e-post i en JMAP-konto bare mellom mappene serveren har: neste Send/motta ville hente den tilbake"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
-#, fuzzy
+
 msgid "MailCraft needs you to sign in again to read your automatic replies: Microsoft's page opens in your browser. Mail and your calendar work as they are meanwhile."
 msgstr "MailCraft trenger at du logger inn på nytt for å lese de automatiske svarene dine: Microsofts side åpnes i nettleseren din. E-post og kalender virker som de er imens."
 
@@ -11963,7 +11963,7 @@ msgstr "Ingen kategori"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
-#, fuzzy
+
 msgid "No certificate or OpenPGP key that can sign was found on this computer: an S/MIME certificate with its private key in the system's certificate store (or on a smartcard), or an OpenPGP key in GnuPG."
 msgstr "Intet sertifikat eller OpenPGP-nøkkel som kan signere, ble funnet på denne datamaskinen: et S/MIME-sertifikat med sin private nøkkel i systemets sertifikatlager (eller på et smartkort), eller en OpenPGP-nøkkel i GnuPG."
 
@@ -12575,7 +12575,7 @@ msgstr "Ikke oppbevart i denne nettleseren ennå: kontrollerer om en annen MailC
 
 #. interface
 #: crates/ui-egui/src/opening.rs
-#, fuzzy
+
 msgid "Not kept in this browser: another MailCraft tab keeps the mailbox stored here. Close that tab: this one then keeps it (or says if it changed meanwhile). Until then, keep your work as a file with Open & Export."
 msgstr "Ikke oppbevart i denne nettleseren: en annen MailCraft-fane holder postkassen lagret her. Lukk den fanen: denne holder den da (eller sier om den ble endret i mellomtiden). Fram til da bør du ta vare på arbeidet ditt som en fil med Åpne og eksporter."
 
@@ -14697,7 +14697,7 @@ msgstr "Avslutt MailCraft"
 
 #. command label
 #: crates/engine/src/cmd/followup.rs
-#, fuzzy
+
 msgid "Raise Due Reminders"
 msgstr "Vis påminnelser som har utløpt"
 
@@ -17942,7 +17942,7 @@ msgstr "Signaturer"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
-#, fuzzy
+
 msgid "Signatures are kept on this computer. They can't be kept in step with Outlook: on another device set them up there, or paste one from Outlook on the web (Settings › Signatures). An Exchange server account takes in the one saved there, under a name for the account, and only reads it."
 msgstr "Signaturer oppbevares på denne datamaskinen. De kan ikke holdes i takt med Outlook: på en annen enhet setter du dem opp der, eller limer inn en fra Outlook på nettet (Innstillinger › Signaturer). En Exchange-serverkonto tar imot den som er lagret der, under et navn for kontoen, og bare leser den."
 
@@ -17984,7 +17984,7 @@ msgstr "Påloggingen virket ikke"
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
-#, fuzzy
+
 msgid "Signing in happens on Microsoft's page in a web browser, and none could be started on this computer. Check that it has a default browser, then try again."
 msgstr "Pålogging skjer på Microsoft-siden i en nettleser, og ingen kunne startes på denne datamaskinen. Sjekk at den har en standardnettleser, og prøv igjen."
 
@@ -19531,7 +19531,7 @@ msgstr "Kalenderen trenger tillatelse fra deg først: Fil › Info › Koble til
 
 #. interface
 #: crates/ui-egui/src/open_shared.rs
-#, fuzzy
+
 msgid ""
 "The calendar of the shared mailbox {address} is shown twice: under My Calendars with the shared mailbox, and under Shared Calendars as \"{name}\", because it was also shared with you and accepted.\n"
 "\n"
@@ -19567,7 +19567,7 @@ msgstr "Kalenderen til {address} ble ikke åpnet via adresse."
 
 #. interface
 #: crates/ui-egui/src/open_shared.rs
-#, fuzzy
+
 msgid ""
 "The calendar of {name} is in your calendar list now, because it was shared with you and accepted. You also opened it by address, so it is there twice.\n"
 "\n"
@@ -20618,7 +20618,7 @@ msgstr "Den samme siden ber om å endre kontaktene dine, slik at kontakter du la
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
+
 msgid "The same page asks to read and send from the shared mailboxes you have access to and to read the calendars shared with you, so that MailCraft doesn't have to ask again."
 msgstr "Samme side ber om å lese og sende fra de delte postkassene du har tilgang til, og om å lese kalenderne som er delt med deg, så MailCraft ikke må spørre igjen."
 
@@ -21510,7 +21510,7 @@ msgstr "Disse mottakerne har ingen offentlig nøkkel, så meldingen kan ikke kry
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
-#, fuzzy
+
 msgid "These servers have a password of their own"
 msgstr "Disse serverne har sitt eget passord"
 
@@ -21522,7 +21522,7 @@ msgstr "Disse innstillingene kan ikke brukes som de er: kontroller adressene (ht
 
 #. interface
 #: crates/ui-egui/src/task_sync.rs
-#, fuzzy
+
 msgid "These tasks exist only on this computer. Choose the Microsoft account whose To Do gets them. Until you choose, they stay here and nothing of them is sent."
 msgstr "Disse oppgavene finnes bare på denne datamaskinen. Velg Microsoft-kontoen som skal få dem i To Do. Til du velger, blir de liggende her og ingenting av dem sendes."
 
@@ -22766,7 +22766,7 @@ msgstr "For å legge til en Google-adresse til, gå tilbake og start et nytt kon
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
+
 msgid ""
 "To keep the automatic replies of {address} in step with Outlook, MailCraft needs your permission to change your mailbox settings. Microsoft's page opens in your browser to ask you, once.\n"
 "\n"
@@ -22778,7 +22778,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
+
 msgid ""
 "To keep the rules, automatic replies and categories of {address} in step with Outlook, MailCraft needs your permission to change your mailbox settings. Microsoft's page opens in your browser to ask you, once.\n"
 "\n"
@@ -22790,7 +22790,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
+
 msgid ""
 "To keep the tasks and automatic replies of {address} in step with Outlook, MailCraft needs your permission to change your To Do lists and your mailbox settings. Microsoft's page opens in your browser to ask you, once.\n"
 "\n"
@@ -22802,7 +22802,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
+
 msgid ""
 "To keep the tasks of {address} in step with Microsoft To Do, MailCraft needs your permission to read and change your To Do lists and tasks. Microsoft's page opens in your browser to ask you, once.\n"
 "\n"
@@ -22814,7 +22814,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/server_sync.rs
-#, fuzzy
+
 msgid ""
 "To keep the tasks, rules, automatic replies and categories of {address} in step with Outlook, MailCraft needs your permission to change your To Do lists and your mailbox settings. Microsoft's page opens in your browser to ask you, once.\n"
 "\n"
@@ -23143,7 +23143,7 @@ msgstr "Angre {what}"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt
-#, fuzzy
+
 msgid "Unfolded"
 msgstr "Utvidet"
 
@@ -28383,7 +28383,7 @@ msgstr "denne nedlastingen var for en annen konto, ikke for {name}"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
-#, fuzzy
+
 msgid "this draft is kept Encrypted to your own key, and opening a draft kept Encrypted to edit isn't possible in this version of MailCraft yet: what you wrote is safe here, and it can still be deleted"
 msgstr "dette utkastet er lagret kryptert med din egen nøkkel, og å åpne et kryptert utkast for redigering er ikke mulig i denne versjonen av MailCraft ennå: det du skrev, er trygt her, og det kan fortsatt slettes"
 
