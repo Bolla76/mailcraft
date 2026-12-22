@@ -347,6 +347,11 @@ pub struct EwsMailRequest {
     pub hierarchy: String,
     /// Which folders are read.
     pub scope: EwsScope,
+    /// The folder on screen when the run was asked for (its server id; empty for none): in a run
+    /// of every folder it is read right after the Inbox, as the folder the owner is looking at
+    /// comes first. A host may say a later one while the run is under way.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub on_screen: String,
     /// Where each folder's mail goes on from; a folder that isn't here is read from its start.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub states: Vec<EwsFolderState>,
@@ -406,6 +411,10 @@ pub struct EwsMailRequest {
     /// ([`EwsMailResult::archive`]). Only in a run of the mailbox itself.
     #[serde(skip_serializing_if = "is_false")]
     pub probe_archive: bool,
+    /// [`crate::EwsServer::archive_asked`] when the run was asked for: said back with the answer
+    /// ([`EwsMailResult::archive_asked`]).
+    #[serde(skip_serializing_if = "super::is_zero")]
+    pub archive_asked: u32,
 }
 
 /// What asking the server about an online archive found (#1818).
@@ -505,6 +514,11 @@ pub struct EwsFolderDeltas {
     /// The ids of the folders deleted.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub deleted: Vec<String>,
+    /// Of `deleted`, the folders the server still has that the list leaves out: its Outbox while
+    /// it is empty (#747). What only this computer has in such a folder here goes to a folder on
+    /// this computer, so that the folder isn't kept for it and made on the server again.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub left_out: Vec<String>,
     /// The state the run began from was lost (the server no longer knew it, or there was none): this
     /// is every folder the server has, and a folder of the account that isn't in `changed` is
     /// removed when the run ends. Otherwise it is a delta and nothing is removed for not being in it.
@@ -673,6 +687,10 @@ pub struct EwsMailResult {
     /// ([`EwsMailRequest::probe_archive`]): in the last piece.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub archive: Option<ArchiveSeen>,
+    /// The request's [`EwsMailRequest::archive_asked`], with `archive`: an answer from before the
+    /// owner last asked to show the archive counts for nothing (#2683).
+    #[serde(skip_serializing_if = "super::is_zero")]
+    pub archive_asked: u32,
 }
 
 /// Whether `id` may be a server id of a folder or an item: not empty, at most [`MAX_EWS_ID`] bytes,
@@ -793,6 +811,7 @@ impl EwsMailResult {
                 || folders.deleted.len() > MAX_LISTED_FOLDERS
                 || folders.well_known.len() > MAX_LISTED_FOLDERS
                 || folders.unreadable_in.len() > MAX_LISTED_FOLDERS
+                || folders.left_out.len() > MAX_LISTED_FOLDERS
             {
                 return Err(TOO_MANY);
             }
@@ -801,6 +820,7 @@ impl EwsMailResult {
             if folders.changed.iter().any(odd)
                 || !folders.deleted.iter().all(|id| id_ok(id))
                 || !folders.well_known.iter().all(|id| id_ok(id))
+                || !folders.left_out.iter().all(|id| id_ok(id))
                 || !folders.unreadable_in.iter().all(parent_ok)
             {
                 return Err(ODD_ID);
@@ -849,6 +869,7 @@ impl EwsMailResult {
             let folders = self.folders.get_or_insert_with(EwsFolderDeltas::default);
             folders.changed.extend(more.changed);
             folders.deleted.extend(more.deleted);
+            folders.left_out.extend(more.left_out);
             folders.afresh |= more.afresh;
             folders.unreadable_in.extend(more.unreadable_in);
             folders.unreadable_anywhere |= more.unreadable_anywhere;
@@ -877,7 +898,7 @@ impl EwsMailResult {
             self.directory = piece.directory;
         }
         if piece.archive.is_some() {
-            self.archive = piece.archive;
+            (self.archive, self.archive_asked) = (piece.archive, piece.archive_asked);
         }
     }
 }
@@ -912,6 +933,7 @@ impl std::fmt::Debug for EwsMailRequest {
             .field("trusted", &!self.trusted.is_empty())
             .field("list_folders", &self.list_folders)
             .field("scope", &self.scope.describe())
+            .field("on_screen", &!self.on_screen.is_empty())
             .field("changes", &self.changes.len())
             .field("messages", &self.messages.len())
             .field("drafts", &self.drafts.len())

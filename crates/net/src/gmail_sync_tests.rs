@@ -32,6 +32,47 @@ fn sorted(uid: u32, category: GmailCategory) -> GmailSorted {
 }
 
 #[test]
+fn gmail_labels_are_nested_under_missing_parents() {
+    let mut world = gmail_world();
+    world.mailboxes.extend([
+        mailbox("Home/Finances", "\\HasChildren", 71, Vec::new()),
+        mailbox("Home/Finances/Bank", "\\HasNoChildren", 72, Vec::new()),
+        mailbox("Home/Shops/Cars", "\\HasNoChildren", 73, Vec::new()),
+        mailbox("Home/Shops/Bikes", "\\HasNoChildren", 74, Vec::new()),
+        mailbox("OUTBOX/Travel", "\\HasNoChildren", 75, Vec::new()),
+        mailbox("[Gmail]/Sent Mail", "\\Sent", 76, Vec::new()),
+    ]);
+    let imap = Fake::imap(world);
+    let listed = || {
+        let result = whole(&request(account(Some(&imap), None), local_folders()), Limits::in_pieces(), gmail());
+        assert!(result.errors.is_empty(), "{:?}", result.errors);
+        result.listed
+    };
+    let first = listed();
+    assert_eq!(first.iter().filter(|f| f.remote == "Home/Shops").count(), 1);
+    for (remote, parent, name, holder) in [
+        ("Home", "", "Home", true),
+        ("Home/Finances", "Home", "Finances", false),
+        ("Home/Finances/Bank", "Home/Finances", "Bank", false),
+        ("Home/Shops", "Home", "Shops", true),
+        ("Home/Shops/Cars", "Home/Shops", "Cars", false),
+        ("Home/Shops/Bikes", "Home/Shops", "Bikes", false),
+        ("OUTBOX", "", "OUTBOX", true),
+        ("OUTBOX/Travel", "OUTBOX", "Travel", false),
+    ] {
+        let row = first.iter().find(|f| f.remote == remote).map(|f| (f.parent.as_str(), f.name.as_str(), f.holds_only));
+        assert_eq!(row, Some((parent, name, holder)), "{remote}");
+    }
+    assert!(!first.iter().any(|f| f.remote == "[Gmail]"), "the system folder needs no grouping label");
+
+    imap.world().mailboxes.push(mailbox("Home/Shops", "\\HasChildren", 77, Vec::new()));
+    let again = listed();
+    assert_eq!(again.iter().filter(|f| f.remote == "Home/Shops").count(), 1);
+    let shops = again.iter().find(|f| f.remote == "Home/Shops").unwrap();
+    assert_eq!((shops.parent.as_str(), shops.name.as_str(), shops.holds_only), ("Home", "Shops", false));
+}
+
+#[test]
 fn an_inbox_on_gmail_comes_with_its_categories() {
     let imap = Fake::imap(gmail_world());
     let result = whole(&request(account(Some(&imap), None), local_folders()), Limits::in_pieces(), gmail());
@@ -283,8 +324,6 @@ fn no_request_goes_to_gmails_api_without_moves_or_a_google_sign_in() {
 
 #[test]
 fn switched_off_a_request_with_moves_sends_nothing_to_gmails_api() {
-    // The build's switch, which this crate holds to whatever a request asks.
-    const { assert!(!mailcraft_model::gmail::GMAIL_CATEGORY_MOVES, "ships switched off until Google's review") };
     let imap = Fake::imap(google_world());
     let api = crate::gmail::standin::StandIn::start().unwrap();
     api.state().add(GMAIL_IDS + 2, &["INBOX", "CATEGORY_SOCIAL"]);
@@ -294,11 +333,30 @@ fn switched_off_a_request_with_moves_sends_nothing_to_gmails_api() {
     assert_eq!(result.errors, Vec::<String>::new());
     assert!(result.gmail_moved.is_empty());
     assert!(api.requests().is_empty(), "{:?}", api.requests());
-    // Nor does the client itself, asked directly.
-    let asked = crate::gmail::batch_modify(crate::gmail::standin::TOKEN, &[GMAIL_IDS + 2], GmailCategory::Primary);
-    assert!(matches!(asked, Err(NetError::Config(_))), "{asked:?}");
-    assert!(api.requests().is_empty());
     assert_eq!(api.state().categories(GMAIL_IDS + 2), ["CATEGORY_SOCIAL"]);
+}
+
+#[test]
+fn a_lasting_403_refuses_every_move_left_and_a_rate_limit_403_only_waits() {
+    let imap = Fake::imap(google_world());
+    let api = crate::gmail::standin::StandIn::start().unwrap();
+    for uid in [1u32, 2] {
+        api.state().add(GMAIL_IDS + u64::from(uid), &["INBOX", "CATEGORY_PERSONAL"]);
+    }
+    let _routed = api.route();
+    let moves = vec![moving(30, 1, GmailCategory::Social), moving(31, 2, GmailCategory::Forums)];
+    api.state().reason = "userRateLimitExceeded".into();
+    api.state().faults.push_back(403);
+    let result = whole(&signed_in(&imap, moves.clone()), Limits::in_pieces(), gmail());
+    assert!(result.gmail_refused.is_empty() && result.gmail_moved.is_empty());
+    assert_eq!(api.requests().len(), 1);
+    api.state().reason = "accessNotConfigured".into();
+    api.state().faults.push_back(403);
+    let result = whole(&signed_in(&imap, moves.clone()), Limits::in_pieces(), gmail());
+    assert_eq!(api.requests().len(), 2, "the second batch isn't tried after a lasting 403");
+    assert!(result.gmail_moved.is_empty());
+    assert_eq!(result.gmail_refused.len(), 2);
+    assert!(result.errors.iter().any(|e| e.contains("isn't switched on")), "{:?}", result.errors);
 }
 
 #[test]
@@ -392,7 +450,7 @@ fn the_moves_of_one_message_stay_in_one_half() {
 
 #[test]
 fn a_stop_partway_through_halving_keeps_what_went_and_the_rest_waits() {
-    for status in [401u16, 403, 429, 500, 503] {
+    for status in [401u16, 429, 500, 503] {
         let imap = Fake::imap(google_world());
         let api = crate::gmail::standin::StandIn::start().unwrap();
         let mut moves = all_to(&api, 1..=4, GmailCategory::Primary);

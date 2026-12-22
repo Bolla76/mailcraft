@@ -252,7 +252,7 @@ fn what_graph_says_to_a_message_it_does_not_take() {
     // What isn't Graph at all, or isn't there.
     assert!(matches!(sent_to(b"220 smtp.example.org ESMTP\r\n".to_vec()), Err(NetError::Proto(ProtoError::Protocol(_)))));
     assert!(matches!(sent_to(Vec::new()), Err(NetError::Proto(ProtoError::Io(_)))));
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let (port, _held) = crate::fake::refusing_port();
     let unreachable = send_at(&format!("http://127.0.0.1:{port}"), TOKEN, &message(), &SendOptions::default()).unwrap_err();
     assert!(matches!(unreachable, NetError::Connect { .. }) && !unreachable.is_refused_sign_in(), "{unreachable:?}");
 }
@@ -807,7 +807,7 @@ fn hostile_calendar_answers_give_events_or_nothing() {
     assert_eq!((event.title.chars().count(), event.description.chars().count(), event.attendees.len()), (500, 100_000, MAX_PEOPLE));
     assert!(event.title.starts_with("Budget  review") && !event.title.contains('\r') && !event.location.contains('\u{0}'), "{:?}", event.location);
     // A name of one line is kept; an address that isn't one is not.
-    assert_eq!(event.organizer, Some(Address { name: "Bo  Bcc: eve@example.org".into(), email: String::new() }));
+    assert_eq!(event.organizer, Some(Address { name: "Bo Bcc: eve@example.org".into(), email: String::new() }));
 }
 
 #[test]
@@ -931,6 +931,7 @@ fn contacts_come_page_by_page() {
                     region: String::new(),
                     postal_code: "N1 9GU".into(),
                     country: "United Kingdom".into(),
+                    ..Default::default()
                 },
                 PostalAddress { label: "other".into(), city: "Lynton".into(), region: "Devon".into(), ..Default::default() },
             ],
@@ -1661,7 +1662,7 @@ fn what_graph_says_to_a_change_it_does_not_take() {
     assert_eq!(server.asked(), 2);
 
     // Graph can't be reached: the change waits, and the rest isn't tried against a dead line.
-    let port = std::net::TcpListener::bind("127.0.0.1:0").unwrap().local_addr().unwrap().port();
+    let (port, _held) = crate::fake::refusing_port();
     let uploaded = push_events_at(&format!("http://127.0.0.1:{port}"), TOKEN, &upload(ops()), &EventOptions::default());
     assert_eq!((uploaded.outcomes.len(), uploaded.outcomes[0].result, uploaded.token_refused), (1, Failed, false));
     assert!(!uploaded.outcomes[0].error.is_empty());
@@ -2221,7 +2222,7 @@ fn the_accounts_calendars_come_with_their_groups_and_colours() {
         [
             ("c-main", "Calendar", "My Calendars", None, false, true),
             // The colour as Graph gives it; by its name in our own shade when it gives none.
-            ("c-team", "Team  plans", "My Calendars", Some(Rgb(0x2E, 0x8B, 0x57)), false, false),
+            ("c-team", "Team plans", "My Calendars", Some(Rgb(0x2E, 0x8B, 0x57)), false, false),
             ("c-pink", "Pink", "My Calendars", Some(Rgb(0xD9, 0x6C, 0xA6)), false, false),
             // Read only; and only one calendar is the main one, whatever is said.
             ("c-holidays", "Holidays", "Other Calendars", None, true, false),

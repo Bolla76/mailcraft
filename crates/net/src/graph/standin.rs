@@ -512,6 +512,9 @@ pub struct State {
     pub others: Vec<OtherMailbox>,
     /// The people whose calendars were shared with the owner (#70), at `/users/{address}/calendar…`.
     pub people: Vec<Person>,
+    /// The token may not read groups (#2353: no `Group.Read.All`): everything at `/groups` is
+    /// 403 `ErrorAccessDenied`.
+    pub groups_refused: bool,
     /// Calendars of the owner's list that somebody else shares, with the owner the list names for
     /// each (its id, the address, the name): an invitation accepted in Outlook ([`State::add_shared_by`]).
     /// Any other calendar that is shared names `else@example.org`.
@@ -2161,6 +2164,11 @@ impl State {
                 let user = user.to_string();
                 self.of_user(asked, method, &user, rest)
             }
+            (_, ["v1.0", "groups", rest @ ..]) => {
+                let rest: Vec<String> = rest.iter().map(|piece| piece.to_string()).collect();
+                let rest: Vec<&str> = rest.iter().map(String::as_str).collect();
+                self.of_groups(asked, method, &rest)
+            }
             (_, [first, ..]) => Err(refuse(400, "BadRequest", format!("Resource not found for the segment '{first}'."))),
             _ => Err(refuse(400, "BadRequest", "Resource not found.")),
         }
@@ -2719,13 +2727,34 @@ pub struct StandIn {
 
 impl Drop for StandIn {
     /// Let go of the port: say stop, wake the thread blocked in `accept` with a connection of
-    /// our own, and wait for it, so that the port is free again when this returns.
+    /// our own, and wait for it, so that the port is free again when this returns. A thread that
+    /// couldn't be woken is left, never waited on: it ends at the next connection it takes.
     fn drop(&mut self) {
         self.stop.store(true, std::sync::atomic::Ordering::SeqCst);
-        let _ = TcpStream::connect_timeout(&std::net::SocketAddr::from(([127, 0, 0, 1], self.port)), std::time::Duration::from_secs(2));
-        if let Some(thread) = self.thread.take() {
+        if wake(self.port)
+            && let Some(thread) = self.thread.take()
+        {
             let _ = thread.join();
         }
+    }
+}
+
+/// Connect to `port` of 127.0.0.1, to wake a thread blocked in `accept` there. When every local
+/// port is taken (many test runs at once leave thousands closing), the connection can't be made
+/// at first: try again as ports come free, for two seconds at most.
+fn wake(port: u16) -> bool {
+    let to = std::net::SocketAddr::from(([127, 0, 0, 1], port));
+    let until = std::time::Instant::now() + std::time::Duration::from_secs(2);
+    let mut pause = std::time::Duration::from_millis(10);
+    loop {
+        if TcpStream::connect_timeout(&to, std::time::Duration::from_secs(2)).is_ok() {
+            return true;
+        }
+        if std::time::Instant::now() + pause > until {
+            return false;
+        }
+        std::thread::sleep(pause);
+        pause = (pause * 2).min(std::time::Duration::from_millis(500));
     }
 }
 

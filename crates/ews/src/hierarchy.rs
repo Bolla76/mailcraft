@@ -11,6 +11,7 @@
 //! slice's, and the count is told once per run (E7), never its name.
 
 use mailcraft_model::FolderKind;
+use mailcraft_model::listed_folder_name;
 use mailcraft_model::sync::GraphFolder;
 
 use crate::error::Error;
@@ -21,8 +22,6 @@ use crate::xml::Node;
 
 /// Most folders one answer is read for.
 pub const MAX_FOLDERS: usize = 20_000;
-/// The longest folder name kept, in characters.
-pub(crate) const MAX_NAME: usize = 255;
 
 /// The request `SyncFolderHierarchy` of the mail folders, from `state` (empty: from the start).
 #[derive(Clone, PartialEq, Eq)]
@@ -110,7 +109,15 @@ impl SyncFolderHierarchy {
         let node = message.ok()?;
         let state = node.child_in(MESSAGES, "SyncState").map(|n| n.text.trim().to_owned()).filter(|s| !s.is_empty()).ok_or(Error::Unexpected)?;
         // (Absent, the server has no more to say.)
-        let last = node.child_in(MESSAGES, "IncludesLastFolderInRange").is_none_or(|n| n.text.trim() != "false");
+        // (Present, it is an `xs:boolean`, #3001, whose white space collapses, so spaces around it
+        // are trimmed; its letter case is ignored, as a leniency. Only `true` or `1` ends the list:
+        // `false`, `0` and any other text say more pages follow. A list cut short would let a read
+        // afresh take away here, and the check before a folder is deleted for good miss, what its
+        // later pages hold; one read on stops at its caller's most pages.)
+        let last = node.child_in(MESSAGES, "IncludesLastFolderInRange").is_none_or(|n| {
+            let flag = n.text.trim();
+            flag == "1" || flag.eq_ignore_ascii_case("true")
+        });
         let mut page = HierarchyPage { state, last, ..HierarchyPage::default() };
         let Some(changes) = node.child_in(MESSAGES, "Changes") else { return Ok(page) };
         for change in changes.children.iter().filter(|c| *c.namespace == *TYPES) {
@@ -167,11 +174,15 @@ fn read_folder(change: &Node) -> Read {
     let Some(id) = folder.child_in(TYPES, "FolderId").and_then(|id| id.attribute("Id")).and_then(FolderId::new) else {
         return unreadable();
     };
-    let name: String =
-        folder.child_in(TYPES, "DisplayName").map(|n| n.text.trim().chars().filter(|c| !c.is_control()).take(MAX_NAME).collect()).unwrap_or_default();
-    if name.is_empty() {
+    // (As every server's folder name is kept, #454: a line break or a tab parts words, another
+    // control character goes, and one of nothing that shows is "Folder".)
+    let Some(own) = folder.child_in(TYPES, "DisplayName").map(|n| n.text.as_str()) else {
         return unreadable();
-    }
+    };
+    let Some(name) = listed_folder_name(own) else {
+        return unreadable();
+    };
+    let name_cleaned = name != own;
     let count = |name: &str| folder.child_in(TYPES, name).and_then(|n| n.text.trim().parse::<u32>().ok());
     let (total, unread) = (count("TotalCount"), count("UnreadCount"));
     Read::Folder(GraphFolder {
@@ -183,5 +194,10 @@ fn read_folder(change: &Node) -> Read {
         unread: unread.unwrap_or(0),
         counted: total.is_some() && unread.is_some(),
         well_known: false,
+        name_cleaned,
     })
 }
+
+#[cfg(test)]
+#[path = "hierarchy_tests.rs"]
+pub(crate) mod hierarchy_tests;

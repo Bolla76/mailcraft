@@ -299,7 +299,7 @@ fn condition(v: &Value) -> Result<Condition, CmdError> {
         "category" => {
             // (A name longer than a category's is refused, not cut: an exception for it would never hold.)
             let names: Vec<String> =
-                words_of(v, "categories", MAX_WORD, Words::Categories)?.iter().map(|c| category_name(c)).collect::<Result<_, _>>()?;
+                words_of(v, "categories", MAX_WORD, Words::Categories)?.iter().map(|c| rule_category(c)).collect::<Result<_, _>>()?;
             if names.is_empty() {
                 return Err(bad("category needs a category name"));
             }
@@ -353,7 +353,7 @@ fn action(s: &Session, v: &Value) -> Result<Action, CmdError> {
     Ok(match kind {
         "moveTo" => Action::MoveTo(folder()?),
         "copyTo" => Action::CopyTo(folder()?),
-        "categorize" => Action::Categorize(category_name(p::str(v, "value").unwrap_or(""))?),
+        "categorize" => Action::Categorize(rule_category(p::str(v, "value").unwrap_or(""))?),
         "flag" => alone(v, kind, Action::Flag)?,
         "flagFor" => {
             Action::FlagFor(FlagDue::parse(p::str(v, "value").unwrap_or("")).ok_or_else(|| bad("flagFor is today, tomorrow, thisWeek or nextWeek"))?)
@@ -371,11 +371,11 @@ fn action(s: &Session, v: &Value) -> Result<Action, CmdError> {
 
 /// A category's name as a rule keeps it: one longer than a name can be is refused, not cut, as a
 /// category of that name would be another (#566).
-fn category_name(name: &str) -> Result<String, CmdError> {
-    if name.trim().chars().filter(|c| !c.is_control()).count() > MAX_NAME {
+fn rule_category(name: &str) -> Result<String, CmdError> {
+    if mailcraft_model::remote::is_category_name_cut(name) {
         return Err(bad(format!("a category's name is at most {MAX_NAME} characters")));
     }
-    clean_name(name).ok_or_else(|| bad("a category needs a name"))
+    mailcraft_model::remote::category_name(name).ok_or_else(|| bad("a category needs a name"))
 }
 
 /// A condition or an action that is a yes or no, which takes no `value`: one given `false` (or a
@@ -820,10 +820,13 @@ fn run_on(s: &mut Session, folder: Id, only: Option<Id>) -> usize {
         .count()
 }
 
+/// A message as it was and as it is with its header block in memory ([`bring_in_header`]).
+pub(super) type Brought = (Arc<Message>, Arc<Message>);
+
 /// Message `id` as it was and as it is with its header block brought in, put in its place in the
 /// mailbox for the rules to read; `None` when the block is in memory already, or can't be read
 /// (a rule that looks in it then can't tell of the message, `Condition::unread_in`).
-fn bring_in_header(s: &mut Session, id: Id) -> Option<(Arc<Message>, Arc<Message>)> {
+pub(super) fn bring_in_header(s: &mut Session, id: Id) -> Option<Brought> {
     let was = s.mailbox.messages.get(&id).filter(|m| !m.header_block.is_loaded())?.clone();
     let whole = s.with_header_block(was.clone());
     if !whole.header_block.is_loaded() {
@@ -835,7 +838,7 @@ fn bring_in_header(s: &mut Session, id: Id) -> Option<(Arc<Message>, Arc<Message
 
 /// The header block [`bring_in_header`] brought in, let go of again: message `id` as it was when
 /// the rules left it alone, and else with its block kept outside as before.
-fn let_go_of_header(s: &mut Session, id: Id, (was, whole): (Arc<Message>, Arc<Message>)) {
+pub(super) fn let_go_of_header(s: &mut Session, id: Id, (was, whole): Brought) {
     let Some(now) = s.mailbox.messages.get(&id) else { return };
     if Arc::ptr_eq(now, &whole) {
         s.mailbox.messages.insert(id, was);

@@ -271,6 +271,18 @@ fn a_drafts_table_with_every_cell_empty_does_not_come_back() {
     assert!(!saved.contains("<table"), "{saved}");
 }
 
+/// A draft's table whose blank cells carry padding of their own is no grid either: the spacers the
+/// reading pane keeps (#2163) give the composer nothing to write in.
+#[test]
+fn a_drafts_table_of_padded_blank_cells_does_not_come_back() {
+    let cell = r#"<td colspan="1" rowspan="1" align="left" style="padding:4px"></td>"#;
+    let html = format!(
+        r#"<table data-mailcraft-grid="1" border="1" cellpadding="4" cellspacing="0" style="border-collapse:collapse"><tr>{cell}{cell}</tr><tr>{cell}{cell}</tr></table>"#
+    );
+    let saved = to_html(&from_html_with_pictures(&html, &mut |_| None));
+    assert!(!saved.contains("<table"), "{saved}");
+}
+
 /// Cells whose text the reading pane hides give the table sent no shape of theirs: no spans, no
 /// header cell, no empty rows.
 #[test]
@@ -311,7 +323,7 @@ fn cells_are_read_without_a_copy_of_the_pictures_to_take() {
     let html = format!(r#"<table data-mailcraft-grid="1">{}</table>"#, row.repeat(MAX_PASTED_CELLS / 8));
     let blocks = mailcraft_html::parse_text_with_tables(&html, Some(super::safe_link));
     let claimed: super::Claimed = (0..1_000_000).map(|id| (id, 1)).collect();
-    let mut reader = super::Reader { out: Vec::new(), claimed, copies: usize::MAX, tables: true, keep_breaks: true, lines: 0 };
+    let mut reader = super::Reader { out: Vec::new(), claimed, copies: usize::MAX, tables: true, short: false, keep_breaks: true, lines: 0 };
     let started = std::time::Instant::now();
     reader.blocks(&blocks);
     assert!(started.elapsed() < std::time::Duration::from_secs(5), "took {:?}", started.elapsed());
