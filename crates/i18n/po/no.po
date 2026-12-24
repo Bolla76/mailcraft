@@ -28385,7 +28385,7 @@ msgstr "denne nedlastingen var for en annen konto, ikke for {name}"
 #: crates/engine/src/cmd/compose.rs
 
 msgid "this draft is kept Encrypted to your own key, and opening a draft kept Encrypted to edit isn't possible in this version of MailCraft yet: what you wrote is safe here, and it can still be deleted"
-msgstr "dette utkastet er lagret kryptert med din egen nøkkel, og å åpne et kryptert utkast for redigering er ikke mulig i denne versjonen av MailCraft ennå: det du skrev, er trygt her, og det kan fortsatt slettes"
+msgstr "dette utkastet er lagret kryptert med din egen nøkkel, og å åpne et kryptert utkast for redigering er ikke mulig i denne versjonen av MailCraft ennå: det du skrev, er sikkert her, og det kan fortsatt slettes"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
