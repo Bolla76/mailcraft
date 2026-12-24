@@ -32077,12 +32077,6 @@ msgstr "{name} a partagé un calendrier avec vous."
 msgid "{name} shared a calendar with you. It is in your calendar list."
 msgstr "{name} a partagé un calendrier avec vous. Il figure dans votre liste de calendriers."
 
-#. what a command says
-#: crates/engine/src/cmd/folder.rs
-#, fuzzy
-msgid "{name} stays at the top of its account's folders"
-msgstr "{name} reste en haut des dossiers du compte"
-
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
@@ -33705,6 +33699,10 @@ msgstr "−Bin"
 #: crates/ui-egui/src/credits.rs
 msgid "−Lines"
 msgstr "−Lignes"
+
+#, fuzzy
+#~ msgid "{name} stays at the top of its account's folders"
+#~ msgstr "{name} reste en haut des dossiers du compte"
 
 #, fuzzy
 #~ msgid "An encrypted mailbox was kept here, and its encrypted content is still beside it. But its file is gone, or another one that isn't encrypted is in its place. A cloud drive may not have brought it here yet, or someone may have replaced it."
