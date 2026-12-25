@@ -24,6 +24,9 @@ pub fn specs() -> Vec<CommandSpec> {
         CommandSpec::new("tasks.complete", "Mark Complete", "Home › Manage Task", complete)
             .params(r#"{"value"?: bool (default: toggle), "id"?: number} — a task that repeats makes the next one, which the answer has as `next`"#)
             .selection(needs_task),
+        CommandSpec::new("tasks.recurrence", "Recurrence", "Home › Manage Task", recurrence)
+            .params(r#"{"recurrence": the rule as in tasks.new | null (it no longer repeats), "id"?: number}"#)
+            .selection(needs_repeatable),
         CommandSpec::new("tasks.select", "Select Task", "Tasks", select).pure().params(r#"{"id": number | null} (null selects nothing; anything else that isn't an id is refused)"#),
         CommandSpec::new("tasks.get", "Get Task", "Tasks", get).pure().params(ONE),
         CommandSpec::new("tasks.statusReport", "Send Status Report", "Home › Manage Task", status::report)
@@ -46,8 +49,20 @@ pub fn specs() -> Vec<CommandSpec> {
 const ONE: &str = r#"{"id"?: number} (default: the selected task). An `id` that names nothing (null, text, 0, a fraction) is refused"#;
 const TASK: &str = r#"{"title": string, "notes"?: string, "due"?: "YYYY-MM-DD" | null, "start"?: "YYYY-MM-DD" | null, "importance"?: "low"|"normal"|"high", "categories"?: [string], "reminder"?: "YYYY-MM-DDTHH:MM" | null, "recurrence"?: {"freq": "daily"|"weekly"|"monthly"|"yearly", "interval"?: n, "byDay"?: ["mon",…], "nth"?: 1-5|-1, "count"?: n, "until"?: "YYYY-MM-DD"} | null, "account"?: number} — `recurrence`: it repeats from its due date (default: today; moved to the rule's first day, `start` and `reminder` with it) and completing it makes the next one, from today on; only for a task on this computer. `account`: the account whose To Do keeps it, 0 for this computer (default: whose tasks the list shows; with all of them, where the last one was put; if nobody has said, it stays here and can be offered to an account later). The list moves to show it"#;
 
+const ONLY_HERE: &str = "only a task on this computer can repeat, not one in Microsoft To Do";
+const NOT_DONE: &str = "a completed task can't repeat";
+
 fn needs_task(s: &Session) -> Option<&'static str> {
     if s.sel.task.is_none() { Some("select a task first") } else { None }
+}
+
+fn needs_repeatable(s: &Session) -> Option<&'static str> {
+    match s.sel.task.and_then(|id| s.mailbox.task(id)) {
+        None => Some("select a task first"),
+        Some(t) if !t.origin.is_local() => Some(ONLY_HERE),
+        Some(t) if t.is_complete() => Some(NOT_DONE),
+        Some(_) => None,
+    }
 }
 
 fn target(s: &Session, v: &Value) -> Result<Id, CmdError> {
@@ -87,10 +102,10 @@ fn apply_recurrence(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError
         Some(rule) => {
             let rule = super::calendar::parse_recurrence(rule, t.repeat.as_ref().map(|series| &series.rule))?;
             if !t.origin.is_local() {
-                return Err(fail("only a task on this computer can repeat, not one in Microsoft To Do"));
+                return Err(fail(ONLY_HERE));
             }
             if t.is_complete() {
-                return Err(fail("a completed task can't repeat"));
+                return Err(fail(NOT_DONE));
             }
             let going_on = t.repeat.as_ref().filter(|_| v.get("due").is_none()).and_then(|series| series.ending_as(&rule));
             if going_on.is_some() {
@@ -273,6 +288,12 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
     t.local_only = t.kept_here;
     *s.mailbox.task_mut(id)? = t;
     Ok(json!({"id": id}))
+}
+
+/// `tasks.edit` of how it repeats, and nothing else.
+fn recurrence(s: &mut Session, v: &Value) -> CmdResult {
+    let rule = v.get("recurrence").ok_or_else(|| bad("`recurrence` is a rule, or null for none"))?;
+    edit(s, &json!({"id": target(s, v)?, "recurrence": rule}))
 }
 
 fn delete(s: &mut Session, v: &Value) -> CmdResult {

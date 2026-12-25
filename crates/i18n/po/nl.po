@@ -16038,8 +16038,8 @@ msgstr "Herstelsleutel"
 msgid "Recovery key"
 msgstr "Herstelsleutel"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Recurrence"
 msgstr "Terugkeerpatroon"
@@ -20199,6 +20199,12 @@ msgstr "Deze sleutel van de kaart halen"
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 msgid "Task"
 msgstr "Taak"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Task Recurrence"
+msgstr "Terugkeerpatroon van taak"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs

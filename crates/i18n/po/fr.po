@@ -15951,8 +15951,8 @@ msgstr "Clé de récupération"
 msgid "Recovery key"
 msgstr "Clé de récupération"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Recurrence"
 msgstr "Périodicité"
@@ -20183,6 +20183,12 @@ msgstr "Retirer cette clé de la carte"
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 msgid "Task"
 msgstr "Tâche"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Task Recurrence"
+msgstr "Récurrence de la tâche"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs

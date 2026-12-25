@@ -16515,8 +16515,8 @@ msgstr "Klucz odzyskiwania"
 msgid "Recovery key"
 msgstr "Klucz odzyskiwania"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Recurrence"
 msgstr "Cykliczność"
@@ -20817,6 +20817,12 @@ msgstr "Usuń ten klucz z karty"
 #, fuzzy
 msgid "Task"
 msgstr "Zadanie"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Task Recurrence"
+msgstr "Cykliczność zadania"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs

@@ -133,3 +133,185 @@ fn hostile_text_goes_through_without_harm() {
     let id = s.run(command, &params).unwrap()["id"].as_u64().unwrap();
     assert!(s.mailbox.task(id).unwrap().title.chars().count() <= 500);
 }
+
+/// A task due on Friday 2026-10-16 that repeats weekly, edited: its session, id and form.
+fn repeating(rule: Value) -> (Session, Id, TaskForm) {
+    let mut s = session();
+    let id = s.run("tasks.new", &json!({"title": "Water the plants", "due": "2026-10-16", "recurrence": rule})).unwrap()["id"].as_u64().unwrap();
+    let f = TaskForm::edit(&s, &json!({"id": id})).unwrap();
+    (s, id, f)
+}
+
+/// The dialog opened, changed by `change` and left with OK.
+fn answer(f: &mut TaskForm, change: impl FnOnce(&mut RecurrenceDialog)) {
+    f.open_recurrence();
+    let mut dialog = f.recurrence.take().unwrap();
+    change(&mut dialog);
+    f.apply_recurrence(&dialog);
+}
+
+#[test]
+fn a_new_task_repeats_as_the_dialog_says() {
+    let mut s = session();
+    let mut f = TaskForm::new(&s, &json!({"title": "Back up", "due": "2026-10-16"}));
+    assert_eq!(f.recurrence_line(), None);
+    // What it offers: every week, on the due date's own day.
+    answer(&mut f, |_| {});
+    assert_eq!(f.recurrence_line().as_deref(), Some("Every week on Friday, from Oct 16, 2026"));
+    assert!(f.dirty());
+    // Due another day before it is saved, the rule goes along.
+    f.due = "2026-10-20".into();
+    f.due_changed();
+    assert_eq!(f.recurrence_line().as_deref(), Some("Every week on Tuesday, from Oct 20, 2026"));
+    let (command, params) = f.command();
+    let id = s.run(command, &params).unwrap()["id"].as_u64().unwrap();
+    let t = s.mailbox.task(id).unwrap();
+    assert_eq!((t.due, t.repeat.as_ref().map(|r| r.first)), (Date::new(2026, 10, 20), Date::new(2026, 10, 20)));
+    // With no due date it starts today, a Wednesday.
+    let mut f = TaskForm::new(&s, &json!({"title": "Stretch"}));
+    answer(&mut f, |d| d.repeat.days = vec![mailcraft_time::Weekday::Thu]);
+    assert_eq!(f.due, "2026-10-15");
+}
+
+#[test]
+fn an_untouched_rule_is_not_sent() {
+    let (mut s, id, mut f) = repeating(json!({"freq": "weekly", "byDay": ["fri"], "count": 5}));
+    answer(&mut f, |_| {});
+    assert!(!f.dirty() && !f.rule_changed());
+    // Due another day, this one alone moves.
+    f.due = "2026-10-18".into();
+    f.due_changed();
+    assert_eq!(f.command().1, json!({"id": id, "due": "2026-10-18"}));
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    let t = s.mailbox.task(id).unwrap();
+    assert_eq!((t.due, t.repeat.as_ref().map(|r| r.day)), (Date::new(2026, 10, 18), Date::new(2026, 10, 16)));
+}
+
+#[test]
+fn another_end_keeps_the_series_and_another_pattern_goes_on_from_the_due_date() {
+    let (mut s, id, _) = repeating(json!({"freq": "monthly"}));
+    // The second of the series, a month on.
+    let next = s.run("tasks.complete", &json!({"id": id})).unwrap()["next"].as_u64().unwrap();
+    let first = Date::new(2026, 10, 16);
+    assert_eq!(s.mailbox.task(next).unwrap().due, Date::new(2026, 11, 16));
+    let mut f = TaskForm::edit(&s, &json!({"id": next})).unwrap();
+    answer(&mut f, |d| (d.repeat.ends, d.repeat.count) = (super::super::event::Ends::After, 6));
+    let (command, params) = f.command();
+    assert!(params.get("due").is_none(), "{params}");
+    s.run(command, &params).unwrap();
+    let repeat = s.mailbox.task(next).unwrap().repeat.clone().unwrap();
+    assert_eq!((Some(repeat.first), Some(repeat.day), repeat.rule.count), (first, Date::new(2026, 11, 16), Some(6)));
+    // Every other month: from the date it has come to, not from the one the series began on.
+    let mut f = TaskForm::edit(&s, &json!({"id": next})).unwrap();
+    answer(&mut f, |d| d.repeat.interval = 2);
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    let t = s.mailbox.task(next).unwrap();
+    assert_eq!((t.due, t.repeat.as_ref().map(|r| r.first)), (Date::new(2026, 11, 16), Date::new(2026, 11, 16)));
+}
+
+#[test]
+fn the_same_rule_from_another_day_starts_again() {
+    let (mut s, id, mut f) = repeating(json!({"freq": "daily", "interval": 3}));
+    answer(&mut f, |d| d.start = "2026-10-20".into());
+    assert!(f.dirty());
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    let t = s.mailbox.task(id).unwrap();
+    assert_eq!((t.due, t.repeat.as_ref().map(|r| r.first)), (Date::new(2026, 10, 20), Date::new(2026, 10, 20)));
+}
+
+#[test]
+fn a_rule_is_removed_and_only_an_open_task_here_can_have_one() {
+    let (mut s, id, mut f) = repeating(json!({"freq": "daily"}));
+    f.repeat = Repeat::default();
+    assert_eq!(f.command().1, json!({"id": id, "recurrence": null}));
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    assert_eq!(s.mailbox.task(id).unwrap().repeat, None);
+    s.run("tasks.complete", &json!({"id": id})).unwrap();
+    let mut f = TaskForm::edit(&s, &json!({"id": id})).unwrap();
+    f.open_recurrence();
+    assert!(!f.modal());
+    let mut f = TaskForm::new(&s, &json!({"title": "x", "account": 7}));
+    f.open_recurrence();
+    assert!(!f.modal());
+}
+
+#[test]
+fn start_and_reminder_come_along_when_the_dialog_moves_the_due_date() {
+    let mut s = session();
+    let task = json!({"title": "Pay the rent", "due": "2026-10-16", "start": "2026-10-15", "reminder": "2026-10-16T09:00"});
+    let id = s.run("tasks.new", &task).unwrap()["id"].as_u64().unwrap();
+    let mut f = TaskForm::edit(&s, &json!({"id": id})).unwrap();
+    answer(&mut f, |d| {
+        d.repeat.freq = Some(mailcraft_model::Freq::Monthly);
+        d.day = 31;
+    });
+    assert_eq!((f.due.as_str(), f.start.as_str(), f.remind_date.as_str()), ("2026-10-31", "2026-10-30", "2026-10-31"));
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    let t = s.mailbox.task(id).unwrap();
+    assert_eq!((t.due, t.start), (Date::new(2026, 10, 31), Date::new(2026, 10, 30)));
+    assert_eq!(t.reminder.map(|r| s.local(r).iso()).as_deref(), Some("2026-10-31T09:00:00"));
+}
+
+#[test]
+fn another_end_keeps_a_series_whose_rule_names_no_day() {
+    for rule in [json!({"freq": "weekly", "count": 5}), json!({"freq": "monthly", "nth": 3, "count": 5})] {
+        let (mut s, id, _) = repeating(rule);
+        let next = s.run("tasks.complete", &json!({"id": id})).unwrap()["next"].as_u64().unwrap();
+        let mut f = TaskForm::edit(&s, &json!({"id": next})).unwrap();
+        answer(&mut f, |d| d.repeat.count = 6);
+        let (command, params) = f.command();
+        s.run(command, &params).unwrap();
+        let repeat = s.mailbox.task(next).unwrap().repeat.clone().unwrap();
+        assert_eq!((Some(repeat.first), repeat.rule.count), (Date::new(2026, 10, 16), Some(6)));
+    }
+}
+
+#[test]
+fn a_due_date_typed_before_the_dialog_opens_stays() {
+    let (_, _, mut f) = repeating(json!({"freq": "weekly", "byDay": ["fri"]}));
+    f.due = "2026-10-20".into();
+    f.due_changed();
+    answer(&mut f, |d| (d.repeat.ends, d.repeat.count) = (super::super::event::Ends::After, 5));
+    assert_eq!(f.due, "2026-10-20");
+    assert_eq!(f.recurrence_line().as_deref(), Some("Every week on Tuesday, 5 times, from Oct 20, 2026"));
+}
+
+/// The start and the reminder stay as far before the due date, whatever is changed first.
+#[test]
+fn a_moved_due_date_and_then_another_pattern_bring_start_and_reminder_along() {
+    let (mut s, id, _) = repeating(json!({"freq": "weekly", "byDay": ["fri"]}));
+    s.run("tasks.edit", &json!({"id": id, "start": "2026-10-15", "reminder": "2026-10-16T09:00"})).unwrap();
+    let saved = |s: &mut Session, f: &TaskForm| {
+        let (command, params) = f.command();
+        s.run(command, &params).unwrap();
+        let t = s.mailbox.task(id).unwrap();
+        (t.due.unwrap().iso(), t.start.unwrap().iso(), s.wall_at(t.reminder.unwrap()).iso())
+    };
+    let days = |due: &str, start: &str, reminder: &str| (due.to_string(), start.to_string(), format!("{reminder}T09:00:00"));
+    let mut f = TaskForm::edit(&s, &json!({"id": id})).unwrap();
+    f.due = "2026-10-20".into();
+    f.due_changed();
+    answer(&mut f, |d| d.repeat.days = vec![mailcraft_time::Weekday::Thu]);
+    assert_eq!(saved(&mut s, &f), days("2026-10-22", "2026-10-21", "2026-10-22"));
+    // The due date alone.
+    let mut f = TaskForm::edit(&s, &json!({"id": id})).unwrap();
+    f.due = "2026-10-26".into();
+    f.due_changed();
+    assert_eq!(saved(&mut s, &f), days("2026-10-26", "2026-10-25", "2026-10-26"));
+}
+
+#[test]
+fn a_new_task_for_an_account_leaves_the_rule_out() {
+    let s = session();
+    let mut f = TaskForm::new(&s, &json!({"title": "Back up", "due": "2026-10-16"}));
+    answer(&mut f, |_| {});
+    f.place = Some(7);
+    assert!(f.command().1.get("recurrence").is_none());
+    f.place = Some(0);
+    assert!(f.command().1.get("recurrence").is_some());
+}

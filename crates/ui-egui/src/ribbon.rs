@@ -847,6 +847,7 @@ pub(crate) fn move_params(app: &MailApp) -> Value {
 fn home_tasks(app: &MailApp) -> Tab {
     let task = app.session.sel.task.and_then(|id| app.session.mailbox.task(id));
     let done = task.is_some_and(|x| x.is_complete());
+    let repeats = task.is_some_and(|x| x.repeat.is_some());
     let importance = task.map(|x| x.importance);
     let today = app.session.today();
     let to_friday = (4 - i64::from(today.weekday().index())).max(0);
@@ -869,6 +870,7 @@ fn home_tasks(app: &MailApp) -> Tab {
             vec![
                 Item::big("complete", "Mark\nComplete", "tasks.complete", no()).checked(done).at(2, 2),
                 Item::big("edit", "Edit\nTask", "tasks.edit", no()).at(2, 3),
+                Item::big("recurrence", "Recurrence", "tasks.recurrence", no()).checked(repeats).at(2, 5),
                 Item::big("mail", "Send Status\nReport", "tasks.statusReport", no()).at(2, 4),
             ],
         ),

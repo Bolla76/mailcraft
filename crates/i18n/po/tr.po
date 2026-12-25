@@ -16490,8 +16490,8 @@ msgstr "Kurtarma Anahtarı"
 msgid "Recovery key"
 msgstr "Kurtarma anahtarı"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Recurrence"
 msgstr "Yineleme"
@@ -20788,6 +20788,12 @@ msgstr "Bu anahtarı karttan kaldır"
 #, fuzzy
 msgid "Task"
 msgstr "Görev"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Task Recurrence"
+msgstr "Görev Yinelemesi"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs

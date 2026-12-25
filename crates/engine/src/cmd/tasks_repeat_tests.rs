@@ -325,3 +325,15 @@ fn another_end_keeps_a_series_whose_rule_names_no_day() {
     s.run("tasks.edit", &json!({"id": next, "recurrence": {"freq": "weekly", "byDay": ["fri"], "count": 6}})).unwrap();
     assert_eq!(s.mailbox.task(next).unwrap().repeat.as_ref().map(|r| r.first), Date::new(2026, 10, 16));
 }
+
+#[test]
+fn the_recurrence_command_sets_and_removes_the_rule_alone() {
+    let mut s = Session::at(crate::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0);
+    let id = s.run("tasks.new", &json!({"title": "Back up", "due": "2026-10-16"})).unwrap()["id"].as_u64().unwrap();
+    s.run("tasks.recurrence", &json!({"id": id, "recurrence": {"freq": "weekly"}, "title": "Not this"})).unwrap();
+    let t = s.mailbox.task(id).unwrap();
+    assert!(t.repeat.is_some() && t.title == "Back up");
+    assert!(s.run("tasks.recurrence", &json!({"id": id})).is_err(), "it says nothing");
+    s.run("tasks.recurrence", &json!({"id": id, "recurrence": null})).unwrap();
+    assert!(s.mailbox.task(id).unwrap().repeat.is_none());
+}

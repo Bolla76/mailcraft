@@ -16487,8 +16487,8 @@ msgstr "מפתח שחזור"
 msgid "Recovery key"
 msgstr "מפתח שחזור"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Recurrence"
 msgstr "חזרה"
@@ -20785,6 +20785,12 @@ msgstr "הסרת מפתח זה מכרטיס איש הקשר"
 #, fuzzy
 msgid "Task"
 msgstr "משימה"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Task Recurrence"
+msgstr "משימה חוזרת"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
