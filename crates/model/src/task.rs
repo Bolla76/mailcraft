@@ -57,7 +57,7 @@ pub struct Task {
     #[serde(skip_serializing_if = "String::is_empty")]
     pub imported: String,
     /// How it repeats: once it is complete, the next one is made ([`Task::next`]). Only for a
-    /// to-do of this computer: nothing of it goes to a server.
+    /// to-do of this computer: a server is never told the rule.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub repeat: Option<TaskRepeat>,
 }
@@ -80,6 +80,13 @@ impl TaskRepeat {
     pub fn starting(rule: Recurrence, from: Date) -> Option<TaskRepeat> {
         let first = rule.dates(from, from, LAST_DAY, &[]).into_iter().next()?;
         Some(TaskRepeat { rule, first, day: first })
+    }
+
+    /// The same series with `rule`, when that only ends it at another time: the days stay the ones
+    /// they were.
+    pub fn ending_as(&self, rule: &Recurrence) -> Option<TaskRepeat> {
+        let endless = |rule: &Recurrence| Recurrence { count: None, until: None, ..rule.clone() };
+        (endless(&self.rule) == endless(rule)).then(|| TaskRepeat { rule: rule.clone(), ..self.clone() })
     }
 
     /// The day after this one that comes next, none before `today`: the days missed are left out

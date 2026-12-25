@@ -683,8 +683,8 @@ impl Recurrence {
         let behind = match self.freq {
             Freq::Daily => start.days_until(from) / self.step(),
             Freq::Weekly => start.days_until(from) / (7 * self.step()),
-            Freq::Monthly => (i64::from(from.year - start.year) * 12 + i64::from(from.month) - i64::from(start.month)) / self.step(),
-            Freq::Yearly => i64::from(from.year - start.year) / self.step(),
+            Freq::Monthly => ((i64::from(from.year) - i64::from(start.year)) * 12 + i64::from(from.month) - i64::from(start.month)) / self.step(),
+            Freq::Yearly => (i64::from(from.year) - i64::from(start.year)) / self.step(),
         };
         let skip = (behind - 1).max(0);
         // The start that the rule doesn't name comes before all its days.

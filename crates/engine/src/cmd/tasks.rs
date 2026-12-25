@@ -44,7 +44,7 @@ pub fn specs() -> Vec<CommandSpec> {
 }
 
 const ONE: &str = r#"{"id"?: number} (default: the selected task). An `id` that names nothing (null, text, 0, a fraction) is refused"#;
-const TASK: &str = r#"{"title": string, "notes"?: string, "due"?: "YYYY-MM-DD" | null, "start"?: "YYYY-MM-DD" | null, "importance"?: "low"|"normal"|"high", "categories"?: [string], "reminder"?: "YYYY-MM-DDTHH:MM" | null, "recurrence"?: {"freq": "daily"|"weekly"|"monthly"|"yearly", "interval"?: n, "byDay"?: ["mon",…], "nth"?: 1-5|-1, "count"?: n, "until"?: "YYYY-MM-DD"} | null, "account"?: number} — `recurrence`: it repeats from its due date (default: today; moved to the rule's first day) and completing it makes the next one, from today on; only for a task on this computer. `account`: the account whose To Do keeps it, 0 for this computer (default: whose tasks the list shows; with all of them, where the last one was put; if nobody has said, it stays here and can be offered to an account later). The list moves to show it"#;
+const TASK: &str = r#"{"title": string, "notes"?: string, "due"?: "YYYY-MM-DD" | null, "start"?: "YYYY-MM-DD" | null, "importance"?: "low"|"normal"|"high", "categories"?: [string], "reminder"?: "YYYY-MM-DDTHH:MM" | null, "recurrence"?: {"freq": "daily"|"weekly"|"monthly"|"yearly", "interval"?: n, "byDay"?: ["mon",…], "nth"?: 1-5|-1, "count"?: n, "until"?: "YYYY-MM-DD"} | null, "account"?: number} — `recurrence`: it repeats from its due date (default: today; moved to the rule's first day, `start` and `reminder` with it) and completing it makes the next one, from today on; only for a task on this computer. `account`: the account whose To Do keeps it, 0 for this computer (default: whose tasks the list shows; with all of them, where the last one was put; if nobody has said, it stays here and can be offered to an account later). The list moves to show it"#;
 
 fn needs_task(s: &Session) -> Option<&'static str> {
     if s.sel.task.is_none() { Some("select a task first") } else { None }
@@ -92,10 +92,15 @@ fn apply_recurrence(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError
             if t.is_complete() {
                 return Err(fail("a completed task can't repeat"));
             }
-            let repeat = TaskRepeat::starting(rule, t.due.unwrap_or_else(|| s.today())).ok_or_else(|| bad("`recurrence` gives no day"))?;
-            let days = t.move_due(repeat.day);
-            t.reminder = t.reminder.map(|at| days_later(s, at, days));
-            t.repeat = Some(repeat);
+            let going_on = t.repeat.as_ref().filter(|_| v.get("due").is_none()).and_then(|series| series.ending_as(&rule));
+            if going_on.is_some() {
+                t.repeat = going_on;
+            } else {
+                let repeat = TaskRepeat::starting(rule, t.due.unwrap_or_else(|| s.today())).ok_or_else(|| bad("`recurrence` gives no day"))?;
+                let days = t.move_due(repeat.day);
+                t.reminder = t.reminder.map(|at| days_later(s, at, days));
+                t.repeat = Some(repeat);
+            }
         }
         None => {}
     }
@@ -242,7 +247,21 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
         return Err(bad("a task stays in its account"));
     }
     let had = t.categories.clone();
+    let was_due = t.due;
     apply(s, &mut t, v)?;
+    // One that repeats is due another day: its start and reminder stay as far before it, for the
+    // ones that follow have them as this one does.
+    if t.repeat.is_some()
+        && let Some((was, due)) = was_due.zip(t.due)
+    {
+        let days = was.days_until(due);
+        if v.get("start").is_none() {
+            t.start = t.start.map(|start| start.add_days(days));
+        }
+        if v.get("reminder").is_none() {
+            t.reminder = t.reminder.map(|at| days_later(s, at, days));
+        }
+    }
     if t.title.is_empty() {
         return Err(fail("a task needs a title"));
     }

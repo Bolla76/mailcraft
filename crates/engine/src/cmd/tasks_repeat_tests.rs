@@ -126,15 +126,62 @@ fn a_series_keeps_its_day_and_ends_when_it_says() {
 #[test]
 fn a_due_date_moved_by_hand_leaves_the_series_where_it_was() {
     let mut s = session(d(2026, 12, 14));
-    let id = made(&mut s, json!({"title": "Bins", "due": "2026-12-14", "recurrence": {"freq": "weekly"}}));
+    let bins = json!({"title": "Bins", "start": "2026-12-13", "due": "2026-12-14", "reminder": "2026-12-14T07:00", "recurrence": {"freq": "weekly"}});
+    let id = made(&mut s, bins);
+    let dates = |s: &Session, id: Id| {
+        let t = s.mailbox.task(id).unwrap();
+        (t.start.unwrap(), t.due.unwrap(), s.local(t.reminder.unwrap()).iso())
+    };
     run(&mut s, "tasks.edit", json!({"id": id, "due": "2026-12-12"}));
+    assert_eq!(dates(&s, id), (d(2026, 12, 11), d(2026, 12, 12), "2026-12-12T07:00:00".into()));
     // Done early: not the same Monday again.
     let next = complete(&mut s, id).unwrap();
-    assert_eq!(due(&s, next), d(2026, 12, 21));
-    run(&mut s, "tasks.edit", json!({"id": next, "due": "2026-12-23"}));
+    assert_eq!(dates(&s, next), (d(2026, 12, 20), d(2026, 12, 21), "2026-12-21T07:00:00".into()));
+    // What the call gives is taken as it is.
+    run(&mut s, "tasks.edit", json!({"id": next, "due": "2026-12-23", "start": "2026-12-22", "reminder": "2026-12-23T07:00"}));
+    assert_eq!(dates(&s, next), (d(2026, 12, 22), d(2026, 12, 23), "2026-12-23T07:00:00".into()));
     on(&mut s, d(2026, 12, 23));
     let next = complete(&mut s, next).unwrap();
-    assert_eq!(due(&s, next), d(2026, 12, 28));
+    assert_eq!(dates(&s, next), (d(2026, 12, 27), d(2026, 12, 28), "2026-12-28T07:00:00".into()));
+    // One that doesn't repeat keeps its reminder where it is.
+    let once = made(&mut s, json!({"title": "Once", "start": "2026-12-13", "due": "2026-12-14", "reminder": "2026-12-14T07:00"}));
+    run(&mut s, "tasks.edit", json!({"id": once, "due": "2026-12-16"}));
+    assert_eq!(dates(&s, once), (d(2026, 12, 13), d(2026, 12, 16), "2026-12-14T07:00:00".into()));
+}
+
+#[test]
+fn a_series_given_another_end_goes_on_as_it_was() {
+    let mut s = session(d(2027, 1, 31));
+    let id = made(&mut s, json!({"title": "Rent", "due": "2027-01-31", "recurrence": {"freq": "monthly", "count": 3}}));
+    let id = complete(&mut s, id).unwrap();
+    assert_eq!(due(&s, id), d(2027, 2, 28));
+    let mut rule = run(&mut s, "tasks.get", json!({"id": id}))["recurrence"]["rule"].clone();
+    run(&mut s, "tasks.edit", json!({"id": id, "recurrence": rule}));
+    let last = s.mailbox.task(id).unwrap().next(d(2027, 2, 28)).unwrap();
+    assert_eq!((last.due, last.next(d(2027, 3, 31))), (Some(d(2027, 3, 31)), None), "still three times in all");
+    rule["count"] = Value::Null;
+    rule["until"] = json!("2027-04-30");
+    run(&mut s, "tasks.edit", json!({"id": id, "recurrence": rule}));
+    let mut days = Vec::new();
+    let mut at = s.mailbox.task(id).cloned();
+    while let Some(t) = at {
+        days.extend(t.due);
+        at = t.next(d(2027, 2, 28));
+    }
+    assert_eq!(days, [d(2027, 2, 28), d(2027, 3, 31), d(2027, 4, 30)]);
+}
+
+#[test]
+fn days_no_calendar_has_in_a_file_never_panic() {
+    let mut s = session(d(2026, 12, 16));
+    let odd = |year: i32| Date { year, month: 1, day: 1 };
+    for freq in [Freq::Daily, Freq::Weekly, Freq::Monthly, Freq::Yearly] {
+        for (first, day) in [(i32::MIN, 2026), (i32::MAX, 2026), (2026, i32::MIN), (2026, 9999), (i32::MIN, i32::MIN)] {
+            let repeat = Some(TaskRepeat { rule: Recurrence::every(freq), first: odd(first), day: odd(day) });
+            let id = s.mailbox.add_task(Task { title: "Odd".into(), repeat, ..Default::default() });
+            run(&mut s, "tasks.complete", json!({"id": id}));
+        }
+    }
 }
 
 #[test]
