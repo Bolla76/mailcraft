@@ -1,0 +1,260 @@
+// SPDX-FileCopyrightText: MailCraft contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Tasks that repeat (#3122): completing one makes the next.
+
+use mailcraft_model::{Freq, Id, LocalTasks, Recurrence, Task, TaskRepeat};
+use mailcraft_time::{Date, DateTime, Weekday};
+use proptest::prelude::*;
+use serde_json::{Value, json};
+
+use super::tasks_remote::local_task_count;
+use crate::Session;
+
+fn d(year: i32, month: u8, day: u8) -> Date {
+    Date::new(year, month, day).unwrap()
+}
+
+/// The sample at noon on `day`, UTC.
+fn session(day: Date) -> Session {
+    let now = DateTime { hour: 12, ..DateTime::at_midnight(day) }.to_timestamp(0);
+    Session::at(crate::sample::mailbox(now, 0), now, 0)
+}
+
+fn on(s: &mut Session, day: Date) {
+    s.clock.now = Some(DateTime { hour: 12, ..DateTime::at_midnight(day) }.to_timestamp(0));
+}
+
+fn run(s: &mut Session, id: &str, params: Value) -> Value {
+    s.run(id, &params).unwrap_or_else(|e| panic!("{id} {params}: {e}"))
+}
+
+fn made(s: &mut Session, params: Value) -> Id {
+    let mut params = params;
+    params["account"] = json!(0);
+    run(s, "tasks.new", params)["id"].as_u64().unwrap()
+}
+
+/// Completes it; the task that follows, if one does.
+fn complete(s: &mut Session, id: Id) -> Option<Id> {
+    run(s, "tasks.complete", json!({"id": id, "value": true}))["next"].as_u64()
+}
+
+fn due(s: &Session, id: Id) -> Date {
+    s.mailbox.task(id).unwrap().due.unwrap()
+}
+
+/// The due dates of the series, each completed on its day.
+fn series(params: Value, today: Date, most: usize) -> Vec<Date> {
+    let mut s = session(today);
+    let mut id = Some(made(&mut s, params));
+    let mut days = Vec::new();
+    while let Some(this) = id.filter(|_| days.len() < most) {
+        let day = due(&s, this);
+        days.push(day);
+        on(&mut s, day);
+        id = complete(&mut s, this);
+    }
+    days
+}
+
+#[test]
+fn completing_a_task_that_repeats_makes_the_next_one() {
+    let mut s = session(d(2026, 12, 14));
+    let id = made(
+        &mut s,
+        json!({"title": "Water the plants", "notes": "All of them", "due": "2026-12-14", "start": "2026-12-12", "reminder": "2026-12-14T09:00",
+            "importance": "high", "categories": ["Blue category"], "recurrence": {"freq": "weekly"}}),
+    );
+    let before = s.mailbox.tasks.len();
+    let next = complete(&mut s, id).unwrap();
+    assert_eq!(s.mailbox.tasks.len(), before + 1);
+    let (old, new) = (s.mailbox.task(id).unwrap(), s.mailbox.task(next).unwrap());
+    assert!(old.is_complete() && old.repeat.is_none() && old.due == Some(d(2026, 12, 14)));
+    assert_eq!((new.due, new.start, new.completed), (Some(d(2026, 12, 21)), Some(d(2026, 12, 19)), None));
+    assert_eq!((&new.title, &new.notes, new.importance, &new.categories), (&old.title, &old.notes, old.importance, &old.categories));
+    assert_eq!(s.local(new.reminder.unwrap()).iso(), "2026-12-21T09:00:00");
+    // What the answer says of it.
+    let told = run(&mut s, "tasks.get", json!({"id": next}));
+    assert_eq!((&told["recurrence"]["rule"]["freq"], &told["recurrence"]["text"]), (&json!("weekly"), &json!("Every week on Monday")));
+    // Done with already: marked incomplete and complete again, it makes no other.
+    run(&mut s, "tasks.complete", json!({"id": id, "value": false}));
+    assert_eq!(complete(&mut s, id), None);
+    assert_eq!(s.mailbox.tasks.len(), before + 1);
+}
+
+#[test]
+fn one_undo_takes_both_back() {
+    let mut s = session(d(2026, 12, 14));
+    let id = made(&mut s, json!({"title": "Backup", "due": "2026-12-14", "recurrence": {"freq": "daily"}}));
+    let before = s.mailbox.task(id).cloned();
+    let next = complete(&mut s, id).unwrap();
+    run(&mut s, "edit.undo", json!({}));
+    assert_eq!((s.mailbox.task(id).cloned(), s.mailbox.task(next)), (before, None));
+    run(&mut s, "edit.redo", json!({}));
+    assert!(s.mailbox.task(id).unwrap().is_complete() && s.mailbox.task(next).is_some());
+}
+
+#[test]
+fn a_long_overdue_task_gives_one_next_from_today_on() {
+    let mut s = session(d(2026, 12, 1));
+    let id = made(&mut s, json!({"title": "Report", "due": "2026-12-01", "recurrence": {"freq": "weekly"}}));
+    let daily = made(&mut s, json!({"title": "Pills", "due": "2026-12-01", "recurrence": {"freq": "daily"}}));
+    let before = s.mailbox.tasks.len();
+    on(&mut s, d(2026, 12, 25));
+    let (next, today) = (complete(&mut s, id).unwrap(), complete(&mut s, daily).unwrap());
+    assert_eq!((due(&s, next), due(&s, today)), (d(2026, 12, 29), d(2026, 12, 25)));
+    assert_eq!(s.mailbox.tasks.len(), before + 2);
+}
+
+#[test]
+fn a_series_keeps_its_day_and_ends_when_it_says() {
+    let monthly = json!({"title": "Rent", "due": "2027-01-31", "recurrence": {"freq": "monthly", "count": 4}});
+    assert_eq!(series(monthly, d(2027, 1, 1), 9), [d(2027, 1, 31), d(2027, 2, 28), d(2027, 3, 31), d(2027, 4, 30)]);
+    let leap = json!({"title": "Leap", "due": "2028-02-29", "recurrence": {"freq": "yearly"}});
+    assert_eq!(series(leap, d(2028, 1, 1), 5).last(), Some(&d(2032, 2, 29)));
+    let until = json!({"title": "Course", "due": "2026-12-14", "recurrence": {"freq": "weekly", "interval": 2, "byDay": ["mon", "wed"], "until": "2026-12-30"}});
+    assert_eq!(series(until, d(2026, 12, 1), 9), [d(2026, 12, 14), d(2026, 12, 16), d(2026, 12, 28), d(2026, 12, 30)]);
+    let last_friday = json!({"title": "Review", "due": "2026-12-01", "recurrence": {"freq": "monthly", "byDay": ["fri"], "nth": -1}});
+    assert_eq!(series(last_friday, d(2026, 12, 1), 3), [d(2026, 12, 25), d(2027, 1, 29), d(2027, 2, 26)]);
+    // The days missed count too.
+    let mut s = session(d(2026, 12, 1));
+    let id = made(&mut s, json!({"title": "Three times", "due": "2026-12-01", "recurrence": {"freq": "daily", "count": 3}}));
+    on(&mut s, d(2026, 12, 4));
+    assert_eq!(complete(&mut s, id), None);
+}
+
+#[test]
+fn a_due_date_moved_by_hand_leaves_the_series_where_it_was() {
+    let mut s = session(d(2026, 12, 14));
+    let id = made(&mut s, json!({"title": "Bins", "due": "2026-12-14", "recurrence": {"freq": "weekly"}}));
+    run(&mut s, "tasks.edit", json!({"id": id, "due": "2026-12-12"}));
+    // Done early: not the same Monday again.
+    let next = complete(&mut s, id).unwrap();
+    assert_eq!(due(&s, next), d(2026, 12, 21));
+    run(&mut s, "tasks.edit", json!({"id": next, "due": "2026-12-23"}));
+    on(&mut s, d(2026, 12, 23));
+    let next = complete(&mut s, next).unwrap();
+    assert_eq!(due(&s, next), d(2026, 12, 28));
+}
+
+#[test]
+fn a_rule_moves_the_task_to_its_first_day_and_can_be_taken_away() {
+    let mut s = session(d(2026, 12, 16));
+    let id = made(&mut s, json!({"title": "Plan", "start": "2026-12-15", "due": "2026-12-16", "reminder": "2026-12-16T08:30"}));
+    run(&mut s, "tasks.edit", json!({"id": id, "recurrence": {"freq": "weekly", "byDay": ["mon"]}}));
+    let t = s.mailbox.task(id).unwrap();
+    assert_eq!((t.start, t.due), (Some(d(2026, 12, 20)), Some(d(2026, 12, 21))));
+    assert_eq!(s.local(t.reminder.unwrap()).iso(), "2026-12-21T08:30:00");
+    // No due date: from today.
+    let undated = made(&mut s, json!({"title": "Stretch", "recurrence": {"freq": "daily"}}));
+    assert_eq!(due(&s, undated), d(2026, 12, 16));
+    // It needs one while it repeats.
+    assert!(s.run("tasks.edit", &json!({"id": id, "due": null})).is_err());
+    assert_eq!(due(&s, id), d(2026, 12, 21));
+    run(&mut s, "tasks.edit", json!({"id": id, "due": null, "recurrence": null}));
+    assert_eq!(complete(&mut s, id), None);
+}
+
+#[test]
+fn a_rule_that_cannot_be_is_refused() {
+    let mut s = session(d(2026, 12, 16));
+    let id = made(&mut s, json!({"title": "Plan", "due": "2026-12-16"}));
+    let before = s.mailbox.task(id).cloned();
+    for rule in [
+        json!("weekly"),
+        json!([]),
+        json!({}),
+        json!({"freq": "hourly"}),
+        json!({"freq": "daily", "until": "2026-12-15"}),
+        json!({"freq": "daily", "interval": 7, "byDay": ["mon"]}),
+        json!({"freq": "monthly", "nth": 9}),
+    ] {
+        assert!(s.run("tasks.edit", &json!({"id": id, "recurrence": rule})).is_err(), "{rule}");
+        assert_eq!(s.mailbox.task(id).cloned(), before, "{rule}");
+    }
+    run(&mut s, "tasks.complete", json!({"id": id}));
+    assert!(s.run("tasks.edit", &json!({"id": id, "recurrence": {"freq": "daily"}})).is_err());
+}
+
+#[test]
+fn only_a_task_on_this_computer_repeats_and_it_stays_here() {
+    let mut s = session(d(2026, 12, 16));
+    let account = json!({"email": "work@example.org", "incoming": {"host": "outlook.example.org"}, "auth": "oauth2"});
+    let account = run(&mut s, "account.add", account)["id"].as_u64().unwrap();
+    let there = json!({"title": "There", "account": account, "recurrence": {"freq": "daily"}});
+    assert!(s.run("tasks.new", &there).is_err());
+    let id = run(&mut s, "tasks.new", json!({"title": "There", "account": account}))["id"].as_u64().unwrap();
+    assert!(s.run("tasks.edit", &json!({"id": id, "recurrence": {"freq": "daily"}})).is_err());
+    run(&mut s, "tasks.edit", json!({"id": id, "recurrence": null}));
+    // The offer to send the tasks of this computer leaves it out, and so does the yes.
+    s.mailbox.tasks.clear();
+    s.mailbox.local_tasks = LocalTasks::Unasked;
+    let daily = s.mailbox.add_task(Task {
+        title: "Here".into(),
+        due: Some(d(2026, 12, 16)),
+        repeat: TaskRepeat::starting(Recurrence::every(Freq::Daily), d(2026, 12, 16)),
+        ..Default::default()
+    });
+    let once = s.mailbox.add_task(Task { title: "Once".into(), ..Default::default() });
+    assert_eq!(local_task_count(&s.mailbox), 1);
+    run(&mut s, "tasks.sendLocal", json!({"account": account}));
+    assert_eq!((s.mailbox.task(once).unwrap().origin.account, s.mailbox.task(daily).unwrap().origin.account), (account, 0));
+    // The next one is of this computer too.
+    let next = complete(&mut s, daily).unwrap();
+    assert!(s.mailbox.task(next).unwrap().origin.is_local());
+}
+
+#[test]
+fn a_reminder_keeps_its_time_when_the_clocks_change() {
+    let mut s = session(d(2026, 10, 19));
+    s.clock.offset = None;
+    s.prefs.time_zone = "Europe/Berlin".into();
+    let id = made(&mut s, json!({"title": "Call", "due": "2026-10-19", "recurrence": {"freq": "weekly"}}));
+    let nine = DateTime { hour: 9, ..DateTime::at_midnight(d(2026, 10, 19)) };
+    s.mailbox.task_mut(id).unwrap().reminder = Some(s.instant_of(nine));
+    let next = complete(&mut s, id).unwrap();
+    assert_eq!(s.local(s.mailbox.task(next).unwrap().reminder.unwrap()).iso(), "2026-10-26T09:00:00");
+}
+
+#[test]
+fn what_repeats_is_read_back_and_older_files_have_none() {
+    let mut s = session(d(2026, 12, 16));
+    let id = made(&mut s, json!({"title": "Plan", "recurrence": {"freq": "monthly", "count": 3}}));
+    let task = s.mailbox.task(id).unwrap();
+    let written = serde_json::to_value(task).unwrap();
+    assert_eq!(&serde_json::from_value::<Task>(written).unwrap(), task);
+    let plain = serde_json::to_value(Task { title: "Old".into(), ..Default::default() }).unwrap();
+    assert!(plain.get("repeat").is_none());
+    assert!(serde_json::from_value::<Task>(plain).unwrap().repeat.is_none());
+}
+
+proptest! {
+    /// Whatever the rule and however late, the next day is after this one, not before today, and
+    /// one the rule gives counted from the first day.
+    #[test]
+    fn the_next_day_is_always_one_of_the_series(
+        freq in prop::sample::select(vec![Freq::Daily, Freq::Weekly, Freq::Monthly, Freq::Yearly]),
+        interval in 0u32..5,
+        days in prop::collection::vec(0i64..7, 0..4),
+        nth in prop::option::of(prop::sample::select(vec![1i8, 2, 3, 4, 5, -1])),
+        count in prop::option::of(1u32..12),
+        from in 0i64..4000,
+        late in -5i64..400,
+    ) {
+        let rule = Recurrence { freq, interval, by_day: days.into_iter().map(Weekday::from_index).collect(), nth, count, ..Default::default() };
+        let from = d(2024, 1, 1).add_days(from);
+        if let Some(mut at) = TaskRepeat::starting(rule.clone(), from) {
+            prop_assert!(at.first >= from && at.day == at.first);
+            let all = rule.dates(at.first, at.first, d(9999, 12, 31), &[]);
+            prop_assert_eq!(all.first(), Some(&at.first));
+            for _ in 0..4 {
+                let today = at.day.add_days(late);
+                let expected = all.iter().copied().find(|day| *day > at.day && *day >= today);
+                let next = at.next(today);
+                prop_assert_eq!(next.as_ref().map(|n| n.day), expected);
+                let Some(next) = next else { break };
+                at = next;
+            }
+        }
+    }
+}

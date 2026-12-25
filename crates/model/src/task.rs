@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mailcraft_time::{Date, Timestamp};
 use serde::{Deserialize, Serialize};
 
-use crate::{Id, Importance, Origin};
+use crate::{Id, Importance, Origin, Recurrence};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -56,7 +56,43 @@ pub struct Task {
     /// The key of the item of a .pst file it was brought in from.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub imported: String,
+    /// How it repeats: once it is complete, the next one is made ([`Task::next`]). Only for a
+    /// to-do of this computer: nothing of it goes to a server.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub repeat: Option<TaskRepeat>,
 }
+
+/// The series a to-do is one of.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct TaskRepeat {
+    pub rule: Recurrence,
+    /// The first day of the series, which the rule counts from: the 31st stays the 31st after a
+    /// shorter month, and a number of times is counted from here.
+    pub first: Date,
+    /// The day of the series this to-do is for. Its due date can be moved without moving the series.
+    pub day: Date,
+}
+
+impl TaskRepeat {
+    /// The series of `rule` whose first day is the first one it gives from `from` on; `None` when it
+    /// gives none.
+    pub fn starting(rule: Recurrence, from: Date) -> Option<TaskRepeat> {
+        let first = rule.dates(from, from, LAST_DAY, &[]).into_iter().next()?;
+        Some(TaskRepeat { rule, first, day: first })
+    }
+
+    /// The day after this one that comes next, none before `today`: the days missed are left out
+    /// (and count towards a number of times). `None` when the series is over.
+    pub fn next(&self, today: Date) -> Option<TaskRepeat> {
+        let from = self.day.add_days(1).max(today);
+        let day = self.rule.dates(self.first, from, LAST_DAY, &[]).into_iter().find(|day| *day > self.day)?;
+        Some(TaskRepeat { day, ..self.clone() })
+    }
+}
+
+/// The calendar's last day.
+const LAST_DAY: Date = Date { year: 9999, month: 12, day: 31 };
 
 fn is_false(b: &bool) -> bool {
     !*b
@@ -253,9 +289,39 @@ impl LocalTasks {
 pub const MAX_TASK_GONE: usize = 5_000;
 
 impl Task {
-    /// Whether it exists only on this computer and could go to an account's To Do.
+    /// Whether it exists only on this computer and could go to an account's To Do. (One that
+    /// repeats couldn't: its rule would be lost there.)
     pub fn only_here(&self) -> bool {
-        self.origin.is_local() && self.origin.id.is_empty() && !self.local_only && !self.kept_here
+        self.origin.is_local() && self.origin.id.is_empty() && !self.local_only && !self.kept_here && self.repeat.is_none()
+    }
+
+    /// The to-do that follows this one in its series, not before `today`: a new one of this
+    /// computer, its start moved with the due date. Its reminder is left out: it is a time on the
+    /// owner's clock, which the engine knows. `None` for one that doesn't repeat, or the last.
+    pub fn next(&self, today: Date) -> Option<Task> {
+        let repeat = self.repeat.as_ref()?.next(today)?;
+        let mut next = Task {
+            title: self.title.clone(),
+            notes: self.notes.clone(),
+            start: self.start,
+            due: self.due,
+            importance: self.importance,
+            categories: self.categories.clone(),
+            local_only: self.kept_here,
+            kept_here: self.kept_here,
+            ..Default::default()
+        };
+        next.move_due(repeat.day);
+        next.repeat = Some(repeat);
+        Some(next)
+    }
+
+    /// Give it the due date `due`, and move its start as far. How many days that is.
+    pub fn move_due(&mut self, due: Date) -> i64 {
+        let days = self.due.map_or(0, |was| was.days_until(due));
+        self.due = Some(due);
+        self.start = self.start.map(|start| start.add_days(days));
+        days
     }
 
     /// Whether the two would be the same to a server: what it keeps of a to-do
