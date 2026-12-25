@@ -305,3 +305,13 @@ proptest! {
         }
     }
 }
+
+#[test]
+fn another_end_keeps_a_series_whose_rule_names_no_day() {
+    let mut s = Session::at(crate::sample::mailbox(1_791_993_600, 0), 1_791_993_600, 0);
+    let task = json!({"title": "Back up", "due": "2026-10-16", "recurrence": {"freq": "weekly", "count": 5}});
+    let id = s.run("tasks.new", &task).unwrap()["id"].as_u64().unwrap();
+    let next = s.run("tasks.complete", &json!({"id": id})).unwrap()["next"].as_u64().unwrap();
+    s.run("tasks.edit", &json!({"id": next, "recurrence": {"freq": "weekly", "byDay": ["fri"], "count": 6}})).unwrap();
+    assert_eq!(s.mailbox.task(next).unwrap().repeat.as_ref().map(|r| r.first), Date::new(2026, 10, 16));
+}

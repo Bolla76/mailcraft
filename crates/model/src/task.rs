@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use mailcraft_time::{Date, Timestamp};
 use serde::{Deserialize, Serialize};
 
-use crate::{Id, Importance, Origin, Recurrence};
+use crate::{Freq, Id, Importance, Origin, Recurrence};
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
@@ -85,7 +85,14 @@ impl TaskRepeat {
     /// The same series with `rule`, when that only ends it at another time: the days stay the ones
     /// they were.
     pub fn ending_as(&self, rule: &Recurrence) -> Option<TaskRepeat> {
-        let endless = |rule: &Recurrence| Recurrence { count: None, until: None, ..rule.clone() };
+        let endless = |rule: &Recurrence| {
+            let mut rule = Recurrence { count: None, until: None, ..rule.clone() };
+            // (With no day of the week said, it is the first day's.)
+            if rule.by_day.is_empty() && (rule.freq == Freq::Weekly || rule.nth.is_some()) {
+                rule.by_day = vec![self.first.weekday()];
+            }
+            rule
+        };
         (endless(&self.rule) == endless(rule)).then(|| TaskRepeat { rule: rule.clone(), ..self.clone() })
     }
 
