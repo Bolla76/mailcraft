@@ -3282,7 +3282,7 @@ impl Session {
     #[cfg(not(target_arch = "wasm32"))]
     pub fn retiring_word_index_mailbox(&mut self) -> Option<&std::path::Path> {
         self.retire_previous_words();
-        self.words_retiring.as_ref().map(crate::words::Words::mailbox)
+        self.words_retiring.as_ref().map(crate::words::Words::worker_mailbox)
     }
 
     /// Keep the word index of the mailbox file ([`crate::words`]) while [`Session::index_words`]

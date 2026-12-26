@@ -1647,3 +1647,22 @@ fn cancelling_an_index_read_leaves_the_file_for_the_next_open() {
     assert_eq!(std::fs::read(&file).unwrap(), bytes);
     assert_eq!(found(&Index::open(&file).unwrap(), "original", words::BODY), [1]);
 }
+
+#[cfg(unix)]
+#[test]
+fn the_index_worker_keeps_the_original_target_when_the_mailbox_alias_changes() {
+    let tmp = Temp::new("worker-mailbox-target");
+    let previous = tmp.0.join("previous.mailcraft");
+    let current = tmp.0.join("current.mailcraft");
+    let alias = tmp.0.join("alias.mailcraft");
+    let mailbox = Mailbox::with_local_account("Avery", "avery@example.org");
+    crate::store::save(&previous, &mailbox).unwrap();
+    crate::store::save(&current, &mailbox).unwrap();
+    std::os::unix::fs::symlink(&previous, &alias).unwrap();
+    let mut index = Words::open(&alias, Vec::new());
+    index.wait();
+
+    std::fs::remove_file(&alias).unwrap();
+    std::os::unix::fs::symlink(&current, &alias).unwrap();
+    assert_eq!(index.worker_mailbox(), std::fs::canonicalize(&previous).unwrap(), "the lock follows the worker's original target");
+}

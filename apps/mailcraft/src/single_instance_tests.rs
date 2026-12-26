@@ -21,7 +21,7 @@ fn first_of(start: Start) -> Guard {
     match start {
         Start::First(g, _) => g,
         Start::Handed => panic!("handed over"),
-        Start::Unreachable(e) => panic!("unreachable: {e}"),
+        Start::Unreachable(e) | Start::HandoverUnconfirmed(e) => panic!("startup did not open the mailbox: {e}"),
     }
 }
 
@@ -442,14 +442,17 @@ fn a_launch_rechecks_the_lock_when_the_previous_mailbox_is_released() {
     assert!(!beside(&previous, "instance").exists());
     assert!(lock(&previous).is_err(), "the old mailbox is still locked");
 
-    let old = previous.clone();
+    let current_in_window = current.clone();
+    let (opened, reopening) = channel();
     let other = std::thread::spawn(move || {
         std::thread::sleep(Duration::from_millis(200));
-        guard.follow(Some(&current), None);
-        assert!(!beside(&old, "instance").exists());
+        guard.follow(Some(&current_in_window), None);
+        reopening.recv_timeout(Duration::from_secs(5)).unwrap();
         guard.close();
     });
     let result = start_within(&previous, &[], Duration::from_secs(2));
+    let current_still_locked = lock(&current).is_err();
+    opened.send(()).unwrap();
     other.join().unwrap();
     let started = matches!(&result, Start::First(..));
     if let Start::First(guard, _) = result {
@@ -457,6 +460,7 @@ fn a_launch_rechecks_the_lock_when_the_previous_mailbox_is_released() {
     }
     let _ = std::fs::remove_dir_all(previous.parent().unwrap());
     assert!(started, "startup should acquire the previous mailbox after its lock is released");
+    assert!(current_still_locked, "the other window should still hold its current mailbox");
 }
 
 #[cfg(unix)]
@@ -520,8 +524,12 @@ fn startup_does_not_replay_arguments_when_acknowledgement_is_lost() {
     });
     let result = start_within(&mailbox, &["mailto:avery@example.org".into()], Duration::from_secs(2));
     assert!(previous.join().unwrap(), "the previous window received the launch arguments");
-    let stopped = matches!(&result, Start::Unreachable(_));
+    let stopped = matches!(&result, Start::HandoverUnconfirmed(_));
+    let warning = crate::startup_warning(&result);
     drop(result);
     let _ = std::fs::remove_dir_all(mailbox.parent().unwrap());
     assert!(stopped, "a launch whose delivery is uncertain must not process the arguments again");
+    assert!(warning.contains("Check the other MailCraft window"), "{warning}");
+    let locked_warning = crate::startup_warning(&Start::Unreachable(String::new()));
+    assert!(locked_warning.contains("wait a moment"), "{locked_warning}");
 }

@@ -70,8 +70,10 @@ pub enum Start {
     First(Guard, PathBuf),
     /// Another MailCraft has it open and took what this one was started with: exit.
     Handed,
-    /// Another MailCraft has it open and could not be reached: say so and exit.
+    /// The mailbox stayed locked and no handover could be attempted.
     Unreachable(String),
+    /// Another window may have received the launch arguments, but did not acknowledge them.
+    HandoverUnconfirmed(String),
 }
 
 /// What later starts handed over: the links and files that passed [`checked`], and how many
@@ -442,7 +444,7 @@ fn hand_over(target: StartupTarget, args: &[String], reach: Duration) -> Start {
             Ok(()) => return Start::Handed,
             // The first window may already have queued the request. A free lock cannot tell
             // us whether it did, so neither send the request again nor process it here.
-            Err(e) if delivery_uncertain => return Start::Unreachable(format!("handover delivery could not be confirmed: {e}")),
+            Err(e) if delivery_uncertain => return Start::HandoverUnconfirmed(format!("handover delivery could not be confirmed: {e}")),
             Err(e) => why = e,
         }
         // The previous window may have released the mailbox while we were trying to reach it.

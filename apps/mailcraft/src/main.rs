@@ -1879,14 +1879,16 @@ fn content_later(
     }
 }
 
-/// Said when the mailbox is open in a MailCraft that doesn't answer: opening it a second time
-/// would let two windows save over each other, so this start ends here.
-fn already_open() {
-    let _ = rfd::MessageDialog::new()
-        .set_level(rfd::MessageLevel::Warning)
-        .set_title("MailCraft")
-        .set_description("MailCraft already has this mailbox open, but it isn't answering. Close that window (or end MailCraft in the system's task list) and start MailCraft again.")
-        .show();
+fn startup_warning(outcome: &single_instance::Start) -> &'static str {
+    if matches!(outcome, single_instance::Start::HandoverUnconfirmed(_)) {
+        "MailCraft couldn't confirm whether your files or links were opened. Check the other MailCraft window before retrying."
+    } else {
+        "MailCraft couldn't open this mailbox while it was locked. If you just switched away from it, wait a moment and try again. If it is still open in another window, use that window or close it before retrying."
+    }
+}
+
+fn already_open(outcome: &single_instance::Start) {
+    let _ = rfd::MessageDialog::new().set_level(rfd::MessageLevel::Warning).set_title("MailCraft").set_description(startup_warning(outcome)).show();
 }
 
 fn main() -> eframe::Result {
@@ -1991,9 +1993,9 @@ fn main() -> eframe::Result {
                 Some(guard)
             }
             single_instance::Start::Handed => return Ok(()),
-            single_instance::Start::Unreachable(why) => {
-                log::error!("MailCraft already has {} open and can't be reached: {why}", path.display());
-                already_open();
+            ref outcome @ (single_instance::Start::Unreachable(ref why) | single_instance::Start::HandoverUnconfirmed(ref why)) => {
+                log::error!("MailCraft couldn't finish opening {}: {why}", path.display());
+                already_open(outcome);
                 return Ok(());
             }
         },

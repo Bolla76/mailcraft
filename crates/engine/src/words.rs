@@ -1359,6 +1359,8 @@ const BATCH: usize = 256;
 /// is read the next time).
 pub struct Words {
     mailbox: PathBuf,
+    // The target the worker uses even if the mailbox was opened through a retargeted link.
+    worker_mailbox: PathBuf,
     shared: Arc<Shared>,
     thread: Option<std::thread::JoinHandle<()>>,
     /// The accounts of the mailbox when it was last brought in step: one gone since takes its
@@ -1444,8 +1446,11 @@ impl Words {
             written: std::sync::Mutex::new(Vec::new()),
         });
         // Not complete until it has been brought in step with the mailbox as it is once read.
+        let target = crate::store::resolve(mailbox);
+        let worker_mailbox = std::fs::canonicalize(&target).or_else(|_| std::path::absolute(&target)).unwrap_or(target);
         let mut words = Words {
             mailbox: mailbox.to_path_buf(),
+            worker_mailbox,
             shared,
             thread: None,
             accounts: Vec::new(),
@@ -1461,7 +1466,7 @@ impl Words {
     /// Read `messages` into the index on the background's thread (its file first, `open`).
     fn build(&mut self, messages: Vec<Arc<Message>>, open: bool) {
         let shared = self.shared.clone();
-        let mailbox = self.mailbox.clone();
+        let mailbox = self.worker_mailbox.clone();
         shared.done.store(0, Ordering::Relaxed);
         shared.total.store(messages.len(), Ordering::Relaxed);
         shared.building.store(true, Ordering::Relaxed);
@@ -1475,7 +1480,7 @@ impl Words {
             Err(e) => {
                 // No thread to be had: the index is read here, at the next search.
                 log::warn!("search: the word index can't be built in the background ({e})");
-                let file = crate::store::words_file(&self.mailbox);
+                let file = crate::store::words_file(&self.worker_mailbox);
                 let mut index = lock(&self.shared.index);
                 if index.is_none() {
                     *index = open_or_new(&file, &self.shared.cancel);
@@ -1488,6 +1493,10 @@ impl Words {
     /// The mailbox file it is the index of.
     pub fn mailbox(&self) -> &Path {
         &self.mailbox
+    }
+
+    pub(crate) fn worker_mailbox(&self) -> &Path {
+        &self.worker_mailbox
     }
 
     /// The index, while nothing else changes it; `None` while its file is being read.
