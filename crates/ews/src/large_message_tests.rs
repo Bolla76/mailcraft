@@ -345,6 +345,54 @@ fn base64_in_lines_or_in_small_pieces_is_the_same_message() {
     assert!(tree.children[0].content.as_slice() == message.as_bytes(), "in CDATA sections");
 }
 
+/// #3003 review: any other text is measured before it is copied, and what it is measured by is what is
+/// kept of it: its line ends made one, and nothing XML has no place for. So how long it was written
+/// doesn't matter, and one byte too many still does, in one piece or several.
+#[test]
+fn a_text_is_cut_by_what_is_kept_of_it_however_it_was_written() {
+    let read = |text: &str| {
+        let node = xml::parse(format!("<a><b>{text}</b></a>").as_bytes()).unwrap().children[0].clone();
+        assert_eq!(node.text_cut, node.text_too_long);
+        (!node.text_cut).then_some(node.text)
+    };
+    let half = "x".repeat(xml::MAX_TEXT / 2);
+    let full = format!("{half}{}", "\n".repeat(xml::MAX_TEXT / 2));
+    let ends = |end: &str| end.repeat(xml::MAX_TEXT / 2);
+    for written in [
+        format!("{half}{}", ends("\n")),
+        format!("{half}{}", ends("\r")),
+        format!("{half}{}", ends("\r\n")),
+        format!("{half}{}", ends("\u{1}\r\n\u{1}")),
+        format!("{half}<!-- -->{}", ends("\r\n")),
+        format!("{half}<![CDATA[{}]]>", ends("\r\n")),
+        format!("{half}{}", ends("&#10;")),
+    ] {
+        assert!(read(&written).as_ref() == Some(&full), "{:?}", &written[half.len()..][..12]);
+        assert_eq!(read(&format!("{written}x")), None);
+        assert_eq!(read(&format!("{written}\r\n")), None);
+        assert!(read(&format!("{written}\u{1}")).as_ref() == Some(&full));
+    }
+    // A line's end written as references is left as it was written, and a letter of several bytes counts as them.
+    assert_eq!(read("a&#13;&#10;b&#13;\n").as_deref(), Some("a\r\nb\r\n"));
+    let wide = "\u{20AC}".repeat(xml::MAX_TEXT / 3);
+    assert!(read(&wide).as_ref() == Some(&wide));
+    assert_eq!(read(&format!("{wide}\u{20AC}")), None);
+    // Far more than is kept, with line ends that would have had the whole of it copied.
+    assert_eq!(read(&"line\r\n".repeat(1 << 20)), None);
+}
+
+/// The same for an attribute: one far past what is kept is passed over, or, where it says what a prefix
+/// stands for, refused, as one a little past it is.
+#[test]
+fn an_attribute_far_longer_than_is_kept_is_as_one_a_little_longer() {
+    for n in [3_000, 1 << 20] {
+        let long = "x&#10;".repeat(n);
+        let tree = xml::parse(format!("<a Id=\"{long}\" Key=\"k\"/>").as_bytes()).unwrap();
+        assert_eq!((tree.attribute("Id"), tree.attribute("Key")), (None, Some("k")));
+        assert!(xml::parse(format!("<a xmlns:t=\"{long}\"/>").as_bytes()).is_err());
+    }
+}
+
 /// #3003 review: a message in many small pieces is given room that doubles, up to the most one may
 /// be, not a little more for each piece: that would copy what is held so far again and again.
 #[test]

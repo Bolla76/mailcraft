@@ -39,6 +39,9 @@ pub const MAX_NODES: usize = 100_000;
 const MAX_NAME: usize = 64;
 const MAX_ATTRIBUTES: usize = 12;
 const MAX_ATTRIBUTE: usize = 2_048;
+/// Longest attribute value read as it is written (bytes): sixteen for each byte kept, more than any
+/// reference takes to write one.
+const MAX_RAW_ATTRIBUTE: usize = MAX_ATTRIBUTE * 16;
 /// Most attributes and declarations one start tag may have: more is no tag of the service.
 const MAX_TAG_ATTRIBUTES: usize = 64;
 /// Longest text kept of one element (bytes): an id, a name, a property in base64.
@@ -184,6 +187,27 @@ fn clean(text: &str) -> Cow<'_, str> {
     if text.chars().all(allowed) { Cow::Borrowed(text) } else { Cow::Owned(text.chars().filter(|c| allowed(*c)).collect()) }
 }
 
+/// The characters of `text` that are kept, one after another, with nothing copied: not those XML has
+/// no place for; and of text as it stands in the document (`lines`) every line's end is a line feed,
+/// as XML 1.0 makes it.
+fn kept(text: &str, lines: bool) -> impl Iterator<Item = char> {
+    let mut returned = false;
+    text.chars().filter_map(move |c| {
+        let after_return = std::mem::replace(&mut returned, c == '\r');
+        match c {
+            '\r' if lines => Some('\n'),
+            '\n' if lines && after_return => None,
+            c => allowed(c).then_some(c),
+        }
+    })
+}
+
+/// Whether what is kept of `text` ([`kept`]) is longer than `room` bytes: measured where it stands,
+/// and no further than it takes to tell.
+fn longer_than(room: usize, text: &str, lines: bool) -> bool {
+    text.len() > room && kept(text, lines).try_fold(room, |left, c| left.checked_sub(c.len_utf8())).is_none()
+}
+
 /// An element that is being read: the node so far, whether its text is still good, and whether
 /// it was spoiled first by its length. A `MimeContent`'s text goes through its `decoder` onto
 /// `content` instead.
@@ -270,6 +294,14 @@ impl Walk {
                 }
                 _ => None,
             };
+            // (One so long that no way of writing it makes it short enough is over the cap: it is not even made
+            // plain, which would copy it.)
+            if attribute.value.len() > MAX_RAW_ATTRIBUTE {
+                if declares.is_some() {
+                    return Err(Malformed);
+                }
+                continue;
+            }
             let value = attribute.normalized_value(quick_xml::XmlVersion::Implicit1_0);
             if let Some(declared) = declares {
                 // `xmlns="…"` and `xmlns:t="…"` say what a prefix stands for. One that can't be
@@ -351,11 +383,15 @@ impl Walk {
         self.stack.last().is_some_and(|open| open.decoder.is_some())
     }
 
-    fn text(&mut self, text: &str) -> Result<(), Malformed> {
+    /// A piece of an element's text: as it stands in the document (`lines`: its line ends are made
+    /// one kind), or what a reference stands for. It is measured before any of it is copied, so that
+    /// a text longer than is kept, which may be the whole of a very large answer, is never held a
+    /// second time.
+    fn text(&mut self, text: &str, lines: bool) -> Result<(), Malformed> {
         if self.in_content() {
+            // (A message's base64 is read where it stands, whatever its line ends.)
             return self.mime_text(text);
         }
-        let text = clean(text);
         let parent = self.stack.iter().rev().nth(1).map(|parent| parent.node.name.as_str());
         let in_dictionary = parent == Some("DictionaryValue");
         let in_reply = matches!(parent, Some("InternalReply" | "ExternalReply"));
@@ -368,14 +404,17 @@ impl Walk {
             "Body" | "TextBody" => MAX_BODY_TEXT,
             _ => MAX_TEXT,
         };
-        if open.node.text.len().saturating_add(text.len()) > cap {
-            // (After a reference the text is no longer measured: that one is broken, whatever its
-            // length.)
-            open.long |= !open.spoiled;
-            open.spoiled = true;
-        } else if !open.spoiled {
+        // (After a reference the text is no longer measured: that one is broken, whatever its length.)
+        if open.spoiled {
+            return Ok(());
+        }
+        let room = cap.saturating_sub(open.node.text.len());
+        if longer_than(room, text, lines) {
+            (open.long, open.spoiled) = (true, true);
+        } else {
             let before = heap(open.node.text.len());
-            open.node.text.push_str(&text);
+            open.node.text.reserve(text.len().min(room));
+            open.node.text.extend(kept(text, lines));
             let more = heap(open.node.text.len()).saturating_sub(before);
             self.charge(more)?;
         }
@@ -438,9 +477,9 @@ impl Walk {
     fn reference(&mut self, reference: &BytesRef<'_>) -> Result<(), Malformed> {
         let mut one = [0u8; 4];
         match reference.resolve_char_ref() {
-            Ok(Some(c)) => self.text(c.encode_utf8(&mut one)),
+            Ok(Some(c)) => self.text(c.encode_utf8(&mut one), false),
             Ok(None) => match resolve_xml_entity(reference) {
-                Some(text) => self.text(text),
+                Some(text) => self.text(text, false),
                 None => {
                     self.spoil();
                     Ok(())
@@ -490,12 +529,8 @@ pub(crate) fn parse_within(body: &[u8], mime_most: usize) -> Result<(Node, usize
                 walk.close()?;
             }
             Event::End(_) => walk.close()?,
-            // (A message's base64 is read where it stands: made one kind of line's end, as other
-            // text is, it would be a second copy of the whole of it.)
-            Event::Text(text) if walk.in_content() => walk.text(&text)?,
-            Event::CData(text) if walk.in_content() => walk.text(&text)?,
-            Event::Text(text) => walk.text(&text.xml10_content())?,
-            Event::CData(text) => walk.text(&text.xml10_content())?,
+            Event::Text(text) => walk.text(&text, true)?,
+            Event::CData(text) => walk.text(&text, true)?,
             Event::GeneralRef(reference) => walk.reference(&reference)?,
             // A document that brings a DTD along is not one this reads.
             Event::DocType(_) => return Err(Malformed),
