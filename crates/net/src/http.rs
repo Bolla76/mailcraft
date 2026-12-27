@@ -457,12 +457,14 @@ pub(crate) fn request_with(url: &Url, request: &Request<'_>, tls: Option<std::sy
 /// [`request_with`] for an answer that may take as long as it takes, so long as no more than
 /// `quiet` goes by without a byte of it ([`Waits::Quiet`]): connecting, and any one read or write,
 /// have `quiet` too, and the connection's own limit on how long it is kept
-/// ([`transport::Stream::without_cap`]) doesn't apply. `stop` is as for [`exchange_quiet`].
+/// ([`transport::Stream::without_cap`]) doesn't apply. `ready` and `stop` are as for
+/// [`exchange_quiet`].
 pub(crate) fn request_quiet(
     url: &Url,
     request: &Request<'_>,
     tls: Option<std::sync::Arc<rustls::ClientConfig>>,
     quiet: Duration,
+    ready: &dyn Fn() -> bool,
     stop: &dyn Fn() -> bool,
 ) -> Result<Reply, NetError> {
     check_method(request.method)?;
@@ -471,7 +473,7 @@ pub(crate) fn request_quiet(
     }
     let mut stream = connect_with(url, quiet, tls)?;
     stream.without_cap(true);
-    exchange_quiet(&mut stream, url, request, false, quiet, stop).map(|(reply, _)| reply)
+    exchange_quiet(&mut stream, url, request, false, quiet, ready, stop).map(|(reply, _)| reply)
 }
 
 /// A method is a short word in capitals, and nothing else is sent as one.
@@ -534,16 +536,21 @@ impl Read for Heard<'_, '_> {
 /// goes by without a byte of it ([`Waits::Quiet`]). While it is waited for, `stop` is looked at a few
 /// times a second, and once it says so the exchange ends ([`listen::is_stopped`]); the connection,
 /// with an answer half read on it, is then good for nothing, and is for the caller to close.
+///
+/// `ready` is asked once, right before the request goes, and may take its time (a caller who asks
+/// for only so many large answers at once waits there): when it says no, the request doesn't go, as
+/// if `stop` had said so.
 pub(crate) fn exchange_quiet(
     stream: &mut transport::Stream<'_>,
     url: &Url,
     request: &Request<'_>,
     keep: bool,
     quiet: Duration,
+    ready: &dyn Fn() -> bool,
     stop: &dyn Fn() -> bool,
 ) -> Result<(Reply, bool), NetError> {
     // (A stop heard while connecting or signing in: the request doesn't go.)
-    if stop() {
+    if stop() || !ready() {
         return Err(listen::stopped());
     }
     let (started, patience) = write_request(stream, url, request, keep)?;

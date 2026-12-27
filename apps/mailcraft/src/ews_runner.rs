@@ -35,6 +35,9 @@
 //! whole, whose answer may be very large and slow: that one is given up on where it is
 //! ([`Transport::with_stop`]), its connection is closed, and the message is left as not downloaded.
 //!
+//! **How many at a time.** A message is asked for whole only by a run that has one of the
+//! [`Places`], taken once it is connected and signed in and given back when the message is decoded.
+//!
 //! **Waiting.** A busy server asks the run to wait; the thread sleeps in small steps, so that Cancel
 //! is heard, and gives up only when the run is called off.
 //!
@@ -64,6 +67,8 @@ use mailcraft_ui_egui::auto_replies::{AutoRepliesResult, EwsAutoRepliesJob};
 use mailcraft_ui_egui::check_names::EwsResolveJob;
 use mailcraft_ui_egui::ews_calendar::EwsCalendarJob;
 use mailcraft_ui_egui::ews_mail::{EwsFetchJob, EwsJob};
+
+use crate::download_places::{Place, Places};
 
 /// What the run says when the secure connection could not be had for a reason the owner can't
 /// answer (an expired certificate, one for another server): in words with nothing of the certificate.
@@ -124,6 +129,10 @@ pub(crate) struct Transport {
     asked: AtomicU32,
     /// What calls the run off, looked at while a whole message comes ([`Transport::with_stop`]).
     stop: Option<Arc<AtomicBool>>,
+    /// Where the run gets its place to download a message whole ([`Transport::with_places`]), and
+    /// the one it has.
+    places: Option<Places>,
+    place: Mutex<Option<Place>>,
     /// [`WHOLE_MESSAGE_QUIET`] (a test's own is shorter).
     quiet: Duration,
 }
@@ -149,6 +158,8 @@ impl Transport {
             auth_problem: Mutex::new(None),
             asked: AtomicU32::new(0),
             stop: None,
+            places: None,
+            place: Mutex::new(None),
             quiet: WHOLE_MESSAGE_QUIET,
         }
     }
@@ -161,6 +172,31 @@ impl Transport {
     pub(crate) fn with_stop(mut self, stop: &Arc<AtomicBool>) -> Self {
         self.stop = Some(stop.clone());
         self
+    }
+
+    /// With the places a message is downloaded whole from: the request for one goes only once the run
+    /// has a place, which it waits for connected and signed in, or until it is called off.
+    #[must_use]
+    pub(crate) fn with_places(mut self, places: &Places) -> Self {
+        self.places = Some(places.clone());
+        self
+    }
+
+    /// Takes the run's place, right before it asks for a whole message; false when it was called off
+    /// before there was one.
+    fn take_place(&self) -> bool {
+        let Some(places) = &self.places else { return true };
+        let place = places.wait(&|| self.stopped());
+        let taken = place.is_some();
+        *self.place.lock().unwrap_or_else(|poisoned| poisoned.into_inner()) = place;
+        taken
+    }
+
+    /// Gives the run's place back, if it has one: before it connects again, which nothing can
+    /// interrupt, and whenever it holds no message. (What the run keeps after its last message goes
+    /// with the transport.)
+    fn leave_place(&self) {
+        drop(self.place.lock().unwrap_or_else(|poisoned| poisoned.into_inner()).take());
     }
 
     /// Whether the run was called off.
@@ -262,7 +298,7 @@ impl Transport {
             trusted: &self.trusted,
         };
         let answer = match self.quiet_for(request) {
-            Some(quiet) => mailcraft_net::https::send_quiet(&ask, quiet, &|| self.stopped()),
+            Some(quiet) => mailcraft_net::https::send_quiet(&ask, quiet, &|| self.take_place(), &|| self.stopped()),
             None => mailcraft_net::https::send(&ask),
         };
         answer.map_err(|error| self.judged_for(error, request))
@@ -435,6 +471,8 @@ impl Transport {
             return Ok(HttpResponse::new(401, Vec::new()));
         };
         for attempt in 0..2 {
+            // (One that signs in again has no place meanwhile.)
+            self.leave_place();
             let open = state.connection.as_ref().is_some_and(Connection::is_open);
             // (The first request's connection, if it is still open, signs in here: no new handshake.)
             let probe = state.unsigned && open;
@@ -463,7 +501,7 @@ impl Transport {
                 trusted: &self.trusted,
             };
             let answer = match self.quiet_for(request) {
-                Some(quiet) => connection.send_quiet(&ask, quiet, &|| self.stopped()),
+                Some(quiet) => connection.send_quiet(&ask, quiet, &|| self.take_place(), &|| self.stopped()),
                 None => connection.send(&ask),
             };
             match answer {
@@ -545,7 +583,14 @@ impl HttpExchange for Transport {
     fn exchange(&self, request: &HttpRequest) -> impl Future<Output = Result<HttpResponse, TransportError>> {
         // (The call blocks, on the run's own thread.)
         self.count_request();
-        ready(self.send(request))
+        // (The message before this one is decoded by now: its place is another's while this one
+        // connects.)
+        self.leave_place();
+        let answer = self.send(request);
+        if answer.is_err() {
+            self.leave_place();
+        }
+        ready(answer)
     }
 }
 
@@ -757,13 +802,14 @@ pub(crate) fn run_mail_following(
     }));
 }
 
-/// Fetches messages of an Exchange server account whole on a thread of its own.
-pub(crate) fn run_fetch(job: EwsFetchJob, wake: &egui::Context) -> Receiver<GraphFetchResult> {
+/// Fetches messages of an Exchange server account whole on a thread of its own, each once there is
+/// a place for it among `places`.
+pub(crate) fn run_fetch(job: EwsFetchJob, wake: &egui::Context, places: &Places) -> Receiver<GraphFetchResult> {
     let (tx, rx) = std::sync::mpsc::channel();
-    let wake = wake.clone();
+    let (wake, places) = (wake.clone(), places.clone());
     let spawned = std::thread::Builder::new().name("exchange message download".into()).spawn(move || {
         let EwsFetchJob { request, secret, cancel } = job;
-        let _ = tx.send(run_fetch_with(&request, &secret, &cancel));
+        let _ = tx.send(run_fetch_with(&request, &secret, &cancel, &places));
         wake.request_repaint();
     });
     if let Err(e) = spawned {
@@ -773,15 +819,20 @@ pub(crate) fn run_fetch(job: EwsFetchJob, wake: &egui::Context) -> Receiver<Grap
 }
 
 /// [`run_fetch`] on this thread.
-pub(crate) fn run_fetch_with(request: &EwsFetchRequest, password: &str, cancel: &Arc<AtomicBool>) -> GraphFetchResult {
+pub(crate) fn run_fetch_with(request: &EwsFetchRequest, password: &str, cancel: &Arc<AtomicBool>, places: &Places) -> GraphFetchResult {
     let client = match client(&request.url, &request.username, &request.email, password) {
         Ok(client) => client,
         Err(why) => {
             return GraphFetchResult { account: request.account, email: request.email.clone(), errors: vec![why.to_owned()], ..Default::default() };
         }
     };
-    let transport = Transport::new(&request.trusted).with_ntlm(ntlm_key(&request.username, &request.email, password)).with_stop(cancel);
-    let mut pause = |ms: u32| wait(cancel, ms);
+    let transport =
+        Transport::new(&request.trusted).with_ntlm(ntlm_key(&request.username, &request.email, password)).with_stop(cancel).with_places(places);
+    // (A busy server is waited out without a place.)
+    let mut pause = |ms: u32| {
+        transport.leave_place();
+        wait(cancel, ms)
+    };
     let result = crate::block_on::block_on(mailcraft_ews::fetch_messages(&client, &transport, request, cancel, &mut pause));
     settled_fetch(result, transport.problem().as_ref(), transport.auth_problem())
 }

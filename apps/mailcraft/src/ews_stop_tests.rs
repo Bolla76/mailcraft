@@ -6,6 +6,7 @@
 //! and the message is one still to be downloaded.
 
 use super::*;
+use crate::download_places::{MOST, Places};
 
 /// [`serve`]'s server behind one that passes everything on, but holds back the second half of the
 /// message `held` names, while it names one.
@@ -97,8 +98,12 @@ impl Holding {
 
     /// A window on it, its folders and headers read, nothing downloaded whole.
     fn window(&self) -> (MailApp, Id) {
+        self.window_with(Places::new())
+    }
+
+    fn window_with(&self, places: Places) -> (MailApp, Id) {
         let at = Server { url: self.url.clone(), standin: self.server.standin.clone(), stop: Arc::new(AtomicBool::new(true)) };
-        let (mut app, account) = window(&at);
+        let (mut app, account) = window_with(&at, places);
         send_receive(&mut app, json!({"account": account, "password": PASSWORD}));
         (app, account)
     }
@@ -143,6 +148,52 @@ fn a_message_opened_in_its_place_gives_up_the_one_being_downloaded() {
     until(&mut app, &|_| server.has_let_go());
     until(&mut app, &|app| !unfetched(app, account, "Budget"));
     assert!(unfetched(&app, account, "Kickoff"));
+}
+
+/// #3003 review: Reply on one large message after another, each while the one before is half way. Each
+/// gets its place as soon as the one it replaces is given up, never more at a time than there are places
+/// for, and the last, which the owner waits for, is answered.
+#[test]
+fn many_replies_one_after_another_never_download_more_than_there_are_places_for() {
+    let subjects: Vec<String> = (0..10).map(|n| format!("Photos {n}")).collect();
+    let mut all: Vec<&str> = subjects.iter().map(String::as_str).collect();
+    all.push("Budget");
+    let server = holding(&all);
+    let places = Places::new();
+    let (mut app, account) = server.window_with(places.clone());
+    for subject in &subjects {
+        server.waiting.store(false, Ordering::Relaxed);
+        server.hold(subject);
+        let id = here(&app, account, subject).unwrap().0;
+        assert_eq!(app.run("mail.reply", json!({"id": id})).unwrap()["pending"], "download");
+        until(&mut app, &|_| server.is_waiting());
+    }
+    let budget = here(&app, account, "Budget").unwrap().0;
+    assert_eq!(app.run("mail.reply", json!({"id": budget})).unwrap()["pending"], "download");
+    let replies = |app: &MailApp| usize::from(app.session.compose.is_some()) + app.session.composing.len();
+    until(&mut app, &|app| !unfetched(app, account, "Budget") && replies(app) > 0);
+    assert_eq!(replies(&app), 1, "the others were called off");
+    assert!(subjects.iter().all(|subject| unfetched(&app, account, subject)));
+    until(&mut app, &|_| places.counts().0 == 0);
+    assert!(places.counts().2 <= MOST, "{:?}", places.counts());
+}
+
+/// A server that is busy is waited for without a place: nothing is being downloaded meanwhile.
+#[test]
+fn a_busy_server_is_waited_for_without_a_place() {
+    let server = holding(&["Kickoff"]);
+    let places = Places::new();
+    let (mut app, account) = server.window_with(places.clone());
+    let kickoff = here(&app, account, "Kickoff").unwrap().0;
+    // (Busy for far longer than the test, which calls it off.)
+    let asked = server.server.standin.state().requests.len();
+    server.server.standin.state().busy = (u32::MAX, 600_000);
+    app.session.sel.messages = vec![kickoff];
+    until(&mut app, &|_| server.server.standin.state().requests.len() > asked + 1 && places.counts().2 == 1);
+    until(&mut app, &|_| places.counts().0 == 0);
+    // It still waits for the server: there is a download to stop.
+    assert!(unfetched(&app, account, "Kickoff"));
+    app.run("ui.cancelSync", json!({})).unwrap();
 }
 
 #[test]

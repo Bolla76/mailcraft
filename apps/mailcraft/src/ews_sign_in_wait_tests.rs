@@ -9,6 +9,7 @@
 
 use std::io::{Read, Write};
 use std::net::TcpStream;
+use std::sync::mpsc::{Sender, channel};
 
 use mailcraft_ews::{Client, NtlmCredentials, Secret};
 
@@ -30,6 +31,11 @@ struct Server {
     stop: Arc<AtomicBool>,
     /// The requests it had with a sign-in of their own: the run's, not those that only sign in.
     asked: Arc<AtomicU32>,
+    /// The first legs of an NTLM sign-in it had.
+    signing_in: Arc<AtomicU32>,
+    /// Where it says nothing until it is let go on: each word through the channel lets one request
+    /// go, and the end of the channel all of them.
+    holds: Option<(At, Arc<Mutex<Receiver<()>>>)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -44,7 +50,17 @@ enum At {
 
 impl Server {
     fn basic() -> Server {
-        Server { ntlm: false, challenge_body: 0, status: 200, body: WHOLE.into(), stops: None, stop: Arc::default(), asked: Arc::default() }
+        Server {
+            ntlm: false,
+            challenge_body: 0,
+            status: 200,
+            body: WHOLE.into(),
+            stops: None,
+            stop: Arc::default(),
+            asked: Arc::default(),
+            signing_in: Arc::default(),
+            holds: None,
+        }
     }
 
     fn ntlm() -> Server {
@@ -71,6 +87,14 @@ impl Server {
             let asks = !authorization.is_empty() && !negotiates;
             if asks {
                 self.asked.fetch_add(1, Ordering::Relaxed);
+            }
+            if negotiates {
+                self.signing_in.fetch_add(1, Ordering::Relaxed);
+            }
+            if let Some((at, go)) = &self.holds
+                && (*at == At::SigningIn && negotiates || *at == At::Answer && asks)
+            {
+                let _ = go.lock().unwrap().recv();
             }
             if self.stops == Some(At::SigningIn) && negotiates || self.stops == Some(At::Answer) && asks {
                 self.stop.store(true, Ordering::Relaxed);
@@ -111,6 +135,12 @@ fn request(stream: &mut TcpStream) -> Option<String> {
     let mut body = vec![0; field("Content-Length").and_then(|n| n.parse().ok()).unwrap_or(0)];
     stream.read_exact(&mut body).ok()?;
     Some(field("Authorization").unwrap_or_default())
+}
+
+/// [`Server::holds`] at `at`, and what lets it go on.
+fn holding(at: At) -> (Option<(At, Arc<Mutex<Receiver<()>>>)>, Sender<()>) {
+    let (go, wait) = channel();
+    (Some((at, Arc::new(Mutex::new(wait)))), go)
 }
 
 fn transport(quiet: Duration) -> Transport {
@@ -214,3 +244,6 @@ fn a_run_called_off_while_it_signs_in_asks_for_no_message() {
         assert_eq!(why, TransportError::Aborted, "{challenge_body}");
     }
 }
+
+#[path = "ews_many_downloads_tests.rs"]
+mod many_downloads;
