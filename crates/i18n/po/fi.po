@@ -624,6 +624,18 @@ msgid "A calendar link was left alone: close the open dialog, then open the link
 msgstr "Kalenterilinkki jätettiin käsittelemättä: sulje avoin valintaikkuna ja avaa linkki uudelleen"
 
 #. what a command says
+#: crates/engine/src/cmd/remote.rs
+#, fuzzy
+msgid "A calendar server's calendar takes appointments from here, not meetings yet: the server could send invitations by itself. Keep the meeting in a calendar on this computer."
+msgstr "Kalenteripalvelimen kalenteri ottaa täältä vastaan tapaamisia, ei vielä kokouksia: palvelin voisi lähettää kutsuja itse. Pidä kokous tämän tietokoneen kalenterissa."
+
+#. what a command says
+#: crates/engine/src/cmd/remote.rs
+#, fuzzy
+msgid "A calendar server's calendar takes single appointments from here, not series yet. Keep the series in a calendar on this computer."
+msgstr "Kalenteripalvelimen kalenteri ottaa täältä vastaan yksittäisiä tapaamisia, ei vielä sarjoja. Pidä sarja tämän tietokoneen kalenterissa."
+
+#. what a command says
 #: crates/engine/src/cmd/calendar/selection.rs crates/engine/src/cmd/calendar_extra.rs
 #, fuzzy
 msgid "A calendar that only shows when people are busy has no appointment to copy: open one of the calendars that can be read."
@@ -640,6 +652,20 @@ msgstr "Kalenterissa, joka näyttää vain kiireiset ajat, ei ole mitään poist
 #, fuzzy
 msgid "A certificate or key to sign with is chosen"
 msgstr "Allekirjoitukseen käytettävä varmenne tai avain on valittu"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "A change of this mailbox's encryption left these files and folders beside it:"
+msgstr "Postilaatikon salauksen muutos jätti viereen nämä tiedostot ja kansiot:"
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."
+msgid_plural "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+msgstr[0] "Edelliselle kalenteripalvelimelle lähetystä odottava muutos menetetään: {titles}."
+msgstr[1] "{n} tapahtuman muutokset, jotka odottivat lähetystä edelliselle kalenteripalvelimelle, menetetään: {titles}."
 
 #. what a command says
 #: crates/engine/src/sync_driver/calendar_plan.rs
@@ -815,6 +841,12 @@ msgstr "Kokousta ei voi siirtää toisen postilaatikon kalenteriin: kaikki kutsu
 msgid "A meeting is forwarded to {n} people at most at once."
 msgstr "Kokous välitetään kerralla enintään {n} henkilölle."
 
+#. what a command says
+#: crates/engine/src/cmd/calendar.rs
+#, fuzzy
+msgid "A meeting on a calendar server can't be deleted from here yet: the server could send cancellations by itself."
+msgstr "Kalenteripalvelimella olevaa kokousta ei voi vielä poistaa täältä: palvelin voisi lähettää peruutukset itse."
+
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
@@ -911,8 +943,8 @@ msgstr "Verkossa oleva kuva kertoo lähettäjälle, että avasit viestin ja mill
 msgid "A picture you asked for is kept for a month, so that reading the message again doesn't ask its sender's server again. Nothing kept is ever run, and it is checked like a new download before it is shown."
 msgstr "Pyytämäsi kuva säilytetään kuukauden, jotta viestin lukeminen uudelleen ei kysy sitä uudelleen lähettäjän palvelimelta. Mitään säilytettyä ei koskaan suoriteta, ja se tarkistetaan kuin uusi lataus ennen näyttämistä."
 
-#. interface
-#: crates/ui-egui/src/account_setup.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountSetup.kt crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "A port is a number from 1 to 65535"
 msgstr "Portti on luku väliltä 1–65535"
@@ -978,6 +1010,12 @@ msgid "A series and one of its days are both named; nothing was changed."
 msgstr "Sekä sarja että yksi sen päivistä on nimetty; mitään ei muutettu."
 
 #. what a command says
+#: crates/engine/src/cmd/remote.rs
+#, fuzzy
+msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
+msgstr "Kalenteripalvelimella olevaa sarjaa tai kokousta ei voi vielä muuttaa täältä: muuta se palvelimella."
+
+#. what a command says
 #: crates/engine/src/cmd/calendar/meeting.rs
 #, fuzzy
 msgid "A series that the account's server keeps can't be moved to another calendar from here: the server has no way of moving one, and days of it that were changed on their own could be lost in making it again."
@@ -1032,10 +1070,22 @@ msgid "A text signature file is at most 10,000 characters."
 msgstr "Tekstimuotoinen allekirjoitustiedosto on enintään 10 000 merkkiä."
 
 #. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "A time zone of its own"
+msgstr "Oma aikavyöhyke"
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "A web address, an email address, a phone number (tel:) or another address such as ms-settings:network-vpn. With nothing selected, the address is put in as it is."
 msgstr "Verkko-osoite, sähköpostiosoite, puhelinnumero (tel:) tai muu osoite, kuten ms-settings:network-vpn. Jos mitään ei ole valittu, osoite lisätään sellaisenaan."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "A whole part of the mailbox's content isn't here: its folder, or a file that holds the headers of many messages. Most often a disk or share isn't connected, or the folder is still being copied. Nothing was changed yet."
+msgstr "Postilaatikon sisällöstä puuttuu kokonainen osa: sen kansio tai tiedosto, joka sisältää monen viestin otsakkeet. Useimmiten levyä tai jaettua kansiota ei ole yhdistetty tai kansiota kopioidaan vielä. Mitään ei ole vielä muutettu."
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -1283,17 +1333,35 @@ msgstr "Lisää jaettu postilaatikko"
 msgid "Add Shared Mailbox…"
 msgstr "Lisää jaettu postilaatikko…"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
+#. command label
+#: crates/engine/src/cmd/format.rs
 #, fuzzy
-msgid "Add a Microsoft account to read your mail here."
-msgstr "Lisää Microsoft-tili, niin voit lukea postiasi täällä."
+msgid "Add Table Column"
+msgstr "Lisää taulukon sarake"
+
+#. command label
+#: crates/engine/src/cmd/format.rs
+#, fuzzy
+msgid "Add Table Row"
+msgstr "Lisää taulukon rivi"
+
+#. interface
+#: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
+msgid "Add a column"
+msgstr "Lisää sarake"
 
 #. interface
 #: crates/ui-egui/src/chrome.rs
 #, fuzzy
 msgid "Add a mail server account in File › Add Account to send and receive."
 msgstr "Lisää postipalvelintili kohdassa Tiedosto › Lisää tili, jotta voit lähettää ja vastaanottaa."
+
+#. interface
+#: crates/ui-egui/src/compose/editor.rs
+#, fuzzy
+msgid "Add a row"
+msgstr "Lisää rivi"
 
 #. interface
 #: crates/ui-egui/src/tasks_view.rs
@@ -1378,6 +1446,12 @@ msgstr "Lisää tili"
 #, fuzzy
 msgid "Add an account first"
 msgstr "Lisää ensin tili"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
+#, fuzzy
+msgid "Add an account to read your mail here."
+msgstr "Lisää tili lukeaksesi postisi täällä."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -1640,6 +1714,12 @@ msgstr "Esityslista"
 #, fuzzy
 msgid "Agree to the addresses outside your identity provider's domain, or enter others"
 msgstr "Hyväksy identiteetintarjoajasi toimialueen ulkopuoliset osoitteet tai anna muita"
+
+#. interface
+#: crates/ui-egui/src/alerts.rs
+#, fuzzy
+msgid "Alerts say only that mail arrived or a reminder is due. For a shared screen, or alerts shown while the computer is locked."
+msgstr "Ilmoitukset kertovat vain, että postia on saapunut tai muistutus erääntyy. Jaetulle näytölle tai ilmoituksille, jotka näkyvät tietokoneen ollessa lukittuna."
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -2007,6 +2087,12 @@ msgstr "Sovellustunnus koostuu kirjaimista, numeroista, pisteistä ja viivoista"
 msgid "An appointment marked private shows only that you are busy. Nobody invited to anything is named."
 msgstr "Yksityiseksi merkitty tapaaminen näyttää vain, että olet varattu. Kutsuttuja ei nimetä."
 
+#. what a command says
+#: crates/engine/src/cmd/calendar.rs
+#, fuzzy
+msgid "An appointment on a calendar server can't be moved to another calendar from here yet."
+msgstr "Kalenteripalvelimella olevaa tapaamista ei voi vielä siirtää täältä toiseen kalenteriin."
+
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
@@ -2018,6 +2104,12 @@ msgstr "Tapaamista, jonka tämä siirtäisi, muokataan omassa ikkunassaan eikä 
 #, fuzzy
 msgid "An authority on the way to a trusted one doesn't allow the certificate to be used this way."
 msgstr "Luotetun varmentajan ketjussa oleva varmentaja ei salli varmenteen käyttöä tällä tavalla."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "An encrypted mailbox was kept here, and the file in its place isn't encrypted, or is gone."
+msgstr "Täällä säilytettiin salattua postilaatikkoa, ja sen paikalla oleva tiedosto ei ole salattu tai on poissa."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -2090,6 +2182,12 @@ msgid "Another MailCraft tab keeps the mailbox stored in this browser, or that i
 msgstr "Toinen MailCraft-välilehti hallinnoi tähän selaimeen tallennettua postilaatikkoa, tai sitä ei vielä tiedetä: toista postilaatikkoa ei tallennettu tänne. Kun tällä välilehdellä on lupa, vain Korvaa tallennettu postilaatikko kirjoittaa sen tallennetun päälle pysyvästi."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Another mailbox was opened meanwhile, so nothing was changed. Start again for the mailbox you want."
+msgstr "Toinen postilaatikko avattiin sillä välin, joten mitään ei muutettu. Aloita alusta haluamallesi postilaatikolle."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "Another mailbox was opened: the import stopped."
@@ -2142,6 +2240,12 @@ msgstr "Vastaa kutsuun. Sinulta kysytään, ilmoitetaanko järjestäjälle."
 #, fuzzy
 msgid "Any other mail server"
 msgstr "Mikä tahansa muu postipalvelin"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Any provider that offers IMAP. You sign in with a password, or with an app password where the provider asks for one."
+msgstr "Mikä tahansa IMAP-palvelun tarjoaja. Kirjaudut salasanalla tai sovelluskohtaisella salasanalla, jos palveluntarjoaja sitä vaatii."
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
@@ -2544,6 +2648,12 @@ msgid "Ask once more for the pictures that couldn't be downloaded."
 msgstr "Pyydä vielä kerran kuvia, joita ei voitu ladata."
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Ask the Credential Store Again"
+msgstr "Kysy tunnistetietosäilöltä uudelleen"
+
+#. interface
 #: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
 msgid "Ask the account's server for the calendar round this meeting now."
@@ -2608,6 +2718,12 @@ msgstr "Kysytään palvelimelta, milloin kaikki ovat vapaina…"
 #, fuzzy
 msgid "Asking the server…"
 msgstr "Kysytään palvelimelta…"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Asking the system's credential store…"
+msgstr "Kysytään järjestelmän tunnistetietosäilöltä…"
 
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
@@ -3254,6 +3370,12 @@ msgstr "Tärkeyden mukaan"
 #. interface
 #: crates/ui-egui/src/mail_view.rs
 #, fuzzy
+msgid "By Read"
+msgstr "Lukutilan mukaan"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
 msgid "By Size"
 msgstr "Koon mukaan"
 
@@ -3352,6 +3474,12 @@ msgstr "Kalenterit ja yhteystiedot"
 #, fuzzy
 msgid "Calendars and contacts from another server: not set up"
 msgstr "Kalenterit ja yhteystiedot toiselta palvelimelta: ei määritetty"
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "Calendars and contacts wait until the mail server accepts the password they share with it."
+msgstr "Kalenterit ja yhteystiedot odottavat, kunnes postipalvelin hyväksyy salasanan, jonka ne jakavat sen kanssa."
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
@@ -3480,7 +3608,7 @@ msgid "Can't sign"
 msgstr "Ei voi allekirjoittaa"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/encryption.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/gnome_accounts.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MovePerson.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/chrome.rs crates/ui-egui/src/close_to_tray.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/encryption.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/gnome_accounts.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/import_tree.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "Cancel"
 msgstr "Peruuta"
@@ -3542,6 +3670,12 @@ msgstr "Peruuta kirjautuminen"
 #, fuzzy
 msgid "Cancel This Meeting?"
 msgstr "Perutaanko tämä kokous?"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Cancel, bring it back and try again. Only if you know that it is gone for good, go on: you are asked once more."
+msgstr "Peruuta, tuo se takaisin ja yritä uudelleen. Jatka vain, jos tiedät sen poistuneen pysyvästi: sinulta kysytään vielä kerran."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -3799,6 +3933,12 @@ msgstr "Muuta tilin asetuksia"
 msgid "Change email address"
 msgstr "Vaihda sähköpostiosoite"
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Change password"
+msgstr "Vaihda salasana"
+
 #. interface
 #: crates/ui-egui/src/widgets.rs
 #, fuzzy
@@ -3810,6 +3950,12 @@ msgstr "Vaihda väri"
 #, fuzzy
 msgid "Change the name the folder pane shows for this shared mailbox, and its colour"
 msgstr "Vaihda nimi, jolla kansioruutu näyttää tämän jaetun postilaatikon, ja sen väri"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Change the server settings"
+msgstr "Muuta palvelinasetuksia"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -4332,7 +4478,7 @@ msgid "Clock"
 msgstr "Kello"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/IncomingLayers.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/find_replace.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/import_pst.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/merge_contacts.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/report_problem.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/senders.rs crates/ui-egui/src/spelling_dialog.rs crates/ui-egui/src/symbol.rs crates/ui-egui/src/sync_panel.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Close"
 msgstr "Sulje"
@@ -4618,7 +4764,7 @@ msgid "Contact Changes to Send"
 msgstr "Lähetettävät yhteystietomuutokset"
 
 #. interface
-#: crates/ui-egui/src/address_book.rs crates/ui-egui/src/check_names.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/printing.rs
+#: crates/ui-egui/src/address_book.rs crates/ui-egui/src/check_names.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/printing.rs
 #, fuzzy
 msgid "Contacts"
 msgstr "Yhteystiedot"
@@ -4654,10 +4800,16 @@ msgid "Contacts that stay where they were, because they weren't moved to the ser
 msgstr "Paikalleen jääneet yhteystiedot, koska niitä ei ole vielä siirretty palvelimelle: {n}."
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/opening.rs crates/ui-egui/src/server_sync.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/opening.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Continue"
 msgstr "Jatka"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Continue Without It"
+msgstr "Jatka ilman sitä"
 
 #. interface
 #: crates/ui-egui/src/reading.rs
@@ -4714,7 +4866,7 @@ msgid "Copies a short message with the address of Microsoft's page where an admi
 msgstr "Kopioi lyhyen viestin, jossa on sen Microsoftin sivun osoite, jolla organisaatiosi järjestelmänvalvoja hyväksyy MailCraftin kerralla kaikille. Mitään ei lähetetä: liitä se itse sähköpostiin tai chattiin."
 
 #. command label, interface, name, ribbon
-#: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/view_source.rs
+#: crates/engine/src/cmd/format.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Copy"
 msgstr "Kopioi"
@@ -5089,8 +5241,8 @@ msgstr "viestiä \"{subject}\" ei voitu lähettää: {error}"
 msgid "Couldn't send '{subject}': {why}. It is held in the Outbox."
 msgstr "Viestiä '{subject}' ei voitu lähettää: {why}. Se odottaa Lähtevät-kansiossa."
 
-#. why a mail server couldn't be used
-#: crates/net/src/sync.rs
+#. what a command says, why a mail server couldn't be used
+#: crates/mobile/src/mail_accounts.rs crates/net/src/sync.rs
 #, fuzzy
 msgid "Couldn't send mail"
 msgstr "sähköpostia ei voitu lähettää"
@@ -5266,6 +5418,12 @@ msgstr "Datan säästö on käytössä, joten kuvat ladataan vasta pyynnöstä."
 #. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
+msgid "Data in this browser"
+msgstr "Tiedot tässä selaimessa"
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
 msgid "Data on this computer"
 msgstr "Tällä tietokoneella olevat tiedot"
 
@@ -5432,7 +5590,7 @@ msgid "Delayed until {when}"
 msgstr "Viivästetty, kunnes {when}"
 
 #. android, command label, interface, name, ribbon, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeButtons.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeButtons.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Delete"
 msgstr "Poista"
@@ -5495,8 +5653,8 @@ msgstr "Poista kokouspyynnöt vastaamisen jälkeen"
 msgid "Delete My Copy"
 msgstr "Poista oma kopioni"
 
-#. command label, interface, ribbon
-#: crates/engine/src/cmd/mail.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt crates/engine/src/cmd/mail.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Delete Permanently"
 msgstr "Poista pysyvästi"
@@ -6005,6 +6163,12 @@ msgstr "Lataa viestit kokonaan"
 msgid "Download Pictures"
 msgstr "Lataa kuvat"
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Download Pictures Without Encryption"
+msgstr "Lataa kuvat ilman salausta"
+
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
@@ -6028,6 +6192,12 @@ msgstr "Lataa viestien kuvat automaattisesti"
 #, fuzzy
 msgid "Download Pictures in Mail from Contacts"
 msgstr "Lataa kuvat yhteystietojen viesteissä"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Download Without Encryption"
+msgstr "Lataa ilman salausta"
 
 #. command label
 #: crates/engine/src/cmd/zimbra_mail.rs
@@ -6112,6 +6282,18 @@ msgstr "Lataa tämä viesti uudelleen alkuperäisinä tavuina"
 #, fuzzy
 msgid "Download the bytes this message came as again, to check its Digital signature"
 msgstr "Lataa tämä viesti uudelleen alkuperäisinä tavuina sen digitaalisen allekirjoituksen tarkistamiseksi"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Download without encryption"
+msgstr "Lataa ilman salausta"
+
+#. interface
+#: crates/ui-egui/src/reading/remote.rs
+#, fuzzy
+msgid "Download without encryption…"
+msgstr "Lataa ilman salausta…"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt
@@ -6400,6 +6582,12 @@ msgid "Edit Signature as Text"
 msgstr "Muokkaa allekirjoitusta tekstinä"
 
 #. command label
+#: crates/engine/src/cmd/format.rs
+#, fuzzy
+msgid "Edit Table Cell"
+msgstr "Muokkaa taulukon solua"
+
+#. command label
 #: crates/engine/src/cmd/tasks.rs
 #, fuzzy
 msgid "Edit Task"
@@ -6481,8 +6669,8 @@ msgstr "Lähetä kalenteri sähköpostina"
 msgid "Email Message"
 msgstr "Sähköpostiviesti"
 
-#. interface
-#: crates/ui-egui/src/account_setup.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Email address"
 msgstr "Sähköpostiosoite"
@@ -6546,10 +6734,22 @@ msgid "Enable Rule"
 msgstr "Ota sääntö käyttöön"
 
 #. command label, interface, ribbon, ribbon location
-#: crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/signing.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/encrypting.rs crates/engine/src/cmd/signing.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Encrypt"
 msgstr "Salaa"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Encrypt This Mailbox"
+msgstr "Salaa tämä postilaatikko"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Encrypt This Mailbox…"
+msgstr "Salaa tämä postilaatikko…"
 
 #. interface
 #: crates/ui-egui/src/encryption.rs
@@ -6577,8 +6777,14 @@ msgid_plural "Encrypted at Send to {n} recipients and you"
 msgstr[0] "Salattu lähetettäessä {n} vastaanottajalle ja sinulle"
 msgstr[1] "Salattu lähetettäessä {n} vastaanottajalle ja sinulle"
 
-#. command label
-#: crates/engine/src/cmd/encrypting.rs
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Encrypting the mailbox…"
+msgstr "Salataan postilaatikkoa…"
+
+#. command label, interface
+#: crates/engine/src/cmd/encrypting.rs crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
 msgid "Encryption"
 msgstr "Salaus"
@@ -6808,6 +7014,12 @@ msgid "Everything else is gone. MailCraft quits when you close this."
 msgstr "Kaikki muu on poistettu. MailCraft sulkeutuu, kun suljet tämän."
 
 #. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "Everything else is gone. MailCraft starts again when you close this."
+msgstr "Kaikki muu on poissa. MailCraft käynnistyy uudelleen, kun suljet tämän."
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Everything here in one .mailcraft file"
@@ -6818,6 +7030,12 @@ msgstr "Kaikki täällä oleva yhteen .mailcraft-tiedostoon"
 #, fuzzy
 msgid "Everything in \"{folder}\" will be permanently deleted."
 msgstr "Kaikki kansiossa \"{folder}\" oleva poistetaan pysyvästi."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Everything is written again and read back before the mailbox is switched to it. If the computer stops meanwhile, the mailbox stays whole."
+msgstr "Kaikki kirjoitetaan uudelleen ja luetaan takaisin, ennen kuin postilaatikko vaihdetaan siihen. Jos tietokone pysähtyy sillä välin, postilaatikko pysyy ehjänä."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt
@@ -7061,6 +7279,36 @@ msgstr "Allekirjoitus tiedostosta"
 msgid "File:"
 msgstr "Tiedosto:"
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Files Left by a Change of Encryption"
+msgstr "Salauksen muutoksen jättämät tiedostot"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Files from a change of its encryption are still beside it, and don't fit the mailbox file there is now: the file may have been replaced, or changed on another computer. They may hold the only copy of some mail:"
+msgstr "Salauksen muutoksesta jääneet tiedostot ovat yhä sen vieressä, eivätkä ne sovi nykyiseen postilaatikkotiedostoon: tiedosto on voitu korvata tai sitä on muutettu toisella tietokoneella. Niissä voi olla jonkin postin ainoa kopio:"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Files from a change of its encryption are still beside it, and may hold mail that isn't encrypted:"
+msgstr "Salauksen muutoksesta jääneet tiedostot ovat yhä sen vieressä, ja niissä voi olla salaamatonta postia:"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Files from a change of its encryption are still beside it:"
+msgstr "Salauksen muutoksesta jääneet tiedostot ovat yhä sen vieressä:"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Files from a change of the mailbox's encryption are still beside it: see File › Info."
+msgstr "Postilaatikon salauksen muutoksesta jääneet tiedostot ovat yhä sen vieressä: katso Tiedosto › Tiedot."
+
 #. interface
 #: crates/ui-egui/src/reading.rs
 #, fuzzy
@@ -7072,6 +7320,12 @@ msgstr "Salatun viestin tiedostoja ei voi vielä avata eikä tallentaa"
 #, fuzzy
 msgid "Files like this can carry macros, which run as programs do. Open it only if you know who sent it and expect it."
 msgstr "Tällaiset tiedostot voivat sisältää makroja, jotka toimivat ohjelmien tavoin. Avaa se vain, jos tiedät lähettäjän ja odotat tiedostoa."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Files written for the change couldn't be removed again, and may hold mail that isn't encrypted. Close what may be using them (a backup, a virus scanner), then remove them in File › Info."
+msgstr "Muutosta varten kirjoitettuja tiedostoja ei voitu poistaa, ja niissä voi olla salaamatonta postia. Sulje ne mahdollisesti käyttävät ohjelmat (varmuuskopiointi, virustorjunta) ja poista tiedostot kohdassa Tiedosto › Tiedot."
 
 #. android, ribbon
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListBar.kt crates/ui-egui/src/ribbon.rs
@@ -7282,7 +7536,7 @@ msgid "Flag the message and remind me:"
 msgstr "Merkitse viesti ja muistuta minua:"
 
 #. android, name
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailRowParts.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeActions.kt crates/engine/src/session.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailRowParts.kt crates/engine/src/session.rs
 #, fuzzy
 msgid "Flagged"
 msgstr "Merkitty"
@@ -7367,8 +7621,8 @@ msgstr "Kansion nimi"
 msgid "Folder {folder} ({n} of {of})"
 msgstr "Kansio {folder} ({n}/{of})"
 
-#. name
-#: crates/model/src/sync/progress.rs
+#. command label, interface, name
+#: crates/engine/src/cmd/view.rs crates/model/src/sync/progress.rs crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "Folders"
 msgstr "Kansiot"
@@ -7500,6 +7754,12 @@ msgstr "Toistaiseksi tehtävät pysyvät tällä tietokoneella eikä automaattis
 #, fuzzy
 msgid "For now, your automatic replies aren't changed: {error}"
 msgstr "Toistaiseksi automaattisia vastauksiasi ei muuteta: {error}"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "For the times of this account's mail in the list and the reading pane. Without one, they follow File › Options."
+msgstr "Tämän tilin postin ajoille luettelossa ja lukuruudussa. Ilman sitä käytetään kohdan Tiedosto › Asetukset arvoa."
 
 #. interface
 #: crates/ui-egui/src/ews_setup.rs
@@ -8037,6 +8297,12 @@ msgstr "Siirry"
 msgid "Go Back to the Previous Version"
 msgstr "Palaa edelliseen versioon"
 
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Go On Without Them"
+msgstr "Jatka ilman niitä"
+
 #. ribbon, ribbon location
 #: crates/engine/src/cmd/calendar_extra.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -8048,6 +8314,12 @@ msgstr "Siirry"
 #, fuzzy
 msgid "Go back to version {version}"
 msgstr "Palaa versioon {version}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Go on the way I was going"
+msgstr "Jatka niin kuin olin jatkamassa"
 
 #. command label, interface, ribbon
 #: crates/engine/src/cmd/view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
@@ -8260,6 +8532,12 @@ msgid "Group"
 msgstr "Ryhmä"
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Group of the recovery key"
+msgstr "Palautusavaimen ryhmä"
+
+#. interface
 #: crates/ui-egui/src/merge_contacts.rs
 #, fuzzy
 msgid "Group {n} of {total}"
@@ -8415,6 +8693,12 @@ msgstr "Piilota tiedot"
 msgid "Hide MailCraft"
 msgstr "Piilota MailCraft"
 
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Hide Names and Subjects in Titles and Alerts"
+msgstr "Piilota nimet ja aiheet otsikoissa ja ilmoituksissa"
+
 #. command label, interface
 #: crates/engine/src/cmd/ews_mail.rs crates/ui-egui/src/nav.rs
 #, fuzzy
@@ -8432,6 +8716,12 @@ msgstr "Piilota tämä kopio"
 #, fuzzy
 msgid "Hide details"
 msgstr "Piilota tiedot"
+
+#. interface
+#: crates/ui-egui/src/alerts.rs
+#, fuzzy
+msgid "Hide names and subjects in desktop alerts and window titles"
+msgstr "Piilota nimet ja aiheet työpöytäilmoituksista ja ikkunoiden otsikoista"
 
 #. interface
 #: crates/ui-egui/src/secret_field.rs
@@ -8510,6 +8800,22 @@ msgstr "Tärkeät ensin"
 #, fuzzy
 msgid "Highlight"
 msgstr "Korostus"
+
+#. ribbon
+#: crates/ui-egui/src/ribbon.rs
+#, fuzzy
+msgid ""
+"Highlight\n"
+"Unread"
+msgstr ""
+"Korosta\n"
+"lukemattomat"
+
+#. command label
+#: crates/engine/src/cmd/view/display.rs
+#, fuzzy
+msgid "Highlight Unread Messages"
+msgstr "Korosta lukemattomat viestit"
 
 #. command label
 #: crates/engine/src/cmd/graph_send.rs
@@ -8590,6 +8896,12 @@ msgid "I Have the Copy: Replace It"
 msgstr "Kopio on minulla: korvaa se"
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "I have kept it"
+msgstr "Olen tallentanut sen"
+
+#. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
 #, fuzzy
 msgid "I trust these addresses"
@@ -8638,6 +8950,12 @@ msgid "If Google's page says the setting isn't available, either 2-Step Verifica
 msgstr "Jos Googlen sivulla lukee, ettei asetus ole käytettävissä, joko kaksivaiheinen vahvistus on pois päältä tai tili ei salli sovellussalasanoja (jotkin työ- tai koulutilit, Advanced Protection -tilit ja tilit, joiden kaksivaiheinen vahvistus käyttää vain suojausavaimia)."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "If another computer shares this folder, let it finish and let the folder be brought up to date first. If you put a file back from a backup, or aren't sure, move them aside: they are renamed where they are, and nothing is lost."
+msgstr "Jos toinen tietokone jakaa tämän kansion, anna sen ensin valmistua ja anna kansion päivittyä. Jos palautat tiedoston varmuuskopiosta tai et ole varma, siirrä ne syrjään: ne nimetään uudelleen paikoillaan, eikä mitään menetetä."
+
+#. interface
 #: crates/ui-egui/src/account_setup/help.rs
 #, fuzzy
 msgid "If no browser opened, check that this computer has a default browser (on Windows: Settings, Apps, Default apps), then press Open the page again."
@@ -8672,6 +8990,12 @@ msgstr "Jos sivulla lukee, että tarvitset järjestelmänvalvojan hyväksynnän"
 #, fuzzy
 msgid "If the option isn't there, {service} doesn't offer app passwords for that account."
 msgstr "Jos vaihtoehtoa ei ole, {service} ei tarjoa sovellussalasanoja kyseiselle tilille."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "If they may still come back (from a backup, a cloud drive or another disk), cancel, bring them back and try again. If you go on, everything else is converted, and what is damaged stays where it is."
+msgstr "Jos ne voivat vielä palata (varmuuskopiosta, pilvilevyltä tai toiselta levyltä), peruuta, tuo ne takaisin ja yritä uudelleen. Jos jatkat, kaikki muu muunnetaan, ja vahingoittunut jää paikalleen."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -8726,6 +9050,18 @@ msgstr "Jos sinulla on oma järjestelmänvalvojan tili, ensimmäisellä vaihtoeh
 #, fuzzy
 msgid "If you have one, paste its application (client) ID here. It comes from a Microsoft Entra app registration: a public client with the redirect URI http://localhost, for accounts in any directory and personal accounts."
 msgstr "Jos sinulla on sellainen, liitä sen sovelluksen (asiakkaan) tunnus tähän. Se saadaan Microsoft Entran sovellusrekisteröinnistä: julkinen asiakas, jonka uudelleenohjaus-URI on http://localhost, minkä tahansa hakemiston tileille ja henkilökohtaisille tileille."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "If you remove them, what only they hold is gone for good."
+msgstr "Jos poistat ne, se mitä vain niissä on, menetetään pysyvästi."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "If you use what is there now, the mail MailCraft keeps here from now on isn't encrypted. Encrypted content beside it is left where it is."
+msgstr "Jos käytät nykyistä, MailCraftin tästä lähtien tänne tallentama posti ei ole salattua. Sen vieressä oleva salattu sisältö jätetään ennalleen."
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
@@ -9143,6 +9479,12 @@ msgstr "Sisällytä alkuperäinen viesti vastattaessa"
 msgid "Incoming mail (IMAP)"
 msgstr "Saapuva posti (IMAP)"
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Incoming mail server (IMAP)"
+msgstr "Saapuvan postin palvelin (IMAP)"
+
 #. command label, ribbon
 #: crates/engine/src/cmd/format.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -9323,6 +9665,12 @@ msgstr "Myöntäjä:"
 msgid "Issued to"
 msgstr "Myönnetty kohteelle"
 
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "It Is Gone for Good"
+msgstr "Se on poissa pysyvästi"
+
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
 #, fuzzy
@@ -9340,6 +9688,12 @@ msgstr "Sitä ei voitu salata: {why}. Sitä ei lähetetty; Lähetä uudelleen yr
 #, fuzzy
 msgid "It couldn't be opened: the key doesn't open it, or it was damaged."
 msgstr "Sitä ei voitu avata: avain ei avaa sitä, tai se on vahingoittunut."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "It doesn't protect the mailbox while you are signed in to this computer. Messages you export or save, attachments you open and MailCraft's settings aren't encrypted. An older MailCraft can't open the mailbox. Search builds its index anew at each start."
+msgstr "Se ei suojaa postilaatikkoa, kun olet kirjautuneena tälle tietokoneelle. Viemääsi tai tallentamiasi viestejä, avaamiasi liitteitä ja MailCraftin asetuksia ei salata. Vanhempi MailCraft ei voi avata postilaatikkoa. Haku rakentaa indeksinsä uudelleen jokaisella käynnistyksellä."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
@@ -9425,8 +9779,8 @@ msgstr "Se on nyt {when}."
 msgid "It is on this device only: nothing is sent to or fetched from a server."
 msgstr "Se on vain tällä laitteella: palvelimelle ei lähetetä eikä sieltä haeta mitään."
 
-#. interface
-#: crates/ui-egui/src/dialogs.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "It is removed from the mail server too, and that can't be undone."
 msgstr "Se poistetaan myös sähköpostipalvelimelta, eikä sitä voi kumota."
@@ -9536,8 +9890,8 @@ msgstr "Sen sähköposti pidetään ajan tasalla Microsoft Graphin kautta ilman 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountDialogs.kt
 #, fuzzy
-msgid "Its mail on this phone and its sign-in are removed. Nothing is deleted from Microsoft's servers, and you can add the account again later."
-msgstr "Sen sähköposti tässä puhelimessa ja kirjautumistiedot poistetaan. Microsoftin palvelimilta ei poisteta mitään, ja voit lisätä tilin myöhemmin uudelleen."
+msgid "Its mail on this phone and its sign-in are removed. Nothing is deleted from the mail server, and you can add the account again later."
+msgstr "Sen posti tässä puhelimessa ja kirjautumistiedot poistetaan. Postipalvelimelta ei poisteta mitään, ja voit lisätä tilin myöhemmin uudelleen."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -9919,6 +10273,12 @@ msgstr "Säilytetään vain tällä tietokoneella"
 msgid "Kept on this computer only: invitations and repeating events aren't sent to the server yet"
 msgstr "Säilytetään vain tällä tietokoneella: kutsuja ja toistuvia tapahtumia ei vielä lähetetä palvelimelle"
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Kept only in this phone's secure store."
+msgstr "Säilytetään vain tämän puhelimen suojatussa tallennustilassa."
+
 #. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
 #, fuzzy
@@ -10286,7 +10646,7 @@ msgid "Logs"
 msgstr "Lokit"
 
 #. interface
-#: crates/ui-egui/src/reading/invitation.rs
+#: crates/ui-egui/src/opening.rs crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
 msgid "Look Again"
 msgstr "Katso uudelleen"
@@ -10356,6 +10716,12 @@ msgstr "Etsitään Exchange-palvelintasi…"
 #, fuzzy
 msgid "Looking for your certificates and keys…"
 msgstr "Etsitään varmenteitasi ja avaimiasi…"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Looking for your mail servers…"
+msgstr "Etsitään postipalvelimiasi…"
 
 #. interface
 #: crates/ui-egui/src/check_names.rs
@@ -10639,6 +11005,12 @@ msgstr "Sähköposti tai moduuli, joka oli auki, kun MailCraft suljettiin: Sähk
 msgid "MailCraft can now keep {account} in step with Microsoft through Microsoft Graph, the way Outlook on the web does, instead of IMAP. Your folders, flags, categories and drafts then match what you see in Outlook, and your mail keeps coming even where your organisation has turned IMAP off."
 msgstr "MailCraft voi nyt pitää tilin {account} ajan tasalla Microsoftin kanssa Microsoft Graphin kautta, kuten Outlookin verkkoversio tekee, IMAPin sijaan. Kansiot, merkinnät, luokat ja luonnokset vastaavat silloin sitä, mitä näet Outlookissa, ja sähköpostisi tulee edelleen silloinkin, kun organisaatiosi on poistanut IMAPin käytöstä."
 
+#. what a command says
+#: crates/engine/src/sync_driver/free_busy.rs
+#, fuzzy
+msgid "MailCraft can't ask the server that keeps this calendar when other people are busy: only your own calendar is shown."
+msgstr "MailCraft ei voi kysyä tämän kalenterin palvelimelta, milloin muut ovat varattuina: vain oma kalenterisi näytetään."
+
 #. name
 #: crates/engine/src/cmd/rules.rs
 #, fuzzy
@@ -10693,6 +11065,12 @@ msgstr "MailCraft ei vielä voinut tallentaa viimeisimpiä muutoksiasi. Se yritt
 msgid "MailCraft couldn't set aside the saved mailbox it couldn't read, so changes aren't saved this time. Free up space and restart the app."
 msgstr "MailCraft ei voinut siirtää syrjään tallennettua postilaatikkoa, jota se ei pystynyt lukemaan, joten muutoksia ei tallenneta tällä kertaa. Vapauta tilaa ja käynnistä sovellus uudelleen."
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccounts.kt
+#, fuzzy
+msgid "MailCraft couldn't sign in to the mail servers. Nothing was kept."
+msgstr "MailCraft ei voinut kirjautua postipalvelimille. Mitään ei tallennettu."
+
 #. what a command says
 #: crates/model/src/mailbox.rs
 #, fuzzy
@@ -10722,6 +11100,12 @@ msgstr "MailCraft ei vielä nimeä uudelleen tai siirrä JMAP-tilin kansioita: s
 #, fuzzy
 msgid "MailCraft doesn't support POP yet. Use your provider's IMAP server instead (usually imap.<your domain>, port 993)."
 msgstr "MailCraft ei vielä tue POPia. Käytä sen sijaan palveluntarjoajasi IMAP-palvelinta (yleensä imap.<verkkotunnuksesi>, portti 993)."
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "MailCraft found no mail servers for this address and guessed the usual names. Check them with your provider before you sign in."
+msgstr "MailCraft ei löytänyt tälle osoitteelle postipalvelimia ja arvasi tavallisimmat nimet. Tarkista ne palveluntarjoajaltasi ennen kirjautumista."
 
 #. interface
 #: crates/ui-egui/src/microsoft_removed.rs
@@ -10831,6 +11215,12 @@ msgstr "MailCraft säilyttää tämän tilin säännöt tällä tietokoneella: s
 msgid "MailCraft moves a JMAP account's mail only between the folders its server has: the next Send/Receive would bring it back"
 msgstr "MailCraft siirtää JMAP-tilin sähköpostia vain sen palvelimella olevien kansioiden välillä: seuraava lähetys ja vastaanotto toisi sen takaisin"
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "MailCraft needs the password of {address}. Nothing is sent or received until you type it."
+msgstr "MailCraft tarvitsee osoitteen {address} salasanan. Mitään ei lähetetä tai vastaanoteta, ennen kuin kirjoitat sen."
+
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
@@ -10848,6 +11238,18 @@ msgstr "MailCraft tarvitsee ensin lupasi automaattisten vastaustesi muuttamiseen
 #, fuzzy
 msgid "MailCraft needs your system browser to sign in. You can also use a Google app password."
 msgstr "MailCraft tarvitsee kirjautumiseen järjestelmän selaimen. Voit myös käyttää Googlen sovellussalasanaa."
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "MailCraft no longer keeps track of these sign-ins. They may still be in the system's credential store, in entries named MailCraft."
+msgstr "MailCraft ei enää seuraa näitä kirjautumisia. Ne voivat yhä olla järjestelmän tunnistetietosäilössä, MailCraft-nimisissä merkinnöissä."
+
+#. interface
+#: crates/ui-egui/src/security.rs
+#, fuzzy
+msgid "MailCraft no longer keeps track of this key. It may still be in the system's credential store, in an entry named MailCraft."
+msgstr "MailCraft ei enää seuraa tätä avainta. Se voi yhä olla järjestelmän tunnistetietosäilössä, MailCraft-nimisessä merkinnässä."
 
 #. interface
 #: crates/ui-egui/src/updates.rs
@@ -11012,6 +11414,12 @@ msgstr "MailCraftin avainhaku pysähtyi ilman vastausta. Yritä uudelleen."
 #, fuzzy
 msgid "Mailbox"
 msgstr "Postilaatikko"
+
+#. command label, interface
+#: crates/engine/src/cmd/file.rs crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Mailbox Encryption"
+msgstr "Postilaatikon salaus"
 
 #. interface
 #: crates/ui-egui/src/signatures.rs
@@ -11207,12 +11615,6 @@ msgstr "Merkitse vahvistetuksi"
 msgid "Mark it as read"
 msgstr "Merkitse se luetuksi"
 
-#. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeActions.kt
-#, fuzzy
-msgid "Marked as read"
-msgstr "Merkitty luetuksi"
-
 #. interface
 #: crates/ui-egui/src/mail_view.rs
 #, fuzzy
@@ -11298,7 +11700,7 @@ msgid "Merged PRs"
 msgstr "Yhdistetyt PR:t"
 
 #. android, interface, name, ribbon, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/quote_edit.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/unsubscribe.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt crates/engine/src/cmd/compose.rs crates/engine/src/cmd/edit.rs crates/engine/src/cmd/format.rs crates/engine/src/cmd/quote_edit.rs crates/engine/src/cmd/send_later.rs crates/engine/src/cmd/unsubscribe.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/menubar.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs crates/ui-egui/src/windows.rs
 #, fuzzy
 msgid "Message"
 msgstr "Viesti"
@@ -11334,8 +11736,8 @@ msgstr "Viestivalikko"
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposeHost.kt
 #, fuzzy
-msgid "Message queued. Sending from this phone is not available yet."
-msgstr "Viesti jonossa. Lähettäminen tästä puhelimesta ei ole vielä käytettävissä."
+msgid "Message queued. It will be sent at the next Send/Receive."
+msgstr "Viesti on jonossa. Se lähetetään seuraavassa lähetyksessä ja vastaanotossa."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposeHost.kt
@@ -11458,7 +11860,7 @@ msgid "Microsoft Application ID"
 msgstr "Microsoftin sovellustunnus"
 
 #. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
 #, fuzzy
 msgid "Microsoft account"
 msgstr "Microsoft-tili"
@@ -11499,11 +11901,35 @@ msgstr "Microsoft ei anna MailCraftin pitää tätä postilaatikkoa ajan tasalla
 msgid "Microsoft doesn't offer this for this kind of account."
 msgstr "Microsoft ei tarjoa tätä tämäntyyppisille tileille."
 
+#. what a command says
+#: crates/engine/src/sync_driver/free_busy.rs
+#, fuzzy
+msgid "Microsoft doesn't tell a personal account (Outlook.com) when other people are busy: only your own calendar is shown."
+msgstr "Microsoft ei kerro henkilökohtaiselle tilille (Outlook.com), milloin muut ovat varattuina: vain oma kalenterisi näytetään."
+
 #. name
 #: crates/model/src/sync.rs
 #, fuzzy
 msgid "Microsoft has no mailbox at this address"
 msgstr "Microsoftilla ei ole postilaatikkoa tässä osoitteessa"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Accounts.kt
+#, fuzzy
+msgid "Microsoft has the mail of this address, so you sign in on Microsoft's page."
+msgstr "Tämän osoitteen postin hoitaa Microsoft, joten kirjaudut Microsoftin sivulla."
+
+#. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "Microsoft is being asked already: finish on its page in the browser"
+msgstr "Microsoftilta kysytään jo: viimeistele sen sivulla selaimessa"
+
+#. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "Microsoft is signing {address} out everywhere. It can take a few minutes."
+msgstr "Microsoft kirjaa tilin {address} ulos kaikkialta. Siinä voi kestää muutama minuutti."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/People.kt
@@ -11654,6 +12080,12 @@ msgstr "Microsoftin sivu palasi ilman hyväksyntää: se hylättiin siellä, tai
 #, fuzzy
 msgid "Microsoft's page opens in your browser to ask for your permission, once."
 msgstr "Microsoftin sivu avautuu selaimeesi kysymään lupaasi kerran."
+
+#. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "Microsoft's page opens to ask for that permission. Microsoft lets only an administrator of your organisation allow it, once for everybody in it."
+msgstr "Microsoftin sivu avautuu pyytämään tätä lupaa. Microsoft sallii sen vain organisaatiosi järjestelmänvalvojan myöntämänä, kerran kaikille organisaatiossa."
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
@@ -11874,6 +12306,12 @@ msgstr "Siirrä toistuva kohde"
 #, fuzzy
 msgid "Move Rule"
 msgstr "Siirrä sääntö"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Move Them Aside"
+msgstr "Siirrä ne syrjään"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -12825,12 +13263,6 @@ msgstr "Tähän versioon ei ole sisällytetty tekijäluetteloa."
 msgid "No copies on this computer of mail its server has were found"
 msgstr "Tältä tietokoneelta ei löytynyt kopioita palvelimella olevasta sähköpostista"
 
-#. interface
-#: crates/ui-egui/src/lib.rs
-#, fuzzy
-msgid "No credential store answered (on Linux, GNOME Keyring or KWallet provides one)"
-msgstr "Mikään tunnistetietosäilö ei vastannut (Linuxissa sellaisen tarjoaa GNOME Keyring tai KWallet)"
-
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt
 #, fuzzy
@@ -12886,7 +13318,7 @@ msgid "No file manager could be started to show the folder."
 msgstr "Tiedostonhallintaa ei voitu käynnistää kansion näyttämiseksi."
 
 #. interface
-#: crates/ui-egui/src/move_items.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/folder_tree.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "No folders match"
 msgstr "Yksikään kansio ei vastaa hakua"
@@ -12934,13 +13366,13 @@ msgid "No messages in this folder."
 msgstr "Tässä kansiossa ei ole viestejä."
 
 #. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt
 #, fuzzy
 msgid "No messages match."
 msgstr "Yksikään viesti ei vastaa hakua."
 
 #. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt
 #, fuzzy
 msgid "No messages."
 msgstr "Ei viestejä."
@@ -13198,7 +13630,7 @@ msgid "Nobody, or more than one of your contacts, matches: {names}"
 msgstr "Ei yhtään tai useampi kuin yksi yhteystietosi vastaa: {names}"
 
 #. android, interface, name, what a command says
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsSummaries.kt crates/engine/src/cmd/tasks/status.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/date_picker.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsSummaries.kt crates/engine/src/cmd/tasks/status.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/date_picker.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "None"
 msgstr "Ei mitään"
@@ -13522,6 +13954,12 @@ msgid "Nothing else is on your calendar at that time."
 msgstr "Kalenterissasi ei ole muuta tuohon aikaan."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Nothing had to be moved. The mailbox's encryption can be changed again."
+msgstr "Mitään ei tarvinnut siirtää. Postilaatikon salausta voi taas muuttaa."
+
+#. interface
 #: crates/ui-egui/src/sync_panel.rs
 #, fuzzy
 msgid "Nothing has been sent or received yet."
@@ -13678,6 +14116,12 @@ msgid "Nothing was done: what you were asked about has changed since. Ask again.
 msgstr "Mitään ei tehty: se, mistä sinulta kysyttiin, on sittemmin muuttunut. Kysy uudelleen."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Nothing was removed. The folders are beside the mailbox under these names. Delete them yourself once you are sure you don't need them:"
+msgstr "Mitään ei poistettu. Kansiot ovat postilaatikon vieressä näillä nimillä. Poista ne itse, kun olet varma, ettet tarvitse niitä:"
+
+#. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Nothing was replaced: another mailbox opened in this window since you were asked. Ask again."
@@ -13791,6 +14235,12 @@ msgstr "lokakuu"
 msgid "October"
 msgstr "lokakuu"
 
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Of these, the following keep their messages' text and attachments in the mailbox's own folder: moved elsewhere alone, they lose them. To keep them whole, copy the whole folder the mailbox is in to another place first:"
+msgstr "Näistä seuraavat säilyttävät viestiensä tekstin ja liitteet postilaatikon omassa kansiossa: yksin muualle siirrettyinä ne menettävät ne. Säilyttääksesi ne ehjinä kopioi ensin koko kansio, jossa postilaatikko on, toiseen paikkaan:"
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PicturesSettings.kt crates/ui-egui/src/backstage.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/spelling.rs
 #, fuzzy
@@ -13845,6 +14295,12 @@ msgstr "Päällä"
 msgid "On Wayland, restart MailCraft after enabling this option. A reachable X11/XWayland server and a system tray are required."
 msgstr "Käynnistä MailCraft Waylandissa uudelleen, kun olet ottanut tämän asetuksen käyttöön. Tarvitaan käytettävissä oleva X11/XWayland-palvelin ja ilmaisinalue."
 
+#. what a command says
+#: crates/engine/src/cmd/remote.rs
+#, fuzzy
+msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
+msgstr "Kalenteripalvelimella voi toistaiseksi muuttaa täältä vain tapaamisen otsikkoa, aikaa, sijaintia, kuvausta, muistutusta, luokkia ja yksityisyyttä: muuta loput palvelimella."
+
 #. interface
 #: crates/ui-egui/src/senders.rs
 #, fuzzy
@@ -13894,7 +14350,7 @@ msgid "On the server: here it can be switched on or off, moved or deleted"
 msgstr "Palvelimella: täällä sen voi ottaa käyttöön tai poistaa käytöstä, siirtää tai poistaa"
 
 #. interface
-#: crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/move_contacts.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/widgets.rs
+#: crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/move_contacts.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/widgets.rs
 #, fuzzy
 msgid "On this computer"
 msgstr "Tällä tietokoneella"
@@ -13966,6 +14422,12 @@ msgid "Once the server has taken it, MailCraft keeps it in your system's credent
 msgstr "Kun palvelin on hyväksynyt sen, MailCraft tallentaa sen järjestelmäsi tunnistetietosäilöön sen mukaan, mitä Tiedosto › Asetukset sallii."
 
 #. what a command says
+#: crates/engine/src/cmd/calendar.rs
+#, fuzzy
+msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
+msgstr "Kalenteripalvelimella olevan sarjan yhtä päivää ei voi vielä poistaa täältä: poista koko sarja tai kyseinen päivä palvelimella."
+
+#. what a command says
 #: crates/engine/src/cmd/calendar/meeting.rs
 #, fuzzy
 msgid "One occurrence of a series can't be in another calendar than the rest of the series."
@@ -14012,12 +14474,6 @@ msgstr "Verkkoarkisto – {address}"
 #, fuzzy
 msgid "Online meeting"
 msgstr "Verkkokokous"
-
-#. what a command says
-#: crates/mobile/src/sync_api.rs
-#, fuzzy
-msgid "Only a Microsoft account signs in on the phone for now."
-msgstr "Puhelimessa voi toistaiseksi kirjautua sisään vain Microsoft-tilillä."
 
 #. interface
 #: crates/ui-egui/src/windows.rs
@@ -14148,6 +14604,12 @@ msgid "Only the meeting's organizer can change its time."
 msgstr "Vain kokouksen järjestäjä voi muuttaa sen aikaa."
 
 #. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "Only the owner can sign out of Microsoft everywhere, in the window"
+msgstr "Vain omistaja voi kirjautua ulos Microsoftista kaikkialta, ikkunassa"
+
+#. interface
 #: crates/ui-egui/src/view_source.rs
 #, fuzzy
 msgid "Only the topmost lines come from your own server: the sender can write the others."
@@ -14202,13 +14664,25 @@ msgid "Only while MailCraft isn't the window in front, and only for the Inboxes 
 msgstr "Vain silloin, kun MailCraft ei ole etualalla, ja vain omien tiliesi Saapuneet-kansioille."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Only you can do this, with a click in File › Info: it is never done for a script or an agent"
+msgstr "Vain sinä voit tehdä tämän napsauttamalla kohdassa Tiedosto › Tiedot: sitä ei koskaan tehdä komentosarjalle tai agentille"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Only you can stop tracking sign-ins, in the window"
+msgstr "Vain sinä voit lopettaa kirjautumisten seurannan, ikkunassa"
+
+#. interface
 #: crates/ui-egui/src/digital_signatures.rs
 #, fuzzy
 msgid "Only you choose how this account signs, in the window"
 msgstr "Vain sinä valitset ikkunassa, miten tämä tili allekirjoittaa"
 
 #. android, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/reading/select.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Open"
 msgstr "Avaa"
@@ -14234,6 +14708,12 @@ msgstr "Avaa ja vie"
 #, fuzzy
 msgid "Open Attachment"
 msgstr "Avaa liite"
+
+#. command label
+#: crates/engine/src/cmd/mail.rs
+#, fuzzy
+msgid "Open Attachment With…"
+msgstr "Avaa liite sovelluksella…"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -14301,6 +14781,12 @@ msgstr "Avaa postilaatikkotiedosto"
 msgid "Open Microsoft's page"
 msgstr "Avaa Microsoftin sivu"
 
+#. command label, interface
+#: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Open Picture"
+msgstr "Avaa kuva"
+
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
@@ -14332,6 +14818,12 @@ msgid "Open Shared Calendar…"
 msgstr "Avaa jaettu kalenteri…"
 
 #. interface
+#: crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Open With…"
+msgstr "Avaa sovelluksella…"
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Open a mailbox of your organisation that you were given Full Access to, such as a team's, under this account"
@@ -14342,6 +14834,12 @@ msgstr "Avaa tämän tilin alle organisaatiosi postilaatikko, johon sinulle on a
 #, fuzzy
 msgid "Open a message you sent as a new one"
 msgstr "Avaa lähettämäsi viesti uutena"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Open an Encrypted Mailbox"
+msgstr "Avaa salattu postilaatikko"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt
@@ -14480,6 +14978,12 @@ msgstr "Avaa tämä kalenteri"
 #, fuzzy
 msgid "Open this message with your keys"
 msgstr "Avaa tämä viesti avaimillasi"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Open with the Recovery Key"
+msgstr "Avaa palautusavaimella"
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt crates/ui-egui/src/attachment_open.rs
@@ -14691,6 +15195,12 @@ msgstr "Muut tilit ja Tällä tietokoneella"
 msgid "Other addresses of this mailbox that its mail server lets it send from. They count as yours: a reply to mail sent to one is sent from it."
 msgstr "Tämän postilaatikon muut osoitteet, joista sen sähköpostipalvelin sallii lähettämisen. Ne lasketaan omiksesi: vastaus johonkin niistä lähetettyyn sähköpostiin lähetetään siitä osoitteesta."
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Other mail account (IMAP)"
+msgstr "Muu sähköpostitili (IMAP)"
+
 #. what a command says
 #: crates/engine/src/cmd/calendar_opened.rs
 #, fuzzy
@@ -14733,6 +15243,12 @@ msgstr "Lähtevät"
 msgid "Outgoing mail (SMTP)"
 msgstr "Lähtevä posti (SMTP)"
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Outgoing mail server (SMTP)"
+msgstr "Lähtevän postin palvelin (SMTP)"
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
@@ -14774,6 +15290,12 @@ msgstr "Outlookin suosikkeja ei voi näyttää tälle tilille, joten näytetää
 #, fuzzy
 msgid "Outlook.com"
 msgstr "Outlook.com"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Outlook.com, Hotmail and Microsoft 365. You sign in on Microsoft's page."
+msgstr "Outlook.com, Hotmail ja Microsoft 365. Kirjaudut Microsoftin sivulla."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt
@@ -14914,6 +15436,12 @@ msgid "Part of the mailbox file is damaged and was left out, so some recent chan
 msgstr "Osa postilaatikkotiedostosta on vioittunut ja jätettiin pois, joten joitakin viimeaikaisia muutoksia voi puuttua. Tiedosto tallennetaan sellaisenaan sen viereen, kun postilaatikko seuraavan kerran tallennetaan."
 
 #. interface
+#: crates/ui-egui/src/private_settings.rs
+#, fuzzy
+msgid "Part of the settings can't be read yet, so sign-ins remembered for other mailboxes may still be in the credential store. MailCraft removes them once it can read which they are."
+msgstr "Osaa asetuksista ei vielä voi lukea, joten muiden postilaatikoiden muistetut kirjautumiset voivat yhä olla tunnistetietosäilössä. MailCraft poistaa ne, kun se pystyy lukemaan, mitkä ne ovat."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "Part of this message is Digitally signed by {signer}, and verified; the rest isn't signed."
@@ -14925,8 +15453,8 @@ msgstr "Osan tästä viestistä on digitaalisesti allekirjoittanut {signer}, ja 
 msgid "Part of your mailbox is damaged"
 msgstr "Osa postilaatikostasi on vioittunut"
 
-#. interface
-#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/dav_settings.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Password"
 msgstr "Salasana"
@@ -15261,6 +15789,12 @@ msgstr "Irrota"
 msgid "Pop Out"
 msgstr "Irrota"
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Port"
+msgstr "Portti"
+
 #. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
@@ -15336,14 +15870,14 @@ msgstr "Esikatselurivit viestiluettelossa"
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Preview: calendars and contacts are read-only for now."
-msgstr "Esikatselu: kalenterit ja yhteystiedot ovat toistaiseksi vain luku -tilassa."
+msgid "Preview: appointments and contacts can be changed here too where the server allows it."
+msgstr "Esikatselu: tapaamisia ja yhteystietoja voi muuttaa täälläkin, kun palvelin sen sallii."
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Preview: calendars are read-only for now."
-msgstr "Esikatselu: kalenterit ovat toistaiseksi vain luku -tilassa."
+msgid "Preview: calendars and contacts are read-only for now."
+msgstr "Esikatselu: kalenterit ja yhteystiedot ovat toistaiseksi vain luku -tilassa."
 
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/reading/remote.rs crates/ui-egui/src/security.rs
@@ -15635,8 +16169,8 @@ msgstr "Alue"
 msgid "React"
 msgstr "Reagoi"
 
-#. interface
-#: crates/ui-egui/src/advanced_search.rs
+#. interface, name
+#: crates/engine/src/session.rs crates/ui-egui/src/advanced_search.rs
 #, fuzzy
 msgid "Read"
 msgstr "Luettu"
@@ -15658,6 +16192,12 @@ msgstr "Lue kutsu"
 #, fuzzy
 msgid "Read again for each new message. If unavailable, the usual signature is used."
 msgstr "Luetaan uudelleen jokaista uutta viestiä varten. Jos se ei ole käytettävissä, käytetään tavallista allekirjoitusta."
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Read on top"
+msgstr "Luetut ylhäällä"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -15694,7 +16234,7 @@ msgstr ""
 "ruutu"
 
 #. command label, ribbon, ribbon location
-#: crates/engine/src/cmd/mail.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/ribbon.rs
+#: crates/engine/src/cmd/mail.rs crates/engine/src/cmd/view.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Reading Pane"
 msgstr "Lukuruutu"
@@ -15864,6 +16404,18 @@ msgstr "Yhdistä uudelleen Googleen"
 #, fuzzy
 msgid "Reconnect with Google if your sign-in expired or was revoked. Your downloaded mail and account settings stay in place."
 msgstr "Yhdistä uudelleen Googleen, jos kirjautumisesi on vanhentunut tai peruttu. Ladattu sähköpostisi ja tilin asetukset säilyvät ennallaan."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Recovery Key"
+msgstr "Palautusavain"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Recovery key"
+msgstr "Palautusavain"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -16078,6 +16630,12 @@ msgstr "Poista MailCraftin tiedot tästä tietokoneesta"
 #. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
+msgid "Remove MailCraft's data from this browser…"
+msgstr "Poista MailCraftin tiedot tästä selaimesta…"
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
 msgid "Remove MailCraft's data from this computer…"
 msgstr "Poista MailCraftin tiedot tästä tietokoneesta…"
 
@@ -16134,6 +16692,18 @@ msgstr "Poista jaettu kalenteri"
 #, fuzzy
 msgid "Remove Shared Mailbox"
 msgstr "Poista jaettu postilaatikko"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Remove Sign-ins"
+msgstr "Poista kirjautumiset"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Remove Them"
+msgstr "Poista ne"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -16216,6 +16786,12 @@ msgstr "Poista linkki"
 #, fuzzy
 msgid "Remove local data"
 msgstr "Poista paikalliset tiedot"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Remove or Move Them Aside…"
+msgstr "Poista tai siirrä syrjään…"
 
 #. interface
 #: crates/ui-egui/src/compose.rs
@@ -16438,7 +17014,7 @@ msgid "Replies and forwards"
 msgstr "Vastaukset ja välitykset"
 
 #. android, command label, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeActions.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeButtons.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeButtons.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Reply.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Reply"
 msgstr "Vastaa"
@@ -17418,7 +17994,7 @@ msgid "Search contacts"
 msgstr "Hae yhteystietoja"
 
 #. interface
-#: crates/ui-egui/src/move_items.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/folder_tree.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Search folders"
 msgstr "Hae kansioita"
@@ -17472,7 +18048,7 @@ msgid "Searching the server…"
 msgstr "Haetaan palvelimelta…"
 
 #. interface
-#: crates/ui-egui/src/address_book.rs crates/ui-egui/src/dav_settings.rs
+#: crates/ui-egui/src/address_book.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/folder_tree.rs
 #, fuzzy
 msgid "Searching…"
 msgstr "Haetaan…"
@@ -17488,6 +18064,12 @@ msgstr "Toinen aikavyöhyke"
 #, fuzzy
 msgid "Security"
 msgstr "Suojaus"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Seeing to the files beside the mailbox…"
+msgstr "Hoidetaan postilaatikon vieressä olevia tiedostoja…"
 
 #. what a command says
 #: crates/engine/src/sync_driver/free_busy.rs
@@ -18197,6 +18779,12 @@ msgstr "Erillinen määritys"
 msgid "September"
 msgstr "syyskuu"
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Server"
+msgstr "Palvelin"
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
@@ -18536,6 +19124,18 @@ msgstr "Näytä kuvaliitteet kuvina"
 #, fuzzy
 msgid "Show Progress"
 msgstr "Näytä edistyminen"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Show Recovery Key"
+msgstr "Näytä palautusavain"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Show Recovery Key…"
+msgstr "Näytä palautusavain…"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -18891,6 +19491,24 @@ msgstr "Kirjaudu uudelleen"
 msgid "Sign In Again for Automatic Replies"
 msgstr "Kirjaudu uudelleen automaattisia vastauksia varten"
 
+#. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "Sign Out Everywhere"
+msgstr "Kirjaudu ulos kaikkialta"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Sign Out of Microsoft Everywhere"
+msgstr "Kirjaudu ulos Microsoftista kaikkialta"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Sign in"
+msgstr "Kirjaudu sisään"
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AccountScreens.kt crates/ui-egui/src/account_setup.rs
 #, fuzzy
@@ -18938,6 +19556,12 @@ msgstr "Kirjaudu uudelleen, kun järjestelmänvalvoja on antanut hyväksynnän"
 #, fuzzy
 msgid "Sign in again: Microsoft's page opens in your browser. Mail and your calendar work as they are meanwhile."
 msgstr "Kirjaudu uudelleen: Microsoftin sivu avautuu selaimeesi. Posti ja kalenteri toimivat sillä välin ennallaan."
+
+#. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "Sign in on Microsoft's page in the browser to sign out everywhere"
+msgstr "Kirjaudu sisään Microsoftin sivulla selaimessa kirjautuaksesi ulos kaikkialta"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -19040,6 +19664,18 @@ msgstr "Kirjaudu valitsemalla Lähetä/vastaanota, niin näet, milloin muut ovat
 #, fuzzy
 msgid "Sign in with your identity provider (OAuth 2.0) instead"
 msgstr "Kirjaudu sen sijaan identiteetintarjoajallasi (OAuth 2.0)"
+
+#. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "Sign out everywhere"
+msgstr "Kirjaudu ulos kaikkialta"
+
+#. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "Sign out everywhere…"
+msgstr "Kirjaudu ulos kaikkialta…"
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
@@ -19160,6 +19796,12 @@ msgstr "Kirjautuminen tapahtuu identiteetintarjoajasi sivulla verkkoselaimessa, 
 #, fuzzy
 msgid "Signing in stopped unexpectedly"
 msgstr "Kirjautuminen pysähtyi odottamatta"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Signing in to your mail servers…"
+msgstr "Kirjaudutaan postipalvelimillesi…"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -19365,6 +20007,12 @@ msgstr "Joitakin viestejä ei voitu vetää ulos: ensimmäisen 20:n jälkeiset s
 msgid "Some of it is still there, as listed above. MailCraft quits when you close this."
 msgstr "Osa on edelleen jäljellä, kuten yllä on lueteltu. MailCraft sulkeutuu, kun suljet tämän."
 
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "Some of it is still there, as listed above. MailCraft starts again when you close this."
+msgstr "Osa siitä on yhä olemassa, kuten yllä luetellaan. MailCraft käynnistyy uudelleen, kun suljet tämän."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ComposerScreen.kt
 #, fuzzy
@@ -19388,6 +20036,24 @@ msgstr "Osa näistä on kalentereissa, jotka näkyvät siellä, missä aika vali
 #, fuzzy
 msgid "Some of these invite the people to a new meeting and some tell them of a change: cut them one at a time, so that each is asked about on its own. Nothing was changed."
 msgstr "Osa näistä kutsuu osallistujat uuteen kokoukseen ja osa ilmoittaa muutoksesta: leikkaa ne yksi kerrallaan, jotta kustakin kysytään erikseen. Mitään ei muutettu."
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Some of this message's pictures couldn't be downloaded over an encrypted connection. Without one, anyone on the network between you and the sender's server can see which pictures you download, and can change them."
+msgstr "Joitakin tämän viestin kuvia ei voitu ladata salatun yhteyden kautta. Ilman salausta kuka tahansa sinun ja lähettäjän palvelimen välisessä verkossa näkee, mitä kuvia lataat, ja voi muuttaa niitä."
+
+#. interface
+#: crates/ui-egui/src/private_settings.rs
+#, fuzzy
+msgid "Some of your settings (such as remembered senders and recent files) can't be read: their key isn't in this computer's credential store. MailCraft keeps them, and they come back when the key does."
+msgstr "Joitakin asetuksiasi (kuten muistetut lähettäjät ja viimeisimmät tiedostot) ei voi lukea: niiden avainta ei ole tämän tietokoneen tunnistetietosäilössä. MailCraft säilyttää ne, ja ne palaavat, kun avain palaa."
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Some remembered sign-ins may still be in the system's credential store. Unlock it if it is locked, then press Remove Sign-ins in File › Options."
+msgstr "Joitakin muistettuja kirjautumisia voi yhä olla järjestelmän tunnistetietosäilössä. Avaa sen lukitus, jos se on lukittu, ja paina sitten Poista kirjautumiset kohdassa Tiedosto › Asetukset."
 
 #. interface
 #: crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/reading/invitation.rs
@@ -19610,6 +20276,30 @@ msgstr "Indeksointi on vielä kesken: osaa vanhemmasta postista haetaan hitaammi
 #, fuzzy
 msgid "Stop"
 msgstr "Pysäytä"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Stop Encrypting"
+msgstr "Lopeta salaus"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Stop Encrypting This Mailbox"
+msgstr "Lopeta tämän postilaatikon salaus"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Stop Encrypting This Mailbox…"
+msgstr "Lopeta tämän postilaatikon salaus…"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs crates/ui-egui/src/security.rs
+#, fuzzy
+msgid "Stop Tracking"
+msgstr "Lopeta seuranta"
 
 #. command label
 #: crates/engine/src/cmd/dav_account.rs
@@ -19974,6 +20664,12 @@ msgstr "Peru vahvistus"
 #. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
+msgid "Take everything MailCraft keeps here with you when you are done with a shared computer."
+msgstr "Ota mukaasi kaikki, mitä MailCraft säilyttää täällä, kun olet lopettanut jaetun tietokoneen käytön."
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
 msgid "Take everything MailCraft keeps here with you when you are done: for a shared or work computer, or before deleting a portable copy."
 msgstr "Ota kaikki, mitä MailCraft säilyttää täällä, mukaasi, kun olet valmis: jaetulla tai työtietokoneella tai ennen siirrettävän kopion poistamista."
 
@@ -20008,7 +20704,7 @@ msgid "Task:"
 msgstr "Tehtävä:"
 
 #. android, command label, interface, name, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/todo.rs crates/engine/src/cmd/view.rs crates/engine/src/session.rs crates/ui-egui/src/calendar_view/daily_tasks.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Navigation.kt crates/engine/src/cmd/tasks.rs crates/engine/src/cmd/todo.rs crates/engine/src/cmd/view.rs crates/engine/src/session.rs crates/ui-egui/src/calendar_view/daily_tasks.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Tasks"
 msgstr "Tehtävät"
@@ -20344,6 +21040,12 @@ msgid "That isn't a GitHub username: letters, digits and single hyphens, 39 at m
 msgstr "Tämä ei ole GitHub-käyttäjänimi: vain kirjaimia, numeroita ja yksittäisiä yhdysmerkkejä, enintään 39. Jätä ruutu tyhjäksi, jos sinulla ei ole sellaista."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "That isn't it. Look at the key you kept; Cancel starts over with another key."
+msgstr "Se ei ole oikea. Katso tallentamaasi avainta; Peruuta aloittaa alusta toisella avaimella."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "That isn't the password of this file."
@@ -20458,7 +21160,7 @@ msgid "The UCS Labs name and logo are trademarks of UCS Care Group Limited; see 
 msgstr "UCS Labs -nimi ja -logo ovat UCS Care Group Limitedin tavaramerkkejä; katso TRADEMARKS.md."
 
 #. what a command says
-#: crates/mobile/src/sync_api.rs
+#: crates/mobile/src/mail_accounts.rs crates/mobile/src/sync_api.rs
 #, fuzzy
 msgid "The account can't be signed in now."
 msgstr "Tilille ei voi kirjautua nyt."
@@ -20487,8 +21189,8 @@ msgstr "Tiliä ei voitu lisätä"
 msgid "The account couldn't be set up. Check the details, or type the server's address in Server settings."
 msgstr "Tiliä ei voitu määrittää. Tarkista tiedot tai kirjoita palvelimen osoite Palvelinasetuksiin."
 
-#. what a command says
-#: crates/mobile/src/fetch.rs
+#. interface, what a command says
+#: crates/mobile/src/fetch.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "The account has to be signed in again."
 msgstr "Tilille on kirjauduttava uudelleen."
@@ -20620,6 +21322,12 @@ msgid "The browser can't read files by path"
 msgstr "Selain ei voi lukea tiedostoja polun perusteella"
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption_none.rs
+#, fuzzy
+msgid "The browser keeps no mailbox file to encrypt"
+msgstr "Selain ei säilytä salattavaa postilaatikkotiedostoa"
+
+#. interface
 #: crates/ui-egui/src/opened_message.rs
 #, fuzzy
 msgid "The browser opens no files from the system"
@@ -20646,8 +21354,20 @@ msgstr "Kalenteri \"{name}\" on JMAP-palvelimella: tämä versio lukee sitä, mu
 #. what a command says
 #: crates/engine/src/cmd/remote.rs
 #, fuzzy
+msgid "The calendar \"{name}\" is on a calendar server: this version can't send that change to it yet."
+msgstr "Kalenteri ”{name}” on kalenteripalvelimella: tämä versio ei voi vielä lähettää muutosta sinne."
+
+#. what a command says
+#: crates/engine/src/cmd/remote.rs
+#, fuzzy
 msgid "The calendar \"{name}\" is on a calendar server: this version reads it but can't send changes to it yet."
 msgstr "Kalenteri \"{name}\" on kalenteripalvelimella: tämä versio lukee sitä, mutta ei vielä osaa lähettää siihen muutoksia."
+
+#. what a command says
+#: crates/engine/src/cmd/remote.rs
+#, fuzzy
+msgid "The calendar \"{name}\" on the calendar server can only be read: the server doesn't let this account change it."
+msgstr "Kalenteripalvelimen kalenteri ”{name}” on vain luettavissa: palvelin ei salli tilin muuttaa sitä."
 
 #. what a command says
 #: crates/engine/src/cmd/remote.rs
@@ -20794,6 +21514,28 @@ msgstr ""
 "Poistetaanko osoitteen perusteella avattu kopio? Toinen säilyy, eikä palvelimella muutu mitään."
 
 #. interface
+#: crates/ui-egui/src/dav_job.rs
+#, fuzzy
+msgid "The calendar server didn't take \"{title}\": it is kept in a calendar on this computer."
+msgid_plural "The calendar server didn't take {n} new events: they are kept in a calendar on this computer."
+msgstr[0] "Kalenteripalvelin ei ottanut vastaan tapahtumaa ”{title}”: se säilytetään tämän tietokoneen kalenterissa."
+msgstr[1] "Kalenteripalvelin ei ottanut vastaan {n} uutta tapahtumaa: ne säilytetään tämän tietokoneen kalenterissa."
+
+#. what a command says
+#: crates/engine/src/cmd/remote.rs
+#, fuzzy
+msgid "The calendar server has more of this than MailCraft shows (a very long text, or very many categories), and changing it here would lose the rest: change it on the server."
+msgstr "Kalenteripalvelimella on tätä enemmän kuin MailCraft näyttää (hyvin pitkä teksti tai hyvin monta luokkaa), ja sen muuttaminen täällä hävittäisi loput: muuta se palvelimella."
+
+#. interface
+#: crates/ui-egui/src/dav_job.rs
+#, fuzzy
+msgid "The calendar server kept \"{title}\": it was changed there, or can't be changed or deleted from here. It is shown again."
+msgid_plural "The calendar server kept {n} events: they were changed there, or can't be changed or deleted from here. They are shown again."
+msgstr[0] "Kalenteripalvelin säilytti tapahtuman ”{title}”: sitä muutettiin siellä tai sitä ei voi muuttaa tai poistaa täältä. Se näytetään taas."
+msgstr[1] "Kalenteripalvelin säilytti {n} tapahtumaa: niitä muutettiin siellä tai niitä ei voi muuttaa tai poistaa täältä. Ne näytetään taas."
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs
 #, fuzzy
 msgid "The calendar server needs its password."
@@ -20922,6 +21664,18 @@ msgstr "Varmennetta ei ole myöntänyt varmentaja, johon tämä tietokone luotta
 #, fuzzy
 msgid "The certificates and keys couldn't be looked for."
 msgstr "Varmenteita ja avaimia ei voitu hakea."
+
+#. what a command says
+#: crates/mobile/src/mail_accounts.rs
+#, fuzzy
+msgid "The check of the mail servers couldn't be started."
+msgstr "Postipalvelinten tarkistusta ei voitu käynnistää."
+
+#. what a command says
+#: crates/mobile/src/mail_accounts.rs
+#, fuzzy
+msgid "The check of the mail servers stopped unexpectedly."
+msgstr "Postipalvelinten tarkistus pysähtyi odottamatta."
 
 #. interface
 #: crates/ui-egui/src/digital_signatures.rs
@@ -21079,6 +21833,14 @@ msgstr "Edellisenä päivänä"
 msgid "The day of this meeting is not one the account's calendar can be asked about."
 msgstr "Tämän kokouksen päivää ei voi kysyä tilin kalenterilta."
 
+#. what a command says
+#: crates/engine/src/session.rs
+#, fuzzy
+msgid "The deletion of {n} event had been sent to its calendar server before it was undone: if the server took it, the event is gone."
+msgid_plural "The deletions of {n} events had been sent to their calendar server before they were undone: those it took are gone."
+msgstr[0] "{n} tapahtuman poisto oli lähetetty kalenteripalvelimelle, ennen kuin se kumottiin: jos palvelin otti sen vastaan, tapahtuma on poissa."
+msgstr[1] "{n} tapahtuman poistot oli lähetetty kalenteripalvelimelle, ennen kuin ne kumottiin: ne, jotka palvelin otti vastaan, ovat poissa."
+
 #. interface
 #: crates/ui-egui/src/report_problem.rs
 #, fuzzy
@@ -21206,6 +21968,18 @@ msgid "The file's passphrase:"
 msgstr "Tiedoston tunnuslause:"
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The files in the clear are removed afterwards. A solid-state drive, a snapshot or a backup may still hold what was in them."
+msgstr "Salaamattomat tiedostot poistetaan jälkeenpäin. SSD-levy, tilannevedos tai varmuuskopio voi yhä sisältää niiden sisällön."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The files the change of the mailbox's encryption left are gone."
+msgstr "Postilaatikon salauksen muutoksesta jääneet tiedostot ovat poissa."
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "The folder \"{folder}\" and everything in it will be deleted."
@@ -21298,6 +22072,12 @@ msgid "The kept contact is always merged"
 msgstr "Säilytettävä yhteystieto yhdistetään aina"
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The key couldn't be kept in the system's credential store: the recovery key is asked for again next time."
+msgstr "Avainta ei voitu tallentaa järjestelmän tunnistetietosäilöön: palautusavainta kysytään uudelleen ensi kerralla."
+
+#. interface
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "The key couldn't be removed from the system's credential store."
@@ -21316,6 +22096,12 @@ msgid "The key is not marked as verified."
 msgstr "Avainta ei ole merkitty vahvistetuksi."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The key isn't in the system's credential store. The recovery key you wrote down is the only copy."
+msgstr "Avain ei ole järjestelmän tunnistetietosäilössä. Muistiin kirjoittamasi palautusavain on ainoa kopio."
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "The key that made it isn't one that may sign."
@@ -21326,6 +22112,12 @@ msgstr "Sen tehnyt avain ei ole allekirjoitukseen sallittu."
 #, fuzzy
 msgid "The key was removed from this computer."
 msgstr "Avain poistettiin tästä tietokoneesta."
+
+#. ribbon location
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The line above the status bar after a Microsoft work or school account is removed"
+msgstr "Rivi tilarivin yläpuolella, kun Microsoftin työ- tai koulutili on poistettu"
 
 #. interface
 #: crates/ui-egui/src/favorites_sync.rs
@@ -21399,6 +22191,24 @@ msgstr "Logo on allekirjoituksen ensimmäinen kuva: lisää sellainen komennolla
 msgid "The mail of this account is then downloaded again from Microsoft. The newest messages show within minutes; the rest follows in the background."
 msgstr "Tämän tilin sähköposti ladataan sitten uudelleen Microsoftilta. Uusimmat viestit näkyvät muutamassa minuutissa; loput tulevat taustalla."
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccounts.kt
+#, fuzzy
+msgid "The mail server didn't accept this user name and password. Check them and try again."
+msgstr "Postipalvelin ei hyväksynyt tätä käyttäjätunnusta ja salasanaa. Tarkista ne ja yritä uudelleen."
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "The mail server of {address} didn't let MailCraft sign in, and didn't say that the password is wrong. If you changed it, type the new one."
+msgstr "Osoitteen {address} postipalvelin ei päästänyt MailCraftia sisään, eikä sanonut salasanan olevan väärä. Jos vaihdoit sen, kirjoita uusi."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The mail, attachments, calendars and contacts MailCraft keeps on this computer are encrypted, with a key kept in the system's credential store. Whoever gets at the disk or a copy of the files can't read them without it."
+msgstr "Postit, liitteet, kalenterit ja yhteystiedot, joita MailCraft säilyttää tällä tietokoneella, salataan avaimella, joka säilytetään järjestelmän tunnistetietosäilössä. Kukaan, joka pääsee levylle tai tiedostojen kopioon, ei voi lukea niitä ilman sitä."
+
 #. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
@@ -21428,6 +22238,42 @@ msgstr "Postilaatikkoa ei voitu lukea."
 #, fuzzy
 msgid "The mailbox holds as much from this server as it may."
 msgstr "Postilaatikossa on niin paljon tältä palvelimelta kuin siihen saa olla."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The mailbox is encrypted on this computer now."
+msgstr "Postilaatikko on nyt salattu tällä tietokoneella."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
+msgstr "Postilaatikko on salattu tällä tietokoneella. Sen avain on järjestelmän tunnistetietosäilössä."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The mailbox is no longer encrypted on this computer."
+msgstr "Postilaatikko ei ole enää salattu tällä tietokoneella."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The mailbox is written to this computer's disk in the clear again: whoever gets at the disk or a copy of the files can read it."
+msgstr "Postilaatikko kirjoitetaan tämän tietokoneen levylle taas salaamattomana: kuka tahansa, joka pääsee levylle tai tiedostojen kopioon, voi lukea sen."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The mailbox isn't encrypted on this computer: whoever can read its files can read your mail."
+msgstr "Postilaatikko ei ole salattu tällä tietokoneella: kuka tahansa, joka voi lukea sen tiedostot, voi lukea postisi."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The mailbox kept here was encrypted, but the mailbox file isn't, or is gone. Its encryption may not have finished changing when the computer stopped or the folder was copied, a cloud drive may not have brought the file here yet, or someone may have replaced it."
+msgstr "Täällä säilytetty postilaatikko oli salattu, mutta postilaatikkotiedosto ei ole salattu tai on poissa. Sen salauksen muutos ei ehkä ehtinyt valmistua tietokoneen pysähtyessä tai kansiota kopioitaessa, pilvilevy ei ehkä ole vielä tuonut tiedostoa tänne, tai joku on voinut korvata sen."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -21460,6 +22306,30 @@ msgid "The mailbox kept in this browser is replaced by the other one as soon as 
 msgstr "Tähän selaimeen tallennettu postilaatikko korvataan pysyvästi toisella heti, kun se tallennetaan."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The mailbox's encryption can't be changed here: it isn't kept in a file of this computer"
+msgstr "Postilaatikon salausta ei voi muuttaa täällä: sitä ei säilytetä tämän tietokoneen tiedostossa"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The mailbox's encryption can't be changed while they are there."
+msgstr "Postilaatikon salausta ei voi muuttaa, kun ne ovat siellä."
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The mailbox's encryption is being changed"
+msgstr "Postilaatikon salausta muutetaan"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The mailbox's encryption wasn't changed."
+msgstr "Postilaatikon salausta ei muutettu."
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs.rs
 #, fuzzy
 msgid "The meeting these proposals are for isn't on your calendar."
@@ -21476,6 +22346,12 @@ msgstr "Yhdistetyssä yhteystiedossa olisi enemmän varmenteita ja avaimia kuin 
 #, fuzzy
 msgid "The merged contact's {field} would be too large ({now}, at most {max}), so the contacts aren't merged. Choose one contact's {field} for it, or shorten them first."
 msgstr "Yhdistetyn yhteystiedon kenttä {field} olisi liian suuri ({now}, enintään {max}), joten yhteystietoja ei yhdistetä. Valitse kenttään {field} yhden yhteystiedon arvo tai lyhennä niitä ensin."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The message above after Up, below after Down; below after a click"
+msgstr "Viesti ylempänä Ylös-näppäimen jälkeen, alempana Alas-näppäimen jälkeen; alempana napsautuksen jälkeen"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt
@@ -21506,6 +22382,12 @@ msgstr "Viestiä ei voitu ladata. Yritä uudelleen muutaman minuutin kuluttua."
 #, fuzzy
 msgid "The message for your administrator could not be made."
 msgstr "Viestiä järjestelmänvalvojalle ei voitu luoda."
+
+#. interface, what a command says
+#: crates/engine/src/cmd/save_all.rs crates/ui-egui/src/files.rs
+#, fuzzy
+msgid "The message has more parts than MailCraft reads: some files may be missing."
+msgstr "Viestissä on enemmän osia kuin MailCraft lukee: joitakin tiedostoja voi puuttua."
 
 #. interface
 #: crates/ui-egui/src/attachment_open.rs
@@ -21844,6 +22726,18 @@ msgid "The recipients changed while you were asked: it wasn't sent. Press Send a
 msgstr "Vastaanottajat muuttuivat kysymisen aikana: viestiä ei lähetetty. Valitse Lähetä uudelleen."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The recovery key is on the clipboard: paste it into your password manager, then copy something else."
+msgstr "Palautusavain on leikepöydällä: liitä se salasanahallintaasi ja kopioi sitten jotain muuta."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The recovery key is shown here. Copy puts it on the clipboard."
+msgstr "Palautusavain näytetään tässä. Kopioi asettaa sen leikepöydälle."
+
+#. interface
 #: crates/ui-egui/src/account_setup/oauth_settings.rs
 #, fuzzy
 msgid "The redirect port is a number from 1 to 65535, or empty for any free one"
@@ -22056,6 +22950,12 @@ msgid "The sender's name shows {shown}, but the message came from {real}."
 msgstr "Lähettäjän nimessä näkyy {shown}, mutta viesti tuli osoitteesta {real}."
 
 #. interface
+#: crates/ui-egui/src/reading/remote.rs
+#, fuzzy
+msgid "The sender's server doesn't seem to offer these pictures over an encrypted connection. It asks first."
+msgstr "Lähettäjän palvelin ei näytä tarjoavan näitä kuvia salatun yhteyden kautta. Siltä kysytään ensin."
+
+#. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "The series needs a day to end by"
@@ -22127,6 +23027,12 @@ msgstr "palvelin ei luovuttanut yhtä kansion \"{name}\" viestiä"
 msgid "The server didn't hand over {count} messages of \"{name}\""
 msgstr "palvelin ei luovuttanut {count} kansion \"{name}\" viestiä"
 
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The server didn't say that the password is wrong, so MailCraft keeps it. If you changed it, type the new one. If not, try again."
+msgstr "Palvelin ei sanonut salasanan olevan väärä, joten MailCraft säilyttää sen. Jos vaihdoit sen, kirjoita uusi. Jos et, yritä uudelleen."
+
 #. what a command says
 #: crates/engine/src/sync_driver/free_busy.rs
 #, fuzzy
@@ -22192,6 +23098,12 @@ msgstr "Palvelin on varattu. Yritä uudelleen muutaman minuutin kuluttua."
 #, fuzzy
 msgid "The server no longer has the online archive: changes made in it that hadn't reached the server are lost"
 msgstr "Palvelimella ei ole enää verkkoarkistoa: siinä tehdyt muutokset, jotka eivät olleet ehtineet palvelimelle, menetettiin"
+
+#. what a command says
+#: crates/mobile/src/fetch.rs
+#, fuzzy
+msgid "The server of this account can't be searched from the phone yet."
+msgstr "Tämän tilin palvelinta ei voi vielä hakea puhelimesta."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -22650,6 +23562,18 @@ msgid "The system's credential store"
 msgstr "Järjestelmän tunnistetietovarasto"
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "The system's credential store couldn't keep the key and give it back, so the mailbox wasn't encrypted: without it MailCraft couldn't open the mailbox at the next start."
+msgstr "Järjestelmän tunnistetietosäilö ei voinut tallentaa avainta ja antaa sitä takaisin, joten postilaatikkoa ei salattu: ilman sitä MailCraft ei voisi avata postilaatikkoa seuraavassa käynnistyksessä."
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "The system's credential store didn't answer (on Linux, GNOME Keyring or KWallet provides one)"
+msgstr "Järjestelmän tunnistetietosäilö ei vastannut (Linuxissa sellaisen tarjoaa GNOME Keyring tai KWallet)"
+
+#. interface
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "The system's credential store is locked, or unlocking it was refused"
@@ -22752,6 +23676,12 @@ msgid "Theme"
 msgstr "Teema"
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Then By"
+msgstr "Sitten:"
+
+#. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "Then run it over the mail already in {folder}"
@@ -22798,6 +23728,12 @@ msgstr "Muuta yhteystietokansiota, johon siirtää, ei ole."
 #, fuzzy
 msgid "There is no picture on the clipboard."
 msgstr "Leikepöydällä ei ole kuvaa."
+
+#. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "There is no removed Microsoft account to sign out"
+msgstr "Poistettua Microsoft-tiliä, josta kirjautua ulos, ei ole"
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -22874,6 +23810,24 @@ msgid "These are meetings somebody else organizes; you are invited to them. Dele
 msgstr "Nämä ovat jonkun muun järjestämiä kokouksia, joihin sinut on kutsuttu. Niiden poistaminen poistaa ne vain kalenteristasi, eikä järjestäjälle kerrota, ettet tule. Kieltäytyminen ilmoittaa järjestäjälle, jos niin valitset."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "These are still there, because they are in use, or hold something that couldn't be read or that an encrypted copy needs. You can move the folders aside in File › Info:"
+msgstr "Nämä ovat yhä olemassa, koska ne ovat käytössä tai sisältävät jotain, jota ei voitu lukea tai jota salattu kopio tarvitsee. Voit siirtää kansiot syrjään kohdassa Tiedosto › Tiedot:"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "These are still there, because they couldn't be removed or hold something that couldn't be read or isn't MailCraft's. Remove them yourself once you don't need them:"
+msgstr "Nämä ovat yhä olemassa, koska niitä ei voitu poistaa tai ne sisältävät jotain, jota ei voitu lukea tai joka ei ole MailCraftin. Poista ne itse, kun et tarvitse niitä:"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "These are still there: they couldn't be removed, hold something that couldn't be read or isn't MailCraft's, or may belong to another mailbox. They may hold mail that isn't encrypted. Remove them yourself once you don't need them:"
+msgstr "Nämä ovat yhä olemassa: niitä ei voitu poistaa, ne sisältävät jotain, jota ei voitu lukea tai joka ei ole MailCraftin, tai ne voivat kuulua toiselle postilaatikolle. Niissä voi olla salaamatonta postia. Poista ne itse, kun et tarvitse niitä:"
+
+#. interface
 #: crates/ui-egui/src/meeting_dialogs/share.rs
 #, fuzzy
 msgid "These are the answers this computer has been told of."
@@ -22892,16 +23846,40 @@ msgid "These contacts can't be merged here: fewer than two of them can be change
 msgstr "Näitä yhteystietoja ei voi yhdistää täällä: alle kahta niistä voi muuttaa."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "These copies, kept when the mailbox file was damaged or changed, stay encrypted, and so does the folder with what they hold. Keep the recovery key for as long as you keep them:"
+msgstr "Nämä kopiot, jotka tallennettiin postilaatikkotiedoston vahingoittuessa tai muuttuessa, pysyvät salattuina, samoin kansio, jossa niiden sisältö on. Säilytä palautusavain niin kauan kuin säilytät niitä:"
+
+#. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
 msgid "These could not be removed. Remove them yourself:"
 msgstr "Näitä ei voitu poistaa. Poista ne itse:"
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "These files and folders beside it aren't encrypted, and may hold your mail. Remove them yourself once you don't need them:"
+msgstr "Nämä sen vieressä olevat tiedostot ja kansiot eivät ole salattuja, ja niissä voi olla postiasi. Poista ne itse, kun et tarvitse niitä:"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "These folders of the mailbox were moved aside. If mail is missing its text or attachments, close MailCraft and give the folder its old name again, without “.aside-” and what follows it. Delete them yourself once nothing is missing:"
+msgstr "Nämä postilaatikon kansiot siirrettiin syrjään. Jos postilta puuttuu teksti tai liitteitä, sulje MailCraft ja anna kansiolle sen vanha nimi takaisin ilman merkkijonoa ”.aside-” ja sitä seuraavaa osaa. Poista ne itse, kun mitään ei puutu:"
+
+#. interface
 #: crates/ui-egui/src/encryption.rs
 #, fuzzy
 msgid "These recipients have no Public key, so the message can't be Encrypted for them:"
 msgstr "Näillä vastaanottajilla ei ole julkista avainta, joten viestiä ei voi salata heille:"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "These reports of imports don't say which mailbox they belong to, and there is another one in the folder. They stay as they are, not encrypted, and name messages and folders:"
+msgstr "Nämä tuontiraportit eivät kerro, mille postilaatikolle ne kuuluvat, ja kansiossa on toinen. Ne jäävät ennalleen salaamattomina ja nimeävät viestejä ja kansioita:"
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
@@ -22945,8 +23923,8 @@ msgstr "Näihin ei koskettu:"
 msgid "They are on the web, and fetching them would tell the sender that you opened this message."
 msgstr "Ne ovat verkossa, ja niiden hakeminen kertoisi lähettäjälle, että avasit tämän viestin."
 
-#. interface
-#: crates/ui-egui/src/dialogs.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "They are removed from the mail server too, and that can't be undone."
 msgstr "Ne poistetaan myös postipalvelimelta, eikä sitä voi kumota."
@@ -22962,6 +23940,12 @@ msgstr "Ne poistetaan myös postipalvelimelta."
 #, fuzzy
 msgid "They are saved to a file you choose, which you attach to the issue on GitHub. They are never put in the link."
 msgstr "Ne tallennetaan valitsemaasi tiedostoon, jonka liität GitHubin ongelmailmoitukseen. Niitä ei koskaan laiteta linkkiin."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "They don't fit the mailbox file there is now, or didn't once, and may hold the only copy of some mail, so they can only be moved aside."
+msgstr "Ne eivät sovi nykyiseen postilaatikkotiedostoon tai eivät joskus sopineet, ja niissä voi olla jonkin postin ainoa kopio, joten ne voi vain siirtää syrjään."
 
 #. interface
 #: crates/ui-egui/src/merge_contacts.rs
@@ -22999,6 +23983,12 @@ msgstr "Tämä tili ei käytä Google-kirjautumista."
 msgid "This account doesn't send mail from MailCraft, so it can't unsubscribe by mail."
 msgstr "Tämä tili ei lähetä sähköpostia MailCraftista, joten se ei voi perua tilausta sähköpostitse."
 
+#. what a command says
+#: crates/mobile/src/sync_api.rs
+#, fuzzy
+msgid "This account doesn't sign in on a page of its provider."
+msgstr "Tämä tili ei kirjaudu palveluntarjoajansa sivulla."
+
 #. interface
 #: crates/ui-egui/src/approval.rs crates/ui-egui/src/calendar_sync.rs crates/ui-egui/src/favorites_sync.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -23016,6 +24006,12 @@ msgstr "Tällä tilillä ei ole postipalvelinta, jonka kautta vastauksen voisi l
 #, fuzzy
 msgid "This account has no sign-in with Microsoft"
 msgstr "Tällä tilillä ei ole Microsoft-kirjautumista"
+
+#. what a command says
+#: crates/mobile/src/mail_accounts.rs
+#, fuzzy
+msgid "This account is already on the phone."
+msgstr "Tämä tili on jo puhelimessa."
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -23118,6 +24114,24 @@ msgstr "Tämän tilin kalenterilta ei voi vielä kysyä: Lähetä/vastaanota kir
 #, fuzzy
 msgid "This account's sign-in never goes to these servers: they need a password of their own."
 msgstr "Tämän tilin kirjautumistiedot eivät koskaan mene näille palvelimille: ne tarvitsevat oman salasanansa."
+
+#. what a command says
+#: crates/engine/src/cmd/calendar.rs
+#, fuzzy
+msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be changed from here now. It is read again: try again in a few minutes, or change it on the server."
+msgstr "Tämän tapaamisen kalenteripalvelimen dokumenttia ei säilytetä tällä tietokoneella, joten sitä ei voi nyt muuttaa täältä. Se luetaan uudelleen: yritä muutaman minuutin kuluttua tai muuta se palvelimella."
+
+#. what a command says
+#: crates/engine/src/cmd/calendar.rs
+#, fuzzy
+msgid "This appointment's document from the calendar server isn't kept on this computer, so it can't be deleted from here now. It is read again: try again in a few minutes, or delete it on the server."
+msgstr "Tämän tapaamisen kalenteripalvelimen dokumenttia ei säilytetä tällä tietokoneella, joten sitä ei voi nyt poistaa täältä. Se luetaan uudelleen: yritä muutaman minuutin kuluttua tai poista se palvelimella."
+
+#. what a command says
+#: crates/engine/src/cmd/remote.rs
+#, fuzzy
+msgid "This appointment's document on the calendar server holds more than MailCraft shows of it (more days, people, or more than one appointment), so it can't be changed or deleted from here: do that on the server."
+msgstr "Tämän tapaamisen dokumentti kalenteripalvelimella sisältää enemmän kuin MailCraft näyttää siitä (lisää päiviä, henkilöitä tai useamman kuin yhden tapaamisen), joten sitä ei voi muuttaa tai poistaa täältä: tee se palvelimella."
 
 #. interface
 #: crates/ui-egui/src/attachment_preview.rs
@@ -23428,6 +24442,14 @@ msgid "This event is kept by the server of {who}. It can be moved to another cal
 msgstr "Tätä tapahtumaa säilyttää käyttäjän {who} palvelin. Sen voi siirtää tilin toiseen kalenteriin, mutta ei pois tililtä: pois siirtäminen poistaisi sen sieltä."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "This file (an older copy of the mailbox, or the report of an import) isn't encrypted, and is deleted too. Move it elsewhere first to keep it:"
+msgid_plural "These files (older copies of the mailbox and reports of imports) aren't encrypted, and are deleted too. Move them elsewhere first to keep them:"
+msgstr[0] "Tämä tiedosto (postilaatikon vanhempi kopio tai tuontiraportti) ei ole salattu, ja se poistetaan myös. Siirrä se ensin muualle, jos haluat säilyttää sen:"
+msgstr[1] "Nämä tiedostot (postilaatikon vanhempia kopioita ja tuontiraportteja) eivät ole salattuja, ja ne poistetaan myös. Siirrä ne ensin muualle, jos haluat säilyttää ne:"
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "This file can't be imported: {why}"
@@ -23588,6 +24610,12 @@ msgstr "Tällä avaimella ei voi tehdä digitaalisia allekirjoituksia: mikään 
 #, fuzzy
 msgid "This key has no passphrase, so MailCraft doesn't keep it. Add one in GnuPG (gpg --edit-key <key>, then passwd) and import it again."
 msgstr "Tällä avaimella ei ole tunnuslausetta, joten MailCraft ei säilytä sitä. Lisää tunnuslause GnuPG:ssä (gpg --edit-key <key>, sitten passwd) ja tuo avain uudelleen."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "This key opens the mailbox when the system's credential store can't. Keep it somewhere other than this computer."
+msgstr "Tämä avain avaa postilaatikon, kun järjestelmän tunnistetietosäilö ei pysty siihen. Säilytä se jossain muualla kuin tällä tietokoneella."
 
 #. what a command says
 #: crates/engine/src/private_keys.rs
@@ -23776,6 +24804,12 @@ msgid "This message has a warning about its sender: move it to Junk E-mail inste
 msgstr "Tässä viestissä on varoitus sen lähettäjästä: siirrä se Roskaposti-kansioon tilauksen perumisen sijaan."
 
 #. interface
+#: crates/ui-egui/src/reading.rs
+#, fuzzy
+msgid "This message has more parts than MailCraft reads. Some of its files or text may be missing here."
+msgstr "Tässä viestissä on enemmän osia kuin MailCraft lukee. Joitakin sen tiedostoja tai tekstiä voi puuttua täällä."
+
+#. interface
 #: crates/ui-egui/src/send_warnings.rs
 #, fuzzy
 msgid "This message has more recipients than MailCraft checks: only the first one was looked at."
@@ -23891,8 +24925,8 @@ msgstr "Tämä viesti lähetettiin vähemmän tärkeänä."
 msgid "This message was sent with an older encryption that can't tell whether it was changed, so someone could have altered it to send what it says to a web address. Its pictures are never downloaded."
 msgstr "Tämä viesti lähetettiin vanhemmalla salauksella, josta ei voi päätellä, onko sitä muutettu, joten joku on voinut muokata sitä niin, että sen sisältö lähetetään verkko-osoitteeseen. Sen kuvia ei koskaan ladata."
 
-#. interface
-#: crates/ui-egui/src/dialogs.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "This message will be permanently deleted."
 msgstr "Tämä viesti poistetaan pysyvästi."
@@ -23902,6 +24936,12 @@ msgstr "Tämä viesti poistetaan pysyvästi."
 #, fuzzy
 msgid "This message's Digital signature can't be checked."
 msgstr "Tämän viestin digitaalista allekirjoitusta ei voi tarkistaa."
+
+#. interface
+#: crates/ui-egui/src/reading/remote.rs
+#, fuzzy
+msgid "This message's pictures are downloaded over an encrypted connection only"
+msgstr "Tämän viestin kuvat ladataan vain salatun yhteyden kautta"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -23937,6 +24977,18 @@ msgstr "Tätä henkilöä ei voitu lukea."
 msgid "This phone"
 msgstr "Tämä puhelin"
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt
+#, fuzzy
+msgid "This phone keeps the newest mail. There is more on the mail server."
+msgstr "Tämä puhelin säilyttää uusimman postin. Postipalvelimella on lisää."
+
+#. what a command says
+#: crates/mobile/src/mail_accounts.rs
+#, fuzzy
+msgid "This phone's secure store couldn't keep the password, so nothing was kept."
+msgstr "Tämän puhelimen suojattu tallennustila ei voinut tallentaa salasanaa, joten mitään ei tallennettu."
+
 #. interface
 #: crates/ui-egui/src/reading/select.rs
 #, fuzzy
@@ -23948,6 +25000,12 @@ msgstr "Tätä kuvaa ei voi kopioida"
 #, fuzzy
 msgid "This picture couldn't be downloaded: {why}."
 msgstr "Tätä kuvaa ei voitu ladata: {why}."
+
+#. interface
+#: crates/ui-egui/src/attachment_open.rs
+#, fuzzy
+msgid "This picture is in an Encrypted message. To open it, MailCraft leaves a decrypted copy of it on this computer, in its folder of opened files, until it can delete it, usually when MailCraft quits. Open it anyway?"
+msgstr "Tämä kuva on salatussa viestissä. Avatakseen sen MailCraft jättää siitä salatun kopion purettuna tälle tietokoneelle avattujen tiedostojen kansioonsa, kunnes voi poistaa sen, yleensä MailCraftin sulkeutuessa. Avataanko silti?"
 
 #. interface
 #: crates/ui-egui/src/reading/view.rs
@@ -23978,6 +25036,12 @@ msgstr "Tämä kuva on verkossa. Tämä versio ei voi ladata kuvia."
 #, fuzzy
 msgid "This picture was downloaded, but can't be shown."
 msgstr "Tämä kuva ladattiin, mutta sitä ei voi näyttää."
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "This removes everything MailCraft keeps in this browser: the mailbox with its mail, contacts, calendar and tasks, and the settings. Changes that aren't saved are lost, and MailCraft starts again with nothing."
+msgstr "Tämä poistaa kaiken, mitä MailCraft säilyttää tässä selaimessa: postilaatikon postineen, yhteystiedot, kalenterin ja tehtävät sekä asetukset. Tallentamattomat muutokset menetetään, ja MailCraft käynnistyy uudelleen tyhjänä."
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
@@ -24027,6 +25091,12 @@ msgstr "Tämän jaetun postilaatikon tiliä ei enää ole: poista jaettu postila
 msgid "This signature has a picture or its own layout. Change it on the computer."
 msgstr "Tässä allekirjoituksessa on kuva tai oma asettelu. Muuta sitä tietokoneella."
 
+#. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "This signs {address} out of Microsoft everywhere: every program, phone and browser that uses this account, not only MailCraft, has to sign in again. Microsoft has no way to end MailCraft's sign-in alone."
+msgstr "Tämä kirjaa tilin {address} ulos Microsoftista kaikkialta: jokaisen tätä tiliä käyttävän ohjelman, puhelimen ja selaimen, ei vain MailCraftin, on kirjauduttava uudelleen. Microsoftilla ei ole tapaa lopettaa pelkästään MailCraftin kirjautumista."
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AboutPages.kt
 #, fuzzy
@@ -24038,6 +25108,12 @@ msgstr "Tämä synkronointi tarvitsee noin {needed}. Puhelimessa on vapaana {fre
 #, fuzzy
 msgid "This system has no place MailCraft knows for S/MIME certificates with a private key."
 msgstr "Tässä järjestelmässä ei ole MailCraftin tuntemaa paikkaa S/MIME-varmenteille, joissa on yksityinen avain."
+
+#. interface
+#: crates/ui-egui/src/attachment_open.rs
+#, fuzzy
+msgid "This system has no window to pick the program a file opens with."
+msgstr "Tässä järjestelmässä ei ole ikkunaa, jossa valitaan tiedoston avaava ohjelma."
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskDraft.kt
@@ -24174,7 +25250,7 @@ msgid "Time scale"
 msgstr "Aika-asteikko"
 
 #. interface
-#: crates/ui-egui/src/backstage.rs
+#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "Time zone"
 msgstr "Aikavyöhyke"
@@ -24468,7 +25544,7 @@ msgid "Trusted certificate (SHA-256 fingerprint):"
 msgstr "Luotettu varmenne (SHA-256-sormenjälki):"
 
 #. interface
-#: crates/ui-egui/src/reading/encrypted.rs
+#: crates/ui-egui/src/dialogs.rs crates/ui-egui/src/reading/encrypted.rs
 #, fuzzy
 msgid "Try Again"
 msgstr "Yritä uudelleen"
@@ -24485,8 +25561,8 @@ msgstr "Yritä kuvien latausta uudelleen"
 msgid "Try Signing In Again"
 msgstr "Yritä kirjautua uudelleen"
 
-#. interface
-#: crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/reading/remote.rs crates/ui-egui/src/reading/unsubscribe.rs crates/ui-egui/src/report_problem.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt crates/ui-egui/src/account_setup/help.rs crates/ui-egui/src/backstage.rs crates/ui-egui/src/nav.rs crates/ui-egui/src/reading/remote.rs crates/ui-egui/src/reading/unsubscribe.rs crates/ui-egui/src/report_problem.rs
 #, fuzzy
 msgid "Try again"
 msgstr "Yritä uudelleen"
@@ -24514,6 +25590,12 @@ msgstr "tiistai"
 #, fuzzy
 msgid "Turn on attachment previews in File › Options."
 msgstr "Ota liitteiden esikatselu käyttöön kohdassa Tiedosto › Asetukset."
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Turn remembering off first"
+msgstr "Poista ensin muistaminen käytöstä"
 
 #. interface
 #: crates/ui-egui/src/updates.rs
@@ -24564,6 +25646,12 @@ msgid "Type a name in the search box to search the organisation's address list"
 msgstr "Hae organisaation osoiteluettelosta kirjoittamalla nimi hakuruutuun"
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Type group {n} of the recovery key, from where you kept it, to show that you have it."
+msgstr "Kirjoita palautusavaimen ryhmä {n} sieltä, minne tallensit sen, osoittaaksesi, että sinulla on se."
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Type the account's password with Send/Receive first, then change your automatic replies."
@@ -24580,6 +25668,24 @@ msgstr "Kirjoita saapuvan postin palvelimen nimi"
 #, fuzzy
 msgid "Type the outgoing server's password"
 msgstr "Kirjoita lähtevän postin palvelimen salasana"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Type the password"
+msgstr "Kirjoita salasana"
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Type the password again"
+msgstr "Kirjoita salasana uudelleen"
+
+#. android, what a command says
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountSetup.kt crates/mobile/src/mail_accounts.rs
+#, fuzzy
+msgid "Type the password."
+msgstr "Kirjoita salasana."
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -24598,6 +25704,12 @@ msgstr "Kirjoita osoitteesi. MailCraft etsii postipalvelimesi ja kirjautumistava
 #, fuzzy
 msgid "Type your e-mail address and MailCraft finds the rest: Microsoft 365, Outlook.com, Google and other providers, or a mailbox on this device only"
 msgstr "Kirjoita sähköpostiosoitteesi, niin MailCraft selvittää loput: Microsoft 365, Outlook.com, Google ja muut palveluntarjoajat tai vain tässä laitteessa oleva postilaatikko"
+
+#. android, what a command says
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountSetup.kt crates/mobile/src/mail_accounts.rs
+#, fuzzy
+msgid "Type your whole e-mail address."
+msgstr "Kirjoita koko sähköpostiosoitteesi."
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -24648,6 +25760,12 @@ msgid "Unfolded"
 msgstr "Avattu"
 
 #. interface
+#: crates/ui-egui/src/security.rs
+#, fuzzy
+msgid "Unlock the store and try again, or let MailCraft stop keeping track of the key: it may then still be there."
+msgstr "Avaa säilön lukitus ja yritä uudelleen tai anna MailCraftin lopettaa avaimen seuranta: se voi silloin yhä olla siellä."
+
+#. interface
 #: crates/ui-egui/src/mail_view.rs
 #, fuzzy
 msgid "Unmarked on top"
@@ -24670,6 +25788,12 @@ msgstr "Lukematon"
 #, fuzzy
 msgid "Unread messages in the folder itself"
 msgstr "Kansion omat lukemattomat viestit"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Unread on top"
+msgstr "Lukemattomat ylhäällä"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -24890,6 +26014,12 @@ msgid "Use Google sign-in instead"
 msgstr "Käytä sen sijaan Google-kirjautumista"
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Use It without Encryption"
+msgstr "Käytä sitä ilman salausta"
+
+#. interface
 #: crates/ui-egui/src/lib.rs crates/ui-egui/src/shared_mailboxes.rs
 #, fuzzy
 msgid "Use Send/Receive to sign in to {address}"
@@ -24997,8 +26127,8 @@ msgstr "Käytä sen sijaan omaa identiteetintarjoajaa…"
 msgid "Use {address}"
 msgstr "Käytä osoitetta {address}"
 
-#. interface
-#: crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/dav_settings.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/exchange.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "User name"
 msgstr "Käyttäjänimi"
@@ -25130,6 +26260,12 @@ msgid "Wait before sending"
 msgstr "Odota ennen lähettämistä"
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Wait for the import to finish first"
+msgstr "Odota ensin tuonnin valmistumista"
+
+#. interface
 #: crates/ui-egui/src/attachment_preview.rs
 #, fuzzy
 msgid "Wait for the other attachment preview to finish."
@@ -25164,6 +26300,12 @@ msgstr "Odotetaan, että toinen viesti avataan ensin…"
 #, fuzzy
 msgid "Waiting for the approval stopped unexpectedly"
 msgstr "Hyväksynnän odottaminen keskeytyi odottamatta"
+
+#. interface
+#: crates/ui-egui/src/people_view.rs
+#, fuzzy
+msgid "Waiting for the server to confirm this contact"
+msgstr "Odotetaan palvelimen vahvistusta tälle yhteystiedolle"
 
 #. interface
 #: crates/ui-egui/src/lib.rs
@@ -25291,6 +26433,12 @@ msgstr "Mistä se koostuu"
 msgid "What it opens to is larger than MailCraft keeps open at once."
 msgstr "Sen avaama sisältö on suurempi kuin MailCraft pitää kerralla avoinna."
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "What kind of account is it?"
+msgstr "Minkälainen tili se on?"
+
 #. interface
 #: crates/ui-egui/src/sync_panel.rs
 #, fuzzy
@@ -25338,6 +26486,12 @@ msgstr "Leikattu sisältö on muuttunut sen jälkeen; leikkaa se uudelleen, jott
 #, fuzzy
 msgid "What was open when it was closed"
 msgstr "Mitä oli auki sulkemishetkellä"
+
+#. interface
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "What was remembered may still be in the system's credential store, in entries named MailCraft."
+msgstr "Muistettu voi yhä olla järjestelmän tunnistetietosäilössä, MailCraft-nimisissä merkinnöissä."
 
 #. interface
 #: crates/ui-egui/src/graph_fetch.rs
@@ -25426,6 +26580,12 @@ msgstr "Avattaessa"
 #, fuzzy
 msgid "When this account's sign-in lacks the permission, MailCraft asks for it. Turn off to stop being asked; File › Info › Ask again still asks."
 msgstr "Kun tämän tilin kirjautumisesta puuttuu käyttöoikeus, MailCraft pyytää sitä. Poista käytöstä, jos et halua kysymyksiä; Tiedosto › Tiedot › Kysy uudelleen kysyy silti."
+
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "When you continue, MailCraft looks up the mail servers of the part after the @. The rest of your address isn't sent."
+msgstr "Kun jatkat, MailCraft hakee @-merkin jälkeisen osan postipalvelimet. Osoitteesi muuta osaa ei lähetetä."
 
 #. interface
 #: crates/ui-egui/src/graph_switch.rs
@@ -25540,6 +26700,12 @@ msgstr "Windows säilyttää varmenteen ja sen yksityisen avaimen varmennesäil�
 #, fuzzy
 msgid "With this off, nothing about pictures from the web is written to this computer's disk. They are held in memory only while MailCraft runs, and dropped when the window is hidden or you clear pictures. A picture is then downloaded again when it is next needed, so its server may see more openings. Pictures already kept stay until you clear them."
 msgstr "Kun tämä on pois käytöstä, verkosta ladatuista kuvista ei kirjoiteta mitään tämän tietokoneen levylle. Ne pidetään muistissa vain MailCraftin ollessa käynnissä, ja ne hylätään, kun ikkuna piilotetaan tai tyhjennät kuvat. Kuva ladataan silloin uudelleen, kun sitä seuraavan kerran tarvitaan, joten sen palvelin voi nähdä useampia avauksia. Jo tallennetut kuvat säilyvät, kunnes tyhjennät ne."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Without it MailCraft starts with an empty mailbox that is kept nowhere, and leaves the encrypted one as it is."
+msgstr "Ilman sitä MailCraft käynnistyy tyhjällä postilaatikolla, jota ei säilytetä missään, ja jättää salatun ennalleen."
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
@@ -25695,6 +26861,12 @@ msgstr "Kirjoita uusi posti tältä tililtä, kun mikään muu tili ei ole näky
 msgid "Write on a Light Background"
 msgstr "Kirjoita vaalealle taustalle"
 
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Write this key down, or keep it in a password manager, somewhere other than this computer. It opens the mailbox when the system's credential store can't."
+msgstr "Kirjoita tämä avain muistiin tai säilytä se salasanahallinnassa jossain muualla kuin tällä tietokoneella. Se avaa postilaatikon, kun järjestelmän tunnistetietosäilö ei pysty siihen."
+
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
 #, fuzzy
@@ -25718,6 +26890,12 @@ msgstr "Kirjoita viestisi"
 #, fuzzy
 msgid "Write your signature"
 msgstr "Kirjoita allekirjoituksesi"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "Writing the mailbox in the clear…"
+msgstr "Kirjoitetaan postilaatikkoa salaamattomana…"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -25846,6 +27024,12 @@ msgid "You forwarded this message."
 msgstr "Välitit tämän viestin."
 
 #. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "You get a recovery key to write down. If the credential store loses the key and you have no recovery key, nobody can open the mailbox again: only mail that is still on a server comes back."
+msgstr "Saat palautusavaimen, jonka kirjoitat muistiin. Jos tunnistetietosäilö kadottaa avaimen eikä sinulla ole palautusavainta, kukaan ei voi enää avata postilaatikkoa: vain palvelimella yhä oleva posti palautuu."
+
+#. interface
 #: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
 msgid "You haven't answered this invitation yet."
@@ -25917,6 +27101,12 @@ msgstr "Hyväksyit tämän kokouksen alustavasti."
 msgid "You're working offline. Turn off Work Offline (Send / Receive) to connect."
 msgstr "Olet offline-tilassa. Muodosta yhteys poistamalla Työskentele offline-tilassa (Lähetä/vastaanota) käytöstä."
 
+#. android
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt
+#, fuzzy
+msgid "Your address's domain names mail servers of another domain: {hosts}. Your password goes there. Sign in only if that is your provider."
+msgstr "Osoitteesi toimialueen postipalvelimet kuuluvat toiselle toimialueelle: {hosts}. Salasanasi lähetetään sinne. Kirjaudu vain, jos se on palveluntarjoajasi."
+
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
@@ -25970,6 +27160,12 @@ msgstr "Toimialueesi DNS ei nimeä palvelinta automaattista määritystä varten
 #, fuzzy
 msgid "Your domain's DNS points its autodiscover name at {host}, but doesn't name it in the record for Exchange's automatic setup. It may be a web host rather than your organisation's mail server."
 msgstr "Toimialueesi DNS osoittaa autodiscover-nimen palvelimeen {host}, mutta ei nimeä sitä Exchangen automaattisen määrityksen tietueessa. Se voi olla verkkosivujen palvelin eikä organisaatiosi postipalvelin."
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Your encrypted mailbox's file isn't here"
+msgstr "Salatun postilaatikkosi tiedosto ei ole täällä"
 
 #. interface
 #: crates/ui-egui/src/account_setup/help.rs
@@ -26044,6 +27240,12 @@ msgid "Your mailbox has: {days} · {from} – {to}"
 msgstr "Postilaatikossasi on: {days} · {from}–{to}"
 
 #. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "Your mailbox is encrypted"
+msgstr "Postilaatikkosi on salattu"
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Your mailbox is sending automatic replies. Click to change them."
@@ -26055,8 +27257,8 @@ msgstr "Postilaatikkosi lähettää automaattisia vastauksia. Muuta niitä napsa
 msgid "Your mailbox was repaired"
 msgstr "Postilaatikkosi korjattiin"
 
-#. interface
-#: crates/ui-egui/src/account_setup.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailAccountScreens.kt crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "Your name"
 msgstr "Nimesi"
@@ -26338,7 +27540,7 @@ msgid "`notice` is installsItself or didntStart"
 msgstr "`notice` on installsItself tai didntStart"
 
 #. interface
-#: crates/ui-egui/src/updates.rs
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/updates.rs
 #, fuzzy
 msgid "`value` is true or false"
 msgstr "`value` on true tai false"
@@ -26403,6 +27605,18 @@ msgstr "kalenteri nimeltä \"{name}\" on jo olemassa"
 msgid "a category needs a name"
 msgstr "luokalla on oltava nimi"
 
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "a cloud drive put away a copy of the mailbox that MailCraft kept beside it; nothing was changed: have the drive download the files beside the mailbox, and try again"
+msgstr "pilvilevy siirsi pois postilaatikon viereen MailCraftin säilyttämän kopion; mitään ei muutettu: anna levyn ladata postilaatikon vieressä olevat tiedostot ja yritä uudelleen"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "a cloud drive put part of the mailbox's content away; nothing was changed: have the drive download the mailbox's folder, and try again"
+msgstr "pilvilevy siirsi pois osan postilaatikon sisällöstä; mitään ei muutettu: anna levyn ladata postilaatikon kansio ja yritä uudelleen"
+
 #. what a command says
 #: crates/model/src/rich.rs
 #, fuzzy
@@ -26427,6 +27641,12 @@ msgstr "Koti"
 #, fuzzy
 msgid "a contact's card keeps at most 32 keys"
 msgstr "yhteystiedon kortissa on enintään 32 avainta"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "a copy of the mailbox, or the report of an import, that you weren't shown turned up beside it; nothing was changed: start again to see it"
+msgstr "sen viereen ilmestyi postilaatikon kopio tai tuontiraportti, jota sinulle ei näytetty; mitään ei muutettu: aloita alusta nähdäksesi sen"
 
 #. what a command says
 #: crates/engine/src/cmd/graph_drafts.rs
@@ -26830,6 +28050,12 @@ msgstr "tiliä ei voi sijoittaa itsensä edelle"
 msgid "an account has {max} sender addresses at most"
 msgstr "tilillä on enintään {max} lähettäjän osoitetta"
 
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "an encrypted mailbox was kept here, but the mailbox file isn't encrypted, or is gone; it may have been replaced, or a change of its encryption may not have finished: open it in MailCraft's window to say what to do"
+msgstr "täällä säilytettiin salattua postilaatikkoa, mutta postilaatikkotiedosto ei ole salattu tai on poissa; se on voitu korvata tai sen salauksen muutos ei ole ehtinyt valmistua: avaa se MailCraftin ikkunassa ja kerro, mitä tehdään"
+
 #. what a command says
 #: crates/engine/src/cmd/calendar.rs
 #, fuzzy
@@ -26855,7 +28081,7 @@ msgid "and"
 msgstr "ja"
 
 #. android, interface
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/reading.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TodayScreen.kt crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "and {n} more"
 msgid_plural "and {n} more"
@@ -27068,6 +28294,12 @@ msgid "delete it"
 msgstr "poista se"
 
 #. interface
+#: crates/ui-egui/src/compose_window.rs
+#, fuzzy
+msgid "discard"
+msgstr "discard"
+
+#. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "due"
@@ -27114,6 +28346,12 @@ msgstr "kaikki osoitteessa @{domain}"
 #, fuzzy
 msgid "expected and replacement must be on one line"
 msgstr "odotetun ja korvaavan tekstin on oltava yhdellä rivillä"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "files from an earlier change of the mailbox's encryption are still beside it; nothing was changed: File › Info lists them, and can remove them or move them aside"
+msgstr "postilaatikon aiemman salauksen muutoksen tiedostot ovat yhä sen vieressä; mitään ei muutettu: Tiedosto › Tiedot luettelee ne ja voi poistaa ne tai siirtää syrjään"
 
 #. what a command says
 #: crates/model/src/oauth.rs
@@ -27514,6 +28752,18 @@ msgid "it sets more than one importance"
 msgstr "se asettaa useamman kuin yhden prioriteetin"
 
 #. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "it stopped before it was done"
+msgstr "se pysähtyi ennen valmistumista"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "it stopped before it was done; the mailbox is whole, as it was or as it was to be"
+msgstr "se pysähtyi ennen valmistumista; postilaatikko on ehjä, joko ennallaan tai sellaisena kuin sen oli määrä tulla"
+
+#. interface
 #: crates/ui-egui/src/graph_switch.rs crates/ui-egui/src/import_tree.rs
 #, fuzzy
 msgid "it stopped unexpectedly"
@@ -27530,6 +28780,18 @@ msgstr "se vie ikkunan pois viestistä, jota omistaja kirjoittaa"
 #, fuzzy
 msgid "it took too long"
 msgstr "se kesti liian kauan"
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "it was kept, because encrypted copies of the mailbox can't be opened without it"
+msgstr "se säilytettiin, koska postilaatikon salattuja kopioita ei voi avata ilman sitä"
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "it was kept, because the mailbox, which is still there, can't be opened without it"
+msgstr "se säilytettiin, koska postilaatikkoa, joka on yhä olemassa, ei voi avata ilman sitä"
 
 #. why a mail server couldn't be used
 #: crates/net/src/send.rs
@@ -27699,8 +28961,8 @@ msgstr "vaatii Google-kirjautumisen"
 msgid "needs a Gmail account"
 msgstr "vaatii Gmail-tilin"
 
-#. why a command can't run
-#: crates/engine/src/cmd/view.rs
+#. what a command says, why a command can't run
+#: crates/engine/src/cmd/folder.rs crates/engine/src/cmd/view.rs
 #, fuzzy
 msgid "needs two mailboxes at least (a shared mailbox counts)"
 msgstr "vaatii vähintään kaksi postilaatikkoa (jaettu postilaatikko lasketaan)"
@@ -28365,6 +29627,12 @@ msgstr "sulkutarkistus"
 msgid "safe"
 msgstr "turvallinen"
 
+#. interface
+#: crates/ui-egui/src/compose_window.rs
+#, fuzzy
+msgid "save"
+msgstr "save"
+
 #. what a command says
 #: crates/engine/src/cmd/signature.rs
 #, fuzzy
@@ -28418,6 +29686,12 @@ msgstr "valitse ensin tehtävä"
 #, fuzzy
 msgid "select an appointment first"
 msgstr "valitse ensin tapaaminen"
+
+#. interface
+#: crates/ui-egui/src/reading/invitation.rs
+#, fuzzy
+msgid "send"
+msgstr "send"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -28562,6 +29836,12 @@ msgid "someone@example.org or @example.org"
 msgstr "joku@example.org tai @example.org"
 
 #. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "something MailCraft kept there may still be there: unlock it if it is locked, look for entries named MailCraft and delete them, but keep those with “mailbox-key” in the name, unless this list says that they could not be removed: a mailbox may still need them"
+msgstr "jotain, minkä MailCraft tallensi sinne, voi yhä olla siellä: avaa lukitus, jos se on lukittu, etsi MailCraft-nimiset merkinnät ja poista ne, mutta säilytä ne, joiden nimessä on ”mailbox-key”, ellei tässä luettelossa sanota, ettei niitä voitu poistaa: postilaatikko voi yhä tarvita niitä"
+
+#. interface
 #: crates/ui-egui/src/forms.rs
 #, fuzzy
 msgid "subject contains {words}"
@@ -28615,6 +29895,12 @@ msgstr "se on liikaa liitettäväksi yhteen viestiin"
 msgid "that is too soon: pick a time at least a minute from now (or send it now)"
 msgstr "se on liian pian: valitse aika vähintään minuutin päähän (tai lähetä nyt)"
 
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "that isn't a recovery key as MailCraft writes them: look for a mistyped letter or digit"
+msgstr "se ei ole MailCraftin kirjoittama palautusavain: etsi väärin kirjoitettua kirjainta tai numeroa"
+
 #. what a command says
 #: crates/model/src/mailbox.rs
 #, fuzzy
@@ -28626,6 +29912,12 @@ msgstr "se ei ole sähköpostiosoite"
 #, fuzzy
 msgid "that isn't on the list"
 msgstr "se ei ole luettelossa"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "that isn't the key of this mailbox (or the beginning of its file is damaged)"
+msgstr "se ei ole tämän postilaatikon avain (tai tiedoston alku on vahingoittunut)"
 
 #. what a command says
 #: crates/engine/src/import_pst.rs
@@ -29083,6 +30375,12 @@ msgstr "tiedosto on tyhjä"
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "tiedosto on suurempi kuin julkisten avainten tiedosto voi olla (1 Mt)"
 
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "the files from the earlier change don't fit the mailbox file there is now, and may hold the only copy of some mail; nothing was removed: move them aside instead"
+msgstr "aiemman muutoksen tiedostot eivät sovi nykyiseen postilaatikkotiedostoon, ja niissä voi olla jonkin postin ainoa kopio; mitään ei poistettu: siirrä ne sen sijaan syrjään"
+
 #. why a command can't run
 #: crates/engine/src/cmd/folder.rs
 #, fuzzy
@@ -29353,11 +30651,29 @@ msgstr "sähköpostipalvelimen nimeä ei voi lähettää kirjautumisen mukana"
 msgid "the mailbox couldn't be saved first, so it stays open ({e})"
 msgstr "postilaatikkoa ei voitu ensin tallentaa, joten se pysyy avoinna ({e})"
 
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "the mailbox file was replaced by another one meanwhile (a cloud drive or a backup may have put an earlier one back), so the files beside it that weren't gone yet were kept. Close MailCraft, make sure that the mailbox file you want is in place, and start again: File › Info lists what is left"
+msgstr "postilaatikkotiedosto korvattiin sillä välin toisella (pilvilevy tai varmuuskopio on voinut palauttaa aiemman), joten sen vieressä olevat tiedostot, jotka eivät vielä olleet poissa, säilytettiin. Sulje MailCraft, varmista, että haluamasi postilaatikkotiedosto on paikallaan, ja aloita alusta: Tiedosto › Tiedot luettelee, mitä on jäljellä"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "the mailbox file's name has characters that aren't text, so it can't be encrypted; nothing was changed: rename the file and its folders, and try again"
+msgstr "postilaatikkotiedoston nimessä on merkkejä, jotka eivät ole tekstiä, joten sitä ei voi salata; mitään ei muutettu: nimeä tiedosto ja sen kansiot uudelleen ja yritä uudelleen"
+
 #. what a command says
 #: crates/engine/src/io.rs
 #, fuzzy
 msgid "the mailbox has no folders"
 msgstr "postilaatikossa ei ole kansioita"
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "the mailbox is open in another MailCraft: close it there, and try again"
+msgstr "postilaatikko on auki toisessa MailCraftissa: sulje se siellä ja yritä uudelleen"
 
 #. what a command says
 #: crates/engine/src/session.rs
@@ -29444,6 +30760,12 @@ msgid "the message isn't Encrypted"
 msgstr "viesti ei ole salattu"
 
 #. what a command says
+#: crates/engine/src/cmd/mail.rs
+#, fuzzy
+msgid "the message waits to be downloaded again from its server; an attachment can be removed once it has come"
+msgstr "viesti odottaa latausta uudelleen palvelimeltaan; liitteen voi poistaa, kun se on tullut"
+
+#. what a command says
 #: crates/engine/src/cmd/compose.rs
 #, fuzzy
 msgid "the messages to forward are larger than {mb} MB together"
@@ -29454,6 +30776,12 @@ msgstr "välitettävät viestit ovat yhteensä yli {mb} Mt"
 #, fuzzy
 msgid "the name couldn't be looked up"
 msgstr "nimeä ei voitu selvittää"
+
+#. interface
+#: crates/ui-egui/src/data_removal.rs
+#, fuzzy
+msgid "the names of some sign-ins and private keys kept there couldn't be read, so they may still be there: look for entries named MailCraft, but keep those with “mailbox-key” in the name, unless this list says that they could not be removed: a mailbox may still need them"
+msgstr "joidenkin siellä säilytettyjen kirjautumisten ja yksityisten avainten nimiä ei voitu lukea, joten ne voivat yhä olla siellä: etsi MailCraft-nimiset merkinnät, mutta säilytä ne, joiden nimessä on ”mailbox-key”, ellei tässä luettelossa sanota, ettei niitä voitu poistaa: postilaatikko voi yhä tarvita niitä"
 
 #. why a mail server couldn't be used
 #: crates/net/src/transport.rs
@@ -30499,6 +31827,12 @@ msgstr "tähän postilaatikkoon ei saada yhteyttä Microsoft Graphin kautta (Mai
 msgid "this mailbox has no room left for another Encrypted message"
 msgstr "tähän postilaatikkoon ei mahdu enää yhtään salattua viestiä"
 
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "this mailbox is encrypted, and its key isn't available; enter its recovery key to open it"
+msgstr "tämä postilaatikko on salattu, eikä sen avain ole saatavilla; avaa se kirjoittamalla sen palautusavain"
+
 #. what a command says
 #: crates/engine/src/cmd/file.rs
 #, fuzzy
@@ -31044,6 +32378,12 @@ msgid "{address} looks like {like}, which you write to, but isn't the same addre
 msgstr "{address} näyttää osoitteelta {like}, johon kirjoitat, mutta ei ole sama osoite."
 
 #. interface
+#: crates/ui-egui/src/microsoft_removed.rs
+#, fuzzy
+msgid "{address} wasn't signed out everywhere"
+msgstr "Osoitetta {address} ei kirjattu ulos kaikkialta"
+
+#. interface
 #: crates/ui-egui/src/shared_mailboxes.rs
 #, fuzzy
 msgid "{address}: {error}. It will try again at the next Send/Receive."
@@ -31471,6 +32811,12 @@ msgstr "{name} on liitetty: sitä ei voi lisätä tekstiin ({why})"
 msgid "{name} is being sent and received now. Use Stop."
 msgstr "Kohdetta {name} lähetetään ja vastaanotetaan parhaillaan. Käytä Pysäytä-komentoa."
 
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "{name} is encrypted, and this computer's credential store doesn't have its key. Type its recovery key to open it."
+msgstr "{name} on salattu, eikä tämän tietokoneen tunnistetietosäilössä ole sen avainta. Avaa se kirjoittamalla sen palautusavain."
+
 #. what a command says
 #: crates/engine/src/cmd/contacts_remote.rs
 #, fuzzy
@@ -31790,6 +33136,22 @@ msgid "{n} body or attachment is missing from the mailbox's content folder, or d
 msgid_plural "{n} bodies or attachments are missing from the mailbox's content folder, or damaged."
 msgstr[0] "{n} sisältö tai liite puuttuu postilaatikon sisältökansiosta tai on vahingoittunut."
 msgstr[1] "{n} sisältöä tai liitettä puuttuu postilaatikon sisältökansiosta tai on vahingoittunut."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "{n} body, attachment or header of your mail is missing from this computer or damaged. Nothing was changed yet."
+msgid_plural "{n} bodies, attachments or headers of your mail are missing from this computer or damaged. Nothing was changed yet."
+msgstr[0] "{n} postisi runko, liite tai otsake puuttuu tältä tietokoneelta tai on vahingoittunut. Mitään ei ole vielä muutettu."
+msgstr[1] "{n} postisi runkoa, liitettä tai otsaketta puuttuu tältä tietokoneelta tai on vahingoittunut. Mitään ei ole vielä muutettu."
+
+#. interface
+#: crates/ui-egui/src/mailbox_encryption.rs
+#, fuzzy
+msgid "{n} body, attachment or header was missing or damaged already, and still is."
+msgid_plural "{n} bodies, attachments or headers were missing or damaged already, and still are."
+msgstr[0] "{n} runko, liite tai otsake puuttui tai oli vahingoittunut jo aiemmin, ja on edelleen."
+msgstr[1] "{n} runkoa, liitettä tai otsaketta puuttui tai oli vahingoittunut jo aiemmin, ja on edelleen."
 
 #. interface
 #: crates/ui-egui/src/reading/unsubscribe.rs
@@ -32222,7 +33584,7 @@ msgstr[0] "{n} viesti"
 msgstr[1] "{n} viestiä"
 
 #. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeActions.kt
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
 #, fuzzy
 msgid "{n} message archived"
 msgid_plural "{n} messages archived"
@@ -32262,7 +33624,7 @@ msgstr[0] "{n} viestiä ei voitu siirtää Gmailin luokkien välillä tällä ke
 msgstr[1] "{n} viestiä ei voitu siirtää Gmailin luokkien välillä tällä kerralla; ne odottavat seuraavaa kertaa"
 
 #. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeActions.kt
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
 #, fuzzy
 msgid "{n} message deleted"
 msgid_plural "{n} messages deleted"
@@ -32292,6 +33654,14 @@ msgid "{n} message is already here and is left out"
 msgid_plural "{n} messages are already here and are left out"
 msgstr[0] "{n} viesti on jo täällä ja jätetään pois"
 msgstr[1] "{n} viestiä on jo täällä ja ne jätetään pois"
+
+#. interface
+#: crates/ui-egui/src/opening.rs
+#, fuzzy
+msgid "{n} message is downloaded again from its server."
+msgid_plural "{n} messages are downloaded again from their server."
+msgstr[0] "{n} viesti ladataan uudelleen palvelimeltaan."
+msgstr[1] "{n} viestiä ladataan uudelleen palvelimeltaan."
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -32326,7 +33696,7 @@ msgstr[0] "{n} viesti siirretty tilille: Lähetä/vastaanota vie sen Microsoftin
 msgstr[1] "{n} viestiä siirretty tilille: Lähetä/vastaanota vie ne Microsoftin palvelimelle ilman useimpia otsikkotietoja (kuten Received)"
 
 #. android
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeActions.kt
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListScreen.kt
 #, fuzzy
 msgid "{n} message moved to Junk"
 msgid_plural "{n} messages moved to Junk"
@@ -32405,8 +33775,8 @@ msgid_plural "{n} messages were left out because they failed to download."
 msgstr[0] "{n} viesti jätettiin pois, koska sen lataus epäonnistui."
 msgstr[1] "{n} viestiä jätettiin pois, koska niiden lataus epäonnistui."
 
-#. interface
-#: crates/ui-egui/src/dialogs.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "{n} message will be permanently deleted."
 msgid_plural "{n} messages will be permanently deleted."
@@ -32690,14 +34060,6 @@ msgid "{n} problem"
 msgid_plural "{n} problems"
 msgstr[0] "{n} ongelma"
 msgstr[1] "{n} ongelmaa"
-
-#. interface
-#: crates/ui-egui/src/lib.rs
-#, fuzzy
-msgid "{n} remembered sign-in could not be removed from the credential store"
-msgid_plural "{n} remembered sign-ins could not be removed from the credential store"
-msgstr[0] "{n} muistettua kirjautumista ei voitu poistaa tunnistetietojen säilöstä"
-msgstr[1] "{n} muistettua kirjautumista ei voitu poistaa tunnistetietojen säilöstä"
 
 #. interface
 #: crates/ui-egui/src/alerts.rs
@@ -33244,4 +34606,38 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Rivit"
+
+#, fuzzy
+#~ msgid "Add a Microsoft account to read your mail here."
+#~ msgstr "Lisää Microsoft-tili, niin voit lukea postiasi täällä."
+
+#, fuzzy
+#~ msgid "Its mail on this phone and its sign-in are removed. Nothing is deleted from Microsoft's servers, and you can add the account again later."
+#~ msgstr "Sen sähköposti tässä puhelimessa ja kirjautumistiedot poistetaan. Microsoftin palvelimilta ei poisteta mitään, ja voit lisätä tilin myöhemmin uudelleen."
+
+#, fuzzy
+#~ msgid "Marked as read"
+#~ msgstr "Merkitty luetuksi"
+
+#, fuzzy
+#~ msgid "Message queued. Sending from this phone is not available yet."
+#~ msgstr "Viesti jonossa. Lähettäminen tästä puhelimesta ei ole vielä käytettävissä."
+
+#, fuzzy
+#~ msgid "No credential store answered (on Linux, GNOME Keyring or KWallet provides one)"
+#~ msgstr "Mikään tunnistetietosäilö ei vastannut (Linuxissa sellaisen tarjoaa GNOME Keyring tai KWallet)"
+
+#, fuzzy
+#~ msgid "Only a Microsoft account signs in on the phone for now."
+#~ msgstr "Puhelimessa voi toistaiseksi kirjautua sisään vain Microsoft-tilillä."
+
+#, fuzzy
+#~ msgid "Preview: calendars are read-only for now."
+#~ msgstr "Esikatselu: kalenterit ovat toistaiseksi vain luku -tilassa."
+
+#, fuzzy
+#~ msgid "{n} remembered sign-in could not be removed from the credential store"
+#~ msgid_plural "{n} remembered sign-ins could not be removed from the credential store"
+#~ msgstr[0] "{n} muistettua kirjautumista ei voitu poistaa tunnistetietojen säilöstä"
+#~ msgstr[1] "{n} muistettua kirjautumista ei voitu poistaa tunnistetietojen säilöstä"
 
