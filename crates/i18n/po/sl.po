@@ -15915,6 +15915,11 @@ msgstr "Prednostne nastavitve"
 msgid "Preparing attachment preview…"
 msgstr "Priprava predogleda priloge…"
 
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "Prepend Text"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy

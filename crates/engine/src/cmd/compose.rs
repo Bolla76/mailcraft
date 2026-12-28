@@ -55,6 +55,10 @@ pub fn specs() -> Vec<CommandSpec> {
             .pure()
             .params(r#"{"to"?: string, "cc"?: string, "bcc"?: string, "subject"?: string, "body"?: string, "importance"?: "low"|"normal"|"high", "account"?: number, "from"?: string (the address it is from: the account's own, or one of its sender addresses, account.senderAddresses; "" for its own. Another account without `from` sends from that one's own)}"#)
             .when_writing(needs_compose),
+        CommandSpec::new("compose.prependText", "Prepend Text", "Message", prepend_text)
+            .pure()
+            .params(r#"{"compose"?: number, "text": string} — insert plain text at the start of the named message being written (default: the current one), in one undo step. The existing text and the signature editor are left alone. The selection stays on what it selected before"#)
+            .when_writing(needs_compose),
         CommandSpec::new("compose.replaceSubject", "Replace Subject Text", "Message", replace_subject)
             .pure()
             .params(r#"{"from": number, "to": number, "expected": string, "text": string} — replace the expected text at [from, to) in the Subject as one undo step (`compose.undo`). Offsets count characters. Each string is on one line and at most 256 characters. A stale range or different text leaves the Subject alone"#)
@@ -1742,6 +1746,20 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     let c = compose_mut(s)?;
     if *c != before {
         c.dirty = true;
+    }
+    done()
+}
+
+/// Put the reply before the existing draft text, independent of the active editor and caret.
+fn prepend_text(s: &mut Session, v: &Value) -> CmdResult {
+    p::only(v, &["text"])?;
+    let text = p::req_str(v, "text")?;
+    let c = compose_mut(s)?;
+    let len = c.body.text().len();
+    c.body.insert_at(0, text, &mailcraft_model::rich::Style::default()).map_err(|e| fail(e.to_string()))?;
+    if c.body.text().len() != len {
+        c.dirty = true;
+        c.note_body_edit();
     }
     done()
 }

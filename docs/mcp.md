@@ -282,15 +282,15 @@ app's Send/Receive) delivers it.
 | `status` | whether the mailbox is open; while the window still opens it at launch, every other tool is answered "the mailbox is still opening" |
 | `screenshot`, `click`, `key`, `ui_inspect` | the window (with `--connect` only) |
 
-Everything else goes through `execute`: replying (`mail.reply`, `compose.select`, `compose.type`, `compose.send`),
+Everything else goes through `execute`: replying (`mail.reply`, `compose.prependText`, `compose.send`),
 filing (`mail.move`, `mail.categorize`, `mail.archive`), rules (`rules.add`), the calendar
 (`calendar.new` with `recurrence`), contacts and tasks. `list_commands` gives each command's
 parameters. `rules.add` without `account` makes the rule for the account of the folder in view (with a
 shared mailbox's folder in view, the owner's own account), and keeps it on that account's server when the server can do all of it, unless `server` is false.
 
 To reply, run `mail.reply {"id": 13}` with the message ID. Use the returned `compose` ID in
-`compose.select {"compose": 1, "from": 0}`, then `compose.type {"compose": 1, "text": "Thanks!"}`
-and `compose.send {"compose": 1}`. This types above the signature and quoted original.
+`compose.prependText {"compose": 1, "text": "Thanks!"}`. This inserts the text above the signature
+and quoted original in one edit. Only call `compose.send {"compose": 1}` after the edit succeeds.
 Use `compose.set` with `body` only when you want to replace the entire editable body.
 
 ## Resources

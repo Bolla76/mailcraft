@@ -15883,6 +15883,11 @@ msgstr "Preferințe"
 msgid "Preparing attachment preview…"
 msgstr "Se pregătește previzualizarea atașamentului…"
 
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "Prepend Text"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy

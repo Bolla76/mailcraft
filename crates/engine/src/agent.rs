@@ -218,6 +218,7 @@ const SAFE: &[&str] = &[
     "mail.resend",
     // Writing (sending is not).
     "compose.set",
+    "compose.prependText",
     "compose.replyTo",
     "compose.readReceipt",
     "compose.deliveryReceipt",

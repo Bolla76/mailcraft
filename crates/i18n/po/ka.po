@@ -15860,6 +15860,11 @@ msgstr "პარამეტრები"
 msgid "Preparing attachment preview…"
 msgstr "დანართის წინასწარი ნახვის მომზადება…"
 
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "Prepend Text"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy

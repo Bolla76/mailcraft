@@ -13155,6 +13155,11 @@ msgstr ""
 msgid "Preparing attachment preview…"
 msgstr ""
 
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "Prepend Text"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 msgid "Press Send/Receive to download your mail."

@@ -15834,6 +15834,11 @@ msgstr "設定"
 msgid "Preparing attachment preview…"
 msgstr "添付ファイルのプレビューを準備しています…"
 
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "Prepend Text"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
