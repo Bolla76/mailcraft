@@ -98,3 +98,19 @@ fn listing_messages_leaves_the_owners_folder_search_and_selection() {
     let text = r.content[0]["text"].as_str().unwrap_or("");
     assert!(text.contains("\"messages\""), "{text}");
 }
+
+/// A conversation open in the window lists its messages again under its row: an agent's list of
+/// that folder had them twice, and out of their order.
+#[test]
+fn a_conversation_open_in_the_window_is_listed_to_an_agent_as_closed() {
+    let mut h = Headless::new(sample(), Vec::new());
+    h.session.run("folder.select", &json!({"kind": "inbox"})).unwrap();
+    h.session.run("view.conversations", &json!({"value": true})).unwrap();
+    let inbox = json!({"folder": "inbox"});
+    let closed = h.session.run("mail.list", &inbox).unwrap();
+    let row = closed["messages"].as_array().unwrap().iter().find(|m| m.get("conversation").is_some()).unwrap()["id"].clone();
+    assert_eq!(h.session.run("mail.expandConversation", &json!({"id": row})).unwrap()["open"], true);
+    let view = h.session.view.clone();
+    assert_eq!(h.session.run("mail.list", &inbox).unwrap(), closed);
+    assert_eq!(h.session.view, view);
+}

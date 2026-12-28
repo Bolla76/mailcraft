@@ -861,10 +861,9 @@ fn list(s: &mut Session, v: &Value) -> CmdResult {
     s.view.sort = whole.sort;
     s.view.sort_descending = whole.sort_descending;
     s.view.then_by = whole.then_by;
-    // Another folder or search lists every conversation closed, as the window does (#503).
-    if s.view.folder != view.folder || s.view.search != view.search || s.view.unified != view.unified {
-        s.view.open.clear();
-    }
+    // Every conversation closed, as the window lists another folder or search (#503): one open there
+    // lists its messages again under its row, out of their order.
+    s.view.open.clear();
     let out = list_in_view(s, limit);
     s.view = view;
     s.sel = sel;
