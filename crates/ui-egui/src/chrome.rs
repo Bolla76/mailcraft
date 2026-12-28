@@ -28,18 +28,18 @@ fn qat_button(ui: &mut Ui, app: &mut MailApp, icon: &str, tip: &str, id: &str) -
 
 /// "Copy Diagnostics", beside the window's own buttons, so a tester finds it (D1): the same command
 /// as Help › Copy Diagnostics.
-fn diagnostics_pill(ui: &mut Ui, app: &mut MailApp, h: f32) {
+fn diagnostics_pill(ui: &mut Ui, app: &mut MailApp, h: f32, words: bool) {
     let tip = tl!(
         "Copy the version, the platform and the end of MailCraft's own record, to paste into a problem report. No message, address, password or token is in it, and nothing is sent."
     );
-    pill(ui, app, h, "copy", copy_label(), tip, "ui.copyDiagnostics");
+    pill(ui, app, h, ("copy", copy_label(), words), tip, "ui.copyDiagnostics");
 }
 
 /// "Report a Problem", beside Copy Diagnostics: the same command as Help › Report a Problem,
 /// which opens its window ([`crate::report_problem`]).
-fn report_pill(ui: &mut Ui, app: &mut MailApp, h: f32) {
+fn report_pill(ui: &mut Ui, app: &mut MailApp, h: f32, words: bool) {
     let tip = tl!("Tell MailCraft's makers what went wrong, on GitHub or by email. You check the report and send it yourself.");
-    pill(ui, app, h, "report", report_label(), tip, "ui.reportProblem");
+    pill(ui, app, h, ("report", report_label(), words), tip, "ui.reportProblem");
 }
 
 fn copy_label() -> &'static str {
@@ -60,11 +60,11 @@ pub(crate) fn pill_width(ui: &Ui, label: &str) -> f32 {
     text_width(ui.painter(), label, &pill_font(), 0.0, egui::Color32::PLACEHOLDER) + 34.0
 }
 
-/// A rounded button of the title bar, with its icon and its label, that runs `id` by hand.
-fn pill(ui: &mut Ui, app: &mut MailApp, h: f32, icon: &str, label: &str, tip: &str, id: &str) {
+/// A rounded button of the title bar, with its icon and its label, that runs `id` by hand. Without
+/// `words` it is its icon alone, in a circle, and its tooltip begins with the label.
+fn pill(ui: &mut Ui, app: &mut MailApp, h: f32, (icon, label, words): (&str, &str, bool), tip: &str, id: &str) {
     let t = Tokens::get(ui.ctx());
-    let font = pill_font();
-    let (r, resp) = ui.allocate_exact_size(vec2(pill_width(ui, label), h), Sense::click());
+    let (r, resp) = ui.allocate_exact_size(vec2(if words { pill_width(ui, label) } else { h }, h), Sense::click());
     let fill = if resp.is_pointer_button_down_on() {
         t.pressed
     } else if resp.hovered() {
@@ -74,13 +74,20 @@ fn pill(ui: &mut Ui, app: &mut MailApp, h: f32, icon: &str, label: &str, tip: &s
     };
     ui.painter().rect(r, h / 2.0, fill, Stroke::new(1.0, t.border), egui::StrokeKind::Inside);
     // Mirrored in Hebrew: the icon at the right end, the label running left from it.
-    let rtl = crate::rtl::is_rtl();
-    let (icon_x, text_x, align) =
-        if rtl { (r.max.x - 15.0, r.max.x - 26.0, Align2::RIGHT_CENTER) } else { (r.min.x + 15.0, r.min.x + 26.0, Align2::LEFT_CENTER) };
+    let (icon_x, text_x, align) = if !words {
+        (r.center().x, r.center().x, Align2::CENTER_CENTER)
+    } else if crate::rtl::is_rtl() {
+        (r.max.x - 15.0, r.max.x - 26.0, Align2::RIGHT_CENTER)
+    } else {
+        (r.min.x + 15.0, r.min.x + 26.0, Align2::LEFT_CENTER)
+    };
     icons::paint(ui.painter(), Rect::from_center_size(pos2(icon_x, r.center().y), vec2(16.0, 16.0)), icon, t.icon, t.accent);
-    ui.painter().text(pos2(text_x, r.center().y), align, label, font, t.text);
+    if words {
+        ui.painter().text(pos2(text_x, r.center().y), align, label, pill_font(), t.text);
+    }
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, true, label));
-    if crate::widgets::tip(resp, tip).clicked() {
+    let tip = if words { tip.to_string() } else { format!("{label}\n{tip}") };
+    if crate::widgets::tip(resp, &tip).clicked() {
         let _ = app.run(id, json!({}));
     }
 }
@@ -426,18 +433,22 @@ pub fn title_bar(app: &mut MailApp, ui: &mut Ui) {
                         let _ = app.run("ui.backstage", json!({"value": true, "page": "info"}));
                     }
                     ui.add_space(8.0);
+                    // What the buttons here may take: all that the search box leaves. Account Problems
+                    // gives up its words first, then the two pills after it theirs.
+                    let h = avatar_h.min(PILL);
+                    let gap = PILL_GAP + ui.spacing().item_spacing.x;
+                    let room = ui.available_rect_before_wrap().max.x - qat_end - SEARCH_SIDES - SEARCH_LEAST;
+                    let pills = pill_width(ui, copy_label()) + gap + pill_width(ui, report_label());
+                    let problems = !app.to_sign_in().is_empty();
+                    let words = pills + if problems { h + gap } else { 0.0 } <= room;
                     // An account that has to be signed in again (#1556): beside the account's picture.
-                    if !app.to_sign_in().is_empty() {
-                        // What it may take: all that the two pills after it and the search box leave.
-                        let gap = PILL_GAP + ui.spacing().item_spacing.x;
-                        let after = gap + pill_width(ui, copy_label()) + gap + pill_width(ui, report_label());
-                        let room = ui.available_rect_before_wrap().max.x - qat_end - after - SEARCH_SIDES - SEARCH_LEAST;
-                        crate::sign_in_needed::indicator(app, ui, avatar_h.min(PILL), room);
+                    if problems {
+                        crate::sign_in_needed::indicator(app, ui, h, if words { room - gap - pills } else { 0.0 });
                         ui.add_space(PILL_GAP);
                     }
-                    diagnostics_pill(ui, app, avatar_h.min(PILL));
+                    diagnostics_pill(ui, app, h, words);
                     ui.add_space(PILL_GAP);
-                    report_pill(ui, app, avatar_h.min(PILL));
+                    report_pill(ui, app, h, words);
                     right_start = ui.min_rect().min.x;
                 });
             });
