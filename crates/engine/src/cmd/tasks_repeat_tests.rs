@@ -263,6 +263,16 @@ fn a_reminder_keeps_its_time_when_the_clocks_change() {
     assert_eq!(s.local(s.mailbox.task(next).unwrap().reminder.unwrap()).iso(), "2026-10-26T09:00:00");
 }
 
+/// A reminder that is given is by the clock of its own day, not by today's.
+#[test]
+fn a_reminder_after_the_clocks_change_is_at_the_time_given() {
+    let mut s = session(d(2026, 10, 19));
+    s.clock.offset = None;
+    s.prefs.time_zone = "Europe/Berlin".into();
+    let id = made(&mut s, json!({"title": "Call", "reminder": "2026-11-02T09:00"}));
+    assert_eq!(s.wall_at(s.mailbox.task(id).unwrap().reminder.unwrap()).iso(), "2026-11-02T09:00:00");
+}
+
 #[test]
 fn what_repeats_is_read_back_and_older_files_have_none() {
     let mut s = session(d(2026, 12, 16));

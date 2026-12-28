@@ -75,7 +75,7 @@ fn apply(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError> {
         t.categories = c;
     }
     if v.get("reminder").is_some() {
-        t.reminder = p::datetime(v, "reminder")?.map(|at| at.to_timestamp(s.offset_at(s.now())));
+        t.reminder = p::datetime(v, "reminder")?.map(|at| s.instant_of(at));
     }
     Ok(())
 }
