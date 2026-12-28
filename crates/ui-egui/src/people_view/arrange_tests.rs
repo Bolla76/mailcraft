@@ -167,8 +167,8 @@ fn by_first_name_the_headings_are_the_first_names_letters() {
 #[test]
 fn the_rows_show_the_names_in_the_order_they_are_in() {
     let mut w = testing::window_on(mailcraft_model::Mailbox::default(), "view.people");
-    for (first, last) in [("Tess", "(Harbour Lamps)"), ("Zoe", "Adler"), ("Ben", "Zane"), ("Dot", "")] {
-        w.state_mut().execute("people.new", json!({"first": first, "last": last})).unwrap();
+    for (first, middle, last) in [("Tess", "", "(Harbour Lamps)"), ("Zoe", "Marie", "Adler"), ("Ben", "", "Zane"), ("Dot", "", "")] {
+        w.state_mut().execute("people.new", json!({"first": first, "middle": middle, "last": last})).unwrap();
     }
     let ctx = w.ctx.clone();
     let rows = |w: &Harness<'static, MailApp>| -> Vec<(Option<String>, String)> {
@@ -179,9 +179,9 @@ fn the_rows_show_the_names_in_the_order_they_are_in() {
     };
     w.state_mut().execute("people.arrange", json!({"by": "name"})).unwrap();
     let want = |rows: [(&str, &str); 4]| rows.map(|(h, n)| (Some(h.to_string()), n.to_string())).to_vec();
-    assert_eq!(rows(&w), want([("A", "Adler, Zoe"), ("D", "Dot"), ("Z", "Zane, Ben"), ("#", "(Harbour Lamps), Tess")]));
+    assert_eq!(rows(&w), want([("A", "Adler, Zoe Marie"), ("D", "Dot"), ("Z", "Zane, Ben"), ("#", "(Harbour Lamps), Tess")]));
     w.state_mut().execute("people.arrange", json!({"by": "firstName"})).unwrap();
-    assert_eq!(rows(&w), want([("B", "Ben Zane"), ("D", "Dot"), ("T", "Tess (Harbour Lamps)"), ("Z", "Zoe Adler")]));
+    assert_eq!(rows(&w), want([("B", "Ben Zane"), ("D", "Dot"), ("T", "Tess (Harbour Lamps)"), ("Z", "Zoe Marie Adler")]));
 }
 
 /// The rows run down to the line at the pane's foot, so that a row is there to click beside its

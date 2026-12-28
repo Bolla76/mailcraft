@@ -378,7 +378,13 @@ pub(crate) fn shown_name(c: &Contact) -> String {
 
 /// The name a row shows: arranged by name, the surname comes first, as in the order they are in.
 fn row_name(c: &Contact, sort: PeopleSort) -> String {
-    let filed = if sort == PeopleSort::FirstName { String::new() } else { one_line(&c.file_as(), 200) };
+    if sort == PeopleSort::FirstName {
+        return shown_name(c);
+    }
+    // (As [`Contact::file_as`], with the middle name, which takes no part in the order.)
+    let given = mailcraft_model::full_name(&c.first, &c.middle, "");
+    let filed = if c.last.trim().is_empty() || given.is_empty() { c.file_as() } else { format!("{}, {given}", c.last.trim()) };
+    let filed = one_line(&filed, 200);
     if filed.is_empty() { shown_name(c) } else { filed }
 }
 
