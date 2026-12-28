@@ -298,3 +298,36 @@ fn list_events_refuses_an_explicit_null_list_of_calendars() {
     assert_eq!(r["result"]["isError"], true, "{r}");
     tool(&mut s, "list_events", json!({"from": "2030-01-07", "to": "2030-01-07"}));
 }
+
+#[test]
+fn the_advertised_reply_flow_keeps_the_signature_and_original() {
+    let text = "Thanks, Tuesday works.";
+    for (id, separately_quoted) in [(13, false), (15, true)] {
+        let mut s = Server::new(Box::new(Headless::new(mailcraft_engine::Session::empty(), vec![mailcraft_engine::agent::Class::Mailbox])));
+        tool(&mut s, "open_mailbox", json!({"sample": true}));
+        let init = call(&mut s, 1, "initialize", json!({"protocolVersion": "2025-06-18"}));
+        let instructions = init["result"]["instructions"].as_str().unwrap();
+        let reply_edit = instructions.split_once("execute mail.reply {id} → ").unwrap().1.split_once(" → execute compose.send").unwrap().0;
+        let reply = tool(&mut s, "execute", json!({"command": "mail.reply", "params": {"id": id}}));
+        let compose = reply["compose"].as_u64().unwrap();
+        let before = tool(&mut s, "execute", json!({"command": "view.inspect"}));
+        let before = &before["composing"];
+        let original_body = plain(&before["body"]);
+        assert!(original_body.contains("Lumen Studio"), "{original_body}");
+        assert_eq!(before["quoted"], separately_quoted);
+        assert_eq!(original_body.contains("-----Original Message-----"), !separately_quoted);
+
+        // Follow the advertised edit. The old recipe replaced the entire body.
+        if reply_edit.contains("execute compose.set") {
+            tool(&mut s, "execute", json!({"command": "compose.set", "params": {"compose": compose, "body": text}}));
+        } else {
+            assert_eq!(reply_edit, r#"execute compose.select {compose, from: 0} → execute compose.type {compose, text: "..."}"#);
+            tool(&mut s, "execute", json!({"command": "compose.select", "params": {"compose": compose, "from": 0}}));
+            tool(&mut s, "execute", json!({"command": "compose.type", "params": {"compose": compose, "text": text}}));
+        }
+
+        let after = tool(&mut s, "execute", json!({"command": "view.inspect"}));
+        assert_eq!(plain(&after["composing"]["body"]), format!("{text}{original_body}"), "reply to {id}");
+        assert_eq!(after["composing"]["quoted"], separately_quoted);
+    }
+}
