@@ -250,12 +250,15 @@ pub(crate) fn selection_changed(ui: &Ui, slot: &'static str, selected: Option<(I
 }
 
 /// A scrolling list that paints its headings and only the rows in view. `reveal` is a row to
-/// scroll to (`(id, copy)`); `row` paints one row (its item and copy) in the rectangle it is given.
+/// scroll to (`(id, copy)`); `to_foot` is for a list that runs down to the line at its pane's foot
+/// and ends there without fading: the room free after its last row
+/// ([`crate::nav::rows_to_foot`]); `row` paints one row (its item and copy) in the rectangle it is given.
 pub(crate) fn show_rows<G: Copy + PartialEq>(
     ui: &mut Ui,
     layout: &Layout<G>,
     reveal: Option<(Id, u16)>,
     overlay_scroll_bars: bool,
+    to_foot: Option<f32>,
     label: impl Fn(G) -> String,
     mut row: impl FnMut(&mut Ui, Id, u16, Rect),
 ) {
@@ -264,9 +267,12 @@ pub(crate) fn show_rows<G: Copy + PartialEq>(
     if overlay_scroll_bars {
         crate::widgets::overlay_scroll_style(ui, &t);
     }
+    if to_foot.is_some() {
+        ui.spacing_mut().scroll.fade.strength = 0.0;
+    }
     egui::ScrollArea::vertical().auto_shrink([false, false]).show_viewport(ui, |ui, viewport| {
         ui.set_style(plain.clone());
-        let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), layout.height), Sense::hover());
+        let (area, _) = ui.allocate_exact_size(vec2(ui.available_width(), layout.height + to_foot.unwrap_or(0.0)), Sense::hover());
         let (origin, width) = (area.min, area.width());
         if let Some(r) = reveal.and_then(|row| layout.position(row)).and_then(|i| layout.rows.get(i)) {
             let heading = if r.heading.is_some() { GROUP_H } else { 0.0 };
@@ -292,6 +298,8 @@ struct PeopleList {
     names: Vec<String>,
     /// How many contacts the account in view has, whatever the search.
     total: usize,
+    /// They are of more than one place (an account, this computer): each row says which.
+    labelled: bool,
 }
 
 impl std::ops::Deref for PeopleList {
@@ -334,8 +342,9 @@ fn list_layout(app: &MailApp, ctx: &egui::Context) -> Arc<PeopleList> {
             Layout::new(ROW_H, rows.into_iter().map(|(id, i)| (id, i.map_or(Group::NoCategory, Group::Categories))))
         }
     };
-    let total = s.mailbox.contacts.values().filter(|c| people::shows(s, c)).count();
-    let list = Arc::new(PeopleList { layout, names, total });
+    let of = || s.mailbox.contacts.values().filter(|c| people::shows(s, c));
+    let place = of().next().map(|c| c.origin.account);
+    let list = Arc::new(PeopleList { layout, names, total: of().count(), labelled: of().any(|c| Some(c.origin.account) != place) });
     ctx.data_mut(|d| d.insert_temp(slot, CachedLayout { key, list: list.clone() }));
     list
 }
@@ -365,6 +374,12 @@ pub(crate) fn clip_chars(s: &str, max: usize) -> String {
 pub(crate) fn shown_name(c: &Contact) -> String {
     let name = c.shown_name(200);
     if name.is_empty() { tl!("(no name)").to_string() } else { name }
+}
+
+/// The name a row shows: arranged by name, the surname comes first, as in the order they are in.
+fn row_name(c: &Contact, sort: PeopleSort) -> String {
+    let filed = if sort == PeopleSort::FirstName { String::new() } else { one_line(&c.file_as(), 200) };
+    if filed.is_empty() { shown_name(c) } else { filed }
 }
 
 /// Whether `text`, shown as the name is, says what the shown `name` already says (#454).
@@ -565,20 +580,18 @@ fn list(app: &mut MailApp, ui: &mut Ui, layout: &PeopleList) {
     let selected = app.session.sel.contact;
     let at = chosen_row(ui.ctx(), PEOPLE_ROW, &layout.layout, selected);
     let reveal = selection_changed(ui, "people_list_seen", at).then_some(at).flatten();
-    let labelled = labelled(app);
+    let labelled = layout.labelled;
+    let (rows, room) = crate::nav::rows_to_foot(app, ui);
     show_rows(
-        ui,
+        &mut ui.new_child(egui::UiBuilder::new().max_rect(rows)),
         layout,
         reveal,
         app.overlay_scroll_bars,
+        Some(room),
         |g| group_label(g, &layout.names),
         |ui, id, copy, rect| contact_row(app, ui, id, copy, rect, labelled),
     );
-}
-
-/// Whether each row says where its contact is: every account's contacts are in one list.
-fn labelled(app: &MailApp) -> bool {
-    people::shown_account(&app.session) == AccountChoice::All && !people::contact_accounts(&app.session.mailbox).is_empty()
+    crate::nav::round_foot(ui.painter(), rows, room, &t);
 }
 
 fn empty_list(app: &mut MailApp, ui: &mut Ui, searching: bool) {
@@ -651,7 +664,14 @@ fn contact_row(app: &mut MailApp, ui: &mut Ui, id: Id, copy: u16, rect: Rect, la
         let wide = p.layout_no_wrap(place.clone(), regular(11.5), t.text_dim).size().x.min(PLACE_W).min(width * 0.5);
         name_w = (width - paint_clipped(p, pos2(right - wide, name_y), wide, &place, regular(11.5), t.text_dim) - 8.0).max(0.0);
     }
-    paint_clipped(p, pos2(left, name_y), name_w, &shown_name(&c), if selected { semibold(13.0) } else { regular(13.0) }, t.text);
+    paint_clipped(
+        p,
+        pos2(left, name_y),
+        name_w,
+        &row_name(&c, app.session.view.people_sort),
+        if selected { semibold(13.0) } else { regular(13.0) },
+        t.text,
+    );
     paint_clipped(p, pos2(left, rect.min.y + 35.0), width, &second, regular(11.5), t.text_dim);
 
     // Ctrl-click (⌘ on a Mac) picks several contacts together, to merge (#506).

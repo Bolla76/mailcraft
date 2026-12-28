@@ -510,7 +510,7 @@ fn list(app: &mut MailApp, ui: &mut Ui, lists: &Lists) {
     // A flagged message says its folder, and its account where there are several.
     let accounts = app.session.mailbox.accounts.iter().filter(|a| !a.is_shared()).count();
     let mail = lists.mail.clone();
-    show_rows(ui, &lists.layout, reveal, app.overlay_scroll_bars, label, |ui, id, copy, rect| match mail.get(&id) {
+    show_rows(ui, &lists.layout, reveal, app.overlay_scroll_bars, None, label, |ui, id, copy, rect| match mail.get(&id) {
         Some(f) => message_row(app, ui, f, copy, rect, today, accounts > 1),
         None => task_row(app, ui, id, copy, rect, today, labelled),
     });
