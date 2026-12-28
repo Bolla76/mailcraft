@@ -64,6 +64,28 @@ const ANSWER: Duration = Duration::from_secs(5);
 /// How long a later start keeps trying to reach the first (which may itself be starting).
 const REACH: Duration = Duration::from_secs(8);
 
+/// The longest activation token taken.
+pub(crate) const MAX_TOKEN: usize = 4096;
+
+/// An activation token (xdg-activation, or a startup-notification id) as it may be passed on:
+/// opaque, not empty, at most [`MAX_TOKEN`] bytes, no control character or space. It is never
+/// logged: it lets a window raise itself once.
+pub(crate) fn token_checked(raw: &str) -> Option<String> {
+    let clean = !raw.is_empty() && raw.len() <= MAX_TOKEN && !raw.chars().any(|c| c.is_control() || c.is_whitespace());
+    clean.then(|| raw.to_string())
+}
+
+/// The token the desktop gave this start (`XDG_ACTIVATION_TOKEN`, else `DESKTOP_STARTUP_ID`), as
+/// `get` reads the environment. Only where windows are raised that way.
+pub(crate) fn token_from(get: impl Fn(&str) -> Option<String>) -> Option<String> {
+    ["XDG_ACTIVATION_TOKEN", "DESKTOP_STARTUP_ID"].iter().find_map(|name| get(name).as_deref().and_then(token_checked))
+}
+
+/// This start's token: none off Linux and the BSDs.
+fn own_token() -> Option<String> {
+    if cfg!(any(target_os = "linux", target_os = "freebsd")) { token_from(|name| std::env::var(name).ok()) } else { None }
+}
+
 /// What starting found.
 pub enum Start {
     /// Nobody else has this mailbox open: carry on, and keep the guard for as long as it is open.
@@ -80,6 +102,9 @@ pub enum Start {
 pub struct Handed {
     pub open: Vec<String>,
     pub refused: usize,
+    /// The desktop's activation token of the latest start that carried a valid one ([`token_checked`]):
+    /// the window comes forward with it where a window may not do so by itself (Wayland, #1059).
+    pub token: Option<String>,
 }
 
 /// The first instance's hold on a mailbox, and what later starts hand to it.
@@ -149,6 +174,7 @@ impl Guard {
             let all = all.get_or_insert_default();
             all.open.extend(handed.open);
             all.refused = all.refused.saturating_add(handed.refused);
+            all.token = handed.token.or(all.token.take());
         }
         all
     }
@@ -234,7 +260,7 @@ pub fn none() -> Guard {
 
 /// Take the mailbox, or hand `args` (files, `mailto:` links) to the MailCraft that has it.
 pub fn start(mailbox: &Path, args: &[String]) -> Start {
-    start_within(mailbox, args, REACH)
+    start_with(mailbox, args, REACH, own_token())
 }
 
 struct StartupTarget {
@@ -250,7 +276,12 @@ impl StartupTarget {
     }
 }
 
+#[cfg(test)]
 pub(crate) fn start_within(mailbox: &Path, args: &[String], reach: Duration) -> Start {
+    start_with(mailbox, args, reach, None)
+}
+
+pub(crate) fn start_with(mailbox: &Path, args: &[String], reach: Duration, token: Option<String>) -> Start {
     let target = StartupTarget::new(mailbox);
     let lock_path = lock_path(&target.mailbox);
     if let Some(dir) = lock_path.parent() {
@@ -258,7 +289,7 @@ pub(crate) fn start_within(mailbox: &Path, args: &[String], reach: Duration) -> 
     }
     match lock(&target.mailbox) {
         Ok(Some(lock)) => Start::First(first(&target.mailbox, lock, target.info), target.mailbox),
-        Err(Taken) => hand_over(target, args, reach),
+        Err(Taken) => hand_over(target, args, reach, token.as_deref()),
         // Nowhere to keep a lock, or a file system without them: start as if alone, as before there
         // was a guard.
         Ok(None) => Start::First(unguarded(Some(&target.mailbox)), target.mailbox),
@@ -326,7 +357,9 @@ fn serve(mut stream: TcpStream, tx: &Sender<Handed>, wake: &Mutex<Option<egui::C
         let _ = writeln!(stream, "{}", json!({"ok": false}));
         return;
     }
-    let handed = sorted(request.get("open"));
+    let mut handed = sorted(request.get("open"));
+    // A token that isn't one is dropped; the links still open.
+    handed.token = request.get("token").and_then(Value::as_str).and_then(token_checked);
     if handed.refused > 0 {
         // (What was refused is not written down: a link can name people.)
         log::warn!("a later start handed over {} things that aren't links or files MailCraft opens", handed.refused);
@@ -432,13 +465,13 @@ fn whole(arg: &str) -> String {
 }
 
 /// Give `args` to the instance `target` names, trying for as long as `reach`.
-fn hand_over(target: StartupTarget, args: &[String], reach: Duration) -> Start {
+fn hand_over(target: StartupTarget, args: &[String], reach: Duration, token: Option<&str>) -> Start {
     let args: Vec<String> = args.iter().map(|a| whole(a)).collect();
     let until = Instant::now() + reach;
     let mut why;
     loop {
         let mut delivery_uncertain = false;
-        match try_hand_over(&target.info, &args, &mut delivery_uncertain) {
+        match try_hand_over(&target.info, &args, token, &mut delivery_uncertain) {
             Ok(()) => return Start::Handed,
             // The first window may already have queued the request. A free lock cannot tell
             // us whether it did, so neither send the request again nor process it here.
@@ -456,7 +489,7 @@ fn hand_over(target: StartupTarget, args: &[String], reach: Duration) -> Start {
     }
 }
 
-fn try_hand_over(info_path: &Path, args: &[String], delivery_uncertain: &mut bool) -> Result<(), String> {
+fn try_hand_over(info_path: &Path, args: &[String], token: Option<&str>, delivery_uncertain: &mut bool) -> Result<(), String> {
     let info = std::fs::read(info_path).map_err(|e| format!("{}: {e}", info_path.display()))?;
     let info: Value = serde_json::from_slice(&info).map_err(|e| format!("{}: {e}", info_path.display()))?;
     let port = info.get("port").and_then(Value::as_u64).and_then(|p| u16::try_from(p).ok()).filter(|p| *p != 0).ok_or("no port")?;
@@ -464,8 +497,19 @@ fn try_hand_over(info_path: &Path, args: &[String], delivery_uncertain: &mut boo
     let mut stream = TcpStream::connect_timeout(&SocketAddr::from(([127, 0, 0, 1], port)), ANSWER).map_err(|e| format!("127.0.0.1:{port}: {e}"))?;
     let _ = stream.set_read_timeout(Some(ANSWER));
     let _ = stream.set_write_timeout(Some(ANSWER));
+    // An older MailCraft reads only `key` and `open`, so the extra field is ignored there; a start
+    // without a token (or an older one) sends none.
+    let mut request = json!({"key": key, "open": args});
+    if let (Some(token), Some(map)) = (token.and_then(token_checked), request.as_object_mut()) {
+        map.insert("token".into(), Value::String(token));
+    }
+    let mut line = request.to_string();
+    if line.len() >= MAX_LINE {
+        // (With its newline too long to be read: what to open matters more than the token.)
+        line = json!({"key": key, "open": args}).to_string();
+    }
     *delivery_uncertain = true;
-    writeln!(stream, "{}", json!({"key": key, "open": args})).map_err(|e| e.to_string())?;
+    writeln!(stream, "{line}").map_err(|e| e.to_string())?;
     let answer = read_line(&stream).and_then(|line| serde_json::from_str::<Value>(&line).ok()).ok_or("no answer")?;
     match answer.get("ok").and_then(Value::as_bool) {
         Some(true) => Ok(()),
