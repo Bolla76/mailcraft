@@ -1979,7 +1979,9 @@ mod event {
                     ui.add_space(2.0);
                     ui.label(egui::RichText::new(text).font(semibold(12.0)).color(t.text_dim));
                 };
-                egui::ScrollArea::vertical().max_height((ui.ctx().content_rect().height() - 160.0).max(120.0)).show(ui, |ui| {
+                // (As wide as the dialog, so that the bar is at its edge and not over a button.)
+                let most = (ui.ctx().content_rect().height() - 160.0).max(120.0);
+                egui::ScrollArea::vertical().auto_shrink([false, true]).max_height(most).show(ui, |ui| {
                     if !self.task {
                         heading(ui, tl!("Time"));
                     }
