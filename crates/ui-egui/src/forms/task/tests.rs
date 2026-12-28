@@ -340,6 +340,16 @@ fn a_start_and_a_reminder_put_back_stay_where_they_were() {
     let t = s.mailbox.task(id).unwrap();
     assert_eq!((t.due, t.start), (Date::new(2026, 10, 20), Date::new(2026, 10, 15)));
     assert_eq!(s.wall_at(t.reminder.unwrap()).iso(), "2026-10-16T09:00:00");
+    // The same when it no longer repeats, and nothing moves along in the form.
+    let mut f = TaskForm::edit(&s, &json!({"id": id})).unwrap();
+    f.repeat = Repeat::default();
+    f.due = "2026-10-23".into();
+    f.due_changed();
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    let t = s.mailbox.task(id).unwrap();
+    assert_eq!((t.due, t.start, t.repeat.is_none()), (Date::new(2026, 10, 23), Date::new(2026, 10, 15), true));
+    assert_eq!(s.wall_at(t.reminder.unwrap()).iso(), "2026-10-16T09:00:00");
 }
 
 #[test]

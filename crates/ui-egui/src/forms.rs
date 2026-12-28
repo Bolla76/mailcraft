@@ -4593,9 +4593,9 @@ mod task {
             match self.id {
                 Some(id) => {
                     m.insert("id".into(), json!(id));
-                    // A due date takes the start and the reminder of a task that repeats along,
+                    // A due date takes the start and the reminder of a task that repeated along,
                     // unless they are said: they are what the form shows.
-                    if m.contains_key("due") && self.repeat.freq.is_some() {
+                    if m.contains_key("due") && self.own.is_some() {
                         m.extend(self.fields().into_iter().filter(|(k, v)| matches!(k.as_str(), "start" | "reminder") && !v.is_null()));
                     }
                     // The same rule with the due date starts the series again.
