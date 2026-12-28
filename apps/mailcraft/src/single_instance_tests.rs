@@ -600,16 +600,55 @@ fn startup_through_a_link_keeps_the_path_the_owner_opened() {
     let alias = target.with_file_name("recent.mailcraft");
     std::os::unix::fs::symlink(&target, &alias).unwrap();
 
-    let Start::First(guard, opened, read) = start_within(&alias, &[], REACH) else {
+    let Start::First(guard, opened) = start_within(&alias, &[], REACH) else {
         panic!("startup did not open the linked mailbox");
     };
-    assert_eq!(read, target.canonicalize().unwrap(), "startup reads the locked target");
     assert!(lock(&target).is_err(), "the lock belongs to the target");
     assert!(beside(&target, "instance").is_file());
     guard.close();
     drop(guard);
     let _ = std::fs::remove_dir_all(target.parent().unwrap());
     assert_eq!(opened, alias, "the session needs the spelling used by the owner");
+}
+
+#[cfg(unix)]
+#[test]
+fn startup_through_a_link_can_save_with_missing_content() {
+    use mailcraft_engine::{io::OpenProgress, store};
+    use mailcraft_model::{Mailbox, Message};
+
+    let root = temp_mailbox("startup-link-missing-content");
+    let directory = root.parent().unwrap();
+    let actual = directory.join("actual");
+    std::fs::create_dir_all(&actual).unwrap();
+    let target = actual.join("mailbox.mailcraft");
+    let linked = directory.join("linked");
+    std::os::unix::fs::symlink(&actual, &linked).unwrap();
+    let alias = linked.join("mailbox.mailcraft");
+
+    let mut mailbox = Mailbox::with_local_account("Avery", "avery@example.org");
+    let folder = mailbox.inbox().unwrap();
+    let mut message = Message { folder, subject: "Original".into(), ..Default::default() };
+    message.body.text = "Missing text ".repeat(store::INLINE_MAX);
+    let id = mailbox.add_message(message).unwrap();
+    store::save(&target, &mailbox).unwrap();
+    let blobs = store::blob_dir(&target);
+    let prefix = std::fs::read_dir(blobs).unwrap().next().unwrap().unwrap().path();
+    let content = std::fs::read_dir(prefix).unwrap().next().unwrap().unwrap().path();
+    std::fs::remove_file(content).unwrap();
+
+    let Start::First(guard, opened) = start_within(&alias, &[], REACH) else {
+        panic!("startup did not open the linked mailbox");
+    };
+    let mut arrival = crate::launch::first_mailbox(false, Some(opened), &OpenProgress::default(), None, None);
+    arrival.mailbox.message_mut(id).unwrap().subject = "Changed".into();
+    assert_eq!(arrival.path.as_deref(), Some(alias.as_path()));
+    let saved = store::save(arrival.path.as_ref().unwrap(), &arrival.mailbox);
+    assert!(saved.is_ok(), "save through the supplied path failed: {saved:?}");
+    assert_eq!(store::open(&alias).unwrap().mailbox.message(id).unwrap().subject, "Changed");
+    guard.close();
+    drop(guard);
+    std::fs::remove_dir_all(directory).unwrap();
 }
 
 #[test]

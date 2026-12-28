@@ -1988,13 +1988,11 @@ fn main() -> eframe::Result {
     // the window that has the mailbox and exits. The sample keeps no file, so nothing is locked at the
     // start; a mailbox file it opens later is (#517).
     let kept = if sample { None } else { mailbox_path.clone().or_else(|| default_mailbox_path().filter(|_| prefs_enabled())) };
-    let mut startup_read_path = mailbox_path.clone();
     let guard = match kept {
         Some(path) => match single_instance::start(&path, &files) {
-            single_instance::Start::First(guard, given, target) => {
-                // Read the locked target, but keep the owner's path for settings and File › Info.
+            single_instance::Start::First(guard, given) => {
+                // Open and save under the same path so the store can reuse what it read.
                 mailbox_path = Some(given);
-                startup_read_path = Some(target);
                 Some(guard)
             }
             single_instance::Start::Handed => return Ok(()),
@@ -2134,9 +2132,9 @@ fn main() -> eframe::Result {
             // signatures (#30): read from the system's store while the mailbox is read.
             let anchors = trust_anchors();
             let wake = cc.egui_ctx.clone();
-            let (chosen, again, unlock_ctx) = (startup_read_path.clone(), progress.clone(), wake.clone());
+            let (chosen, again, unlock_ctx) = (mailbox_path.clone(), progress.clone(), wake.clone());
             let arriving = launch::start(
-                move || launch::first_mailbox(sample, startup_read_path, &reading, secrets::store().as_ref(), None),
+                move || launch::first_mailbox(sample, mailbox_path, &reading, secrets::store().as_ref(), None),
                 move || wake.request_repaint(),
             );
             // An encrypted mailbox whose key isn't in the credential store: read again once its
@@ -2159,7 +2157,7 @@ fn main() -> eframe::Result {
                 let mut session = Session::new(mailbox);
                 session.zimbra = zimbra_switch();
                 let kept = path.is_some();
-                session.path = path.map(|target| mailbox_path.unwrap_or(target));
+                session.path = path;
                 // Search answers from a word index kept beside the mailbox file, built in the
                 // background (R6.2).
                 session.index_words = true;

@@ -89,8 +89,8 @@ fn own_token() -> Option<String> {
 /// What starting found.
 pub enum Start {
     /// Nobody else has this mailbox open: carry on, and keep the guard for as long as it is open.
-    /// The paths are the spelling supplied by the owner and the target locked for reading.
-    First(Guard, PathBuf, PathBuf),
+    /// The path is the spelling supplied by the owner.
+    First(Guard, PathBuf),
     /// Another MailCraft has it open and took what this one was started with: exit.
     Handed,
     /// Another MailCraft has it open and could not be reached: say so and exit.
@@ -305,7 +305,7 @@ impl StartupTarget {
             None => unguarded(Some(&self.mailbox)),
         };
         guard.held().open_path = Some(self.given.clone());
-        Start::First(guard, self.given, self.mailbox)
+        Start::First(guard, self.given)
     }
 }
 
