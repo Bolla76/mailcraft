@@ -5206,6 +5206,12 @@ msgstr "Nelze číst účty GNOME. Zkontrolujte přístup k online účtům GNOM
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "Nepodařilo se zeptat serveru, jak plná je poštovní schránka"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "Nepodařilo se zjistit od serveru, které složky patří jiným lidem"
 
@@ -14816,6 +14822,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "Jakmile to bude fungovat, úložiště přihlašovacích údajů systému si ho uchová pro příště. Nikdy se nezapisuje do poštovní schránky."
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "Jakmile bude plná, server nepřijme žádnou novou poštu. Odstraňte poštu, kterou už nepotřebujete, a vyprázdněte složku Odstraněná pošta."
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -22880,6 +22892,18 @@ msgstr "Poštovní schránka je teď v tomto počítači zašifrovaná."
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "Poštovní schránka je v tomto počítači zašifrovaná. Její klíč je v úložišti přihlašovacích údajů systému."
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "Poštovní schránka je plná: {used} z {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "Poštovní schránka je téměř plná: {used} z {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -33669,6 +33693,12 @@ msgid "{folder}: {done} of {total}"
 msgstr "{folder}: {done} z {total}"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "Na serveru je volno {free} z {limit}"
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "{from} to {until}"
@@ -36042,6 +36072,14 @@ msgstr "−Řádky"
 #~ msgstr "+ výjimka"
 
 #, fuzzy
+#~ msgid ", stopped at a limit"
+#~ msgstr ", zastaveno na limitu"
+
+#, fuzzy
+#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
+#~ msgstr "Opakovanou událost nebo poradu na kalendářovém serveru zatím odsud nelze změnit: změňte ji na serveru."
+
+#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "Musí platit všechny podmínky"
 
@@ -36058,6 +36096,14 @@ msgstr "−Řádky"
 #~ msgstr "Upravit toto pravidlo"
 
 #, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "Vše ve složce „{folder}“ bude trvale odstraněno."
+
+#, fuzzy
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "Importováno: {what}; zastaveno po {count}: soubor obsahuje víc, než pojme jeden import"
+
+#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "Uchovávat toto pravidlo na serveru účtu: zvolte kterého. Pak tam poběží, ať je MailCraft otevřený, nebo ne, pro poštu toho účtu"
 
@@ -36066,8 +36112,36 @@ msgstr "−Řádky"
 #~ msgstr "Pošta, na kterou platí kterákoli výjimka, zůstane beze změny"
 
 #, fuzzy
+#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
+#~ msgstr "Na kalendářovém serveru lze odsud zatím měnit jen název, čas, místo, popis, připomenutí, kategorie a soukromí schůzky: zbytek změňte na serveru."
+
+#, fuzzy
+#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
+#~ msgstr "Jeden den opakované události na kalendářovém serveru zatím odsud nelze smazat: smažte celou řadu, nebo ten den na serveru."
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Účty Zimbra zatím nemohou odesílat a přijímat: tato část ještě není hotová"
+
+#, fuzzy
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "do této poštovní schránky se importuje soubor .pst: počkejte, až skončí, a pak ji uložte jinam"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "výsledek patří jinému serveru Zimbra"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "výsledek je pro jiný účet"
+
+#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "server nedovoluje přesunout sousední pravidlo"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"

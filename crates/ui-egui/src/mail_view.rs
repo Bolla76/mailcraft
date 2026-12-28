@@ -704,10 +704,32 @@ fn list(app: &mut MailApp, ui: &mut Ui) {
     list_body(app, ui, in_columns);
 }
 
+/// Above the mail of an account whose mailbox is nearly full on its server (#2089): said while it
+/// is, before the server stops taking mail.
+fn quota_notice(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
+    let mailbox = &app.session.mailbox;
+    let Some(account) = mailbox.folder(app.session.view.folder).and_then(|f| mailbox.account(f.account)) else { return };
+    let Some(quota) = account.quota.filter(|quota| quota.nearly_full()) else { return };
+    let id = account.id;
+    let size = |bytes| mailcraft_model::size_label_in(crate::i18n::current(), bytes);
+    let template =
+        if quota.used >= quota.limit { tl!("The mailbox is full: {used} of {limit}") } else { tl!("The mailbox is nearly full: {used} of {limit}") };
+    let said = crate::i18n::fmt(template, &[("used", &size(quota.used)), ("limit", &size(quota.limit))]);
+    let (r, resp) = ui.allocate_exact_size(vec2(ui.available_width(), 22.0), Sense::hover());
+    resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Label, true, &said));
+    ui.painter().rect_filled(r, 0.0, t.panel);
+    paint_clipped(ui.painter(), pos2(r.min.x + 10.0, r.center().y), r.width() - 20.0, &said, regular(11.5), t.orange);
+    // (The line first: a narrow list cuts it.)
+    let advice = tl!("Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items.");
+    resp.on_hover_text(format!("{said}\n{advice}"));
+    app.hit.add("quotaNotice", id, r);
+}
+
 fn list_notices(app: &mut MailApp, ui: &mut Ui) {
     let t = Tokens::get(ui.ctx());
     let rows = app.session.rows();
     let listed = app.listed_in(&rows);
+    quota_notice(app, ui, &t);
     search_bar(app, ui, listed);
     // A search covers what is here: of a message not fetched yet, its headers and preview (R3.2).
     if !app.session.view.search.trim().is_empty() {
@@ -2130,6 +2152,8 @@ mod pane_edges_tests;
 mod pane_width_tests;
 #[cfg(test)]
 mod quick_inside_card_tests;
+#[cfg(test)]
+mod quota_tests;
 #[cfg(test)]
 mod readability_tests;
 #[cfg(test)]

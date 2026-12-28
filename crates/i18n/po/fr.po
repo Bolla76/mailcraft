@@ -4853,6 +4853,12 @@ msgstr "Impossible de lire les comptes GNOME. Vérifiez l'accès aux comptes en 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "Impossible de demander au serveur si la boîte aux lettres est pleine"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "Impossible de demander au serveur quels dossiers appartiennent à d'autres personnes"
 
@@ -14288,6 +14294,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "Une fois qu'il a fonctionné, le magasin d'identifiants de votre système le conserve pour la prochaine fois. Il n'est jamais écrit dans la boîte aux lettres."
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "Une fois pleine, le serveur n’accepte plus de nouveau courrier. Supprimez le courrier dont vous n’avez plus besoin et videz Éléments supprimés."
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -22241,6 +22253,18 @@ msgstr "La boîte aux lettres est maintenant chiffrée sur cet ordinateur."
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "La boîte aux lettres est chiffrée sur cet ordinateur. Sa clé est dans le magasin d'identifiants du système."
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "La boîte aux lettres est pleine : {used} sur {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "La boîte aux lettres est presque pleine : {used} sur {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -32925,6 +32949,12 @@ msgid "{folder}: {done} of {total}"
 msgstr "{folder} : {done} sur {total}"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "{free} libres sur {limit} sur le serveur"
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "{from} to {until}"
@@ -35131,6 +35161,13 @@ msgstr "−Lignes"
 #~ msgid "+ exception"
 #~ msgstr "+ exception"
 
+#~ msgid ", stopped at a limit"
+#~ msgstr ", arrêté à une limite"
+
+#, fuzzy
+#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
+#~ msgstr "Une série ou une réunion sur un serveur de calendriers ne peut pas encore être modifiée depuis ici : modifiez-la sur le serveur."
+
 #~ msgid "All the conditions must hold"
 #~ msgstr "Toutes les conditions doivent être remplies"
 
@@ -35147,6 +35184,14 @@ msgstr "−Lignes"
 #~ msgstr "Modifier cette règle"
 
 #, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "Tout le contenu de « {folder} » sera supprimé définitivement."
+
+#, fuzzy
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "{what} importé(s) ; arrêt après {count} : le fichier contient plus qu'une importation n'en prend"
+
+#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "Conserver cette règle sur le serveur d'un compte : choisissez lequel. Elle s'y exécute alors, que MailCraft soit ouvert ou non, pour le courrier de ce compte"
 
@@ -35155,8 +35200,36 @@ msgstr "−Lignes"
 #~ msgstr "Le courrier auquel une des exceptions s'applique n'est pas touché"
 
 #, fuzzy
+#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
+#~ msgstr "Sur un serveur de calendriers, seuls le titre, l'heure, le lieu, la description, le rappel, les catégories et la confidentialité d'un rendez-vous peuvent être modifiés depuis ici pour l'instant : modifiez le reste sur le serveur."
+
+#, fuzzy
+#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
+#~ msgstr "Un jour d'une série sur un serveur de calendriers ne peut pas encore être supprimé depuis ici : supprimez toute la série, ou ce jour sur le serveur."
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Les comptes Zimbra ne peuvent pas encore envoyer ni recevoir : cette partie n'est pas encore faite"
+
+#, fuzzy
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "un fichier .pst est en cours d'import dans cette boîte aux lettres : attendez la fin, puis enregistrez ailleurs"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "le résultat concerne un autre serveur Zimbra"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "le résultat est pour un autre compte"
+
+#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "le serveur ne permet pas de déplacer la règle voisine"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said} ; {left}{more}"
 
 #~ msgid "YYYY-MM-DD"
 #~ msgstr "AAAA-MM-JJ"

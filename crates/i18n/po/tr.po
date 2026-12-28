@@ -5204,6 +5204,12 @@ msgstr "GNOME hesapları okunamadı. GNOME Çevrimiçi Hesaplar erişimini denet
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "Sunucuya posta kutusunun ne kadar dolu olduğu sorulamadı"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "Sunucuya hangi klasörlerin başkalarına ait olduğu sorulamadı"
 
@@ -14795,6 +14801,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "Bir kez çalıştığında sisteminizin kimlik bilgileri deposu bunu bir sonraki sefer için saklar. Asla posta kutusuna yazılmaz."
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "Dolduğunda sunucu yeni posta almaz. Artık gerekmeyen postaları silin ve Silinen Öğeler klasörünü boşaltın."
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -22845,6 +22857,18 @@ msgstr "Posta kutusu artık bu bilgisayarda şifreli."
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "Posta kutusu bu bilgisayarda şifreli. Anahtarı sistemin kimlik bilgisi deposunda."
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "Posta kutusu dolu: {used} / {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "Posta kutusu neredeyse dolu: {used} / {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -33596,6 +33620,12 @@ msgid "{folder}: {done} of {total}"
 msgstr "{folder}: {done} / {total}"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "Sunucuda {limit} alanın {free} kadarı boş"
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "{from} to {until}"
@@ -35812,6 +35842,14 @@ msgstr "−Satır"
 #~ msgstr "+ istisna"
 
 #, fuzzy
+#~ msgid ", stopped at a limit"
+#~ msgstr ", bir sınırda durduruldu"
+
+#, fuzzy
+#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
+#~ msgstr "Takvim sunucusundaki bir seri veya toplantı henüz buradan değiştirilemez: sunucuda değiştirin."
+
+#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "Tüm koşullar sağlanmalıdır"
 
@@ -35828,6 +35866,14 @@ msgstr "−Satır"
 #~ msgstr "Bu kuralı düzenle"
 
 #, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "\"{folder}\" klasöründeki her şey kalıcı olarak silinecek."
+
+#, fuzzy
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "{what} içe aktarıldı; {count} sonrasında durduruldu: dosyada tek seferde içe aktarılabilecekten fazlası var"
+
+#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "Bu kuralı bir hesabın sunucusunda tutun: hangisi olduğunu seçin. Böylece o hesabın postaları için MailCraft açık olsa da olmasa da orada çalışır"
 
@@ -35836,8 +35882,36 @@ msgstr "−Satır"
 #~ msgstr "Herhangi bir istisnanın geçerli olduğu postalar dokunulmadan bırakılır"
 
 #, fuzzy
+#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
+#~ msgstr "Takvim sunucusunda bir randevunun buradan şimdilik yalnızca başlığı, zamanı, konumu, açıklaması, anımsatıcısı, kategorileri ve gizliliği değiştirilebilir: geri kalanını sunucuda değiştirin."
+
+#, fuzzy
+#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
+#~ msgstr "Takvim sunucusundaki bir serinin tek bir günü henüz buradan silinemez: tüm seriyi silin veya o günü sunucuda silin."
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Zimbra hesaplarında henüz gönderme ve alma yapılamıyor: bu bölüm henüz geliştirilmedi"
+
+#, fuzzy
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "bu posta kutusuna bir .pst dosyası içe aktarılıyor: bitmesini bekleyin, ardından başka bir yere kaydedin"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "sonuç başka bir Zimbra sunucusuna ait"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "sonuç başka bir hesaba ait"
+
+#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "sunucu yanındaki kuralın taşınmasına izin vermiyor"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"

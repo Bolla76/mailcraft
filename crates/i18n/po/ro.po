@@ -5206,6 +5206,12 @@ msgstr "Nu s-au putut citi conturile GNOME. Verificați accesul la Conturile onl
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "Serverul nu a putut fi întrebat cât de plină este cutia poștală"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "Serverul nu a putut fi întrebat care dosare sunt ale altor persoane"
 
@@ -14814,6 +14820,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "După ce a funcționat, depozitul de acreditări al sistemului o păstrează pentru data viitoare. Nu este scrisă niciodată în cutia poștală."
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "Când este plină, serverul nu mai primește mesaje noi. Ștergeți mesajele de care nu mai aveți nevoie și goliți Elemente șterse."
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -22878,6 +22890,18 @@ msgstr "Cutia poștală este acum criptată pe acest computer."
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "Cutia poștală este criptată pe acest computer. Cheia ei este în depozitul de acreditări al sistemului."
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "Cutia poștală este plină: {used} din {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "Cutia poștală este aproape plină: {used} din {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -33663,6 +33687,12 @@ msgid "{folder}: {done} of {total}"
 msgstr "{folder}: {done} din {total}"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "{free} liberi din {limit} pe server"
+
+#. interface
 #: crates/ui-egui/src/reading/signature.rs
 #, fuzzy
 msgid "{from} to {until}"
@@ -36036,6 +36066,14 @@ msgstr "−Linii"
 #~ msgstr "+ excepție"
 
 #, fuzzy
+#~ msgid ", stopped at a limit"
+#~ msgstr ", oprit la o limită"
+
+#, fuzzy
+#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
+#~ msgstr "O serie sau o ședință de pe un server de calendare nu poate fi încă modificată de aici: modificați-o pe server."
+
+#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "Toate condițiile trebuie îndeplinite"
 
@@ -36052,6 +36090,14 @@ msgstr "−Linii"
 #~ msgstr "Editează această regulă"
 
 #, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "Tot conținutul din „{folder}” va fi șters definitiv."
+
+#, fuzzy
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "S-a importat {what}; oprit după {count}: fișierul are mai mult decât poate prelua un import"
+
+#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "Păstrați această regulă pe serverul unui cont: alegeți care. Va rula acolo indiferent dacă MailCraft e deschis sau nu, pentru e-mailurile acelui cont"
 
@@ -36060,8 +36106,36 @@ msgstr "−Linii"
 #~ msgstr "E-mailurile pentru care se aplică oricare dintre excepții sunt lăsate neatinse"
 
 #, fuzzy
+#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
+#~ msgstr "Pe un server de calendare, deocamdată se pot modifica de aici doar titlul, ora, locul, descrierea, mementoul, categoriile și confidențialitatea unei programări: modificați restul pe server."
+
+#, fuzzy
+#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
+#~ msgstr "O zi dintr-o serie de pe un server de calendare nu poate fi încă ștearsă de aici: ștergeți toată seria sau acea zi pe server."
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Conturile Zimbra nu pot încă trimite și primi: acea parte nu este încă făcută"
+
+#, fuzzy
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "se importă un fișier .pst în această cutie poștală: așteptați să se termine, apoi salvați în alt loc"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "rezultatul este pentru alt server Zimbra"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "rezultatul este pentru alt cont"
+
+#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "serverul nu permite mutarea regulii de lângă ea"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"

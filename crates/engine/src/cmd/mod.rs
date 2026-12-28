@@ -229,6 +229,8 @@ mod picture_link_tests;
 mod picture_tests;
 #[cfg(test)]
 mod protected_moves_tests;
+#[cfg(test)]
+mod quota_tests;
 pub mod quote_edit;
 #[cfg(test)]
 mod quote_edit_tests;

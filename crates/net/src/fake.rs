@@ -477,6 +477,9 @@ pub struct ImapWorld {
     /// What follows the personal namespace in the `NAMESPACE` answer: the other users' and the
     /// shared namespaces as they stand (`(("shared/" "/")) NIL`); empty for `NIL NIL`.
     pub namespace_others: String,
+    /// Offer QUOTA (RFC 9208) and answer GETQUOTAROOT with this storage, `used limit` in units of
+    /// 1024 bytes; `NO` refuses it. Empty: not offered.
+    pub quota: String,
     /// Every line received.
     pub log: Vec<String>,
     pub connections: usize,
@@ -501,8 +504,9 @@ impl ImapWorld {
         let gmail = if self.gmail { " X-GM-EXT-1" } else { "" };
         let idle = if self.idle { " IDLE" } else { "" };
         let namespace = if self.namespace.is_some() { " NAMESPACE" } else { "" };
+        let quota = if self.quota.is_empty() { "" } else { " QUOTA QUOTA=RES-STORAGE" };
         let no_login = if self.login_disabled { " LOGINDISABLED" } else { "" };
-        format!("IMAP4rev1 SPECIAL-USE{xoauth2}{plain}{sasl_ir}{starttls}{can_move}{uidplus}{gmail}{idle}{namespace}{no_login}")
+        format!("IMAP4rev1 SPECIAL-USE{xoauth2}{plain}{sasl_ir}{starttls}{can_move}{uidplus}{gmail}{idle}{namespace}{quota}{no_login}")
     }
 
     pub fn mailbox(&mut self, raw: &str) -> &mut FakeMailbox {
@@ -868,6 +872,13 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
                     reply.extend(format!("{tag} BAD not offered\r\n").bytes());
                 }
             }
+            "GETQUOTAROOT" => match world.quota.as_str() {
+                "" => reply.extend(format!("{tag} BAD not offered\r\n").bytes()),
+                "NO" => reply.extend(format!("{tag} NO no quota here\r\n").bytes()),
+                storage => {
+                    reply.extend(format!("* QUOTAROOT INBOX \"\"\r\n* QUOTA \"\" (STORAGE {storage})\r\n{tag} OK done\r\n").bytes());
+                }
+            },
             "STARTTLS" if world.offer_starttls && world.starttls_good_for == Some(0) => {
                 reply.extend(format!("{tag} NO TLS not available\r\n").bytes())
             }
