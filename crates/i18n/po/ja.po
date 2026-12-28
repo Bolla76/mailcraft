@@ -34882,6 +34882,13 @@ msgid "{n} of 9"
 msgstr "{n} / 9"
 
 #. interface
+#: crates/ui-egui/src/reading/invitation.rs
+#, fuzzy
+msgid "{n} of its {times} times in the next 12 months conflicts with something on your calendar"
+msgid_plural "{n} of its {times} times in the next 12 months conflict with something on your calendar"
+msgstr[0] "今後 12 か月の {times} 回のうち {n} 回が、予定表のほかの予定と重なっています"
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "{n} of them is a meeting with people invited: moving it makes the account's server send them the invitation by mail."
@@ -35572,6 +35579,14 @@ msgstr "−行"
 #~ msgstr "+ 例外"
 
 #, fuzzy
+#~ msgid ", stopped at a limit"
+#~ msgstr "、上限で停止しました"
+
+#, fuzzy
+#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
+#~ msgstr "予定表サーバー上の定期的なアイテムや会議は、まだここから変更できません。サーバー上で変更してください。"
+
+#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "すべての条件に一致"
 
@@ -35588,6 +35603,14 @@ msgstr "−行"
 #~ msgstr "このルールを編集"
 
 #, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "「{folder}」内のすべてが完全に削除されます。"
+
+#, fuzzy
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "{what}をインポートしました。{count} 件で停止しました: ファイルに、一度にインポートできる数を超える項目があります"
+
+#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "このルールをアカウントのサーバーに保持します。対象のアカウントを選択してください。MailCraft を開いているかどうかにかかわらず、そのアカウントのメールに対してサーバー上で実行されます"
 
@@ -35596,8 +35619,36 @@ msgstr "−行"
 #~ msgstr "いずれかの例外に該当するメールは対象外になります"
 
 #, fuzzy
+#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
+#~ msgstr "予定表サーバー上では、予定の件名、時刻、場所、説明、アラーム、分類項目、プライバシーのみをここから変更できます。それ以外はサーバー上で変更してください。"
+
+#, fuzzy
+#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
+#~ msgstr "予定表サーバー上の定期的なアイテムの1日だけを、まだここから削除できません。定期的なアイテム全体を削除するか、サーバー上でその日を削除してください。"
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Zimbra アカウントではまだ送受信できません。この部分はまだ作られていません"
+
+#, fuzzy
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr ".pst ファイルをこのメールボックスにインポート中です。完了するまで待ってから、別の場所に保存してください"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "この結果は別の Zimbra サーバーのものです"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "この結果は別のアカウントのものです"
+
+#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "サーバーでは、隣のルールを移動できません"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}。{left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"

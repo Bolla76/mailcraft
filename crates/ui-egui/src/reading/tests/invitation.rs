@@ -209,6 +209,23 @@ fn a_meeting_request_says_what_it_is_and_offers_the_answers() {
     }
 }
 
+/// A series says at how many of its times something else is on, the first one free or not (#2088).
+#[test]
+fn a_request_for_a_series_says_how_many_of_its_times_conflict() {
+    let (app, _, ids) = mail_app(vec![Meeting { more: "RRULE:FREQ=WEEKLY;COUNT=4".into(), ..Default::default() }.mail()]);
+    let mut harness = window(app, (1280.0, 900.0));
+    select(&mut harness, ids[0]);
+    assert!(says(&harness, "Nothing else is on your calendar at that time."));
+    harness.state_mut().execute("calendar.new", json!({"title": "Dentist", "start": "2026-10-22T14:30", "end": "2026-10-22T15:00"})).unwrap();
+    harness.run_steps(3);
+    assert!(says(&harness, "1 of its 4 times in the next 12 months conflicts with something on your calendar"));
+    assert!(!says(&harness, "Nothing else is on your calendar"));
+    harness.state_mut().execute("calendar.new", json!({"title": "Trip", "start": "2026-10-15T14:30", "end": "2026-10-15T15:00"})).unwrap();
+    harness.run_steps(3);
+    assert!(says(&harness, "At the same time: Trip (2:30 PM – 3:00 PM)"));
+    assert!(says(&harness, "2 of its 4 times in the next 12 months conflict with something on your calendar"));
+}
+
 #[test]
 fn a_request_as_it_comes_off_the_wire_is_a_meeting_request() {
     // As a big mail server sends one: the calendar part is a third form of the body, in base64,
