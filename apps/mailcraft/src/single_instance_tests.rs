@@ -19,7 +19,7 @@ fn file_beside(mailbox: &Path, name: &str) -> String {
 
 fn first_of(start: Start) -> Guard {
     match start {
-        Start::First(g, _) => g,
+        Start::First(g, ..) => g,
         Start::Handed => panic!("handed over"),
         Start::Unreachable(e) => panic!("startup did not open the mailbox: {e}"),
     }
@@ -455,7 +455,7 @@ fn a_launch_rechecks_the_lock_when_the_previous_mailbox_is_released() {
     opened.send(()).unwrap();
     other.join().unwrap();
     let started = matches!(&result, Start::First(..));
-    if let Start::First(guard, _) = result {
+    if let Start::First(guard, ..) = result {
         guard.close();
     }
     let _ = std::fs::remove_dir_all(previous.parent().unwrap());
@@ -589,4 +589,46 @@ fn a_token_that_would_make_the_hand_over_too_long_is_left_out() {
     assert_eq!((got.open.len(), got.token), (32, None));
     drop(first);
     let _ = std::fs::remove_dir_all(mailbox.parent().unwrap());
+}
+
+#[cfg(unix)]
+#[test]
+fn startup_through_a_link_keeps_the_path_the_owner_opened() {
+    let target = temp_mailbox("startup-link-spelling");
+    std::fs::create_dir_all(target.parent().unwrap()).unwrap();
+    std::fs::write(&target, b"").unwrap();
+    let alias = target.with_file_name("recent.mailcraft");
+    std::os::unix::fs::symlink(&target, &alias).unwrap();
+
+    let Start::First(guard, opened, read) = start_within(&alias, &[], REACH) else {
+        panic!("startup did not open the linked mailbox");
+    };
+    assert_eq!(read, target.canonicalize().unwrap(), "startup reads the locked target");
+    assert!(lock(&target).is_err(), "the lock belongs to the target");
+    assert!(beside(&target, "instance").is_file());
+    guard.close();
+    drop(guard);
+    let _ = std::fs::remove_dir_all(target.parent().unwrap());
+    assert_eq!(opened, alias, "the session needs the spelling used by the owner");
+}
+
+#[test]
+fn unchanged_mailbox_paths_do_not_need_another_lock_lookup() {
+    let previous = temp_mailbox("follow-unchanged");
+    let current = previous.with_file_name("current.mailcraft");
+    let guard = first_of(start_within(&previous, &[], REACH));
+    assert!(guard.claimer().claim(&current));
+    guard.follow(Some(&current), Some(&previous));
+    let before = LOCK_IDENTITY_LOOKUPS.with(std::cell::Cell::get);
+    for _ in 0..5 {
+        guard.follow(Some(&current), Some(&previous));
+    }
+    let after = LOCK_IDENTITY_LOOKUPS.with(std::cell::Cell::get);
+    assert!(lock(&previous).is_err(), "the retiring mailbox is still locked");
+    guard.follow(Some(&current), None);
+    assert!(matches!(lock(&previous), Ok(Some(_))), "the lock is released when retirement ends");
+    guard.close();
+    drop(guard);
+    let _ = std::fs::remove_dir_all(previous.parent().unwrap());
+    assert_eq!(before, after, "no additional lock identity lookups on unchanged frames");
 }

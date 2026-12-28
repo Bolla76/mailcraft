@@ -89,7 +89,8 @@ fn own_token() -> Option<String> {
 /// What starting found.
 pub enum Start {
     /// Nobody else has this mailbox open: carry on, and keep the guard for as long as it is open.
-    First(Guard, PathBuf),
+    /// The paths are the spelling supplied by the owner and the target locked for reading.
+    First(Guard, PathBuf, PathBuf),
     /// Another MailCraft has it open and took what this one was started with: exit.
     Handed,
     /// Another MailCraft has it open and could not be reached: say so and exit.
@@ -117,6 +118,10 @@ pub struct Guard {
 /// The locks a window holds: the mailbox it has open, and any it is about to open or save to.
 #[derive(Default)]
 struct Held {
+    /// The path the window reports, as it was given to the session.
+    open_path: Option<PathBuf>,
+    /// The retiring worker's mailbox path and its lock identity, refreshed only when it changes.
+    retiring: Option<(PathBuf, PathBuf)>,
     /// The mailbox the window has open (by its lock file), and its lock: held, not read, the lock
     /// goes when the file is closed. No lock where the file system has none.
     open: Option<(PathBuf, Option<Lock>)>,
@@ -153,9 +158,16 @@ impl Claimer {
     }
 }
 
+#[cfg(test)]
+thread_local! {
+    static LOCK_IDENTITY_LOOKUPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 /// The lock layer puts a linked mailbox's lock beside its target. Compare the lock file
 /// as the system spells it, including when the mailbox was opened through a linked folder.
 fn lock_identity(mailbox: &Path) -> PathBuf {
+    #[cfg(test)]
+    LOCK_IDENTITY_LOOKUPS.with(|lookups| lookups.set(lookups.get() + 1));
     let path = lock_path(mailbox);
     std::fs::canonicalize(&path).or_else(|_| std::path::absolute(&path)).unwrap_or(path)
 }
@@ -209,11 +221,21 @@ impl Guard {
     /// for a mailbox the window didn't open (it couldn't be read, it was a copy, the owner changed
     /// their mind) are let go of too. Keep the lock named by `retiring` while its worker exits.
     fn follow(&self, now: Option<&Path>, retiring: Option<&Path>) {
-        let mut held = self.held();
+        let mut locked = self.held();
+        let held = &mut *locked;
+        if held.retiring.as_ref().map(|(path, _)| path.as_path()) != retiring {
+            held.retiring = retiring.map(|path| (path.to_path_buf(), lock_identity(path)));
+        }
+        let retiring = held.retiring.as_ref().map(|(_, identity)| identity);
+        // Even with unchanged paths, release claims that did not become the open mailbox.
+        if held.open_path.as_deref() == now {
+            held.claimed.retain(|(path, _)| Some(path) == retiring);
+            return;
+        }
+        held.open_path = now.map(Path::to_path_buf);
         let identity = now.map(lock_identity);
-        let retiring = retiring.map(lock_identity);
         if held.open.as_ref().map(|(p, _)| p) == identity.as_ref() {
-            held.claimed.retain(|(path, _)| Some(path) == retiring.as_ref());
+            held.claimed.retain(|(path, _)| Some(path) == retiring);
             return;
         }
         let taken = now.zip(identity).map(|(path, identity)| match held.claimed.iter().position(|(p, _)| *p == identity) {
@@ -227,7 +249,7 @@ impl Guard {
                 (lock_identity(path), file)
             }
         });
-        held.claimed.retain(|(path, _)| Some(path) == retiring.as_ref());
+        held.claimed.retain(|(path, _)| Some(path) == retiring);
         // Later starts on the new one reach this window, and on the old one nobody.
         let info = match (now, &held.told) {
             (Some(path), Some(told)) => {
@@ -246,7 +268,7 @@ impl Guard {
             let _ = std::fs::remove_file(old);
         }
         // Keep the old lock only while the index worker can still write to that mailbox.
-        if let Some(old) = std::mem::replace(&mut held.open, taken).filter(|(path, _)| Some(path) == retiring.as_ref()) {
+        if let Some(old) = std::mem::replace(&mut held.open, taken).filter(|(path, _)| Some(path) == retiring) {
             held.claimed.push(old);
         }
     }
@@ -264,15 +286,26 @@ pub fn start(mailbox: &Path, args: &[String]) -> Start {
 }
 
 struct StartupTarget {
+    given: PathBuf,
     mailbox: PathBuf,
     info: PathBuf,
 }
 
 impl StartupTarget {
     fn new(mailbox: &Path) -> Self {
+        let given = mailbox.to_path_buf();
         let mailbox = resolved(mailbox);
         let mailbox = std::fs::canonicalize(&mailbox).or_else(|_| std::path::absolute(&mailbox)).unwrap_or(mailbox);
-        Self { info: beside(&mailbox, "instance"), mailbox }
+        Self { given, info: beside(&mailbox, "instance"), mailbox }
+    }
+
+    fn open(self, lock: Option<Lock>) -> Start {
+        let guard = match lock {
+            Some(lock) => first(&self.mailbox, lock, self.info),
+            None => unguarded(Some(&self.mailbox)),
+        };
+        guard.held().open_path = Some(self.given.clone());
+        Start::First(guard, self.given, self.mailbox)
     }
 }
 
@@ -288,11 +321,11 @@ pub(crate) fn start_with(mailbox: &Path, args: &[String], reach: Duration, token
         let _ = mailcraft_engine::store::create_private_dir_all(dir);
     }
     match lock(&target.mailbox) {
-        Ok(Some(lock)) => Start::First(first(&target.mailbox, lock, target.info), target.mailbox),
+        Ok(Some(lock)) => target.open(Some(lock)),
         Err(Taken) => hand_over(target, args, reach, token.as_deref()),
         // Nowhere to keep a lock, or a file system without them: start as if alone, as before there
         // was a guard.
-        Ok(None) => Start::First(unguarded(Some(&target.mailbox)), target.mailbox),
+        Ok(None) => target.open(None),
     }
 }
 
@@ -480,7 +513,7 @@ fn hand_over(target: StartupTarget, args: &[String], reach: Duration, token: Opt
         }
         // The previous window may have released the mailbox while we were trying to reach it.
         if let Ok(Some(acquired)) = lock(&target.mailbox) {
-            return Start::First(first(&target.mailbox, acquired, target.info), target.mailbox);
+            return target.open(Some(acquired));
         }
         if Instant::now() >= until {
             return Start::Unreachable(why);
