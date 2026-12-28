@@ -114,3 +114,24 @@ fn a_conversation_open_in_the_window_is_listed_to_an_agent_as_closed() {
     assert_eq!(h.session.run("mail.list", &inbox).unwrap(), closed);
     assert_eq!(h.session.view, view);
 }
+
+/// A group collapsed in the window is one row there: an agent's list of that folder gave the group
+/// as one message, also with the window in another order, which shows no such group.
+#[test]
+fn a_group_collapsed_in_the_window_is_listed_to_an_agent_whole() {
+    let mut h = Headless::new(sample(), Vec::new());
+    h.session.run("folder.select", &json!({"kind": "inbox"})).unwrap();
+    let inbox = json!({"folder": "inbox"});
+    let whole = h.session.run("mail.list", &inbox).unwrap();
+    h.session.run("view.collapseAllGroups", &json!({})).unwrap();
+    let in_view = h.session.run("mail.list", &json!({})).unwrap();
+    assert!(in_view["messages"].as_array().unwrap().iter().any(|m| m["collapsedCount"].as_u64() > Some(1)), "{in_view}");
+    for by in ["date", "from"] {
+        h.session.run("view.sort", &json!({"by": by})).unwrap();
+        let (view, collapsed) = (h.session.view.clone(), h.session.prefs.collapsed_groups.clone());
+        assert_eq!(h.session.run("mail.list", &inbox).unwrap(), whole, "{by}");
+        assert_eq!((&h.session.view, &h.session.prefs.collapsed_groups), (&view, &collapsed));
+    }
+    h.session.run("view.sort", &json!({"by": "date"})).unwrap();
+    assert_eq!(h.session.run("mail.list", &json!({})).unwrap(), in_view, "the owner's list keeps its groups collapsed");
+}
