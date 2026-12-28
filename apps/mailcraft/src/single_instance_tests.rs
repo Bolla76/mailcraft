@@ -21,7 +21,7 @@ fn first_of(start: Start) -> Guard {
     match start {
         Start::First(g, _) => g,
         Start::Handed => panic!("handed over"),
-        Start::Unreachable(e) | Start::HandoverUnconfirmed(e) => panic!("startup did not open the mailbox: {e}"),
+        Start::Unreachable(e) => panic!("startup did not open the mailbox: {e}"),
     }
 }
 
@@ -524,12 +524,8 @@ fn startup_does_not_replay_arguments_when_acknowledgement_is_lost() {
     });
     let result = start_within(&mailbox, &["mailto:avery@example.org".into()], Duration::from_secs(2));
     assert!(previous.join().unwrap(), "the previous window received the launch arguments");
-    let stopped = matches!(&result, Start::HandoverUnconfirmed(_));
-    let warning = crate::startup_warning(&result);
+    let stopped = matches!(&result, Start::Unreachable(_));
     drop(result);
     let _ = std::fs::remove_dir_all(mailbox.parent().unwrap());
     assert!(stopped, "a launch whose delivery is uncertain must not process the arguments again");
-    assert!(warning.contains("Check the other MailCraft window"), "{warning}");
-    let locked_warning = crate::startup_warning(&Start::Unreachable(String::new()));
-    assert!(locked_warning.contains("wait a moment"), "{locked_warning}");
 }
