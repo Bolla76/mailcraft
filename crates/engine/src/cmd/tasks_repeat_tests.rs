@@ -279,6 +279,20 @@ fn a_reminder_the_clocks_skip_is_at_its_time_again_on_the_next_day() {
         on(&mut s, d(2027, 3, day));
     }
     assert_eq!(times, ["2027-03-28T03:30:00", "2027-03-29T02:30:00", "2027-03-30T02:30:00"]);
+    // One that goes along with another due date, as the form sends it, is as it was shown; the
+    // later ones are at their time.
+    for rule in [json!({}), json!({"recurrence": {"freq": "daily", "interval": 2}})] {
+        let mut id = made(&mut s, json!({"title": "Feed", "due": "2027-03-27", "reminder": "2027-03-27T02:30", "recurrence": {"freq": "daily"}}));
+        on(&mut s, d(2027, 3, 27));
+        id = complete(&mut s, id).unwrap();
+        let mut edit = json!({"id": id, "due": "2027-03-29", "reminder": "2027-03-29T03:30"});
+        edit.as_object_mut().unwrap().extend(rule.as_object().unwrap().clone());
+        run(&mut s, "tasks.edit", edit);
+        let time = |s: &Session, id: u64| s.local(s.mailbox.task(id).unwrap().reminder.unwrap()).time_short(false);
+        assert_eq!(time(&s, id), "03:30", "{rule}");
+        let next = complete(&mut s, id).unwrap();
+        assert_eq!(time(&s, next), "02:30", "{rule}");
+    }
     // One the owner gives instead is the one that stays.
     let mut id = made(&mut s, json!({"title": "Feed", "due": "2027-03-27", "reminder": "2027-03-27T02:30", "recurrence": {"freq": "daily"}}));
     on(&mut s, d(2027, 3, 27));

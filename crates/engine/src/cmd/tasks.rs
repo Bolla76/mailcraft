@@ -90,8 +90,12 @@ fn apply(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError> {
         t.categories = c;
     }
     if v.get("reminder").is_some() {
-        t.reminder = p::datetime(v, "reminder")?.map(|at| s.instant_of(at));
-        if let Some(series) = &mut t.repeat {
+        let given = p::datetime(v, "reminder")?;
+        // (One that only goes along with the due date says nothing about the time of the later ones.)
+        let clock = |at: DateTime| (at.hour, at.minute);
+        let goes_along = v.get("due").is_some() && given.map(clock) == t.reminder.map(|at| clock(s.local(at)));
+        t.reminder = given.map(|at| s.instant_of(at));
+        if let Some(series) = t.repeat.as_mut().filter(|_| !goes_along) {
             series.remind_at = None;
         }
     }
@@ -118,7 +122,10 @@ fn apply_recurrence(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError
                 let days = t.move_due(repeat.day);
                 let remind_at = t.repeat.as_ref().and_then(|series| series.remind_at);
                 t.repeat = Some(TaskRepeat { remind_at, ..repeat });
-                move_reminder(s, t, days);
+                // (On the same day it stays as it was said.)
+                if days != 0 {
+                    move_reminder(s, t, days);
+                }
             }
         }
         None => {}
