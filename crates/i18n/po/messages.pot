@@ -19,7 +19,7 @@ msgid "\"{address}\" isn't an address mail can be sent to"
 msgstr ""
 
 #. interface, what a command says
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
 msgid "\"{address}\" isn't an e-mail address"
 msgstr ""
 
@@ -1696,6 +1696,16 @@ msgstr ""
 #. name
 #: crates/ui-egui/src/account_setup.rs
 msgid "Also Hotmail, Live and MSN"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Always Cc"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+msgid "Always Cc takes at most {n} addresses"
 msgstr ""
 
 #. command label
@@ -13701,6 +13711,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/i18n.rs
 msgid "Purple category"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+msgid "Put on the Cc line of each new message, reply and forward from this account. You can take them out before sending."
 msgstr ""
 
 #. interface

@@ -26,7 +26,7 @@ msgid "\"{address}\" isn't an address mail can be sent to"
 msgstr "A(z) „{address}” címre nem lehet levelet küldeni."
 
 #. interface, what a command says
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
 msgid "\"{address}\" isn't an e-mail address"
 msgstr "A(z) „{address}” érvénytelen e-mail-cím."
@@ -2046,6 +2046,18 @@ msgstr "Továbbá"
 #, fuzzy
 msgid "Also Hotmail, Live and MSN"
 msgstr "Szintén Hotmail, Élő és MSN"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Always Cc"
+msgstr "Mindig másolatot kap"
+
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "Always Cc takes at most {n} addresses"
+msgstr "A „Mindig másolatot kap” mezőben legfeljebb {n} cím lehet"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -16499,6 +16511,12 @@ msgstr "Lila"
 #, fuzzy
 msgid "Purple category"
 msgstr "Lila kategória"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Put on the Cc line of each new message, reply and forward from this account. You can take them out before sending."
+msgstr "A fiókból küldött minden új üzenet, válasz és továbbítás Másolat sorába kerülnek. Küldés előtt kiveheti őket."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -35770,6 +35788,14 @@ msgstr "−Sorok"
 #~ msgstr "+ kivétel"
 
 #, fuzzy
+#~ msgid ", stopped at a limit"
+#~ msgstr ", megállt egy határon"
+
+#, fuzzy
+#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
+#~ msgstr "A naptárkiszolgálón lévő sorozat vagy megbeszélés innen még nem módosítható: módosítsa a kiszolgálón."
+
+#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "Minden feltételnek teljesülnie kell"
 
@@ -35786,6 +35812,14 @@ msgstr "−Sorok"
 #~ msgstr "A szabály szerkesztése"
 
 #, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "A \"{folder}\" minden részletét véglegesen törölni fogjuk."
+
+#, fuzzy
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "Importált {what}, {count} után leállt: az aktában egynél több importfelvétel szerepel"
+
+#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "Válassza ki, melyik fiók kiszolgálóján tárolja a szabályt. A szabály akkor is lefut a fiók üzenetein, ha a MailCraft nincs megnyitva."
 
@@ -35794,8 +35828,36 @@ msgstr "−Sorok"
 #~ msgstr "Azokat a leveleket, amelyekre bármelyik kivétel illik, érintetlenül hagyja"
 
 #, fuzzy
+#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
+#~ msgstr "A naptárkiszolgálón egyelőre csak a találkozó címe, ideje, helye, leírása, emlékeztetője, kategóriái és bizalmassága módosítható innen: a többit a kiszolgálón módosítsa."
+
+#, fuzzy
+#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
+#~ msgstr "A naptárkiszolgálón lévő sorozat egyetlen napja innen még nem törölhető: törölje az egész sorozatot, vagy azt a napot a kiszolgálón."
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "A Zimbra-fiókokkal még nem lehet küldeni és fogadni: ez a rész még nincs elkészítve"
+
+#, fuzzy
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "a .pst fájlt importálják ebbe a postafiókába: várd meg, amíg befejezi, majd mentsd el egy másik helyre"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "az eredmény egy másik Zimbra-kiszolgálóhoz tartozik"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "az eredmény egy másik fiókhoz tartozik"
+
+#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "A szerver nem engedi, hogy a mellette lévő szabályt elmozdítsák."
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"

@@ -23,7 +23,7 @@ msgid "\"{address}\" isn't an address mail can be sent to"
 msgstr "\"{address}\" is geen adres waarnaar e-mail kan worden verzonden"
 
 #. interface, what a command says
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
 msgid "\"{address}\" isn't an e-mail address"
 msgstr "„{address}” is geen e-mailadres"
@@ -2008,6 +2008,18 @@ msgstr "Ook"
 #, fuzzy
 msgid "Also Hotmail, Live and MSN"
 msgstr "Ook Hotmail, Live en MSN"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Always Cc"
+msgstr "Altijd in CC"
+
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "Always Cc takes at most {n} addresses"
+msgstr "'Altijd in CC' neemt hoogstens {n} adressen"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -16081,6 +16093,12 @@ msgstr "Paars"
 #, fuzzy
 msgid "Purple category"
 msgstr "Paarse categorie"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Put on the Cc line of each new message, reply and forward from this account. You can take them out before sending."
+msgstr "Komen op de CC-regel van elk nieuw bericht, antwoord en doorgestuurd bericht van dit account. U kunt ze voor het verzenden weghalen."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -35142,6 +35160,14 @@ msgstr "−Regels"
 #~ msgstr "+ uitzondering"
 
 #, fuzzy
+#~ msgid ", stopped at a limit"
+#~ msgstr ", gestopt bij een limiet"
+
+#, fuzzy
+#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
+#~ msgstr "Een reeks of vergadering op een agendaserver kan hier nog niet worden gewijzigd: wijzig deze op de server."
+
+#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "Aan alle voorwaarden moet worden voldaan"
 
@@ -35158,6 +35184,14 @@ msgstr "−Regels"
 #~ msgstr "Deze regel bewerken"
 
 #, fuzzy
+#~ msgid "Everything in \"{folder}\" will be permanently deleted."
+#~ msgstr "Alles in „{folder}” wordt definitief verwijderd."
+
+#, fuzzy
+#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
+#~ msgstr "{what} geïmporteerd; gestopt na {count}: het bestand vergt meer dan één import"
+
+#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "Deze regel op de server van een account bewaren: kies welk. Hij wordt dan daar uitgevoerd, of MailCraft nu open is of niet, voor de e-mail van dat account"
 
@@ -35166,8 +35200,36 @@ msgstr "−Regels"
 #~ msgstr "E-mail waarop een van de uitzonderingen van toepassing is, blijft ongemoeid"
 
 #, fuzzy
+#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
+#~ msgstr "Op een agendaserver kunnen hier voorlopig alleen de titel, tijd, locatie, beschrijving, herinnering, categorieën en privacy van een afspraak worden gewijzigd: wijzig de rest op de server."
+
+#, fuzzy
+#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
+#~ msgstr "Eén dag van een reeks op een agendaserver kan hier nog niet worden verwijderd: verwijder de hele reeks, of die dag op de server."
+
+#, fuzzy
+#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
+#~ msgstr "Zimbra-accounts kunnen nog niet verzenden en ontvangen: dat deel is nog niet gebouwd"
+
+#, fuzzy
+#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
+#~ msgstr "er wordt een .pst-bestand in dit postvak geïmporteerd: wacht tot het klaar is, en sla het daarna op een andere plaats op"
+
+#, fuzzy
+#~ msgid "the result is for another Zimbra server"
+#~ msgstr "het resultaat is voor een andere Zimbra-server"
+
+#, fuzzy
+#~ msgid "the result is for another account"
+#~ msgstr "het resultaat is voor een ander account"
+
+#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "de server staat niet toe dat de regel ernaast wordt verplaatst"
+
+#, fuzzy
+#~ msgid "{said}; {left}{more}"
+#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"

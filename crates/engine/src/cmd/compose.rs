@@ -344,6 +344,35 @@ fn sender_of(s: &Session, account: Id, from: Option<&str>) -> Result<String, Cmd
     })
 }
 
+/// The Always Cc addresses of `account` (#1996), those of a mailbox file checked again.
+fn always_cc_of(s: &Session, account: Id) -> Vec<Address> {
+    let list = s.mailbox.account(composing_account(s, account)).map(|a| a.always_cc.as_slice()).unwrap_or_default();
+    list.iter().filter(|a| a.is_valid()).take(super::account::MAX_ALWAYS_CC).cloned().collect()
+}
+
+/// Put the addresses of `always` that `c` isn't going to yet on its Cc line, after what is there.
+fn add_always_cc(c: &mut Compose, always: &[Address]) {
+    let there: Vec<Address> = [&c.to, &c.cc, &c.bcc].into_iter().flat_map(|line| Address::parse_list(line)).collect();
+    let room = mailcraft_mime::MAX_RECIPIENTS.saturating_sub(Address::parse_list(&c.cc).len());
+    c.always_cc = always.iter().filter(|a| !there.iter().any(|x| x.same_mailbox(a))).take(room).cloned().collect();
+    if !c.always_cc.is_empty() {
+        let before = c.cc.trim().trim_end_matches([',', ';']);
+        let added = format_list(&c.always_cc);
+        c.cc = if before.is_empty() { added } else { format!("{before}; {added}") };
+    }
+}
+
+/// Take the addresses the account's Always Cc put on the Cc line off it again.
+fn take_always_cc(c: &mut Compose) {
+    let added = std::mem::take(&mut c.always_cc);
+    let mut cc = Address::parse_list(&c.cc);
+    let before = cc.len();
+    cc.retain(|a| !added.iter().any(|x| x.same_mailbox(a)));
+    if cc.len() < before {
+        c.cc = format_list(&cc);
+    }
+}
+
 fn is_response(mode: ComposeMode) -> bool {
     matches!(mode, ComposeMode::Reply | ComposeMode::ReplyAll | ComposeMode::Forward)
 }
@@ -378,6 +407,7 @@ fn new(s: &mut Session, v: &Value) -> CmdResult {
         let end = c.body.text().len();
         start_with(&mut c, sig, end)?;
     }
+    add_always_cc(&mut c, &always_cc_of(s, account));
     let compose = s.open_compose(c)?;
     s.view.module = crate::Module::Mail;
     Ok(json!({"composing": true, "compose": compose}))
@@ -933,6 +963,7 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
     if mode == ComposeMode::Forward && quote.is_none() {
         attachments = m.attachments.clone();
     }
+    let account = m.account;
     let mut c = Compose {
         mode,
         signature_file_warning: signature_file_warning(s),
@@ -955,6 +986,7 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
     if let Some(sig) = &sig {
         start_with(&mut c, sig, 1)?;
     }
+    add_always_cc(&mut c, &always_cc_of(s, account));
     let compose = s.open_compose(c)?;
     Ok(json!({"composing": true, "mode": mode, "compose": compose}))
 }
@@ -1100,6 +1132,7 @@ fn forward_attached(s: &mut Session, ids: &[Id], focus: Id) -> CmdResult {
     if let Some(sig) = &sig {
         start_with(&mut c, sig, 1)?;
     }
+    add_always_cc(&mut c, &always_cc_of(s, account));
     let compose = s.open_compose(c)?;
     Ok(json!({"composing": true, "mode": ComposeMode::Forward, "compose": compose}))
 }
@@ -1358,7 +1391,10 @@ fn edit_draft(s: &mut Session, v: &Value) -> CmdResult {
         return Err(fail("this draft isn't downloaded yet: open it once you're online, then edit it"));
     }
     let earlier_draft = m.server_draft.as_ref().is_some_and(|sd| sd.earlier);
-    let compose = s.open_compose(Compose { mode: ComposeMode::Draft, draft: Some(m.id), earlier_draft, ..reopened(s, &m)? })?;
+    // (A draft doesn't say which of its Cc the account put there: those on its Always Cc, #1996.)
+    let mut always = always_cc_of(s, m.account);
+    always.retain(|a| m.cc.iter().any(|x| x.same_mailbox(a)));
+    let compose = s.open_compose(Compose { mode: ComposeMode::Draft, draft: Some(m.id), earlier_draft, always_cc: always, ..reopened(s, &m)? })?;
     Ok(json!({"composing": true, "draft": m.id, "compose": compose}))
 }
 
@@ -1811,11 +1847,17 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     // be and can't be yet) stays to be signed; with no key in the new account, Send refuses it.
     let signs = |s: &Session, c: &Compose| !matches!(crate::cmd::signing::will_sign(s, c), Ok(None));
     let was_signed = moved && s.compose.as_ref().is_some_and(|c| c.sign.is_none() && signs(s, c));
+    let always = moved.then(|| always_cc_of(s, new_account));
     let c = compose_mut(s)?;
     let before = c.clone();
     if let Some(sig) = swap {
         put_signature(c, sig.as_ref(), 0)?;
         c.signature_file_warning = warning.unwrap_or_default();
+    }
+    // Sent from another account, it has that one's Always Cc in place of the other's (#1996):
+    // the other's go before the lines written with the change, which stay as they are written.
+    if always.is_some() {
+        take_always_cc(c);
     }
     for (key, field) in [("to", &mut c.to), ("cc", &mut c.cc), ("bcc", &mut c.bcc), ("replyTo", &mut c.reply_to)] {
         if let Some(text) = p::str(v, key) {
@@ -1844,6 +1886,9 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     }
     if let Some(a) = account {
         c.account = a;
+    }
+    if let Some(always) = always {
+        add_always_cc(c, &always);
     }
     if let Some(from) = from {
         c.from = from;
@@ -2352,7 +2397,16 @@ fn build_as(s: &Session, c: &Compose, sending: bool, message_id: Option<&str>) -
         }
         Ok(list)
     };
-    let (to, cc, bcc) = (parse(&c.to, "To")?, parse(&c.cc, "Cc")?, parse(&c.bcc, "Bcc")?);
+    let (to, mut cc, bcc) = (parse(&c.to, "To")?, parse(&c.cc, "Cc")?, parse(&c.bcc, "Bcc")?);
+    if sending && !c.always_cc.is_empty() {
+        let added = |a: &Address| c.always_cc.iter().any(|x| x.same_mailbox(a));
+        // Always Cc alone is nobody the owner chose: a forgotten To is still said (#1996).
+        if to.is_empty() && bcc.is_empty() && cc.iter().all(added) {
+            return Err(fail("add at least one recipient"));
+        }
+        // Written on To or Bcc since, such an address gets the message once, from there.
+        cc.retain(|a| !added(a) || !to.iter().chain(&bcc).any(|x| x.same_mailbox(a)));
+    }
     // Where replies go: an address that isn't one never goes, a draft's included.
     let reply_to: Vec<Address> = parse(&c.reply_to, "Reply-To")?.into_iter().filter(Address::is_valid).take(MAX_REPLY_TO).collect();
     if sending && to.is_empty() && cc.is_empty() && bcc.is_empty() {

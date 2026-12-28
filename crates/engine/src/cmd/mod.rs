@@ -22,6 +22,8 @@ mod agent_leaves_compose_tests;
 #[cfg(test)]
 mod agent_owners_message_tests;
 #[cfg(test)]
+mod always_cc_tests;
+#[cfg(test)]
 mod answered_tests;
 #[cfg(test)]
 mod auto_link_tests;

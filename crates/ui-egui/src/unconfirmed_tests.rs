@@ -418,6 +418,8 @@ fn every_host_an_account_sends_a_secret_to_is_shown_and_fingerprinted() {
         skip_sent_append: _,
         signature: _,
         reply_signature: _,
+        // Who gets a copy of a message sent, seen on its Cc line; no host.
+        always_cc: _,
         // Tokens go only to the provider's own fixed hosts (an own identity provider's: the ones
         // its settings name, shown and fingerprinted), and to the mail servers above.
         oauth: _,

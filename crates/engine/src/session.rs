@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use mailcraft_model::shown::{ShownIds, shown_ids};
-use mailcraft_model::{AccountChoice, Attachment, Category, ContentRef, Id, Importance, Mailbox, Message, RichBody};
+use mailcraft_model::{AccountChoice, Address, Attachment, Category, ContentRef, Id, Importance, Mailbox, Message, RichBody};
 use mailcraft_time::{Date, DateTime, Timestamp, Weekday, Zone};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
@@ -942,6 +942,10 @@ pub struct Compose {
     pub to: String,
     pub cc: String,
     pub bcc: String,
+    /// Those of `cc` that its account's Always Cc put there (#1996), so that a change of From
+    /// takes them away again.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub always_cc: Vec<Address>,
     /// Direct Replies To: where replies go (the `Reply-To` line), as typed; empty for the sender.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub reply_to: String,
