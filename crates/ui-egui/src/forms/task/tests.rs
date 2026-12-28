@@ -305,6 +305,54 @@ fn a_moved_due_date_and_then_another_pattern_bring_start_and_reminder_along() {
     assert_eq!(saved(&mut s, &f), days("2026-10-26", "2026-10-25", "2026-10-26"));
 }
 
+/// The fields can't say a fifth Friday that is the last one, or two days of a month: another end
+/// leaves the pattern as the task has it.
+#[test]
+fn another_end_leaves_a_pattern_the_fields_cannot_say() {
+    for (due, rule, next) in [
+        ("2026-10-30", json!({"freq": "monthly", "nth": 5, "byDay": ["fri"], "count": 3}), "2027-01-29"),
+        ("2026-10-09", json!({"freq": "monthly", "nth": 2, "byDay": ["mon", "fri"], "count": 3}), "2026-11-09"),
+    ] {
+        let mut s = session();
+        let id = s.run("tasks.new", &json!({"title": "Pay", "due": due, "recurrence": rule})).unwrap()["id"].as_u64().unwrap();
+        let mut f = TaskForm::edit(&s, &json!({"id": id})).unwrap();
+        assert!(!f.dirty());
+        answer(&mut f, |d| d.repeat.count = 4);
+        let (command, params) = f.command();
+        s.run(command, &params).unwrap();
+        assert_eq!(s.mailbox.task(id).unwrap().repeat.as_ref().and_then(|r| r.rule.count), Some(4));
+        let after = s.run("tasks.complete", &json!({"id": id})).unwrap()["next"].as_u64().unwrap();
+        assert_eq!(s.mailbox.task(after).unwrap().due.map(Date::iso).as_deref(), Some(next));
+    }
+}
+
+/// What the form shows is what is saved: a start and a reminder put back after the due date moved.
+#[test]
+fn a_start_and_a_reminder_put_back_stay_where_they_were() {
+    let (mut s, id, _) = repeating(json!({"freq": "weekly", "byDay": ["fri"]}));
+    s.run("tasks.edit", &json!({"id": id, "start": "2026-10-15", "reminder": "2026-10-16T09:00"})).unwrap();
+    let mut f = TaskForm::edit(&s, &json!({"id": id})).unwrap();
+    f.due = "2026-10-20".into();
+    f.due_changed();
+    (f.start, f.remind_date) = ("2026-10-15".into(), "2026-10-16".into());
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    let t = s.mailbox.task(id).unwrap();
+    assert_eq!((t.due, t.start), (Date::new(2026, 10, 20), Date::new(2026, 10, 15)));
+    assert_eq!(s.wall_at(t.reminder.unwrap()).iso(), "2026-10-16T09:00:00");
+}
+
+#[test]
+fn the_dialog_opens_for_no_task_named_wrongly() {
+    let (s, id, _) = repeating(json!({"freq": "daily"}));
+    let mut app = crate::MailApp::new(s, crate::Services::default());
+    app.session.sel.task = Some(id);
+    assert!(super::super::Form::open("taskRecurrence", &app, &json!({})).is_some());
+    for wrong in [json!({"id": null}), json!({"id": "seven"})] {
+        assert!(super::super::Form::open("taskRecurrence", &app, &wrong).is_none(), "{wrong}");
+    }
+}
+
 #[test]
 fn a_new_task_for_an_account_leaves_the_rule_out() {
     let s = session();

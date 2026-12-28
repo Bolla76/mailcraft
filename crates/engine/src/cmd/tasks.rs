@@ -3,7 +3,7 @@
 //! Tasks: to-do items.
 
 use mailcraft_model::{AccountChoice, Id, Importance, Mailbox, Message, Origin, Task, TaskRepeat};
-use mailcraft_time::{Date, Timestamp};
+use mailcraft_time::{Date, DateTime};
 use serde_json::{Value, json};
 
 use super::tasks_remote::{keeps_tasks, task_accounts, tasks_home};
@@ -91,6 +91,9 @@ fn apply(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError> {
     }
     if v.get("reminder").is_some() {
         t.reminder = p::datetime(v, "reminder")?.map(|at| s.instant_of(at));
+        if let Some(series) = &mut t.repeat {
+            series.remind_at = None;
+        }
     }
     Ok(())
 }
@@ -113,8 +116,9 @@ fn apply_recurrence(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError
             } else {
                 let repeat = TaskRepeat::starting(rule, t.due.unwrap_or_else(|| s.today())).ok_or_else(|| bad("`recurrence` gives no day"))?;
                 let days = t.move_due(repeat.day);
-                t.reminder = t.reminder.map(|at| days_later(s, at, days));
-                t.repeat = Some(repeat);
+                let remind_at = t.repeat.as_ref().and_then(|series| series.remind_at);
+                t.repeat = Some(TaskRepeat { remind_at, ..repeat });
+                move_reminder(s, t, days);
             }
         }
         None => {}
@@ -125,11 +129,20 @@ fn apply_recurrence(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError
     Ok(())
 }
 
-/// The same time on the owner's clock, `days` later.
-fn days_later(s: &Session, at: Timestamp, days: i64) -> Timestamp {
+/// Move the reminder by `days`, to the same time on the owner's clock. A time the clocks skip on
+/// that day is kept for the next one.
+fn move_reminder(s: &Session, t: &mut Task, days: i64) {
+    let Some(at) = t.reminder else { return };
     let mut wall = s.local(at);
+    if let Some(minutes) = t.repeat.as_ref().and_then(|series| series.remind_at).filter(|m| *m < 24 * 60) {
+        wall = DateTime { hour: (minutes / 60) as u8, minute: (minutes % 60) as u8, ..wall };
+    }
     wall.date = wall.date.add_days(days);
-    s.instant_of(wall)
+    let at = s.instant_of(wall);
+    t.reminder = Some(at);
+    if let Some(series) = &mut t.repeat {
+        series.remind_at = (s.local(at) != wall).then(|| u16::from(wall.hour) * 60 + u16::from(wall.minute));
+    }
 }
 
 /// Whose tasks the list shows: what the owner chose, while it means something. With no account
@@ -274,7 +287,7 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
             t.start = t.start.map(|start| start.add_days(days));
         }
         if v.get("reminder").is_none() {
-            t.reminder = t.reminder.map(|at| days_later(s, at, days));
+            move_reminder(s, &mut t, days);
         }
     }
     if t.title.is_empty() {
@@ -334,7 +347,8 @@ fn complete(s: &mut Session, v: &Value) -> CmdResult {
     }
     let next = next.map(|(mut next, reminder, was)| {
         let days = was.zip(next.due).map_or(0, |(was, due)| was.days_until(due));
-        next.reminder = reminder.map(|at| days_later(s, at, days));
+        next.reminder = reminder;
+        move_reminder(s, &mut next, days);
         s.mailbox.add_task(next)
     });
     Ok(json!({"id": id, "complete": done, "next": next}))

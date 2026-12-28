@@ -703,6 +703,17 @@ impl Recurrence {
                 produced = u32::try_from(before).unwrap_or(u32::MAX);
                 skip
             }
+            // (Any day, but only on some days of the week: every seven periods give as many.)
+            (Some(count), None) if self.freq == Freq::Daily => {
+                let weeks = (skip / 7).max(0);
+                let each = (0..7).map(|p| self.period(start, p).len()).sum::<usize>() as u64;
+                let before = each.saturating_mul(weeks as u64).saturating_add(u64::from(apart));
+                if before >= u64::from(count) && weeks > 0 {
+                    return out;
+                }
+                produced = u32::try_from(before).unwrap_or(u32::MAX);
+                weeks * 7
+            }
             (Some(_), _) => 0,
         };
         // Many excluded days are looked up in a set.

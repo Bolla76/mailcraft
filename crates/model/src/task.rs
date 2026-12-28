@@ -72,6 +72,10 @@ pub struct TaskRepeat {
     pub first: Date,
     /// The day of the series this to-do is for. Its due date can be moved without moving the series.
     pub day: Date,
+    /// The time of the reminder, in minutes from midnight, when the clocks skipped it on this day:
+    /// the next one is at that time again.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub remind_at: Option<u16>,
 }
 
 impl TaskRepeat {
@@ -79,7 +83,7 @@ impl TaskRepeat {
     /// gives none.
     pub fn starting(rule: Recurrence, from: Date) -> Option<TaskRepeat> {
         let first = rule.dates(from, from, LAST_DAY, &[]).into_iter().next()?;
-        Some(TaskRepeat { rule, first, day: first })
+        Some(TaskRepeat { rule, first, day: first, remind_at: None })
     }
 
     /// The same series with `rule`, when that only ends it at another time: the days stay the ones

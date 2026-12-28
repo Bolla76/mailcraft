@@ -177,7 +177,7 @@ fn days_no_calendar_has_in_a_file_never_panic() {
     let odd = |year: i32| Date { year, month: 1, day: 1 };
     for freq in [Freq::Daily, Freq::Weekly, Freq::Monthly, Freq::Yearly] {
         for (first, day) in [(i32::MIN, 2026), (i32::MAX, 2026), (2026, i32::MIN), (2026, 9999), (i32::MIN, i32::MIN)] {
-            let repeat = Some(TaskRepeat { rule: Recurrence::every(freq), first: odd(first), day: odd(day) });
+            let repeat = Some(TaskRepeat { rule: Recurrence::every(freq), first: odd(first), day: odd(day), remind_at: Some(u16::MAX) });
             let id = s.mailbox.add_task(Task { title: "Odd".into(), repeat, ..Default::default() });
             run(&mut s, "tasks.complete", json!({"id": id}));
         }
@@ -261,6 +261,31 @@ fn a_reminder_keeps_its_time_when_the_clocks_change() {
     s.mailbox.task_mut(id).unwrap().reminder = Some(s.instant_of(nine));
     let next = complete(&mut s, id).unwrap();
     assert_eq!(s.local(s.mailbox.task(next).unwrap().reminder.unwrap()).iso(), "2026-10-26T09:00:00");
+}
+
+/// The clocks skip half past two on one day: the reminder comes an hour later then, and at its
+/// time again after that.
+#[test]
+fn a_reminder_the_clocks_skip_is_at_its_time_again_on_the_next_day() {
+    let mut s = session(d(2027, 3, 27));
+    s.clock.offset = None;
+    s.prefs.time_zone = "Europe/Berlin".into();
+    let rule = json!({"freq": "daily"});
+    let mut id = made(&mut s, json!({"title": "Feed", "due": "2027-03-27", "reminder": "2027-03-27T02:30", "recurrence": rule}));
+    let mut times = Vec::new();
+    for day in [28, 29, 30] {
+        id = complete(&mut s, id).unwrap();
+        times.push(s.local(s.mailbox.task(id).unwrap().reminder.unwrap()).iso());
+        on(&mut s, d(2027, 3, day));
+    }
+    assert_eq!(times, ["2027-03-28T03:30:00", "2027-03-29T02:30:00", "2027-03-30T02:30:00"]);
+    // One the owner gives instead is the one that stays.
+    let mut id = made(&mut s, json!({"title": "Feed", "due": "2027-03-27", "reminder": "2027-03-27T02:30", "recurrence": {"freq": "daily"}}));
+    on(&mut s, d(2027, 3, 27));
+    id = complete(&mut s, id).unwrap();
+    run(&mut s, "tasks.edit", json!({"id": id, "reminder": "2027-03-28T03:30"}));
+    let next = complete(&mut s, id).unwrap();
+    assert_eq!(s.local(s.mailbox.task(next).unwrap().reminder.unwrap()).iso(), "2027-03-29T03:30:00");
 }
 
 /// A reminder that is given is by the clock of its own day, not by today's.

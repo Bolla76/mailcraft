@@ -49,6 +49,8 @@ impl Form {
             "task" => Form::Task(Box::new(task::TaskForm::new(s, params))),
             "editTask" => Form::Task(Box::new(task::TaskForm::edit(s, params)?)),
             "taskRecurrence" => {
+                // (An id named wrongly is refused, as by the command.)
+                mailcraft_engine::p::id_strict(params, "id").ok()?;
                 let mut form = task::TaskForm::edit(s, params)?;
                 form.open_recurrence();
                 Form::Task(Box::new(form))
@@ -2034,7 +2036,7 @@ mod event {
                             }
                             // A series that ends on a date starts with three months to run.
                             if self.repeat.ends == Ends::Until && self.repeat.until.trim().is_empty() {
-                                self.repeat.until = self.reached.or(Date::parse_iso(&self.start)).unwrap_or(pass.today).add_months(3).iso();
+                                self.repeat.until = self.reached.max(Date::parse_iso(&self.start)).unwrap_or(pass.today).add_months(3).iso();
                             }
                             if self.repeat.ends == Ends::Until {
                                 pass.date(ui, "recurrence_until", &mut self.repeat.until, true);
@@ -4308,7 +4310,7 @@ mod task {
     use egui::Ui;
     use mailcraft_engine::Session;
     use mailcraft_engine::cmd::{tasks, tasks_remote};
-    use mailcraft_model::{Id, Importance, TaskRepeat};
+    use mailcraft_model::{Id, Importance, Recurrence, TaskRepeat};
     use mailcraft_time::{Date, time_short};
     use serde_json::{Map, Value, json};
 
@@ -4363,6 +4365,8 @@ mod task {
         /// The first day of the series it is one of, while that goes on; `None` when the rule
         /// starts on the due date.
         first: Option<Date>,
+        /// The rule the task has.
+        own: Option<Recurrence>,
         /// The due date the rule last went by.
         followed: Option<Date>,
         today: Date,
@@ -4416,6 +4420,7 @@ mod task {
                 was_completed: t.is_complete(),
                 repeat: t.repeat.as_ref().map(|r| Repeat::of(Some(&r.rule), r.first)).unwrap_or_default(),
                 first: t.repeat.as_ref().map(|r| r.first),
+                own: t.repeat.as_ref().map(|r| r.rule.clone()),
                 followed: t.due,
                 today: s.today(),
                 day_start: s.prefs.work_start.min(23),
@@ -4446,6 +4451,16 @@ mod task {
         /// The day the rule counts from.
         fn rule_start(&self) -> Date {
             self.first.or(Date::parse_iso(&self.due)).unwrap_or(self.today)
+        }
+
+        /// The rule. While the series goes on it is the task's own with the end the fields say: they
+        /// don't hold every pattern (a fifth Friday that is the last one, two days of a month).
+        fn rule(&self) -> Option<Recurrence> {
+            let made = self.repeat.rule(self.rule_start())?;
+            Some(match (self.first, &self.own) {
+                (Some(_), Some(own)) => Recurrence { count: made.count, until: made.until, ..own.clone() },
+                _ => made,
+            })
         }
 
         /// Whether the series it was one of was given up for one that starts on the due date.
@@ -4530,7 +4545,7 @@ mod task {
         /// The rule in a line: how it repeats, and from when.
         fn recurrence_line(&self) -> Option<String> {
             let start = self.rule_start();
-            let rule = self.repeat.rule(start)?;
+            let rule = self.rule()?;
             let first = self.first.or_else(|| TaskRepeat::starting(rule.clone(), start).map(|r| r.first))?;
             Some(crate::i18n::fmt(tl!("{rule}, from {day}"), &[("rule", &rule.describe(first)), ("day", &crate::dates::medium(first))]))
         }
@@ -4567,7 +4582,7 @@ mod task {
                 "categories": self.categories,
                 "reminder": self.reminder(),
                 // (Not of a new task that is to go to an account: it can't repeat there.)
-                "recurrence": self.repeat.rule(self.rule_start()).filter(|_| self.can_repeat()).as_ref().map(rule_json),
+                "recurrence": self.rule().filter(|_| self.can_repeat()).as_ref().map(rule_json),
             }))
         }
 
@@ -4578,6 +4593,11 @@ mod task {
             match self.id {
                 Some(id) => {
                     m.insert("id".into(), json!(id));
+                    // A due date takes the start and the reminder of a task that repeats along,
+                    // unless they are said: they are what the form shows.
+                    if m.contains_key("due") && self.repeat.freq.is_some() {
+                        m.extend(self.fields().into_iter().filter(|(k, v)| matches!(k.as_str(), "start" | "reminder") && !v.is_null()));
+                    }
                     // The same rule with the due date starts the series again.
                     if self.restarted() {
                         m.extend(self.fields().into_iter().filter(|(k, _)| matches!(k.as_str(), "due" | "recurrence")));

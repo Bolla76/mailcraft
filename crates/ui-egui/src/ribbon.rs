@@ -870,7 +870,8 @@ fn home_tasks(app: &MailApp) -> Tab {
             vec![
                 Item::big("complete", "Mark\nComplete", "tasks.complete", no()).checked(done).at(2, 2),
                 Item::big("edit", "Edit\nTask", "tasks.edit", no()).at(2, 3),
-                Item::big("recurrence", "Recurrence", "tasks.recurrence", no()).checked(repeats).at(2, 5),
+                // (It opens a dialog, so it is a button, though it looks on.)
+                Item { checked: repeats, ..Item::big("recurrence", "Recurrence", "tasks.recurrence", no()).at(2, 5) },
                 Item::big("mail", "Send Status\nReport", "tasks.statusReport", no()).at(2, 4),
             ],
         ),
