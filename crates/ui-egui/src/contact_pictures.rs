@@ -145,8 +145,8 @@ pub fn of_contact(app: &mut MailApp, ctx: &egui::Context, id: Id) -> Option<egui
     }
     state.decoded = Some(frame);
     trim(&mut state.looks, frame);
-    let fits = images::probe_raster(&data).is_some_and(|[w, h]| w.max(h) <= MAX_SIDE);
-    let look = match fits.then(|| images::decode_raster(&data, SIDE, SIDE)).flatten() {
+    // Bounded by what decoding takes, not only by the size the header gives (#2996).
+    let look = match images::decode_raster_within(&data, MAX_SIDE, SIDE, SIDE) {
         Some(image) => Look::Ready(ctx.load_texture(format!("mailcraft-contact-picture-{id}"), image, egui::TextureOptions::LINEAR)),
         None => Look::Broken,
     };

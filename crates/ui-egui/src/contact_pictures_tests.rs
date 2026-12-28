@@ -379,3 +379,94 @@ fn people_draws_the_picture_in_place_of_the_initials_and_the_form_shows_it() {
     assert_eq!(testing::dialog(&w), Some("editContact"));
     assert!(w.query_by_label("Picture").is_some());
 }
+
+/// A GIF whose header names a `screen`×`screen` picture and whose one frame is `frame`×`frame`
+/// pixels of one colour: a few dozen kilobytes however large the frame.
+fn gif_with_a_frame_larger_than_its_screen(screen: u16, frame: u16) -> Vec<u8> {
+    let mut out = b"GIF89a".to_vec();
+    out.extend([screen.to_le_bytes(), screen.to_le_bytes()].concat());
+    // A table of two colours, then the frame at the top left corner, no table of its own.
+    out.extend([0x80, 0, 0, 30, 120, 200, 255, 255, 255, b',', 0, 0, 0, 0]);
+    out.extend([frame.to_le_bytes(), frame.to_le_bytes()].concat());
+    out.extend([0, 2]);
+    // LZW of a run of one colour, codes of 3 bits at first: each code stands for one pixel more
+    // than the one before it, until the table is full and is started afresh.
+    const CLEAR: u32 = 4;
+    let (mut bits, mut held, mut data) = (0u64, 0u32, Vec::new());
+    let mut put = |code: u32, size: u32| {
+        bits |= u64::from(code) << held;
+        held += size;
+        while held >= 8 {
+            data.push((bits & 0xff) as u8);
+            bits >>= 8;
+            held -= 8;
+        }
+    };
+    let code_of = |run: u64| if run == 1 { 0 } else { u32::try_from(run).unwrap() + 4 };
+    let (mut left, mut run, mut next, mut size) = (u64::from(frame) * u64::from(frame), 1u64, 6u32, 3u32);
+    put(CLEAR, size);
+    while left > run {
+        put(code_of(run), size);
+        left -= run;
+        run += 1;
+        if next == 1 << size && size < 12 {
+            size += 1;
+        }
+        next += 1;
+        if next == 4096 {
+            put(CLEAR, size);
+            (run, next, size) = (1, 6, 3);
+        }
+    }
+    put(code_of(left), size);
+    put(CLEAR + 1, size);
+    put(0, 7);
+    for block in data.chunks(255) {
+        out.push(u8::try_from(block.len()).unwrap());
+        out.extend(block);
+    }
+    out.extend([0, b';']);
+    out
+}
+
+#[test]
+fn a_gif_whose_frame_is_far_larger_than_its_screen_is_left_out() {
+    // The helper writes a GIF that is read whole: one whose frame is its screen is shown.
+    let honest = gif_with_a_frame_larger_than_its_screen(300, 300);
+    // A screen of 2×2 pixels passes any cap on the size; the frame would be some 320 MB decoded.
+    let hostile = gif_with_a_frame_larger_than_its_screen(2, 9000);
+    assert!(hostile.len() < 100_000, "{}", hostile.len());
+    assert_eq!(images::probe_raster(&hostile), Some([2, 2]));
+    let (mut mailbox, _, _) = mailbox();
+    let ada = mailbox.add_contact(pictured("Ada", "ada@example.org", honest));
+    let bo = mailbox.add_contact(pictured("Bo", "bo@example.org", hostile));
+    let mut app = app(mailbox);
+    let ctx = egui::Context::default();
+    let got = frames(&mut app, &ctx, 3, |app, ctx| [of_contact(app, ctx, ada).is_some(), of_contact(app, ctx, bo).is_some()]);
+    assert_eq!(got, Some([true, false]));
+    assert!(matches!(app.contact_pictures.looks.get(&bo), Some((_, Look::Broken, _))));
+}
+
+#[test]
+fn a_picture_of_each_kind_at_the_largest_size_decoded_is_still_shown() {
+    let (mut mailbox, _, _) = mailbox();
+    // The kinds a contact's picture can be.
+    let kinds = [image::ImageFormat::Png, image::ImageFormat::Jpeg, image::ImageFormat::Gif];
+    let ids = kinds
+        .into_iter()
+        .enumerate()
+        .map(|(i, kind)| {
+            // Not one colour: a decoder has every row to work out.
+            let picture = image::RgbImage::from_fn(MAX_SIDE, MAX_SIDE, |x, y| image::Rgb([(x / 9) as u8, (y / 9) as u8, 90]));
+            let mut out = std::io::Cursor::new(Vec::new());
+            image::DynamicImage::ImageRgb8(picture).write_to(&mut out, kind).unwrap();
+            let bytes = out.into_inner();
+            assert!(ContactPicture::new(bytes.clone()).is_some(), "{kind:?}: {} bytes", bytes.len());
+            mailbox.add_contact(pictured(&format!("P{i}"), &format!("p{i}@example.org"), bytes))
+        })
+        .collect::<Vec<_>>();
+    let mut app = app(mailbox);
+    let ctx = egui::Context::default();
+    let got = frames(&mut app, &ctx, ids.len() + 1, |app, ctx| ids.iter().map(|id| of_contact(app, ctx, *id).is_some()).collect::<Vec<_>>());
+    assert_eq!(got, Some(vec![true; ids.len()]));
+}
