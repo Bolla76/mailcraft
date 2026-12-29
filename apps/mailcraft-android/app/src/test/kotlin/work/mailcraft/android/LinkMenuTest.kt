@@ -79,9 +79,24 @@ class LinkMenuTest {
     }
 
     @Test
-    fun thirtyOneActionsFitAsTheyAre() {
-        val links = (1..31).map { LinkRange(it, it + 1, LinkInfo(LinkGoes.Browser, "https://x$it.example/")) }
-        assertEquals(31, linkActions(links).actions.size)
-        assertFalse(linkActions(links).more)
+    fun aLinkWithoutCodesCanBeCopiedToo() {
+        val labels = linkActionLabels(EnglishTexts, listOf(LinkRange(0, 1, plain), LinkRange(2, 3, cleaned)))
+        val expected = listOf(
+            "Open link: $CLEAN",
+            "Copy Link: $CLEAN",
+            "Open Original Link: $WRITTEN",
+            "Copy Original Link: $WRITTEN",
+        )
+        assertEquals(expected, labels)
+        assertEquals(expected.take(2), linkActionLabels(EnglishTexts, listOf(LinkRange(0, 1, plain))))
+    }
+
+    @Test
+    fun whatFitsIsOfferedAsItIs() {
+        val links = (1..16).map { LinkRange(it, it + 1, LinkInfo(LinkGoes.Browser, "https://x$it.example/")) }
+        assertEquals(30, linkActions(links.take(15)).actions.size)
+        assertFalse(linkActions(links.take(15)).more)
+        assertEquals(30, linkActions(links).actions.size)
+        assertTrue(linkActions(links).more)
     }
 }

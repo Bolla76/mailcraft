@@ -34,14 +34,17 @@ internal data class LinkActions(val actions: List<Pair<LinkChoice, LinkInfo>>, v
 internal fun linkList(links: List<LinkRange>): List<LinkInfo> = links.map { it.link }.distinct()
 
 /**
- * What a screen reader is offered for the links of a text: each place once, then each original once.
+ * What a screen reader is offered for the links of a text: to open each place, then to copy it and what
+ * its original offers, each address once.
  * Where that is more than one node may have, one is left for the list of every link.
  */
 internal fun linkActions(links: List<LinkRange>): LinkActions {
     val all = linkList(links)
     val open = all.distinctBy { it.shown }.map { LinkChoice.Open to it }
-    val written = all.filter { it.original != null }.distinctBy { it.original }
-    val every = open + written.flatMap { link -> linkChoices(link).filter { it != LinkChoice.Open }.map { it to link } }
+    val others = all.flatMap { link -> linkChoices(link).filter { it != LinkChoice.Open }.map { it to link } }
+    val every = open + others.distinctBy { (choice, link) ->
+        choice to if (choice == LinkChoice.CopyLink) link.shown else link.original
+    }
     val more = every.size > MAX_ACTIONS
     return LinkActions(if (more) every.take(MAX_ACTIONS - 1) else every, more)
 }

@@ -127,8 +127,9 @@ class BodySemanticsTest {
         val text = styled(shown.spans, Paper.of(0xFFFFFF, 0x1B5E8C), opened.links)
         assertEquals(1, text.links.size)
         val labels = linkActionLabels(EnglishTexts, text.links)
-        assertEquals(listOf("Open link: https://evil.example/collect"), labels)
-        // The words say the bank; the label says where it goes.
+        val goes = "https://evil.example/collect"
+        assertEquals(listOf("Open link: $goes", "Copy Link: $goes"), labels)
+        // The words say the bank; the labels say where it goes.
         assertEquals("https://bank.example/login", text.text.text)
     }
 
