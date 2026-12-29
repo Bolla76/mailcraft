@@ -1985,7 +1985,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
             max_width: preview_end - left,
             max_rows: if *marked { 1 } else { usize::from(preview_lines) },
             break_anywhere: false,
-            overflow_character: None,
+            overflow_character: marked.then_some('…'),
         };
         let galley = p.layout_job(job);
         // A word too long for the column runs on: it stops at the column's edge. It stops above

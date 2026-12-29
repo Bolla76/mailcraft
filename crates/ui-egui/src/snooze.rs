@@ -19,10 +19,15 @@ use crate::theme::Tokens;
 /// with both times.
 const LATE: i64 = 5 * 60;
 
-/// A time as the marks and the menu write it: `Oct 12, 2026 9:00 AM`, in the zone the calendar is
-/// shown in.
+/// A time as the marks and the menu write it, in the zone the calendar is shown in: `Oct 12 9:00
+/// AM`, with the year when it isn't this one. (Short, so that a narrow list shows all of it.)
 pub(crate) fn when(app: &MailApp, at: i64) -> String {
-    crate::dates::medium_time(app.session.wall_at(at), app.session.prefs.twelve_hour)
+    let t = app.session.wall_at(at);
+    let twelve = app.session.prefs.twelve_hour;
+    if t.date.year != app.session.today().year {
+        return crate::dates::medium_time(t, twelve);
+    }
+    format!("{} {}", crate::dates::month_day(t.date), crate::dates::clock(t, twelve))
 }
 
 /// Whether the folder in view is its account's Snoozed folder.
