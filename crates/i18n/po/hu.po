@@ -16210,6 +16210,11 @@ msgstr "Beállítások"
 msgid "Preparing attachment preview…"
 msgstr "A csatoló előnézetének előkészítése…"
 
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "Prepend Text"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy

@@ -16199,6 +16199,11 @@ msgstr "偏好设置"
 msgid "Preparing attachment preview…"
 msgstr "正在准备附件预览…"
 
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "Prepend Text"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy

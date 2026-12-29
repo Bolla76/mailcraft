@@ -16218,6 +16218,11 @@ msgstr "Preferencias"
 msgid "Preparing attachment preview…"
 msgstr "Preparando la vista previa del dato adjunto…"
 
+#. command label
+#: crates/engine/src/cmd/compose.rs
+msgid "Prepend Text"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
