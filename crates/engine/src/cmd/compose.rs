@@ -984,10 +984,10 @@ fn reply_and_delete(s: &mut Session, v: &Value) -> CmdResult {
     let deleted = match bin {
         Some(bin) => {
             s.mailbox.move_message(id, bin)?;
-            // (The message selected next is left unread, #2004: the reply is usually written in
-            // the reading pane. Not when File › Options opens replies in a window of their own,
-            // or this runs from a message's own window, but the engine isn't told either.)
-            super::select_after_removal_unopened(s, &before, &[id]);
+            // (If the reply stays in the reading pane, `s.compose_id().is_some()` queues the next
+            // message in `waiting_read` so it stays unread until the pane clears; if the reply
+            // opens in a window of its own, the window marks it read once the pane shows it.)
+            super::select_after_removal(s, &before, &[id]);
             true
         }
         None => false,
