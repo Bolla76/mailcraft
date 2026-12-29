@@ -1337,7 +1337,9 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
     // So is what its calendar server said of the owner's other addresses.
     if let Some(dav) = a.dav.as_mut().filter(|_| !a.email.trim().eq_ignore_ascii_case(before.email.trim())) {
         dav.own = Default::default();
-        // (And it is asked anew at once, whatever was asked for the old address.)
+        // (And it is asked anew at once, whatever was asked for the old address. Put aside first: a
+        // refusal further down gives it back.)
+        s.put_dav_aside();
         s.dav_own_asked.remove(&id);
     }
     let had_books = before.contacts_in_dav();

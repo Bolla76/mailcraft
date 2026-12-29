@@ -259,3 +259,15 @@ fn they_outlast_a_restart_and_an_undo() {
     back.repair();
     assert!(back.is_told_own(id, LANE));
 }
+
+/// #3517: a refused change of address leaves the "last asked" time, so the server isn't asked early.
+#[test]
+fn a_refused_address_change_leaves_when_it_was_last_asked() {
+    let (mut s, id) = session();
+    add(&mut s, "bea@example.org");
+    s.dav_own_asked.insert(id, 1);
+
+    s.run("account.edit", &json!({"id": id, "email": "bea@example.org"})).unwrap_err();
+
+    assert_eq!(s.dav_own_asked.get(&id), Some(&1));
+}
