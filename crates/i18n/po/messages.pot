@@ -29485,6 +29485,13 @@ msgid "{n} of 9"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/reading/invitation.rs
+msgid "{n} of its {times} times in the next 12 months conflicts with something on your calendar"
+msgid_plural "{n} of its {times} times in the next 12 months conflict with something on your calendar"
+msgstr[0] ""
+msgstr[1] ""
+
+#. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "{n} of them is a meeting with people invited: moving it makes the account's server send them the invitation by mail."
 msgid_plural "{n} of them are meetings with people invited: moving those makes the account's server send them the invitations by mail."
