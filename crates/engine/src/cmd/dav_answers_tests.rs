@@ -827,6 +827,61 @@ fn the_servers_copy_at_another_time_takes_the_answer_but_not_another_organizers(
     }
 }
 
+/// The mail tells of a change that hasn't reached the calendar server: its document is the meeting as
+/// it was, so the answer is mailed, once. One the server has as the mail does, or newer, goes there.
+#[test]
+fn an_answer_to_an_update_the_server_hasnt_got_is_mailed() {
+    let at = |doc: String, sequence: u32| doc.replace("UID:m1\r\n", &format!("UID:m1\r\nSEQUENCE:{sequence}\r\n"));
+    for (there, mailed, elsewhere) in [(1, 1, false), (2, 1, false), (1, 2, false), (1, 2, true)] {
+        let (mut s, account, _kept) = with(&at(said("NEEDS-ACTION"), there));
+        s.mailbox.account_mut(account).unwrap().kind = mailcraft_model::AccountKind::Jmap;
+        let message = invitation(&mut s, account);
+        let mut ics = at(said("NEEDS-ACTION").replace("VERSION:2.0\r\n", "VERSION:2.0\r\nMETHOD:REQUEST\r\n"), mailed);
+        if elsewhere {
+            ics = ics.replace("DTSTART:20261120T10", "DTSTART:20261120T09");
+        }
+        s.mailbox.message_mut(message).unwrap().attachments = vec![Attachment::new("invite.ics", "text/calendar", ics.into_bytes())];
+        let by_server = there >= mailed;
+        assert_eq!(run(&mut s, "calendar.invitation", json!({"message": message}))["serverTells"], json!(by_server), "{there} {mailed}");
+        run(&mut s, "calendar.respond", json!({"message": message, "response": "accept", "send": true}));
+        let put = ask(&mut s, account).answers.len();
+        assert_eq!((put, outbox(&s)), if by_server { (1, 0) } else { (0, 1) }, "{there} {mailed} {elsewhere}");
+    }
+}
+
+/// Whether the server sends answers was asked for the account's address: with another one it is
+/// asked again before an answer goes there.
+#[test]
+fn an_account_with_another_address_asks_the_server_again() {
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION").replace("cy@example.org", "ada@example.net"));
+    run(&mut s, "account.davSet", json!({"id": account, "username": "ada"}));
+    apply(
+        &mut s,
+        account,
+        Some(listing(Some(true))),
+        None,
+        vec![change("\"1\"", &said("NEEDS-ACTION").replace("cy@example.org", "ada@example.net"))],
+    );
+    run(&mut s, "account.edit", json!({"id": account, "email": "ada@example.net"}));
+    let id = titled(&s, "Review").id;
+    let refused = refusal(&mut s, "calendar.respond", json!({"id": id, "response": "decline", "send": true}));
+    assert!(refused.contains("doesn't send your answer"), "{refused}");
+}
+
+/// The server has the answer, and says that it couldn't tell the organizer: the owner is told so, once,
+/// and nothing goes again.
+#[test]
+fn an_answer_the_server_couldnt_deliver_is_said() {
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+    accept(&mut s, "Review");
+    ask(&mut s, account);
+    let shown = said("ACCEPTED").replace("ORGANIZER:", "ORGANIZER;SCHEDULE-STATUS=\"5.1\":");
+    let took = apply(&mut s, account, None, Some(DavPutOver::Done), vec![change("\"2\"", &shown)]);
+    assert_eq!((took["undelivered"].clone(), took["unanswered"].clone(), took["sent"].clone()), (json!(["Review"]), json!([]), json!(0)));
+    assert_eq!(answer_of(&s, "Review"), Response::Accepted);
+    assert!(s.mailbox.event_changes.is_empty() && ask(&mut s, account).answers.is_empty());
+}
+
 /// A mail's answer to one day of a series is about that day: an answer to the whole series that
 /// waits for the server still goes, and one to that day gives way, however the mail names the day.
 #[test]

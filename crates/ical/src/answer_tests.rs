@@ -40,7 +40,7 @@ fn only_the_owners_partstat_changes() {
         let line = |word: &str| format!("ATTENDEE;RSVP=TRUE;PARTSTAT={word};CN=Ada:MAILTO:Ada@Example.org");
         let out = answer(&meeting(&line("NEEDS-ACTION")), ME, None, response).unwrap();
         assert_eq!(out, meeting(&line(word)), "byte for byte the same but for the one value");
-        assert_eq!(answered(&out, ME, None), Ok(response));
+        assert_eq!(answered(&out, ME, None).map(|said| (said.response, said.sequence)), Ok((response, 3)));
     }
 }
 
@@ -71,8 +71,54 @@ fn a_line_without_an_answer_gets_one_and_no_line_grows_too_long() {
     let long = format!("ATTENDEE;CN={}:mailto:ada@example.org", "a".repeat(LINE - 36));
     assert_eq!(long.len(), LINE - 1);
     let out = answer(&meeting(&long), ME, None, Response::Accepted).unwrap();
-    assert!(out.contains("ATTENDEE\r\n ;PARTSTAT=ACCEPTED;CN="), "{out}");
-    assert_eq!(answered(&out, ME, None), Ok(Response::Accepted));
+    assert_eq!(out.replace("\r\n ", ""), meeting(&long.replacen("ATTENDEE", "ATTENDEE;PARTSTAT=ACCEPTED", 1)));
+    assert!(out.lines().all(|line| line.len() <= LINE), "{out}");
+    assert_eq!(response(&out, None), Ok(Response::Accepted));
+    // Also of letters that are more than one octet, none of which is cut in two; a line that was
+    // longer already stays as its writer has it.
+    for n in 1..40 {
+        let long = format!("ATTENDEE;PARTSTAT=TENTATIVE;CN={}:mailto:{ME}", "\u{e4}\u{1F600}".repeat(n));
+        let out = answer(&meeting(&long), ME, None, Response::Accepted).unwrap();
+        assert_eq!(out.replace("\r\n ", ""), meeting(&long.replace("TENTATIVE", "ACCEPTED")), "{n}");
+        assert!(long.len() > LINE || out.lines().all(|line| line.len() <= LINE), "{n}: {out}");
+        let none = format!("ATTENDEE;CN={}:mailto:{ME}", "\u{e4}\u{1F600}".repeat(n));
+        let out = answer(&meeting(&none), ME, None, Response::Accepted).unwrap();
+        assert!(none.len() > LINE || out.lines().all(|line| line.len() <= LINE), "{n}: {out}");
+    }
+}
+
+fn response(doc: &str, day: Option<&str>) -> Result<Response, AnswerError> {
+    answered(doc, ME, day).map(|said| said.response)
+}
+
+#[test]
+fn a_server_that_couldnt_tell_the_organizer_is_understood() {
+    let with = |status: &str| {
+        let doc = meeting("ATTENDEE;PARTSTAT=ACCEPTED:mailto:ada@example.org").replace("ORGANIZER;", &format!("ORGANIZER;SCHEDULE-STATUS={status};"));
+        answered(&doc, ME, None).unwrap().undelivered
+    };
+    for sent in ["1.0", "1.1", "1.2", "\"2.0\"", "\"2.0;Success\"", "\"5.1,1.2\"", "", "\"\"", "x"] {
+        assert!(!with(sent), "{sent}");
+    }
+    for failed in ["3.7", "3.8", "5.1", "\"5.2\"", "\"5.3;No scheduling\"", "\"5.1, 3.7\""] {
+        assert!(with(failed), "{failed}");
+    }
+    // Said of another day than the one that is asked about, it is nothing to that.
+    let doc = series().replacen("ORGANIZER:", "ORGANIZER;SCHEDULE-STATUS=\"5.1\":", 1);
+    assert_eq!([None, Some("20261109T100000Z")].map(|day| answered(&doc, ME, day).unwrap().undelivered), [true, false]);
+}
+
+proptest::proptest! {
+    #[test]
+    fn anything_at_all_is_answered_or_refused(text in proptest::prelude::any::<String>(), junk in "[;:=\"A-Z\r\n \u{e4}]{0,40}", at in 0usize..600) {
+        for doc in [text, series().chars().take(at).chain(junk.chars()).chain(series().chars().skip(at)).collect()] {
+            for day in [None, Some("20261109T100000Z")] {
+                if let Ok(out) = answer(&doc, ME, day, Response::Tentative) {
+                    proptest::prop_assert_eq!(response(&out, day), Ok(Response::Tentative));
+                }
+            }
+        }
+    }
 }
 
 #[test]
@@ -89,7 +135,7 @@ fn a_series_and_a_changed_day_of_it_are_answered_apart() {
     assert_eq!(whole, doc.replacen("PARTSTAT=ACCEPTED", "PARTSTAT=DECLINED", 1));
     let day = answer(&doc, ME, Some("20261109T100000Z"), Response::Accepted).unwrap();
     assert_eq!(day, doc.replacen("PARTSTAT=NEEDS-ACTION", "PARTSTAT=ACCEPTED", 1));
-    assert_eq!((answered(&day, ME, None), answered(&day, ME, Some("20261109T100000Z"))), (Ok(Response::Accepted), Ok(Response::Accepted)));
+    assert_eq!((response(&day, None), response(&day, Some("20261109T100000Z"))), (Ok(Response::Accepted), Ok(Response::Accepted)));
     // A day with no component of its own, and one that stands for those after it.
     assert_eq!(answer(&doc, ME, Some("20261123T100000Z"), Response::Accepted), Err(AnswerError::NoSuchDay));
     assert_eq!(answer(&doc, ME, Some("20261116T100000Z"), Response::Accepted), Err(AnswerError::NoSuchDay));

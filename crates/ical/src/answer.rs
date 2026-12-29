@@ -61,6 +61,18 @@ struct Property {
     value: String,
 }
 
+/// What a document says of the owner's answer ([`answered`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Answered {
+    /// The answer itself.
+    pub response: Response,
+    /// The server says that it couldn't tell the organizer the last one (`SCHEDULE-STATUS` on the
+    /// `ORGANIZER`, RFC 6638 section 7.3).
+    pub undelivered: bool,
+    /// How often the organizer had changed the meeting (`SEQUENCE`).
+    pub sequence: u32,
+}
+
 /// Where the owner's answer is in a document, and what it says.
 struct Found {
     /// The line of the owner's `ATTENDEE`.
@@ -69,7 +81,7 @@ struct Found {
     partstat: Option<Range<usize>>,
     /// The length of the property's name, after which a new parameter goes.
     name: usize,
-    response: Response,
+    said: Answered,
 }
 
 fn lines(doc: &str) -> Result<Vec<Line>, AnswerError> {
@@ -175,6 +187,9 @@ struct Component {
     range: bool,
     /// Whether it has an organizer, and that is the owner.
     organizer: Option<bool>,
+    /// Its server says that the last answer couldn't be delivered to the organizer.
+    undelivered: bool,
+    sequence: u32,
     /// The owner's own line or lines.
     mine: Vec<(Line, Property)>,
 }
@@ -229,6 +244,7 @@ fn find(doc: &str, me: &str, day: Option<&str>) -> Result<Found, AnswerError> {
                         event.range = p.param("RANGE")?.is_some();
                         event.day = Some(p.value.trim().to_string());
                     }
+                    "SEQUENCE" => event.sequence = p.value.trim().parse().unwrap_or(0),
                     "ORGANIZER" => {
                         // (The server decides by every organizer line of the document, section 7.1.)
                         if !p.sent_by_server()? {
@@ -238,6 +254,7 @@ fn find(doc: &str, me: &str, day: Option<&str>) -> Result<Found, AnswerError> {
                             return Err(AnswerError::Unreadable);
                         }
                         event.organizer = Some(p.is(me)?);
+                        event.undelivered = p.param("SCHEDULE-STATUS")?.is_some_and(|p| not_delivered(&p.value));
                     }
                     "ATTENDEE" if p.is(me)? => event.mine.push((line, p)),
                     _ => {}
@@ -266,6 +283,7 @@ fn find(doc: &str, me: &str, day: Option<&str>) -> Result<Found, AnswerError> {
     if event.organizer != Some(false) {
         return Err(AnswerError::NoOrganizer);
     }
+    let (undelivered, sequence) = (event.undelivered, event.sequence);
     let mut mine = event.mine.into_iter();
     let (line, p) = match (mine.next(), mine.next()) {
         (Some(one), None) => one,
@@ -286,14 +304,21 @@ fn find(doc: &str, me: &str, day: Option<&str>) -> Result<Found, AnswerError> {
         "DECLINED" => Response::Declined,
         _ => Response::None,
     };
-    Ok(Found { partstat: partstat.map(|p| p.at.clone()), name: p.name.len(), line, response })
+    Ok(Found { partstat: partstat.map(|p| p.at.clone()), name: p.name.len(), line, said: Answered { response, undelivered, sequence } })
 }
 
 /// What the owner (`me`, a mail address) has answered in a calendar server's document `doc`: to the
 /// meeting or series itself, or (`day`) to the day of it that has that `RECURRENCE-ID`. An error
 /// when the answer could not be written there either ([`answer`]).
-pub fn answered(doc: &str, me: &str, day: Option<&str>) -> Result<Response, AnswerError> {
-    find(doc, me, day).map(|found| found.response)
+pub fn answered(doc: &str, me: &str, day: Option<&str>) -> Result<Answered, AnswerError> {
+    find(doc, me, day).map(|found| found.said)
+}
+
+/// Whether a `SCHEDULE-STATUS` (RFC 6638 section 3.2.9) is a failure: every code it lists is of class 3 (an address or a
+/// right that is refused) or 5 (no delivery). `1.x` is sent, or on its way; `2.x` came back.
+fn not_delivered(status: &str) -> bool {
+    let mut codes = status.split(',').map(str::trim).filter(|code| !code.is_empty()).peekable();
+    codes.peek().is_some() && codes.all(|code| code.starts_with("3.") || code.starts_with("5."))
 }
 
 /// `doc` with the owner's answer in it: the `PARTSTAT` of the owner's own `ATTENDEE`, and nothing
@@ -313,14 +338,21 @@ pub fn answer(doc: &str, me: &str, day: Option<&str>, response: Response) -> Res
     };
     let at = raw_range(doc, &found.line.span, at).ok_or(AnswerError::Unreadable)?;
     let (before, after) = (doc.get(..at.start).ok_or(AnswerError::Unreadable)?, doc.get(at.end..).ok_or(AnswerError::Unreadable)?);
-    // (A fold where the new value would make the line longer than lines are to be, unless its
-    // writer doesn't keep to that.)
+    // (The line is folded anew where the new value would make it longer than lines are to be, unless
+    // its writer doesn't keep to that.)
     let head = before.rsplit('\n').next().unwrap_or_default().len();
     let tail = unbroken(after.split_inclusive('\n').next().unwrap_or_default()).len();
     let was = head.saturating_add(at.end.saturating_sub(at.start)).saturating_add(tail);
-    let fold = was <= LINE && head.saturating_add(new.len()).saturating_add(tail) > LINE;
+    let mut line = new;
+    let (mut before, mut after) = (before, after);
+    if was <= LINE && head.saturating_add(line.len()).saturating_add(tail) > LINE {
+        let (kept, start) = before.split_at_checked(before.len().saturating_sub(head)).ok_or(AnswerError::Unreadable)?;
+        let (end, rest) = after.split_at_checked(tail).ok_or(AnswerError::Unreadable)?;
+        line = folded(&format!("{start}{line}{end}"));
+        (before, after) = (kept, rest);
+    }
     let mut out = String::with_capacity(doc.len().saturating_add(64));
-    for part in [before, if fold { "\r\n " } else { "" }, new.as_str(), after] {
+    for part in [before, line.as_str(), after] {
         for piece in part.split_inclusive('\n') {
             match piece.strip_suffix('\n') {
                 Some(text) => {
@@ -332,6 +364,21 @@ pub fn answer(doc: &str, me: &str, day: Option<&str>, response: Response) -> Res
         }
     }
     Ok(out)
+}
+
+/// `line`, a physical line, folded so that none is longer than [`LINE`] octets.
+fn folded(line: &str) -> String {
+    let mut out = String::with_capacity(line.len().saturating_add(8));
+    let mut len = 0usize;
+    for c in line.chars() {
+        if len.saturating_add(c.len_utf8()) > LINE {
+            out.push_str("\r\n ");
+            len = 1;
+        }
+        out.push(c);
+        len = len.saturating_add(c.len_utf8());
+    }
+    out
 }
 
 /// Where `at`, a range of a line's text without its folds, is in the document itself. Folds inside

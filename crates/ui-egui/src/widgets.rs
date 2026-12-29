@@ -9,6 +9,15 @@ use serde_json::Value;
 use crate::theme::{Tokens, regular, semibold};
 use crate::{MailApp, icons};
 
+/// A tooltip for a widget under the pointer (or highlighted), and none for the others: egui asks of
+/// every widget given one, hovered or not, and for a while after a scroll each asks for a repaint
+/// (`containers/tooltip.rs:317`): three to a row of the list, and every button of the ribbon, came
+/// to some 75 a frame. A widget that has a node in the accessibility tree keeps its tooltip, as
+/// the text is its description there.
+pub(crate) fn tip(response: Response, text: impl Into<egui::WidgetText>) -> Response {
+    if response.hovered() || response.highlighted() || response.ctx.has_accesskit_node(response.id) { response.on_hover_text(text) } else { response }
+}
+
 /// Height of the ribbon content area, and of the groups' names under it (with the room between them).
 pub const CONTENT_H: f32 = 66.0;
 pub const LABEL_H: f32 = 22.0;
@@ -331,6 +340,31 @@ pub fn primary_button(ui: &mut Ui, label: &str, enabled: bool) -> Response {
     ui.painter().text(r.center(), Align2::CENTER_CENTER, label, crate::theme::medium(12.5), if enabled { t.on_accent } else { t.text_disabled });
     // (Named for screen readers, as a button.)
     resp.widget_info(|| egui::WidgetInfo::labeled(egui::Role::Button, enabled, label));
+    resp
+}
+
+/// A button of a question whose yes deletes for good: red, to stress that it can't be undone.
+/// As big as the ordinary button (`min_size`, as `egui::Button` takes it), named as one, and with a
+/// ring in the text's colour round it while it has the keyboard.
+pub fn danger_button(ui: &mut Ui, label: &str, min_size: egui::Vec2) -> Response {
+    let t = Tokens::get(ui.ctx());
+    let before = ui.visuals().widgets.clone();
+    {
+        let w = &mut ui.visuals_mut().widgets;
+        w.inactive.weak_bg_fill = t.danger;
+        w.hovered.weak_bg_fill = t.danger_hover;
+        w.active.weak_bg_fill = t.danger_hover;
+        for state in [&mut w.inactive, &mut w.hovered, &mut w.active] {
+            state.bg_fill = state.weak_bg_fill;
+            state.fg_stroke.color = t.on_danger;
+            state.bg_stroke = Stroke::NONE;
+        }
+    }
+    let resp = ui.add(egui::Button::new(label).min_size(min_size));
+    ui.visuals_mut().widgets = before;
+    if resp.has_focus() {
+        ui.painter().rect_stroke(resp.rect.expand(1.0), 6.0, Stroke::new(2.0, t.text), egui::StrokeKind::Outside);
+    }
     resp
 }
 

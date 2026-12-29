@@ -24,7 +24,7 @@ use mailcraft_model::{Address, Attachment, Attendee, Body, Calendar, Event, Fold
 use mailcraft_time::{Date, DateTime, Timestamp};
 use serde_json::{Value, json};
 
-use super::super::{bad, fail, remote};
+use super::super::{bad, calendar_settings, fail, remote};
 use crate::{CmdError, CmdResult, CommandSpec, Module, Session, p};
 
 /// The largest calendar part that is read, how many parts of a message are looked at, and how
@@ -217,7 +217,9 @@ fn read(s: &Session, v: &Value) -> Result<Invitation, CmdError> {
     let calendar = |part: &(usize, &Attachment)| is_calendar(part.1);
     let offset_at = remote::offset_of(s);
     for (index, part) in message.attachments.iter().enumerate().filter(calendar).take(MAX_PARTS).filter(|(_, part)| part.data.len() <= MAX_ICS) {
-        let text = String::from_utf8_lossy(&part.data);
+        // (A character a fold cut in two is put back together first: RFC 5545 §3.1.)
+        let whole = mailcraft_charset::fold::mended(&part.data);
+        let text = String::from_utf8_lossy(&whole);
         let file = mailcraft_ical::parse_events(&text, &offset_at, 1);
         let notes = file.notes;
         // The meeting itself comes first; changed days of a series follow it.
@@ -234,6 +236,10 @@ fn read(s: &Session, v: &Value) -> Result<Invitation, CmdError> {
                 notes,
             });
         }
+    }
+    // (Only its headers and the server's preview are here: whether it carries one isn't known yet.)
+    if message.unfetched {
+        return Err(fail("this message isn't downloaded yet: open it once you're online, then try again"));
     }
     Err(fail("This message carries no invitation."))
 }
@@ -259,8 +265,59 @@ impl About {
     }
 }
 
+/// Exchange can return a third-party UID inside a hex GlobalObjectId (MS-OXCICAL, UID;
+/// MS-OXOCAL 2.2.1.27). Compare the complete encoding, without changing the ID kept for sync.
+/// The exception date, creation time and reserved bytes are zero for the clean third-party ID.
+fn exchange_uid_matches(stored: &str, uid: &str) -> bool {
+    const HEADER: &str = concat!("040000008200E00074C5B7101A82E008", "0000000000000000000000000000000000000000");
+    const TAG: &[u8] = b"vCal-Uid\x01\0\0\0";
+    let Some((head, rest)) = stored.split_at_checked(HEADER.len()) else { return false };
+    if stored.len() > MAX_UID || !head.eq_ignore_ascii_case(HEADER) {
+        return false;
+    }
+    // Graph also returns this with one trailing NUL, counted in the little-endian data size.
+    let terminated = rest.ends_with("00");
+    let size = TAG.len().saturating_add(uid.len()).saturating_add(usize::from(terminated));
+    let Ok(size) = u32::try_from(size) else { return false };
+    let expected = size.to_le_bytes().into_iter().chain(TAG.iter().copied()).chain(uid.bytes()).chain(terminated.then_some(0));
+    let (pairs, extra) = rest.as_bytes().as_chunks::<2>();
+    let byte = |[hi, lo]: &[u8; 2]| Some(char::from(*hi).to_digit(16)? * 16 + char::from(*lo).to_digit(16)?);
+    // The UID's bytes are compared as they are, case and all, where a plain UID is compared
+    // without regard to case: Exchange keeps the bytes it was sent, so the organizer's own UID is
+    // in there exactly as the invitation gives it.
+    extra.is_empty() && pairs.iter().map(byte).eq(expected.map(|b| Some(u32::from(b))))
+}
+
+/// Whether the event is in somebody else's calendar that its account lists, a colleague's or the
+/// copy of a shared mailbox's under Shared Calendars ([`calendar_settings::is_shared_with`]): not
+/// the account's own, nor a shared mailbox's own when the shared mailbox is the account.
+fn in_someone_elses(s: &Session, event: &Event) -> bool {
+    let (Some(calendar), Some(account)) = (s.mailbox.calendar(event.calendar), s.mailbox.account(event.origin.account)) else {
+        return false;
+    };
+    calendar_settings::is_shared_with(&s.mailbox, account, calendar)
+}
+
+/// Whether the event is in a calendar known to be its account's own: the main one, or one whose
+/// owner the server named and who is the account. A calendar that came without an owner may be a
+/// colleague's, so it isn't one (benandez on #2809).
+fn in_own_calendar(s: &Session, event: &Event) -> bool {
+    s.mailbox.calendar(event.calendar).is_some_and(|calendar| {
+        calendar.origin.id.is_empty() || (calendar.owner.as_ref().is_some_and(|o| !o.address.trim().is_empty()) && !in_someone_elses(s, event))
+    })
+}
+
+fn matches_uid(s: &Session, event: &Event, uid: &str, account: Id) -> bool {
+    let stored = event.uid.trim();
+    // (Exchange's wrapped ID only in calendars known to be the account's own: a colleague's copy of the same
+    // meeting is never taken for the owner's while the owner's hasn't come down.)
+    stored.eq_ignore_ascii_case(uid)
+        || (event.origin.account == account && exchange_uid_matches(stored, uid) && answered_there(s, event) && in_own_calendar(s, event))
+}
+
 /// The events of the calendar that have a `UID`, best first: the copy that the server of the
-/// message's own account keeps, a series before its changed days. With `dav` those a calendar
+/// message's own account keeps, the owner's own before one in somebody else's calendar, a series
+/// before its changed days. With `dav` those a calendar
 /// server (#209) has, without it the others.
 fn with_uid<'a>(s: &'a Session, uid: &str, account: Id, dav: bool) -> Vec<&'a Event> {
     let uid = uid.trim();
@@ -269,12 +326,21 @@ fn with_uid<'a>(s: &'a Session, uid: &str, account: Id, dav: bool) -> Vec<&'a Ev
     }
     // (Not a copy of somebody's calendar on the web: it isn't the owner's meeting, has no organizer
     // and is replaced at its next refresh.)
-    let same =
-        |event: &&Arc<Event>| event.uid.trim().eq_ignore_ascii_case(uid) && !s.mailbox.calendar(event.calendar).is_some_and(|c| c.is_subscribed());
+    let same = |event: &&Arc<Event>| matches_uid(s, event, uid, account) && !s.mailbox.calendar(event.calendar).is_some_and(|c| c.is_subscribed());
     let mut found: Vec<&Event> =
         s.mailbox.events.values().filter(same).map(Arc::as_ref).filter(|event| of_dav(s, event) == dav).take(1_000).collect();
-    found
-        .sort_by_key(|event| (event.origin.account != account, event.recurrence.is_none() && !event.origin.series.is_empty(), event.start, event.id));
+    // (A copy in somebody else's calendar that the account lists, a colleague's or a shared
+    // mailbox's, comes after the owner's own: when both were invited, both copies have the `UID`,
+    // and what is answered or removed is the owner's.)
+    found.sort_by_cached_key(|event| {
+        (
+            event.origin.account != account,
+            in_someone_elses(s, event),
+            event.recurrence.is_none() && !event.origin.series.is_empty(),
+            event.start,
+            event.id,
+        )
+    });
     found
 }
 
@@ -310,13 +376,31 @@ fn about(s: &Session, invitation: &Invitation) -> About {
         return about_among(s, invitation, &found, &own);
     }
     let (found, own) = copies(true);
-    let about = about_among(s, invitation, &found, &own);
+    if invitation.method != "REQUEST" {
+        return about_among(s, invitation, &found, &own);
+    }
+    // (Each calendar may have a copy, and one of them may be from before an update.)
+    let mut calendars: Vec<Id> = Vec::new();
+    for event in found.iter().chain(&own) {
+        if !calendars.contains(&event.calendar) {
+            calendars.push(event.calendar);
+        }
+    }
+    let found_in = |calendar: Id| {
+        let there = |event: &&Event| event.calendar == calendar;
+        let found: Vec<&Event> = found.iter().copied().filter(there).collect();
+        let own: Vec<&Event> = own.iter().copied().filter(there).collect();
+        about_among(s, invitation, &found, &own)
+    };
     // (One its server takes the answer to is the organizer's meeting there, at whatever time the
     // server has it: the answer is about the meeting.)
-    let answered_on_it = || {
-        on_calendar_server(s, about) && about.event().and_then(|id| s.mailbox.event(id)).is_some_and(|have| same_organizer(have, &invitation.event))
+    let answered_on_it = |about: &About| {
+        on_calendar_server(s, invitation, *about)
+            && about.event().and_then(|id| s.mailbox.event(id)).is_some_and(|have| same_organizer(have, &invitation.event))
     };
-    if invitation.method != "REQUEST" || answered_on_it() || as_invited(s, invitation, about) { about } else { About::Nothing }
+    let abouts: Vec<About> = calendars.into_iter().map(found_in).collect();
+    let on_it = abouts.iter().copied().find(answered_on_it);
+    on_it.or_else(|| abouts.into_iter().find(|about| as_invited(s, invitation, *about))).unwrap_or(About::Nothing)
 }
 
 /// Whether a calendar server's copy of a meeting is what the invitation says: it has the same
@@ -367,8 +451,16 @@ fn about_among(s: &Session, invitation: &Invitation, found: &[&Event], own: &[&E
     let day = &match series.zone().filter(|_| !series.all_day) {
         Some(_) if written.ends_with(['Z', 'z']) => series.series_day_on(*day, &here).unwrap_or(*day),
         Some(zone) => day.add_days(zone.wall(series.instants(&here).0).date.days_until(series.start.date)),
+        // (A whole day named by midnight UTC is that day wherever it is read, as the reader has it.)
+        None if series.all_day && written.to_ascii_uppercase().ends_with("T000000Z") => {
+            invitation.event.origin.original.map_or(*day, |at| DateTime::from_timestamp(at, 0).date)
+        }
         None => *day,
     };
+    // (Named by another zone's clock, it is the occurrence at that instant.)
+    let at = invitation.event.origin.original.filter(|_| !series.all_day && !invitation.event.all_day);
+    let by_instant = at.and_then(|at| Some(series.occurrence_day(at, &here)).filter(|day| series.occurrence_instant(*day, &here) == at));
+    let day = &if at.is_some_and(|at| series.occurrence_instant(*day, &here) == at) { *day } else { by_instant.unwrap_or(*day) };
     // On a server, an occurrence that was changed is an event of its own that says which day of
     // which series it stands for.
     if remote::keeper(&s.mailbox, &series.origin).is_some() && !series.origin.id.is_empty() {
@@ -517,13 +609,15 @@ fn on_server(s: &Session, id: Id) -> bool {
 /// Whether an invitation about `about` is answered on the server that keeps the meeting: an
 /// account's server, or a calendar server that tells the organizer itself (#209). Nothing is
 /// mailed from here then.
-fn through_server(s: &Session, about: About) -> bool {
-    on_calendar_server(s, about) || about.event().is_some_and(|id| on_server(s, id))
+fn through_server(s: &Session, invitation: &Invitation, about: About) -> bool {
+    on_calendar_server(s, invitation, about) || about.event().is_some_and(|id| on_server(s, id))
 }
 
-/// Whether the meeting is on a calendar server that takes the answer and tells the organizer.
-fn on_calendar_server(s: &Session, about: About) -> bool {
-    matches!(about, About::Event(id) if s.mailbox.event(id).is_some_and(|e| super::super::dav_answers::takes(s, e)))
+/// Whether the meeting is on a calendar server that takes the answer and tells the organizer. Not
+/// when the server has it from before the change the mail tells of: the answer to that is mailed.
+fn on_calendar_server(s: &Session, invitation: &Invitation, about: About) -> bool {
+    use super::super::dav_answers::{older_than, takes};
+    matches!(about, About::Event(id) if s.mailbox.event(id).is_some_and(|e| takes(s, e) && !older_than(s, e, invitation.sequence)))
 }
 
 /// Whether a calendar is kept by a server that an invitation is answered on: an account's server,
@@ -536,7 +630,7 @@ fn answers(s: &Session, calendar: &Calendar) -> bool {
 
 /// Whether the event is kept by a server that an invitation is answered on ([`answers`]).
 fn answered_there(s: &Session, event: &Event) -> bool {
-    remote::keeper(&s.mailbox, &event.origin).is_some_and(|account| account.kind != mailcraft_model::AccountKind::Jmap) && !of_dav(s, event)
+    remote::acts_itself(&s.mailbox, event)
 }
 
 /// Whether the event is in a calendar from a calendar server (#209).
@@ -558,8 +652,10 @@ fn is_mine(s: &Session, who: &Address) -> bool {
 }
 
 /// What the owner has answered, in an event's list of people; `None` when the owner isn't in it.
+/// For a meeting an account's server keeps, that account's answer, never another of the owner's
+/// accounts' listed before it ([`super::answering_as`]).
 fn listed_answer(s: &Session, event: &Event) -> Option<Response> {
-    event.attendees.iter().find(|who| is_mine(s, &who.address)).map(|who| who.response)
+    super::owners_answer(s, event)
 }
 
 /// What the owner has answered, in an event's list of people.
@@ -726,7 +822,7 @@ fn blocked(s: &Session, invitation: &Invitation, about: About, event: &Event) ->
     }
     let on_calendar = about.event().and_then(|id| s.mailbox.event(id));
     // (One shown from a calendar that is only read is answered by mail, as one here is.)
-    let kept = on_calendar.filter(|_| through_server(s, about));
+    let kept = on_calendar.filter(|_| through_server(s, invitation, about));
     if event.organizer.as_ref().is_some_and(|who| is_mine(s, who)) || kept.is_some_and(|event| !event.origin.guest) {
         return Some("organizer");
     }
@@ -742,7 +838,7 @@ fn blocked(s: &Session, invitation: &Invitation, about: About, event: &Event) ->
         return Some("past");
     }
     match kept {
-        Some(_) if on_calendar_server(s, about) => None,
+        Some(_) if on_calendar_server(s, invitation, about) => None,
         Some(kept) if kept.origin.id.is_empty() || remote::writable(&s.mailbox, kept.calendar).is_err() => Some("readOnly"),
         Some(_) => None,
         // An account whose server keeps its calendar gets its meetings from there.
@@ -788,13 +884,14 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
     };
     // (A calendar server's copy of a meeting answered here is no other meeting, whichever of its
     // occurrences the message is about.)
-    let here = remote::offset_of(s);
     let same_uid = |other: &Event| {
         let is = |uid: &str| uid.trim().eq_ignore_ascii_case(&event.uid);
-        // (An occurrence has the series' `UID`, `#` and its `RECURRENCE-ID`; any other `#` is the `UID`'s own.)
-        let one_of = || other.uid.rsplit_once('#').is_some_and(|(uid, written)| is(uid) && instance_day(written, &here).is_some());
+        // (An occurrence has the series' `UID`, `#` and its `RECURRENCE-ID`, with the instant that
+        // names; any other `#` is the `UID`'s own.)
+        let one_of = || other.origin.original.is_some() && other.uid.rsplit_once('#').is_some_and(|(uid, _)| is(uid));
         let dav = of_dav(s, other);
-        !event.uid.is_empty() && ((is(&other.uid) && (dav || invitation.instance.is_none())) || (dav && one_of()))
+        !event.uid.is_empty()
+            && ((matches_uid(s, other, &event.uid, invitation.account) && (dav || invitation.instance.is_none())) || (dav && one_of()))
     };
     let listed = |o: &Occurrence| {
         let other = s.mailbox.event(o.event)?;
@@ -836,7 +933,7 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
     let listed_answer = on_calendar.and_then(|on_calendar| listed_answer(s, on_calendar));
     // One shown from a calendar that is only read (#1072) is not changed by an answer from here:
     // what it lists may be from before, so the note says what the owner answered.
-    let only_shown = on_calendar.is_some_and(|on_calendar| only_read(s, on_calendar)) && !through_server(s, about);
+    let only_shown = on_calendar.is_some_and(|on_calendar| only_read(s, on_calendar)) && !through_server(s, &invitation, about);
     let answer = match (listed_answer, noted) {
         (_, Some((noted, at))) if only_shown => Some((noted, Some(at))),
         (Some(Response::None), _) => None,
@@ -847,8 +944,8 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
     };
     let is_request = invitation.method == "REQUEST";
     let why = if is_request { blocked(s, &invitation, about, event) } else { None };
-    let kept = through_server(s, about);
-    let server_tells = on_calendar_server(s, about);
+    let kept = through_server(s, &invitation, about);
+    let server_tells = on_calendar_server(s, &invitation, about);
     let organizer = on_calendar.and_then(|on_calendar| on_calendar.organizer.as_ref()).or(event.organizer.as_ref());
     let from_organizer = match (message, organizer) {
         (Some(message), Some(organizer)) => {
@@ -1015,13 +1112,17 @@ pub(super) fn respond(s: &mut Session, v: &Value) -> CmdResult {
     // (Another time that is proposed with the answer goes along: `calendar.propose`.)
     let propose = v.get("propose").cloned().unwrap_or(Value::Null);
     // A meeting a server keeps is answered from a message only when it is its organizer's.
-    if about.event().and_then(|id| s.mailbox.event(id)).is_some_and(|have| through_server(s, about) && !from_its_organizer(s, &invitation, have)) {
+    if about
+        .event()
+        .and_then(|id| s.mailbox.event(id))
+        .is_some_and(|have| through_server(s, &invitation, about) && !from_its_organizer(s, &invitation, have))
+    {
         return Err(fail(
             "This invitation has the ID of a meeting on your calendar but isn't from its organizer, so it can't change that meeting. To answer, open the meeting on your calendar and answer there.",
         ));
     }
     let through = match about {
-        About::Event(id) if through_server(s, about) => {
+        About::Event(id) if through_server(s, &invitation, about) => {
             Some((id, json!({"id": id, "response": response, "send": send, "comment": note, "scope": "series", "propose": propose})))
         }
         About::Occurrence(series, day) if on_server(s, series) => Some((
@@ -1107,8 +1208,18 @@ pub(super) fn respond(s: &mut Session, v: &Value) -> CmdResult {
                 Some(have) => have.calendar,
                 None => super::own_calendar_or_new(s)?,
             };
-            // (The copy keeps the instant its `RECURRENCE-ID` names, for when the server shows it.)
-            let origin = Origin { original: invitation.event.origin.original, ..Origin::default() };
+            // (The copy keeps the instant its `RECURRENCE-ID` names, for when the server shows it; of a
+            // whole-day series, midnight UTC of the day, also when the meeting is answered again.)
+            let of_whole_days =
+                with_uid(s, &invitation.event.uid, invitation.account, false).iter().any(|event| event.recurrence.is_some() && event.all_day);
+            let original = match about {
+                About::Occurrence(series, day) if s.mailbox.event(series).is_some_and(|series| series.all_day) => {
+                    Some(DateTime::at_midnight(day).to_timestamp(0))
+                }
+                About::Event(id) if of_whole_days => s.mailbox.event(id).and_then(|have| have.origin.original).or(invitation.event.origin.original),
+                _ => invitation.event.origin.original,
+            };
+            let origin = Origin { original, ..Origin::default() };
             let mut event = Event { id: found.unwrap_or(0), calendar, origin, uid: invitation.own_uid(), ..invitation.event.clone() };
             // The owner's answer, in the list of people (where the owner is, or is added).
             let me = |who: &Attendee| who.address.email.trim().eq_ignore_ascii_case(owner.email.trim());
@@ -1282,11 +1393,14 @@ pub(super) fn forward_message(s: &Session, event: &Event, to: &[Address], note: 
     let series = item(event);
     // (Such a day is an event whose uid is the series', `#` and its `RECURRENCE-ID`, with the instant
     // that names. One with only the uid may be anything, and stays here; so does one that names
-    // another organizer: it is of another meeting, as the import has it.)
-    let nobody = |event: &Event| event.organizer.as_ref().is_none_or(|who| who.email.trim().is_empty());
+    // another organizer, or none when the series has one: it is of another meeting, as the import has
+    // it. The reader gives a changed day that names nobody its series' organizer.)
+    let resource = |event: &Event| if event.origin.series.is_empty() { event.origin.id.clone() } else { event.origin.series.clone() };
     let of = |other: &&Event| {
         let day = || other.origin.original.is_some() && other.uid.rsplit_once('#').is_some_and(|(uid, _)| uid == event.uid);
-        other.calendar == event.calendar && (event.private || !other.private) && day() && (nobody(other) || same_organizer(event, other))
+        // (A calendar server keeps a series and its changed days in one resource.)
+        let together = other.calendar == event.calendar && resource(other) == resource(event);
+        together && (event.private || !other.private) && day() && same_organizer(event, other)
     };
     let most = crate::cmd::dav_sync::MAX_PER_RESOURCE;
     let changed: Vec<Event> = if event.recurrence.is_some() && !event.uid.is_empty() {
@@ -1300,7 +1414,7 @@ pub(super) fn forward_message(s: &Session, event: &Event, to: &[Address], note: 
     }
     let now = s.now();
     // (With its times as the item has them: in its own zone, or the one the calendar is shown in.)
-    let ics = mailcraft_ical::write_series(&series, &changed, &WriteOptions { method: "PUBLISH".into(), now }, Some(s.zone()));
+    let ics = mailcraft_ical::write_series(&series, &changed, &WriteOptions { method: "PUBLISH".into(), now }, Some(s.zone()), &remote::offset_of(s));
     let title: String = event.title.chars().filter(|c| !c.is_control()).take(200).collect();
     let twelve = s.dated().conventions.twelve_hour; // text for recipients: the language's clock, not the owner's display choice
     let when = if event.all_day {
@@ -1358,7 +1472,7 @@ fn remove_cancelled(s: &mut Session, v: &Value) -> CmdResult {
     }
     let kept = remote::keeper(&s.mailbox, &before.origin).is_some();
     if kept {
-        remote::writable_now(s, before.calendar)?;
+        remote::writable(&s.mailbox, before.calendar)?;
     }
     match about {
         // One day of a series: the series no longer has it.
@@ -1373,8 +1487,7 @@ fn remove_cancelled(s: &mut Session, v: &Value) -> CmdResult {
         }
         _ => {
             s.mailbox.remove_event(id)?;
-            let sent = crate::cmd::dav_sync::as_sent(s, before.id);
-            remote::note_deleted(&mut s.mailbox, &before, sent)?;
+            remote::note_deleted(&mut s.mailbox, &before)?;
             if s.sel.event == Some(id) {
                 (s.sel.event, s.sel.event_day) = (None, None);
             }

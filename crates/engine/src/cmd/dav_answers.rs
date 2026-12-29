@@ -16,7 +16,7 @@
 //! version it was made on says that it never arrived. Anything else gives it up: the meeting shows
 //! as the server has it, and the owner is told.
 
-use mailcraft_ical::AnswerError;
+use mailcraft_ical::{AnswerError, Answered};
 use mailcraft_model::dav_down::MAX_READ;
 use mailcraft_model::remote::{EventChange, EventChangeKind, MAX_EVENT_OPS};
 use mailcraft_model::{DavAsk, DavAskCollection, DavDownload, DavProblem, DavPutOver, DavReadState, DavUpdate, Event, Id, Mailbox, Response};
@@ -89,6 +89,13 @@ pub fn changed_days(mailbox: &Mailbox, e: &Event) -> bool {
     !href.is_empty() && mailbox.events.values().any(|o| day(o))
 }
 
+/// Whether the calendar server's copy `e` of a meeting is from before the organizer changed it for the
+/// `sequence`th time: a server elsewhere than the mail may never hear of an update that was mailed,
+/// and an answer in its document would be one to the meeting as it was (RFC 5546 section 2.1.4).
+pub fn older_than(s: &Session, e: &Event, sequence: u32) -> bool {
+    ready(s, e).is_ok_and(|place| place.said.sequence < sequence)
+}
+
 /// The titles of the meetings whose answers go with the calendar server of `account` that has
 /// `collections`: not sent yet, or sent and not seen there.
 pub(super) fn unsettled(mailbox: &Mailbox, account: Id, collections: &[String]) -> Vec<String> {
@@ -103,7 +110,7 @@ struct Place {
     /// The changed day of a series it is (`RECURRENCE-ID`), or none.
     day: Option<String>,
     /// What the owner has answered there.
-    said: Response,
+    said: Answered,
 }
 
 /// Where the owner's answer to `e` is in `doc`, its server's document.
@@ -134,6 +141,7 @@ fn ready(s: &Session, e: &Event) -> Result<Place, CmdError> {
         remote::writable(mailbox, e.calendar)?;
     }
     if !schedules {
+        // (Nor when the calendar's owner has other addresses there: it would tell nobody.)
         return Err(words(AnswerError::NotSentByServer));
     }
     let unread = || fail("This meeting hasn't been read whole from the calendar server yet. Let Send/Receive finish, then answer it.");
@@ -141,7 +149,8 @@ fn ready(s: &Session, e: &Event) -> Result<Place, CmdError> {
     if !e.origin.change_key.starts_with('"') {
         return Err(unread());
     }
-    let doc = s.path.as_deref().and_then(|file| raw::read(file, e.origin.account, resource_of(&e.origin.id))).ok_or_else(unread)?;
+    let doc =
+        s.path.as_deref().and_then(|file| raw::read(file, e.origin.account, resource_of(&e.origin.id), &e.origin.change_key)).ok_or_else(unread)?;
     place(doc, account.email.trim(), e).map_err(words)
 }
 
@@ -209,7 +218,7 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
     let event = s.mailbox.event_mut(e.id)?;
     *event = Event { id: e.id, ..before.clone() };
     // (What the server has already is no answer to send: the organizer would hear nothing.)
-    if place.said == response {
+    if place.said.response == response {
         return Ok(json!({"id": e.id, "response": response, "sent": false}));
     }
     mailcraft_ical::answer(&place.doc, &place.me, place.day.as_deref(), response).map_err(words)?;
@@ -379,7 +388,7 @@ pub(super) fn settle(s: &mut Session, account: Id, download: &DavDownload, took:
         if !matches!(seen, Look::Nothing(false)) {
             (c.unread, c.unread_at, c.unread_for) = (0, None, 0);
         }
-        let mut never_read = false;
+        let (mut never_read, mut undelivered) = (false, false);
         // (While the answer is out, `retry_at` is when it may next count as not seen. One further
         // off was noted by a clock that was ahead.)
         let not_seen = |failures: &mut u32, next: &mut i64| {
@@ -392,7 +401,9 @@ pub(super) fn settle(s: &mut Session, account: Id, download: &DavDownload, took:
             (Some(DavPutOver::Done), Look::Gone) => Fate::Through,
             (_, Look::Gone) => Fate::Lost,
             (out, Look::Here { etag, raw }) => {
-                let said = base.and_then(|base| place(raw.to_string(), &me, base).ok()).map(|place| place.said);
+                let there = base.and_then(|base| place(raw.to_string(), &me, base).ok());
+                undelivered = there.as_ref().is_some_and(|place| place.said.undelivered);
+                let said = there.map(|place| place.said.response);
                 let same = !etag.is_empty() && base.is_some_and(|base| base.origin.change_key == etag);
                 match out {
                     _ if said == Some(c.response) => Fate::Through,
@@ -443,6 +454,8 @@ pub(super) fn settle(s: &mut Session, account: Id, download: &DavDownload, took:
                 }
                 continue;
             }
+            // (The server has it, and says that the organizer can't be told by it.)
+            Fate::Through if undelivered => took.undelivered.push(base.map(|b| b.title.clone()).unwrap_or_default()),
             Fate::Through => took.sent = took.sent.saturating_add(1),
             Fate::Lost => {
                 if let Some(base) = base

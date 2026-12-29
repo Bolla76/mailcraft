@@ -65,10 +65,82 @@ fn a_calendars_server_is_asked_whether_it_sends_answers_and_is_never_taken_to() 
         assert_eq!(asked, vec!["/dav/cal/owner/work/".to_string()]);
         assert!(s.violations().is_empty());
     }
+    // An address book is asked nothing of the kind.
+    let s = server(true);
+    s.add_address_book("people", "People", false);
+    let homes = vec![format!("{ORIGIN}/dav/card/owner/")];
+    let out = go(&s, &DavAsk { contacts: true, homes, ..ask(true) });
+    assert_eq!(schedules(&out, "People"), None);
+    assert!(s.seen().iter().all(|r| r.method != "OPTIONS"));
     // Without a new listing nothing is asked again.
     let s = server(true);
     go(&s, &ask(false));
     assert!(s.seen().iter().all(|r| r.method != "OPTIONS"));
+}
+
+/// A server sends an answer only for an address of the principal the calendar belongs to (RFC 6638
+/// section 3.1): with another one it would keep the document and tell nobody, so it is not said to
+/// schedule for the owner there.
+#[test]
+fn a_calendar_whose_owner_has_another_address_there_sends_no_answers_of_ours() {
+    let s = server(true);
+    s.set_addresses(&["me@cal.example", "OWNER@example.org"]);
+    assert_eq!(schedules(&go(&s, &ask(true)), "Work"), Some(true), "one of several, however written");
+    for addresses in [&["me@cal.example"][..], &[]] {
+        let s = server(true);
+        s.set_addresses(addresses);
+        assert_eq!(schedules(&go(&s, &ask(true)), "Work"), Some(false), "{addresses:?}");
+    }
+    // A colleague's calendar, which the owner may write to, among the owner's.
+    let s = server(true);
+    s.add_calendar("cy", "Cy", false);
+    s.add_calendar("more", "More", false);
+    s.set_colleagues("cy");
+    let out = go(&s, &ask(true));
+    assert_eq!(["Work", "Cy", "More"].map(|name| schedules(&out, name)), [Some(true), Some(false), Some(true)]);
+    let asked = |path: &str| s.seen().iter().filter(|r| r.path == path && r.method == "PROPFIND").count();
+    assert_eq!(asked("/dav/principals/owner/"), 1, "once for all its calendars");
+    assert!(s.violations().is_empty());
+}
+
+/// The calendar's owner is on another server, or the server doesn't say who it is or which addresses
+/// it has: no answer is given to it, and nothing goes to the other server.
+#[test]
+fn an_owner_the_server_hides_or_puts_elsewhere_is_nobody_to_answer_for() {
+    struct Says<'a>(&'a StandIn, &'a str, Option<(u16, &'a str)>, Cell<usize>);
+    impl HttpExchange for Says<'_> {
+        fn exchange(&self, request: &HttpRequest) -> Result<HttpResponse, TransportError> {
+            assert!(request.url().starts_with(ORIGIN), "never to another server: {}", request.url());
+            let answer = self.0.exchange(request)?;
+            if request.field("authorization").is_none() || !String::from_utf8_lossy(request.body()).contains(self.1) {
+                return Ok(answer);
+            }
+            self.3.set(self.3.get() + 1);
+            let Some((code, prop)) = self.2 else { return Err(TransportError::Failed) };
+            let path = request.url().trim_start_matches(ORIGIN);
+            let body = format!(
+                "<d:multistatus xmlns:d=\"DAV:\" xmlns:c=\"urn:ietf:params:xml:ns:caldav\"><d:response><d:href>{path}</d:href><d:propstat><d:prop>{prop}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>"
+            );
+            Ok(HttpResponse::new(code, body.into_bytes()).with_field("content-type", "application/xml"))
+        }
+    }
+    let elsewhere = "<d:owner><d:href>https://evil.example.net/p/</d:href></d:owner>";
+    let principal = "<c:calendar-user-address-set><d:href>/dav/principals/owner/</d:href><d:href>urn:uuid:1</d:href></c:calendar-user-address-set>";
+    for (of, with, said) in [
+        ("<d:owner/>", Some((207, elsewhere)), Some(false)),
+        ("<d:owner/>", Some((207, "")), Some(false)),
+        ("<d:owner/>", Some((403, "")), Some(false)),
+        ("<d:owner/>", Some((500, "")), None),
+        ("<d:owner/>", None, None),
+        ("calendar-user-address-set", Some((207, principal)), Some(false)),
+        ("calendar-user-address-set", Some((404, "")), Some(false)),
+        ("calendar-user-address-set", Some((503, "")), None),
+    ] {
+        let s = server(true);
+        let x = Says(&s, of, with, Cell::new(0));
+        let out = go(&x, &ask(true));
+        assert_eq!((schedules(&out, "Work"), out.problem, x.3.get() > 0), (said, DavProblem::None, true), "{of} {with:?}");
+    }
 }
 
 /// A first read that takes several runs: the question is asked in the first all the same, since the

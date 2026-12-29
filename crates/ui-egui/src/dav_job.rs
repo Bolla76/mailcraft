@@ -30,6 +30,7 @@ use std::collections::hash_map::RandomState;
 use std::hash::BuildHasher;
 use std::sync::mpsc::Receiver;
 
+use mailcraft_engine::sync_driver::SignInFor;
 use mailcraft_model::{DavAsk, DavDownload, DavProblem, Id};
 use serde_json::{Value, json};
 
@@ -41,11 +42,19 @@ const LONGEST: f64 = 900_000.0;
 /// How long until the next job while an account has more than one run brings (milliseconds), and
 /// for how many such runs in a row: what an account's calendars hold here at most comes in fewer,
 /// and a server that has something new every time is then read in its turn.
+/// And how long a contact changed here waits before it goes up: the next edit of the same one often
+/// follows at once.
 const SOON: f64 = 5_000.0;
 const MOST_SOON: u32 = 100;
 /// How long a server that refused the passwords it was given is left alone (milliseconds), unless
 /// the account has others by then.
 const REFUSED_FOR: f64 = 4.0 * 3_600_000.0;
+
+/// How long an account that came to trouble `failing` times in a row is left alone, when its
+/// server asked for `wait` (milliseconds).
+pub(crate) fn backoff(failing: u32, wait: f64) -> f64 {
+    wait.max((EVERY * 2f64.powi(i32::try_from(failing).unwrap_or(10).min(10))).min(LONGEST))
+}
 
 /// What the host is to do: ask the server of one account, with these passwords (by origin).
 pub struct DavJob {
@@ -76,8 +85,8 @@ pub(crate) struct DavSync {
     job: Option<(Id, Receiver<DavDone>)>,
     /// When the next job may start (milliseconds), whichever account it is for.
     pub(crate) next: f64,
-    /// While an account has more to come, jobs for it come before the next that any account may
-    /// have: when that one is due. (`next` at 0, for what the owner just set, is for any.)
+    /// While an account has more to come (of its calendars, or of its contacts), jobs for that come
+    /// before the next that any account may have: when that one is due. (`next` at 0, for what the owner just set, is for any.)
     pub(crate) turn: f64,
     /// For each account: jobs in a row that came to trouble, and when it may be asked again
     /// (milliseconds). One account's trouble holds up that account alone.
@@ -93,12 +102,13 @@ pub(crate) struct DavSync {
     /// (nothing is sent again, so no lockout) until it has other passwords or settings, or for
     /// [`REFUSED_FOR`].
     pub(crate) refused: HashMap<Id, (u64, f64)>,
-    /// For each account whose last job needed a password it wasn't given: such a hash of what it was
-    /// given. Its back-off ends as soon as the account has other passwords.
-    needed: HashMap<Id, u64>,
-    /// For each account whose last job brought something and stopped at its limits: how many in a
-    /// row did.
-    more: HashMap<Id, u32>,
+    /// For each account whose last job (of its contacts, when `true`) needed a password it wasn't
+    /// given: such a hash of what it was given. Its back-off ends as soon as the account has other
+    /// passwords.
+    needed: HashMap<(Id, bool), u64>,
+    /// For each account whose last job (of its contacts, when `true`) brought something and stopped
+    /// at its limits: how many in a row did.
+    more: HashMap<(Id, bool), u32>,
     /// The key of those hashes: this window's own, never written anywhere.
     key: RandomState,
     /// The settings the job in flight was asked under ([`mailcraft_model::DavServer::identity`]).
@@ -120,6 +130,8 @@ pub(crate) struct DavSync {
     /// their settings then: said once while runs keep finding it so, again after a run that
     /// didn't or once the settings were put away or changed.
     pub(crate) full_said: HashMap<Id, u64>,
+    /// The contacts' turn (`dav_contacts_job.rs`).
+    pub(crate) contacts: crate::dav_contacts_job::ContactsTurn,
     /// The reads of the store for the passwords the jobs need (`dav_secret_read.rs`).
     pub(crate) secrets: crate::dav_secret_read::DavSecretRead,
 }
@@ -144,7 +156,7 @@ impl MailApp {
         if a.mail_secret_never_to_dav() {
             return None;
         }
-        self.passwords.get(&account).cloned().or_else(|| self.remembered("password", account)).filter(|p| !p.is_empty())
+        self.passwords.get(&account).cloned().or_else(|| self.remembered("password", account)).filter(|p| !p.is_empty()).map(|p| p.to_string())
     }
 
     /// The password of the servers' own the account has for `origin`, held this session or
@@ -155,9 +167,14 @@ impl MailApp {
 }
 
 impl DavSync {
+    /// Whether more of the account's calendars (or its `contacts`) is to come soon.
+    pub(crate) fn arriving(&self, account: Id, contacts: bool) -> bool {
+        self.more.get(&(account, contacts)).is_some_and(|runs| *runs <= MOST_SOON)
+    }
+
     /// A keyed hash of the passwords a job was given (by origin) and the settings it was asked
     /// under: what is kept of a refusal, instead of the passwords.
-    fn mark(&self, identity: &str, passwords: &HashMap<String, (String, bool)>) -> u64 {
+    pub(crate) fn mark(&self, identity: &str, passwords: &HashMap<String, (String, bool)>) -> u64 {
         let mut sorted: Vec<(&String, &String)> = passwords.iter().map(|(o, (p, _))| (o, p)).collect();
         sorted.sort();
         self.key.hash_one((identity, sorted))
@@ -181,10 +198,10 @@ impl MailApp {
             return None;
         }
         if let Some(held) = self.dav_passwords.get(&(account, origin.to_string())) {
-            return Some((held.clone(), false));
+            return Some((held.to_string(), false));
         }
         if let Some(stored) = Self::dav_secret_key(a, origin).and_then(|key| self.secret_cache.get(&key).cloned()) {
-            return Some((stored, false));
+            return Some((stored.to_string(), false));
         }
         // (Never an Exchange server account's: its servers always want their own, #1971.)
         if a.dav_may_use_mail_password(origin) {
@@ -220,7 +237,7 @@ impl MailApp {
         if self.dav_forget_pending(&key) || password.is_empty() {
             return false;
         }
-        self.dav_passwords.insert((account, origin.to_string()), password.to_string());
+        self.dav_passwords.insert((account, origin.to_string()), password.into());
         true
     }
 
@@ -247,6 +264,7 @@ impl MailApp {
             let own = self.session.mailbox.account(id).is_some_and(|a| a.dav_own_password());
             if self.dav.settings.insert(id, (generation, own)).is_some_and(|was| was != (generation, own)) {
                 self.dav.trouble.remove(&id);
+                self.dav_contacts_afresh(id);
                 if self.dav.shown.get(&id) != Some(&DavProblem::WrongPassword) {
                     self.dav.shown.remove(&id);
                 }
@@ -258,8 +276,8 @@ impl MailApp {
                 Ok(done) => done,
                 Err(std::sync::mpsc::TryRecvError::Empty) => return,
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
-                    let generation = self.dav.sent_generation;
-                    DavDone { download: DavDownload { account, generation, problem: DavProblem::Unreachable, ..Default::default() } }
+                    let (contacts, generation) = (self.dav.contacts.last, self.dav.sent_generation);
+                    DavDone { download: DavDownload { account, contacts, generation, problem: DavProblem::Unreachable, ..Default::default() } }
                 }
             };
             self.dav.job = None;
@@ -267,6 +285,15 @@ impl MailApp {
             return;
         }
         let now = now_ms();
+        // A contact changed here goes up soon after, not at the next read.
+        if self.dav.next > now + SOON {
+            let held: Vec<Id> = self.dav.refused.keys().chain(self.dav.contacts.refused.keys()).copied().collect();
+            let waiting = self.dav_sign_in_waits();
+            let failing = self.dav.contacts.trouble.iter().filter(|(_, (_, next))| now < *next).map(|(id, _)| *id);
+            if self.dav_contacts_due(&held.into_iter().chain(failing).chain(waiting).collect::<Vec<Id>>()) {
+                self.dav.next = now + SOON;
+            }
+        }
         // (While the credential store's read is out, a password it holds isn't here yet: a job
         // now would end in `NeedsPassword` for nothing and tell the owner so. It waits.)
         if now < self.dav.next
@@ -291,26 +318,15 @@ impl MailApp {
         let ids: Vec<Id> = self.session.mailbox.accounts.iter().filter(|a| a.dav.is_some()).map(|a| a.id).collect();
         let mut skip: Vec<Id> = Vec::new();
         for id in ids {
-            if between && !self.dav.more.get(&id).is_some_and(|runs| *runs <= MOST_SOON) {
-                skip.push(id);
-                continue;
+            let refused = self.dav_still_refused(id, self.dav.refused.get(&id).copied(), now);
+            if !refused {
+                self.dav.refused.remove(&id);
             }
-            let given = |needed: &u64| self.dav.mark(&self.dav_identity(id), &self.dav_passwords_of(id)) != *needed;
-            if self.dav.trouble.get(&id).is_some_and(|(_, next)| now < *next) && !self.dav.needed.get(&id).is_some_and(given) {
+            if refused || self.dav_waits(id, false, now) || (between && !self.dav.arriving(id, false)) {
                 skip.push(id);
-                continue;
-            }
-            if let Some((refused, at)) = self.dav.refused.get(&id).copied() {
-                let current = self.dav.mark(&self.dav_identity(id), &self.dav_passwords_of(id));
-                if now < at + REFUSED_FOR && current == refused {
-                    skip.push(id);
-                } else {
-                    self.dav.refused.remove(&id);
-                }
             }
         }
-        let Ok(asked) = self.session.run("sync.davRequest", &json!({"skip": skip})) else { return };
-        let Some(ask) = asked.get("ask").and_then(|a| serde_json::from_value::<DavAsk>(a.clone()).ok()) else { return };
+        let Some(ask) = self.next_dav_ask(&skip, now, between) else { return };
         let account = ask.account;
         let sent = self.dav_passwords_of(account);
         let passwords: HashMap<String, String> = sent.iter().map(|(o, (p, _))| (o.clone(), p.clone())).collect();
@@ -323,8 +339,47 @@ impl MailApp {
         self.dav.job = Some((account, receive));
     }
 
+    /// How long until [`dav_tick`](Self::dav_tick) has something to start: an idle window is to be
+    /// woken then. `None` when it has nothing to do.
+    pub(crate) fn dav_due_in(&self) -> Option<std::time::Duration> {
+        let any = self.session.mailbox.accounts.iter().any(|a| a.dav.is_some());
+        // (An answer wakes it; a job whose thread died doesn't, and is looked after then.)
+        if self.session.dav_enabled && self.dav.job.is_some() {
+            return Some(std::time::Duration::from_secs(60));
+        }
+        if !self.session.dav_enabled || !any || self.services.dav.is_none() || self.offline() {
+            return None;
+        }
+        // (At least a second: what it waits for may be something else than the clock.)
+        Some(std::time::Duration::from_secs_f64(((self.dav.next - now_ms()) / 1000.0).clamp(1.0, 60.0)))
+    }
+
+    /// The accounts whose calendars or contacts would go with the mail password while the mail server
+    /// says a no that may be to it, or hasn't been shown it yet: it isn't shown for them either (#2804).
+    pub(crate) fn dav_sign_in_waits(&self) -> Vec<Id> {
+        let accounts = self.session.mailbox.accounts.iter().filter(|a| a.dav.is_some()).map(|a| a.id);
+        accounts
+            .filter(|id| !self.session.may_sign_in(*id, SignInFor::Calendars) && self.dav_passwords_of(*id).values().any(|(_, mail)| *mail))
+            .collect()
+    }
+
+    /// Whether the account's calendars (or its `contacts`) wait out a back-off, and no password has
+    /// come since for one they needed.
+    pub(crate) fn dav_waits(&self, account: Id, contacts: bool, now: f64) -> bool {
+        let trouble = if contacts { &self.dav.contacts.trouble } else { &self.dav.trouble };
+        let given = |needed: &u64| self.dav.mark(&self.dav_identity(account), &self.dav_passwords_of(account)) != *needed;
+        trouble.get(&account).is_some_and(|(_, next)| now < *next) && !self.dav.needed.get(&(account, contacts)).is_some_and(given)
+    }
+
+    /// Whether what a server of the account `refused` (a mark of it, and when) is what it would be
+    /// given now, and not long ago.
+    pub(crate) fn dav_still_refused(&self, account: Id, refused: Option<(u64, f64)>, now: f64) -> bool {
+        refused
+            .is_some_and(|(mark, at)| now < at + REFUSED_FOR && self.dav.mark(&self.dav_identity(account), &self.dav_passwords_of(account)) == mark)
+    }
+
     /// What each origin of the account's homes would be given now, and whether it is the mail password.
-    fn dav_passwords_of(&self, account: Id) -> HashMap<String, (String, bool)> {
+    pub(crate) fn dav_passwords_of(&self, account: Id) -> HashMap<String, (String, bool)> {
         let mut passwords = HashMap::new();
         if let Some(server) = self.session.mailbox.account(account).and_then(|a| a.dav.as_ref()) {
             for origin in server.home_origins() {
@@ -337,13 +392,15 @@ impl MailApp {
     }
 
     /// The settings the account's calendars are read under now, or none.
-    fn dav_identity(&self, account: Id) -> String {
+    pub(crate) fn dav_identity(&self, account: Id) -> String {
         self.session.mailbox.account(account).and_then(|a| a.dav.as_ref().map(|d| d.identity(&a.email))).unwrap_or_default()
     }
 
     fn take_in_dav(&mut self, done: DavDone) {
         let download = done.download;
         let (account, mut problem, mut signed_in) = (download.account, download.problem, download.signed_in.clone());
+        let contacts = download.contacts;
+        let wrote = !download.written.is_empty();
         let refusing = download.refused.clone();
         let brought = download.collections.iter().any(|c| !c.changes.is_empty());
         let sent = std::mem::take(&mut self.dav.sent);
@@ -351,13 +408,15 @@ impl MailApp {
         // A job asked under settings that have changed since (another user name, server or
         // certificate) says nothing of the account as it is now: none of it is taken in, no
         // password it carried is held, and no trouble is counted. So for one asked before the
-        // settings were put away or changed, even when they are as they were again. (After an undo, what the
-        // server did still counts: the engine says.)
+        // settings were put away or changed, even when they are as they were again.
         let generation = self.session.dav_generation.get(&account).copied().unwrap_or(0);
-        let wanted = mailcraft_engine::cmd::dav_sync::takes_answer(&self.session, &download);
         let own_now = self.session.mailbox.account(account).is_some_and(|a| a.dav_own_password());
         let sent_own = std::mem::take(&mut self.dav.sent_own);
-        if sent_under != self.dav_identity(account) || !wanted || sent_own != own_now {
+        if sent_under != self.dav_identity(account) || download.generation != generation || sent_own != own_now {
+            // (It read nothing here: the contacts are due as they were before it.)
+            if contacts {
+                self.session.dav_contacts.ask_again(account);
+            }
             return;
         }
         let applied = match self.session.run("sync.applyDav", &json!({"result": download})) {
@@ -406,29 +465,32 @@ impl MailApp {
         // A password the server took is held for the session (the one that was sent, not what
         // would be found now), and remembered when the owner lets it be, unless it is the mail
         // password: that one is looked up at every job, by the rule as it stands.
-        for origin in &signed_in {
+        // (Not one a later request was refused with, nor one the owner has replaced since.)
+        for origin in signed_in.iter().filter(|origin| !refusing.contains(origin)) {
             if let Some((password, false)) = sent.get(origin)
+                && self.dav_own_password_at_hand(account, origin).is_none_or(|now| now == *password)
                 && self.hold_dav_password(account, origin, password)
             {
                 self.remember_dav_password(account, origin, password);
             }
         }
         let now = now_ms();
-        self.dav.needed.remove(&account);
+        self.dav.needed.remove(&(account, contacts));
         if problem == DavProblem::NeedsPassword {
             let mark = self.dav.mark(&sent_under, &sent);
-            self.dav.needed.insert(account, mark);
+            self.dav.needed.insert((account, contacts), mark);
         }
         if problem == DavProblem::WrongPassword {
             // Not held, not sent again (at every back-off: a lockout) until the owner gives
             // another, or for hours (a password changed on the server, a mistaken refusal). Only
-            // what a server was sent and refused: one that took its password, or that the job never
-            // came to, keeps it, and one the owner gave while the job was out hasn't been tried yet.
-            let refused = |origin: &str, password: &str| {
-                refusing.iter().any(|o| o == origin)
-                    && !signed_in.iter().any(|taken| taken == origin)
-                    && sent.get(origin).is_some_and(|(sent, _)| sent == password)
-            };
+            // what a server was sent and refused: one that took its password and never refused it, or
+            // that the job never came to, keeps it, and one the owner gave while the job was out hasn't been tried yet.
+            // (What each would be given now, before what was refused goes.)
+            let now_given = self.dav_passwords_of(account);
+            let newer = |origin: &String| now_given.get(origin).is_some_and(|(now, _)| sent.get(origin).is_some_and(|(sent, _)| sent != now));
+            let replaced = !refusing.is_empty() && refusing.iter().all(newer);
+            let refused =
+                |origin: &str, password: &str| refusing.iter().any(|o| o == origin) && sent.get(origin).is_some_and(|(sent, _)| sent == password);
             self.dav_passwords.retain(|(held, origin), password| *held != account || !refused(origin, password));
             // A remembered one that was refused isn't offered again, this session or the next: it
             // goes from the store too, so a server that counts failed sign-ins isn't tried with it
@@ -451,22 +513,54 @@ impl MailApp {
             }
             self.forget_refused_dav_entries(refused_kept);
             let mark = self.dav.mark(&sent_under, &sent);
-            self.dav.refused.insert(account, (mark, now));
+            // (The other of the two is held up as well where it would give its password to the same server.)
+            if contacts || self.dav_shares_refusal(account, &refusing) {
+                self.dav.contacts.refused.insert(account, (mark, now));
+            }
+            if !contacts || self.dav_shares_refusal(account, &refusing) {
+                self.dav.refused.insert(account, (mark, now));
+            }
+            // The owner has given others since for all that were refused: those are tried at the next
+            // turn, with no back-off, and nothing is said of them.
+            if replaced {
+                problem = DavProblem::None;
+                if contacts {
+                    self.session.dav_contacts.ask_again(account);
+                }
+            }
+        }
+        let wait = applied.get("wait").and_then(Value::as_f64).unwrap_or(0.0) * 1000.0;
+        self.say_dav_messages(&applied);
+        // What is left comes soon (but for trouble, which holds up the other of the two as well
+        // where they share a server).
+        // A job that sent changes read nothing: what was to come still is.
+        let was = self.dav.more.remove(&(account, contacts));
+        if problem == DavProblem::Limits && brought {
+            self.dav.more.insert((account, contacts), was.unwrap_or(0).saturating_add(1));
+        } else if let Some(runs) = was.filter(|_| wrote && matches!(problem, DavProblem::None | DavProblem::Limits)) {
+            self.dav.more.insert((account, contacts), runs);
+        } else if !matches!(problem, DavProblem::None | DavProblem::Limits | DavProblem::CutShort | DavProblem::Full | DavProblem::ServerErrors)
+            && if problem == DavProblem::WrongPassword { self.dav_shares_refusal(account, &refusing) } else { !self.dav_contacts_apart(account) }
+        {
+            self.dav.more.remove(&(account, !contacts));
+        }
+        let mailbox = &self.session.mailbox;
+        self.dav.more.retain(|(id, contacts), _| {
+            mailbox
+                .account(*id)
+                .is_some_and(|a| if *contacts { a.contacts_in_dav() } else { a.dav.as_ref().is_some_and(|d| !d.calendar_homes.is_empty()) })
+        });
+        if self.dav.more.values().any(|runs| *runs <= MOST_SOON) {
+            self.dav.turn = self.dav.next;
+            self.dav.next = self.dav.turn.min(now + SOON);
+        }
+        if contacts {
+            self.note_dav_contacts(account, problem, wait, now);
+            return;
         }
         // That the account is full is said again once a run finds room (or the settings change).
         if problem != DavProblem::Full {
             self.dav.full_said.remove(&account);
-        }
-        // What is left comes soon.
-        let runs = self.dav.more.remove(&account).unwrap_or(0).saturating_add(1);
-        if problem == DavProblem::Limits && brought {
-            self.dav.more.insert(account, runs);
-        }
-        let mailbox = &self.session.mailbox;
-        self.dav.more.retain(|id, _| mailbox.account(*id).is_some_and(|a| a.dav.is_some()));
-        if self.dav.more.values().any(|runs| *runs <= MOST_SOON) {
-            self.dav.turn = self.dav.next;
-            self.dav.next = self.dav.turn.min(now + SOON);
         }
         // (A run that stopped at its limits did what it could, and goes on at the next. So does
         // one that found the account full or met errors of the server's: held up, every other
@@ -475,13 +569,11 @@ impl MailApp {
             self.dav.trouble.remove(&account);
             self.dav.shown.remove(&account);
         } else {
-            if matches!(problem, DavProblem::Full | DavProblem::ServerErrors) {
+            if matches!(problem, DavProblem::CutShort | DavProblem::Full | DavProblem::ServerErrors) {
                 self.dav.trouble.remove(&account);
             } else {
                 let failing = self.dav.trouble.get(&account).map_or(0, |(n, _)| *n).saturating_add(1);
-                let wait = applied.get("wait").and_then(Value::as_f64).unwrap_or(0.0) * 1000.0;
-                let backoff = (EVERY * 2f64.powi(i32::try_from(failing).unwrap_or(10).min(10))).min(LONGEST);
-                self.dav.trouble.insert(account, (failing, now + wait.max(backoff)));
+                self.dav.trouble.insert(account, (failing, now + backoff(failing, wait)));
             }
             // Said to the owner once for each account and kind of trouble, naming the account as
             // the folder pane does (nothing of the server, nor the name that signs in). That it
@@ -491,12 +583,7 @@ impl MailApp {
                 _ => self.dav.shown.insert(account, problem) != Some(problem),
             };
             if new {
-                let name = self
-                    .session
-                    .mailbox
-                    .account(account)
-                    .map(|a| if a.name.trim().is_empty() { a.email.trim().to_string() } else { a.name.trim().to_string() })
-                    .unwrap_or_default();
+                let name = self.session.mailbox.account(account).map(|a| a.shown_name(200)).unwrap_or_default();
                 let said = match problem {
                     DavProblem::WrongPassword | DavProblem::NeedsPassword | DavProblem::UnsupportedSignIn => {
                         Some(tl!("The calendar server of {account} wouldn't sign in. MailCraft will try again later, or when the password changes."))
@@ -510,6 +597,9 @@ impl MailApp {
                     DavProblem::ServerErrors => Some(tl!(
                         "The calendar server of {account} answered with errors, so some events may be out of date. MailCraft will try again later."
                     )),
+                    DavProblem::CutShort => {
+                        Some(tl!("The calendar server of {account} gives only part of a calendar at a time: some of its events are missing here."))
+                    }
                     DavProblem::Full => {
                         Some(tl!("MailCraft holds as much from the calendar server of {account} as it can: some calendars or events were left out."))
                     }

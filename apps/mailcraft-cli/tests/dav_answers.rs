@@ -145,6 +145,32 @@ fn a_server_that_doesnt_schedule_is_never_given_an_answer() {
     assert_eq!(rig.puts(), 0);
 }
 
+/// The calendar's owner has another address on the server than the account's mail: the server would
+/// keep the document and tell nobody, so nothing is put there and the owner is told why.
+#[test]
+fn a_server_that_schedules_for_another_address_is_never_given_an_answer() {
+    let mut rig = Rig::new("address", true);
+    rig.server.set_addresses(&["me@cal.example"]);
+    rig.s.clock.now = rig.s.clock.now.map(|now| now + 7_200);
+    rig.run();
+    assert!(rig.answer("accept").unwrap_err().contains("doesn't send your answer"));
+    rig.run();
+    assert_eq!((rig.puts(), rig.server.replies(), rig.shown()), (0, vec![], Response::None));
+}
+
+#[test]
+fn an_answer_the_server_couldnt_deliver_is_said_and_not_sent_again() {
+    let mut rig = Rig::new("undelivered", true);
+    rig.server.set_schedule_status(Some("5.1"));
+    rig.answer("accept").unwrap();
+    let took = rig.run();
+    assert_eq!((took["undelivered"].clone(), took["unanswered"].clone(), took["sent"].clone()), (json!(["Plan"]), json!([]), json!(0)));
+    for _ in 0..3 {
+        assert_eq!(rig.run()["undelivered"], json!([]), "said once");
+    }
+    assert_eq!((rig.puts(), rig.shown()), (1, Response::Accepted));
+}
+
 #[test]
 fn an_answer_whose_word_was_lost_isnt_sent_twice() {
     let mut rig = Rig::new("lost", true);

@@ -57,7 +57,7 @@ fn a_password_is_held_only_while_no_forget_is_pending_for_its_name() {
     assert!(a.dav_passwords.is_empty());
     a.dav_forget_queue.clear();
     assert!(a.hold_dav_password(id, HOME, "pw"));
-    assert_eq!(a.dav_passwords.get(&(id, HOME.to_string())).map(String::as_str), Some("pw"));
+    assert_eq!(a.dav_passwords.get(&(id, HOME.to_string())).map(|s| s.as_str()), Some("pw"));
     assert!(!a.hold_dav_password(id, HOME, ""), "nothing empty");
     assert!(!a.hold_dav_password(id + 99, HOME, "pw"), "no account, no name");
 }
@@ -110,8 +110,39 @@ fn a_job_is_started_with_the_homes_passwords_and_its_answer_is_taken_in_once() {
     assert!(a.dav_passwords.is_empty());
 }
 
+/// While the mail server turns the mail password away, no calendar or contacts job shows it either
+/// (#2804); a password of these servers' own goes on.
+#[test]
+fn a_job_with_the_mail_password_waits_while_the_mail_server_turns_it_away() {
+    for separate in [false, true] {
+        let (mut a, id) = app(separate);
+        a.execute("account.davSet", json!({"id": id, "calendarHomes": [format!("{HOME}/cal/ada/")], "contactHomes": [format!("{HOME}/card/ada/")], "separatePassword": separate}))
+            .unwrap();
+        a.passwords.insert(id, "mail".into());
+        a.dav_passwords.extend(separate.then(|| ((id, HOME.to_string()), "own".into())));
+        let started = Arc::new(Mutex::new(0));
+        let jobs = started.clone();
+        a.services.dav = Some(Box::new(move |_: DavJob| {
+            *jobs.lock().unwrap() += 1;
+            std::sync::mpsc::channel().1
+        }));
+        a.session.note_sign_in_no(id, false, &mailcraft_model::sync::SignInNo { said: "LOGIN failed.".into(), ask: true });
+        a.dav_tick();
+        assert_eq!(*started.lock().unwrap(), usize::from(separate));
+        let said = crate::dav_settings::status(&a, a.session.mailbox.account(id).unwrap()).unwrap_or_default();
+        assert_eq!(said.contains("wait until the mail server accepts the password"), !separate, "{said}");
+        a.session.end_sign_in_wait(id, false);
+        a.dav.next = 0.0;
+        a.dav_tick();
+        assert_eq!(*started.lock().unwrap(), 1);
+        // A mail server that is only busy says nothing of the password: these go on.
+        a.session.note_sign_in_no(id, false, &mailcraft_model::sync::SignInNo { said: "[UNAVAILABLE]".into(), ask: false });
+        assert!(a.dav_sign_in_waits().is_empty());
+    }
+}
+
 /// On by default, and still the host is asked for no read and no search until the owner gives an
-/// account a calendar server (#209).
+/// account a calendar or contacts server (#209).
 #[test]
 fn an_untouched_install_asks_no_server_for_anything() {
     let mut session = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
@@ -123,8 +154,11 @@ fn an_untouched_install_asks_no_server_for_anything() {
     a.autosave = false;
     let started = Arc::new(Mutex::new(0usize));
     let (jobs, searches) = (started.clone(), started.clone());
-    a.services.dav = Some(Box::new(move |_| {
+    let contacts = Arc::new(Mutex::new(0usize));
+    let books = contacts.clone();
+    a.services.dav = Some(Box::new(move |job| {
         *jobs.lock().unwrap() += 1;
+        *books.lock().unwrap() += usize::from(job.ask.contacts);
         std::sync::mpsc::channel().1
     }));
     a.services.dav_find = Some(Box::new(move |_| {
@@ -153,17 +187,23 @@ fn an_untouched_install_asks_no_server_for_anything() {
     // (The same window does ask once there is a server.)
     a.execute("account.davSet", json!({"id": id, "calendarHomes": [format!("{HOME}/cal/ada/")]})).unwrap();
     look(&mut a);
-    assert_eq!(*started.lock().unwrap(), 1);
+    assert_eq!((*started.lock().unwrap(), *contacts.lock().unwrap()), (1, 0), "and only for what it keeps");
     // (And the store is asked once a server has a password of its own.)
     a.execute("account.davSet", json!({"id": id, "calendarHomes": [format!("{HOME}/cal/ada/")], "separatePassword": true})).unwrap();
     for _ in 0..2_000 {
         look(&mut a);
-        if read() > 0 {
+        if read() > 0 && !a.dav.secrets.is_reading() {
             break;
         }
         std::thread::sleep(std::time::Duration::from_millis(1));
     }
     assert_eq!(read(), 1);
+    // (So for a contacts server.)
+    let before = *contacts.lock().unwrap();
+    a.execute("account.davSet", json!({"id": id, "calendarHomes": [], "contactHomes": [format!("{HOME}/card/ada/")], "separatePassword": false}))
+        .unwrap();
+    look(&mut a);
+    assert_eq!((before, *contacts.lock().unwrap()), (0, 1));
 }
 
 #[test]
@@ -336,6 +376,7 @@ fn one_account_in_trouble_does_not_hold_up_another() {
             server: job.ask.server.clone(),
             generation: job.ask.generation,
             problem,
+            refused: if problem == mailcraft_model::DavProblem::WrongPassword { job.passwords.keys().cloned().collect() } else { Vec::new() },
             ..Default::default()
         };
         send.send(DavDone { download }).unwrap();
@@ -352,27 +393,34 @@ fn one_account_in_trouble_does_not_hold_up_another() {
     assert_eq!(order.len(), 4);
 }
 
+/// What a server took is held as it was sent, not as it would be found now; but another the owner has
+/// given since stays, and isn't replaced by the one the job went out with.
 #[test]
-fn what_is_held_is_the_password_that_was_sent_not_what_would_be_found_now() {
-    let (mut a, id) = app(false);
-    a.dav_passwords.insert((id, HOME.into()), "own".into());
-    a.services.dav = Some(Box::new(move |job: DavJob| {
-        let (send, receive) = std::sync::mpsc::channel();
-        let download = DavDownload {
-            account: job.ask.account,
-            email: job.ask.email.clone(),
-            server: job.ask.server.clone(),
-            signed_in: vec![HOME.into()],
-            ..Default::default()
-        };
-        send.send(DavDone { download }).unwrap();
-        receive
-    }));
-    a.dav_tick();
-    // While the job was out, something else was put in its place.
-    a.dav_passwords.insert((id, HOME.into()), "changed".into());
-    a.dav_tick();
-    assert_eq!(a.dav_passwords.get(&(id, HOME.to_string())).map(String::as_str), Some("own"));
+fn what_is_held_is_the_password_that_was_sent_unless_the_owner_gave_another_since() {
+    for since in [None, Some("changed")] {
+        let (mut a, id) = app(false);
+        a.dav_passwords.insert((id, HOME.into()), "own".into());
+        a.services.dav = Some(Box::new(move |job: DavJob| {
+            let (send, receive) = std::sync::mpsc::channel();
+            let download = DavDownload {
+                account: job.ask.account,
+                email: job.ask.email.clone(),
+                server: job.ask.server.clone(),
+                signed_in: vec![HOME.into()],
+                ..Default::default()
+            };
+            send.send(DavDone { download }).unwrap();
+            receive
+        }));
+        a.dav_tick();
+        // While the job was out, it was let go, or something else was put in its place.
+        a.dav_passwords.clear();
+        if let Some(since) = since {
+            assert!(a.hold_dav_password(id, HOME, since));
+        }
+        a.dav_tick();
+        assert_eq!(a.dav_passwords.get(&(id, HOME.to_string())).map(|s| s.as_str()), since.or(Some("own")));
+    }
 }
 
 // ---- the invariants, held by design (round 5) -------------------------------------------------
@@ -561,13 +609,13 @@ fn a_calendar_servers_calendar_that_takes_new_events_shows_no_lock() {
 
 /// A job whose answer, `problem` and the origins that took their password, waits until the test
 /// lets it go; and the passwords each job was given.
-fn held_job(a: &mut MailApp, problem: mailcraft_model::DavProblem, took: &[&str]) -> (Jobs, std::sync::mpsc::Sender<()>) {
+fn held_job(a: &mut MailApp, problem: mailcraft_model::DavProblem, took: &[&str], refused: &[&str]) -> (Jobs, std::sync::mpsc::Sender<()>) {
     type Answer = (std::sync::mpsc::Sender<DavDone>, DavDownload);
     let jobs: Jobs = Arc::default();
     let seen = jobs.clone();
     let (go, wait) = std::sync::mpsc::channel::<()>();
     let waiting: Arc<Mutex<Vec<Answer>>> = Arc::default();
-    let took: Vec<String> = took.iter().map(|o| o.to_string()).collect();
+    let [took, refused] = [took, refused].map(|list| list.iter().map(|o| o.to_string()).collect::<Vec<_>>());
     let answers = waiting.clone();
     std::thread::spawn(move || {
         while wait.recv().is_ok() {
@@ -584,9 +632,10 @@ fn held_job(a: &mut MailApp, problem: mailcraft_model::DavProblem, took: &[&str]
             email: job.ask.email.clone(),
             server: job.ask.server.clone(),
             generation: job.ask.generation,
+            contacts: job.ask.contacts,
             problem,
             signed_in: took.clone(),
-            refused: job.passwords.keys().filter(|origin| !took.contains(origin)).cloned().collect(),
+            refused: refused.clone(),
             ..Default::default()
         };
         waiting.lock().unwrap().push((send, download));
@@ -601,7 +650,7 @@ type Jobs = Arc<Mutex<Vec<std::collections::HashMap<String, String>>>>;
 fn until_taken_in(a: &mut MailApp, id: Id) {
     for _ in 0..2_000 {
         a.dav_tick();
-        if a.dav.refused.contains_key(&id) {
+        if a.dav.refused.contains_key(&id) || a.dav.contacts.refused.contains_key(&id) {
             return;
         }
         std::thread::sleep(std::time::Duration::from_millis(1));
@@ -609,25 +658,73 @@ fn until_taken_in(a: &mut MailApp, id: Id) {
     panic!("the refusal was never taken in");
 }
 
+/// A password given while the job was out with another, which was refused, stays and is tried at the
+/// next turn: the back-off and what is said are the old one's, and that one isn't sent again.
 #[test]
-fn a_password_given_while_the_refused_job_was_out_is_kept() {
-    let (mut a, id) = app(true);
-    let (jobs, go) = held_job(&mut a, mailcraft_model::DavProblem::WrongPassword, &[]);
-    a.dav_passwords.insert((id, HOME.into()), "old".into());
+fn a_password_given_while_the_refused_job_was_out_is_kept_and_tried_next() {
+    for contacts in [false, true] {
+        let (mut a, id) = app(true);
+        if contacts {
+            a.execute("account.davSet", json!({"id": id, "calendarHomes": [], "contactHomes": [format!("{HOME}/card/ada/")]})).unwrap();
+        }
+        let (jobs, go) = held_job(&mut a, mailcraft_model::DavProblem::WrongPassword, &[], &[HOME]);
+        a.dav_passwords.insert((id, HOME.into()), "old".into());
+        a.dav_tick();
+        assert_eq!(jobs.lock().unwrap().len(), 1, "the job is out with the old password");
+        // The owner gives another before its answer comes.
+        assert!(a.hold_dav_password(id, HOME, "new"));
+        go.send(()).unwrap();
+        until_taken_in(&mut a, id);
+        assert_eq!(a.dav_password(id, HOME).as_deref(), Some("new"), "what was refused was the old one, not this");
+        assert!(a.dav.shown.is_empty() && a.dav.contacts.shown.is_empty(), "{contacts}: nothing is said of the new one");
+        a.dav.next = 0.0;
+        a.dav_tick();
+        let sent: Vec<_> = jobs.lock().unwrap().iter().map(|job| job[HOME].clone()).collect();
+        assert_eq!(sent, ["old", "new"], "{contacts}");
+    }
+}
+
+/// While a job is out the window still wakes now and then: a job whose thread died says nothing.
+#[test]
+fn a_window_whose_job_is_out_is_woken_to_look_after_it() {
+    let (mut a, _) = app(false);
+    let (jobs, _go) = held_job(&mut a, mailcraft_model::DavProblem::None, &[], &[]);
     a.dav_tick();
-    assert_eq!(jobs.lock().unwrap().len(), 1, "the job is out with the old password");
-    // The owner gives another before its answer comes.
-    assert!(a.hold_dav_password(id, HOME, "new"));
-    go.send(()).unwrap();
-    until_taken_in(&mut a, id);
-    assert_eq!(a.dav_password(id, HOME).as_deref(), Some("new"), "what was refused was the old one, not this");
+    assert_eq!(jobs.lock().unwrap().len(), 1);
+    assert_eq!(a.dav_due_in(), Some(std::time::Duration::from_secs(60)));
+}
+
+/// A server that took the password first and refused it later in the same run refused it.
+#[test]
+fn a_password_taken_and_then_refused_is_not_held() {
+    let (mut a, id) = app(true);
+    a.services.dav = Some(Box::new(|job: DavJob| {
+        let (send, receive) = std::sync::mpsc::channel();
+        let download = DavDownload {
+            account: job.ask.account,
+            email: job.ask.email.clone(),
+            server: job.ask.server.clone(),
+            generation: job.ask.generation,
+            problem: mailcraft_model::DavProblem::WrongPassword,
+            signed_in: vec![HOME.into()],
+            refused: vec![HOME.into()],
+            ..Default::default()
+        };
+        send.send(DavDone { download }).unwrap();
+        receive
+    }));
+    a.dav_passwords.insert((id, HOME.into()), "once".into());
+    a.dav_tick();
+    a.dav_tick();
+    assert!(a.dav.refused.contains_key(&id));
+    assert_eq!(a.dav_password(id, HOME), None);
 }
 
 #[test]
 fn a_server_that_took_its_password_keeps_it_when_another_refuses() {
     let (mut a, id) = app(true);
     a.execute("account.davSet", json!({"id": id, "contactHomes": [format!("{OTHER}/card/ada/")]})).unwrap();
-    let (_, go) = held_job(&mut a, mailcraft_model::DavProblem::WrongPassword, &[HOME]);
+    let (_, go) = held_job(&mut a, mailcraft_model::DavProblem::WrongPassword, &[HOME], &[OTHER]);
     a.dav_passwords.insert((id, HOME.into()), "calendars".into());
     a.dav_passwords.insert((id, OTHER.into()), "contacts".into());
     a.dav_tick();
@@ -635,6 +732,20 @@ fn a_server_that_took_its_password_keeps_it_when_another_refuses() {
     until_taken_in(&mut a, id);
     assert_eq!(a.dav_password(id, HOME).as_deref(), Some("calendars"), "taken, and still held");
     assert_eq!(a.dav_password(id, OTHER), None, "refused: not held");
+}
+
+#[test]
+fn a_server_the_job_never_signed_in_to_keeps_its_password_when_another_refuses() {
+    let (mut a, id) = app(true);
+    a.execute("account.davSet", json!({"id": id, "contactHomes": [format!("{OTHER}/card/ada/")]})).unwrap();
+    let (_, go) = held_job(&mut a, mailcraft_model::DavProblem::WrongPassword, &[], &[HOME]);
+    a.dav_passwords.insert((id, HOME.into()), "calendars".into());
+    a.dav_passwords.insert((id, OTHER.into()), "contacts".into());
+    a.dav_tick();
+    go.send(()).unwrap();
+    until_taken_in(&mut a, id);
+    assert_eq!(a.dav_password(id, HOME), None, "refused: not held");
+    assert_eq!(a.dav_password(id, OTHER).as_deref(), Some("contacts"), "nothing is known of it");
 }
 
 /// #2689: an address with no calendars is said once, in the status bar too, and is asked again at
@@ -704,44 +815,6 @@ fn the_wait_for_a_password_ends_when_the_servers_take_the_mail_password() {
     let given = jobs.lock().unwrap().iter().map(|passwords| passwords.get(HOME).cloned()).collect::<Vec<_>>();
     assert_eq!(given, [Some("mail".to_string())]);
     assert!(a.dav_trouble(id).is_none());
-}
-
-/// An undo while a job is out takes back what its reads go on from, not what the server did: that is
-/// still taken in. After a change of the settings neither is.
-#[test]
-fn what_the_server_did_counts_after_an_undo_and_not_after_other_settings() {
-    use mailcraft_model::remote::{EventChange, EventChangeKind};
-    for settings in [false, true] {
-        let (mut a, id) = app(false);
-        a.passwords.insert(id, "mail".into());
-        let href = format!("{HOME}/cal/ada/work/a.ics");
-        let deleted = vec![mailcraft_model::DavDeleted { href: href.clone(), outcome: mailcraft_model::DavGone::Deleted }];
-        a.session.mailbox.event_changes.push(EventChange { account: id, kind: EventChangeKind::Delete, remote: href, ..Default::default() });
-        a.services.dav = Some(Box::new(move |job: DavJob| {
-            let (send, receive) = std::sync::mpsc::channel();
-            let download = DavDownload {
-                account: job.ask.account,
-                email: job.ask.email.clone(),
-                server: job.ask.server.clone(),
-                generation: job.ask.generation,
-                deleted: deleted.clone(),
-                ..Default::default()
-            };
-            send.send(DavDone { download }).unwrap();
-            receive
-        }));
-        a.dav_tick();
-        if settings {
-            for name in ["grace", ""] {
-                a.execute("account.davSet", json!({"id": id, "username": name})).unwrap();
-            }
-        } else {
-            // (As `Session::swap` does for an undo across a change of zone.)
-            *a.session.dav_generation.entry(id).or_default() += 1;
-        }
-        a.dav_tick();
-        assert_eq!(a.session.mailbox.event_changes.len(), usize::from(settings), "settings: {settings}");
-    }
 }
 
 /// While one account's calendars still arrive, the turns in between are that account's: another

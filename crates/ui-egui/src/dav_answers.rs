@@ -16,8 +16,10 @@ const MAX_LINES: usize = 60;
 
 impl MailApp {
     /// Tells the owner of the answers a command gave up (`unanswered`, by title): not shown by the
-    /// server, or gone with the server's settings (`settings`).
+    /// server, or gone with the server's settings (`settings`). And of those the server has and couldn't pass on (`undelivered`).
     pub(crate) fn answers_given_up(&mut self, account: Id, told: &Value, settings: bool) {
+        let undelivered =
+            tl!("The calendar server has your answer to \"{title}\", but says that it couldn't tell the organizer. Write to the organizer yourself.");
         let text = if settings {
             tl!(
                 "The calendar server may not have your answer to \"{title}\": its settings were changed before that was known. Look at the meeting there and answer it if you need to."
@@ -28,8 +30,10 @@ impl MailApp {
             )
         };
         // (One line for each, so that every meeting is named. The status bar has the first.)
-        let titles = told.get("unanswered").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
-        let lines: Vec<String> = titles.map(|title| crate::i18n::fmt(text, &[("title", &crate::people_view::one_line(title, 160))])).collect();
+        let titles = |key: &str| told.get(key).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
+        let line = |text: &str, title: &str| crate::i18n::fmt(text, &[("title", &crate::people_view::one_line(title, 160))]);
+        let given_up = titles("unanswered").map(|title| line(text, title));
+        let lines: Vec<String> = given_up.chain(titles("undelivered").map(|title| line(undelivered, title))).collect();
         let Some(first) = lines.first() else { return };
         self.status(first.clone());
         self.dav.unanswered.extend(lines.into_iter().map(|line| (account, line, false)));

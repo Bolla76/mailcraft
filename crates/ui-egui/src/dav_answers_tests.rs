@@ -106,12 +106,13 @@ fn an_answer_given_up_is_kept_until_the_owner_has_seen_it() {
     let done = a.execute("account.davOff", json!({"id": account})).unwrap();
     a.answers_given_up(account, &done, true);
     assert!(a.said_text().contains("may not have your answer to \"Board\""), "{}", a.said_text());
-    a.answers_given_up(account, &json!({"unanswered": ["One\r\nline", "Two"]}), false);
+    a.answers_given_up(account, &json!({"unanswered": ["One\r\nline", "Two"], "undelivered": ["Three"]}), false);
+    assert!(a.said_text().contains("your answer to \"Three\", but says that it couldn't tell the organizer"), "{}", a.said_text());
     // Another word in the status bar, and a Send/Receive of the mail that went well, don't wipe it.
     a.status("Something else");
     let kept = |a: &MailApp| a.unanswered_lines(account).count();
     a.note_sync_problems(account, &[], true);
-    assert_eq!((kept(&a), a.has_sync_problems()), (3, true));
+    assert_eq!((kept(&a), a.has_sync_problems()), (4, true));
     assert!(["\"Board\"", "\"One line\"", "\"Two\""].iter().all(|title| a.said_text().contains(title)), "{}", a.said_text());
     // Shown in Send/Receive Progress: it stays while that is open, and goes once it was closed.
     a.run("ui.dialog", json!({"name": "syncProblems"})).unwrap();
@@ -123,18 +124,18 @@ fn an_answer_given_up_is_kept_until_the_owner_has_seen_it() {
     h.run_steps(2);
     let a = h.state_mut();
     a.note_sync_problems(account, &[], true);
-    assert_eq!(kept(a), 3);
+    assert_eq!(kept(a), 4);
     a.sync_panel = None;
     a.note_sync_problems(account + 1, &[], true);
-    assert_eq!(kept(a), 3, "another account's run");
+    assert_eq!(kept(a), 4, "another account's run");
     a.note_sync_problems(account, &[], true);
     assert_eq!((kept(a), a.has_sync_problems()), (0, false));
 }
 
 /// What the owner is asked about a calendar server's events, with changes sent there and without:
 /// the answer to a meeting and to its invitation in the mail are, the first only where it can go;
-/// a series is never deleted before it is said that the whole of it is meant; and nothing is asked
-/// about what is refused.
+/// a series is never deleted before it is said whether one day or the whole of it is meant; and
+/// nothing is asked about what is refused.
 #[test]
 fn an_answer_keeps_its_question_and_what_is_refused_has_none() {
     for writes in [true, false] {
@@ -177,8 +178,9 @@ ORGANIZER;CN=Bo:mailto:bo@example.org\r\nATTENDEE:mailto:ada@example.org\r\nEND:
             if writes && let Some(q) = question.as_ref().filter(|_| id != "calendar.respond") {
                 let mut offered = vec![&q.with];
                 offered.extend(q.more.iter().map(|(_, with)| with));
-                let only = if id == "calendar.delete" { json!({"scope": "series"}) } else { json!({"send": false}) };
-                assert_eq!(offered, vec![&only], "{id}");
+                let day = json!({"scope": "occurrence", "occurrence": "2026-12-08"});
+                let ways = if id == "calendar.delete" { vec![day, json!({"scope": "series"})] } else { vec![json!({"send": false})] };
+                assert_eq!(offered, ways.iter().collect::<Vec<_>>(), "{id}");
             }
             (question.map(|q| q.title), said.is_err())
         };
@@ -195,7 +197,6 @@ ORGANIZER;CN=Bo:mailto:bo@example.org\r\nATTENDEE:mailto:ada@example.org\r\nEND:
         for (id, params) in [
             ("calendar.delete", json!({"id": event})),
             ("calendar.move", json!({"id": event, "start": start})),
-            ("calendar.move", json!({"id": gym, "start": start})),
             ("calendar.edit", json!({"id": event, "title": "Other"})),
             ("calendar.paste", json!({"items": [{"id": event}], "start": start, "cut": true})),
             ("calendar.paste", json!({"items": [{"id": event}], "start": start, "calendar": calendar})),

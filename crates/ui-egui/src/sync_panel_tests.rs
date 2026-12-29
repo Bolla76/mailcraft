@@ -102,6 +102,69 @@ fn escape(harness: &mut Harness<'static, MailApp>) {
     harness.run_steps(2);
 }
 
+fn says(h: &Harness<'static, MailApp>, text: &str) -> bool {
+    h.output().shapes.iter().any(|shape| matches!(&shape.shape, egui::Shape::Text(t) if t.galley.text() == text))
+}
+
+#[test]
+fn an_empty_imap_folder_shows_when_its_account_is_receiving_mail() {
+    let (mut app, ids, pipe) = app();
+    let inbox = |app: &MailApp, account| app.session.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
+    let active = inbox(&app, ids[0]);
+    let waiting = inbox(&app, ids[1]);
+    for folder in [active, waiting] {
+        app.session.mailbox.folder_mut(folder).unwrap().remote = "INBOX".into();
+    }
+    app.execute("folder.select", json!({"id": active})).unwrap();
+    let mut h = window(app, 800.0);
+    let empty = "Nothing here yet.";
+    let receiving = "Receiving mail…";
+    assert!(says(&h, empty));
+
+    h.state_mut().execute("ui.sync", json!({})).unwrap();
+    let step = Some(SyncStep::new(SyncStage::Reading, "Inbox", 0, 1));
+    send(&pipe, SyncResult { account: ids[0], partial: true, step, ..Default::default() });
+    h.run_steps(3);
+    assert!(says(&h, receiving));
+    assert!(!says(&h, empty));
+
+    h.state_mut().execute("folder.select", json!({"id": waiting})).unwrap();
+    h.run_steps(2);
+    assert!(says(&h, empty));
+    assert!(!says(&h, receiving));
+
+    send(&pipe, SyncResult { account: ids[0], ..Default::default() });
+    h.state_mut().execute("folder.select", json!({"id": active})).unwrap();
+    h.run_steps(3);
+    assert!(says(&h, empty));
+    assert!(!says(&h, receiving));
+}
+
+#[test]
+fn an_empty_imap_folder_stops_showing_receiving_when_its_worker_disconnects() {
+    let (mut app, ids, pipe) = app();
+    let folder = app.session.mailbox.folder_of_kind(ids[0], FolderKind::Inbox).unwrap();
+    app.session.mailbox.folder_mut(folder).unwrap().remote = "INBOX".into();
+    app.execute("folder.select", json!({"id": folder})).unwrap();
+    let mut h = window(app, 800.0);
+
+    h.state_mut().execute("ui.sync", json!({})).unwrap();
+    let step = Some(SyncStep::new(SyncStage::Reading, "Inbox", 0, 1));
+    send(&pipe, SyncResult { account: ids[0], partial: true, step: step.clone(), ..Default::default() });
+    h.run_steps(3);
+    assert!(says(&h, "Receiving mail…"));
+
+    drop(pipe.lock().unwrap().take());
+    h.run_steps(3);
+    send(&pipe, SyncResult { account: ids[1], partial: true, step, ..Default::default() });
+    h.run_steps(3);
+
+    assert!(h.state().syncing(), "the next account is still syncing");
+    assert_eq!(rows(h.state())[0].line(), "Stopped");
+    assert!(says(&h, "Nothing here yet."));
+    assert!(!says(&h, "Receiving mail…"));
+}
+
 /// A round over three accounts is one run: the ones still to go wait, the one running says
 /// its phase and counts, each one done says what it came to, and Stop stops the rest.
 #[test]
@@ -697,4 +760,99 @@ fn a_row_says_where_it_is_in_one_line() {
     assert_eq!(full(40, 900, false).as_deref(), Some("Full messages: 40 of 900"));
     assert_eq!(full(40, 900, true).as_deref(), Some("Full messages: 40 of 900 · Paused until the next Send/Receive"));
     assert_eq!(full(900, 900, true), None, "all of them are here");
+}
+
+#[test]
+fn the_status_bar_reports_a_held_outbox_message_after_sync() {
+    let (mut app, accounts, _) = app();
+    let account = accounts[0];
+    let outbox = app.session.mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
+    let held =
+        app.session.mailbox.add_message(Message { account, folder: outbox, held: "Delivery was interrupted".into(), ..Default::default() }).unwrap();
+    app.status_msg = None;
+    app.session.folder_counts();
+    app.session.sync_status = "Up to date".into();
+
+    assert!(
+        matches!(crate::chrome::sync_shown(&app), crate::chrome::SyncShown::Text(ref text) if text.contains("needs attention")),
+        "the status bar should report the held message after the transient warning is gone"
+    );
+
+    app.session.mailbox.message_mut(held).unwrap().held.clear();
+    assert_eq!(crate::chrome::sync_shown(&app), crate::chrome::SyncShown::Text("Up to date".into()));
+}
+
+#[test]
+fn clicking_the_held_outbox_warning_lists_affected_accounts() {
+    let (mut app, accounts, _) = app();
+    app.session.sync_progress.begin(&accounts[..1]);
+    for (account, kind, held) in [
+        (accounts[0], FolderKind::Outbox, "Delivery was interrupted"),
+        (accounts[1], FolderKind::Outbox, "Delivery was interrupted"),
+        (accounts[1], FolderKind::Outbox, "Delivery was interrupted"),
+        (accounts[2], FolderKind::Outbox, ""),
+        (accounts[2], FolderKind::Inbox, "Delivery was interrupted"),
+    ] {
+        let folder = app.session.mailbox.folder_of_kind(account, kind).unwrap();
+        app.session.mailbox.add_message(Message { account, folder, held: held.into(), ..Default::default() }).unwrap();
+    }
+    let mut h = window(app, 900.0);
+    assert!(says(&h, "3 Outbox messages need attention"));
+    let status = h.state().hit.rect("syncStatus", 0).unwrap();
+    click_at(&mut h, status.center());
+
+    assert!(h.state().sync_panel.is_some());
+    let listed = rows(h.state());
+    assert_eq!(
+        listed.iter().map(|row| (row.account, row.problems.as_slice())).collect::<Vec<_>>(),
+        vec![
+            (accounts[0], ["1 Outbox message needs attention".to_string()].as_slice()),
+            (accounts[1], ["2 Outbox messages need attention".to_string()].as_slice()),
+        ]
+    );
+    assert!(says(&h, "1 Outbox message needs attention"));
+    assert!(says(&h, "2 Outbox messages need attention"));
+}
+
+#[test]
+fn the_status_tooltip_shows_the_sync_summary_only_when_the_bar_does_not() {
+    let (mut app, accounts, _) = app();
+    app.session.sync_status = "Up to date".into();
+    let mut h = window(app, 900.0);
+    assert!(says(&h, "Up to date"));
+    let status = h.state().hit.rect("syncStatus", 0).unwrap();
+    h.hover_at(status.center());
+    h.run_steps(60);
+    assert!(says(&h, "Show Send/Receive Progress"), "the tooltip should only say what clicking opens");
+    assert!(!says(&h, "Up to date\nShow Send/Receive Progress"));
+
+    let account = accounts[0];
+    let mailbox = &mut h.state_mut().session.mailbox;
+    let folder = mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
+    mailbox.add_message(Message { account, folder, held: "Delivery was interrupted".into(), ..Default::default() }).unwrap();
+    h.run_steps(3);
+    assert!(says(&h, "1 Outbox message needs attention"));
+    let warning = h.state().hit.rect("syncStatus", 0).unwrap();
+    h.hover_at(warning.center());
+    h.run_steps(60);
+    assert!(says(&h, "Up to date\nShow Send/Receive Progress"), "the warning replaced the summary, so the tooltip should preserve it");
+}
+
+#[test]
+fn resetting_the_idle_sync_bar_skips_the_mailbox_scan_with_stale_counts() {
+    let (mut app, accounts, _) = app();
+    app.session.folder_counts();
+    let account = accounts[0];
+    let outbox = app.session.mailbox.folder_of_kind(account, FolderKind::Outbox).unwrap();
+    app.session.mailbox.add_message(Message { account, folder: outbox, held: "Delivery was interrupted".into(), ..Default::default() }).unwrap();
+    assert!(app.session.fresh_counts().is_none());
+
+    let ctx = egui::Context::default();
+    let key = egui::Id::unique("status_sync_bar");
+    ctx.data_mut(|data| data.insert_temp(key, 0.8_f32));
+    crate::chrome::HELD_OUTBOX_SCANS.set(0);
+    crate::chrome::sync_bar_rest(&app, &ctx);
+
+    assert_eq!(ctx.data(|data| data.get_temp::<f32>(key)), None);
+    assert_eq!(crate::chrome::HELD_OUTBOX_SCANS.get(), 0, "resetting progress does not need to look at messages");
 }

@@ -86,6 +86,11 @@ pub struct Entry {
     pub sync_token: Option<String>,
     /// `current-user-principal`.
     pub principal: Option<String>,
+    /// `owner` (RFC 3744 §5.1), when it is on this origin: the principal a calendar belongs to.
+    pub owner: Option<String>,
+    /// The mail addresses of a principal's `calendar-user-address-set` (RFC 6638 §2.4.1), as written
+    /// after `mailto:`; none when the property was not given.
+    pub addresses: Option<Vec<String>>,
     /// `calendar-home-set`.
     pub calendar_homes: Vec<String>,
     /// `addressbook-home-set`.
@@ -324,6 +329,15 @@ fn read_props(response: &Node, origin: &Origin, base: &str, e: &mut Entry, skipp
                         }
                     }
                 }
+            }
+            (DAV, "owner") => e.owner = p.child(DAV, "href").and_then(|h| origin.resolve(base, &h.text).ok()),
+            (CALDAV, "calendar-user-address-set") => {
+                let mailto = |h: &Node| {
+                    let text = h.text.trim();
+                    text.get(..7).filter(|scheme| scheme.eq_ignore_ascii_case("mailto:"))?;
+                    text.get(7..).map(|address| address.trim().to_string()).filter(|address| !address.is_empty() && address.len() <= 320)
+                };
+                e.addresses = Some(p.children.iter().filter(|h| h.is(DAV, "href")).filter_map(mailto).take(MAX_LIST).collect());
             }
             (CALDAV, "calendar-home-set") => homes(p, origin, base, (&mut e.calendar_homes, &mut e.foreign_calendar_homes), skipped),
             (CARDDAV, "addressbook-home-set") => homes(p, origin, base, (&mut e.addressbook_homes, &mut e.foreign_addressbook_homes), skipped),

@@ -26,6 +26,8 @@ mod answer;
 mod lines;
 mod patch;
 mod read;
+#[cfg(test)]
+mod repeat_tests;
 mod rrule;
 #[cfg(test)]
 mod tests;
@@ -40,8 +42,8 @@ mod zones;
 use mailcraft_model::{Event, Task};
 use mailcraft_time::Timestamp;
 
-pub use answer::{AnswerError, answer, answered};
-pub use patch::{Shape, TIMES, patch_event, shape};
+pub use answer::{AnswerError, Answered, answer, answered};
+pub use patch::{Shape, TIMES, patch_event, rule_held, shape, skip_days};
 pub use read::{parse, parse_events};
 pub use rrule::{format_rrule, parse_rrule};
 pub use write::{write, write_in, write_series};
@@ -59,6 +61,11 @@ pub struct IcsFile {
     /// taken at its word.
     pub notes: Vec<String>,
 }
+
+/// The version of this reader: another number each time events read before are to be read again,
+/// because the same document gives them other days or texts now. (1: the days of an `RRULE`; 2: a
+/// line break written as `\r\n` in characters, #3439.)
+pub const READER: u32 = 2;
 
 /// What [`write()`] puts around the events and to-dos.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
