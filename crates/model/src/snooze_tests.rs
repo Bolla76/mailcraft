@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: MIT OR Apache-2.0
 //! Snooze (#949) in the mailbox: where a message waits, where it goes back to, and what repair
 //! drops.
-use crate::{Account, AccountKind, FolderKind, Id, MAX_SNOOZE_REFUSALS, Mailbox, Message, Pending, Snooze};
+use crate::{Account, AccountKind, FolderKind, Id, KeptSnooze, MAX_SNOOZE_REFUSALS, Mailbox, Message, Pending, Snooze};
 
 const T0: i64 = 1_800_000_000;
 
@@ -307,4 +307,37 @@ fn a_message_id_watermark_says_what_arrived_after_the_snooze() {
     let mark = mb.message(id).unwrap().snooze.unwrap().after_id;
     let later = mb.add_message(Message { account, folder: inbox, ..Default::default() }).unwrap();
     assert!(mark >= id && later > mark);
+}
+
+#[test]
+fn two_copies_with_one_message_id_each_take_their_own_time_up_again() {
+    let (mut mb, account, inbox, _) = world();
+    let copy = |folder| Message { account, folder, uid: 7, message_id: "twin@example.org".into(), ..Default::default() };
+    let old = [T0 + 100, T0 + 200].map(|until| {
+        let id = mb.add_message(copy(inbox)).unwrap();
+        mb.snooze_messages(&[id], until, "Snoozed").unwrap();
+        mb.message_mut(id).unwrap().uid = 7;
+        id
+    });
+    mb.keep_snoozes(account);
+    for id in old {
+        mb.forget_message(id).unwrap();
+    }
+    let snoozed = mb.snoozed_folder(account).unwrap();
+    let new = [0, 1].map(|_| mb.add_message(copy(snoozed)).unwrap());
+    assert_eq!(mb.resume_snoozes(account, &new), 2);
+    let mut times = new.map(|id| mb.message(id).unwrap().snooze.unwrap().until);
+    times.sort_unstable();
+    assert_eq!(times, [T0 + 100, T0 + 200]);
+    assert_eq!(mb.account(account).unwrap().snoozes_kept, []);
+}
+
+#[test]
+fn too_many_kept_times_let_go_of_the_latest() {
+    let (mut mb, account, ..) = world();
+    let kept = |until| KeptSnooze { message_id: format!("{until}"), snooze: Snooze { until, ..Default::default() }, ..Default::default() };
+    mb.account_mut(account).unwrap().snoozes_kept = (0..20_002).rev().map(kept).collect();
+    mb.repair();
+    let left = &mb.account(account).unwrap().snoozes_kept;
+    assert_eq!((left.len(), left.first().map(|k| k.snooze.until), left.last().map(|k| k.snooze.until)), (20_000, Some(0), Some(19_999)));
 }

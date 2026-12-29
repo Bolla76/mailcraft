@@ -9,7 +9,7 @@ use mailcraft_model::sync::{
     EwsFolderDeltas, EwsMailResult, EwsMessagePage, FolderDelta, FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessagePage, RemoteFlags,
     ServerMessage, SyncResult,
 };
-use mailcraft_model::{Address, FolderKind, Id, Message, ServerFolder};
+use mailcraft_model::{Address, FolderKind, Id, KeptSnooze, Message, ServerFolder, Snooze};
 use serde_json::json;
 
 use super::account::apply_sync;
@@ -179,6 +179,68 @@ fn a_snoozed_message_older_than_a_device_lists_stays() {
     here.server.as_mut().unwrap().gone = true;
     graph_down::sweep(&mut s.mailbox, account, Some(NOW - 30 * 86_400), &mut graph_down::Down::default());
     assert!(waits(&s, account, "Invoice 42", NOW + 600));
+}
+
+/// The server gives the Snoozed folder a new id, and then its mail comes down.
+fn graph_new_ids(account: Id) -> [GraphMailResult; 2] {
+    let folder = |id: &str, name: &str, kind| GraphFolder { id: id.into(), name: name.into(), kind, ..Default::default() };
+    let folders = vec![
+        folder("F-in", "Inbox", FolderKind::Inbox),
+        folder("F-ar", "Archive", FolderKind::Archive),
+        folder("F-de", "Deleted Items", FolderKind::Deleted),
+        folder("F-sn2", "Snoozed", FolderKind::Custom),
+    ];
+    let listing = Some(FolderListing { folders, complete: true });
+    let pages = vec![afresh("F-sn2", vec![there("M-new", "F-sn2", "Invoice 42")])];
+    [GraphMailResult { listing, partial: true, ..graph_piece(account) }, GraphMailResult { pages, whole: true, ..graph_piece(account) }]
+}
+
+#[test]
+fn an_undo_after_the_server_gave_its_folders_new_ids_strands_nothing() {
+    // (Undone once the mail is down, and between the folder list and the mail.)
+    for between in [false, true] {
+        let (mut s, account, _) = graph();
+        let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
+        let server = ServerMessage { id: "M-2".into(), folder: "F-in".into(), ..Default::default() };
+        let other = Message { account, folder: inbox, subject: "Other".into(), server: Some(server), ..Default::default() };
+        let other = s.mailbox.add_message(other).unwrap();
+        s.mailbox_changed();
+        s.run("mail.flag", &json!({"id": other})).unwrap();
+        let [folders, mail] = graph_new_ids(account);
+        let mut asks = None;
+        apply_graph_mail(&mut s, folders).unwrap();
+        if between {
+            asks = s.undo_reverts(false);
+            s.run("edit.undo", &json!({})).unwrap();
+        }
+        apply_graph_mail(&mut s, mail).unwrap();
+        if !between {
+            asks = s.undo_reverts(false);
+            s.run("edit.undo", &json!({})).unwrap();
+        }
+        assert_eq!(s.mailbox.message(other).unwrap().flag, mailcraft_model::FlagStatus::None);
+        assert!(waits(&s, account, "Invoice 42", NOW + 600), "between: {between}");
+        comes_back_once(&mut s, account, "Invoice 42", NOW + 600);
+        assert_ne!(asks, Some(crate::agent::Class::Accounts), "where snoozed mail waits is no change of the accounts");
+    }
+}
+
+#[test]
+fn a_kept_time_whose_mail_never_comes_is_let_go_a_year_past_it() {
+    let (mut s, account, _) = graph();
+    let snoozed = s.mailbox.snoozed_folder(account).unwrap();
+    let year = 366 * 86_400;
+    let kept =
+        |until| KeptSnooze { message_id: format!("{until}@example.org"), snooze: Snooze { until, ..Default::default() }, ..Default::default() };
+    let long = [NOW - year - 1, NOW - year + 1].map(kept);
+    s.mailbox.account_mut(account).unwrap().snoozes_kept = long.to_vec();
+    // (Not while the folder is still being read: its mail may be on its way.)
+    s.mailbox.folder_mut(snoozed).unwrap().server.as_mut().unwrap().caught_up = false;
+    apply_graph_mail(&mut s, graph_piece(account)).unwrap();
+    assert_eq!(s.mailbox.account(account).unwrap().snoozes_kept, long);
+    s.mailbox.folder_mut(snoozed).unwrap().server.as_mut().unwrap().caught_up = true;
+    apply_graph_mail(&mut s, graph_piece(account)).unwrap();
+    assert_eq!(s.mailbox.account(account).unwrap().snoozes_kept, long[1..]);
 }
 
 /// An Exchange server account whose "Kickoff" waits in Snoozed (`FS`) on the server.

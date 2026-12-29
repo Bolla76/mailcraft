@@ -224,6 +224,35 @@ fn a_mark_cut_short_is_whole_under_the_pointer() {
 }
 
 #[test]
+fn a_message_listed_twice_in_columns_has_its_whole_mark_under_the_pointer_in_both_rows() {
+    let (mut w, id) = window();
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 86_400})).unwrap();
+    let m = w.state_mut().session.mailbox.message_mut(id).unwrap();
+    (m.categories, m.subject, m.pinned) = (vec!["Aa".into(), "Ab".into()], "Zeppelin".into(), false);
+    w.state_mut().session.mailbox_changed();
+    w.state_mut().execute("view.readingPane", json!({"value": "off"})).unwrap();
+    let few = json!([{"column": "from", "width": 120}, {"column": "subject", "width": 120}]);
+    w.state_mut().run("view.columns", json!({"enabled": true, "items": few})).unwrap();
+    w.state_mut().execute("view.search", json!({"query": "zeppelin", "scope": "everywhere"})).unwrap();
+    w.state_mut().run("view.sort", json!({"by": "categories"})).unwrap();
+    w.run_steps(5);
+    let m = w.state().session.mailbox.message(id).unwrap().clone();
+    let whole = super::mark(w.state(), &m, &[]).unwrap();
+    let cell = w.state().hit.rect("messageColumn", id * 16 + Column::Subject as u64).unwrap();
+    // (Down from the first row's mark, over the next category's heading, to the second's.)
+    assert_eq!(w.state_mut().session.rows().iter().map(|r| (r.id, r.copy)).collect::<Vec<_>>(), [(id, 0), (id, 1)]);
+    let (mut rows, mut over) = (0, false);
+    for step in 0..30 {
+        w.hover_at(cell.center() + egui::vec2(0.0, 4.0 * step as f32));
+        w.run_steps(40);
+        let shown = w.query_by_label(&whole).is_some();
+        rows += usize::from(shown && !over);
+        over = shown;
+    }
+    assert_eq!(rows, 2);
+}
+
+#[test]
 fn the_right_click_menu_scrolls_to_its_last_item_in_a_small_window() {
     let (mut w, id) = small();
     let row = w.state().hit.rect("message", id).unwrap().center();

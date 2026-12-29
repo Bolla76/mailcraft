@@ -1434,7 +1434,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     if in_columns {
         // The count is the conversation's in every folder, as the row's lines give it (#503).
         let count = if row.conversation() { row.size() } else { 1 };
-        columns::paint(app, ui, &m, rect, unread, count, row.under.is_some(), false, under, snoozed.as_deref());
+        columns::paint(app, ui, &m, row.copy, rect, unread, count, row.under.is_some(), false, under, snoozed.as_deref());
         if let Some((delete, flag)) = &quick {
             let flag_icon = icons::row_flag(m.flag);
             for (resp, at, icon) in [(delete, delete_rect, "delete"), (flag, flag_target, flag_icon)] {

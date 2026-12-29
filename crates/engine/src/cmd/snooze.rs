@@ -201,6 +201,10 @@ pub(crate) fn tell(answer: &mut CmdResult, said: Vec<String>) {
 // lean: nor is a reply in a folder read for the first time; its message comes back at its time.
 pub(crate) fn after(s: &mut Session) -> Vec<String> {
     let filled = std::mem::take(&mut s.filled);
+    let now = s.now();
+    if s.mailbox.forget_old_snoozes(now) {
+        s.mailbox_changed();
+    }
     // (Only the chunks of the map changed since the last look: this is asked at every page of a
     // download, and a walk through every message of a large mailbox at each one adds up.)
     s.due_rules.update(&s.mailbox.messages);

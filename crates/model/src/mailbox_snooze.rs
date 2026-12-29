@@ -414,9 +414,11 @@ impl Mailbox {
         let after_id = self.messages.keys().next_back().copied().unwrap_or(0);
         let mut resumed = 0;
         for id in new {
-            let Some(kept) = self.message(id).and_then(|m| known.iter().find(|k| k.is(m))) else { continue };
+            // (Each is taken once: two copies of one mail have a time each.)
+            let Some(at) = self.message(id).and_then(|m| known.iter().position(|k| k.is(m))) else { continue };
+            let kept = known.remove(at);
             if let Ok(a) = self.account_mut(account)
-                && let Some(at) = a.snoozes_kept.iter().position(|k| k == kept)
+                && let Some(at) = a.snoozes_kept.iter().position(|k| *k == kept)
             {
                 a.snoozes_kept.remove(at);
             }
@@ -426,6 +428,33 @@ impl Mailbox {
             }
         }
         resumed
+    }
+
+    /// For an undo (or redo) that makes this the mailbox, `now` being the one it is done in: which
+    /// folder an account's snoozed mail waits in, and the snoozes kept for mail that comes down
+    /// afresh, were learnt, not done by the owner, and stay as `now` has them, but for a folder the
+    /// undo takes away.
+    pub fn snoozes_as_in(&mut self, now: &Mailbox) {
+        let there: HashSet<Id> = self.folders.iter().map(|f| f.id).collect();
+        for a in &mut self.accounts {
+            let Some(is) = now.account(a.id) else { continue };
+            a.snoozes_kept.clone_from(&is.snoozes_kept);
+            if is.snoozed_folder.is_some_and(|id| there.contains(&id)) {
+                a.snoozed_folder = is.snoozed_folder;
+            }
+        }
+    }
+
+    /// A kept snooze ([`Mailbox::keep_snoozes`]) whose mail hasn't come down a year after its Return
+    /// time, with the Snoozed folder read to its end, is let go: the mail is gone. Whether any was.
+    pub fn forget_old_snoozes(&mut self, now: Timestamp) -> bool {
+        let old = |k: &KeptSnooze| k.snooze.until < now.saturating_sub(366 * 86_400);
+        let read = |id| self.snoozed_folder(id).and_then(|f| self.folder(f)?.server.as_ref()).is_some_and(|s| s.caught_up);
+        let of: Vec<Id> = self.accounts.iter().filter(|a| a.snoozes_kept.iter().any(old) && read(a.id)).map(|a| a.id).collect();
+        for a in self.accounts.iter_mut().filter(|a| of.contains(&a.id)) {
+            a.snoozes_kept.retain(|k| !old(k));
+        }
+        !of.is_empty()
     }
 
     /// Mail that came down in `accounts` so far is no news to what waits there: a folder's first
@@ -556,11 +585,10 @@ impl Mailbox {
     }
 }
 
-/// No more than [`MAX_KEPT`]: those longest past their Return time go first.
+/// No more than [`MAX_KEPT`]: those with the latest Return times go first.
 fn trim_kept(kept: &mut Vec<KeptSnooze>) {
-    let over = kept.len().saturating_sub(MAX_KEPT);
-    if over > 0 {
+    if kept.len() > MAX_KEPT {
         kept.sort_by_key(|k| k.snooze.until);
-        kept.drain(..over);
+        kept.truncate(MAX_KEPT);
     }
 }
