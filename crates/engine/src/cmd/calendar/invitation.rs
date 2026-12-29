@@ -44,7 +44,9 @@ const MAX_TEXT: usize = 100_000;
 /// How far ahead a series is looked at to tell whether it is over.
 const AHEAD_DAYS: i64 = 3_660;
 /// How far ahead the times of a series are looked at for what else is on then.
-const SERIES_DAYS: i64 = 364;
+const SERIES_MONTHS: i32 = 12;
+/// How long after the last of them starts something else is looked for that it runs into.
+const SERIES_REACH_DAYS: i64 = 366;
 /// The header a message keeps the owner's answer in, with when it was given and a mark of this
 /// mailbox's own: `accepted 1791993600 9f2c…`. It is noted here and read back here only. A
 /// sender can write the header into a message, and can't make the mark ([`answer_mark`]).
@@ -881,9 +883,12 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
                 })
         };
         let now = s.local_now();
-        let last = now.date.add_days(SERIES_DAYS);
-        let times: Vec<Occurrence> = event.occurrences_in(now.date, last, &remote::offset_of(s)).into_iter().filter(|o| o.end > now).collect();
-        let taking: Vec<Occurrence> = super::occurrences(s, now.date, last)
+        let last = DateTime { date: now.date.add_months(SERIES_MONTHS), ..now };
+        let times = event.occurrences_in(now.date, last.date, &remote::offset_of(s));
+        let times: Vec<Occurrence> = times.into_iter().filter(|o| o.end > now && o.start <= last).collect();
+        // (The last of them can end on a later day.)
+        let ends = times.iter().map(|o| o.end.date).max().unwrap_or(last.date).min(last.date.add_days(SERIES_REACH_DAYS));
+        let taking: Vec<Occurrence> = super::occurrences(s, now.date, ends)
             .into_iter()
             .filter(|o| {
                 !itself(o) && s.mailbox.event(o.event).is_some_and(|other| other.show_as != ShowAs::Free && !same_uid(other) && !own_day(other))

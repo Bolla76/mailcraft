@@ -56,3 +56,35 @@ fn a_series_says_how_many_of_its_times_are_taken() {
     let single = mail(&mut s, account, "REQUEST", "uid-2", "");
     assert_eq!(run(&mut s, "calendar.invitation", json!({"message": single}))["series"], Value::Null);
 }
+
+/// Twelve months are up to the same day and time a year on, and a time that begins in them counts
+/// to its end.
+#[test]
+fn a_series_is_looked_at_for_twelve_months() {
+    let (mut s, account) = session();
+    s.mailbox.events.clear();
+    let now = s.local_now();
+    let (first, end) = (now.date.add_days(1), now.date.add_months(12));
+    let day = |date: Date| date.iso().replace('-', "");
+    let mut series = |start: &str, until: Date, uid: &str, taking: Option<(&str, &str)>| {
+        let more = format!(
+            "DTSTART:{}T{start}00Z\r\nDTEND:{}T020000Z\r\nRRULE:FREQ=DAILY;UNTIL={}T235959Z\r\n",
+            day(first),
+            day(first.add_days(1)),
+            day(until)
+        );
+        if let Some((from, to)) = taking {
+            let on = end.add_days(1).iso();
+            run(&mut s, "calendar.new", json!({"title": "Night train", "start": format!("{on}T{from}"), "end": format!("{on}T{to}")}));
+        }
+        let request = mail(&mut s, account, "REQUEST", uid, &more);
+        run(&mut s, "calendar.invitation", json!({"message": request}))["series"].clone()
+    };
+    let days = first.days_until(end) + 1;
+    // An hour before the clock now, the last day still has one; an hour after it, no more.
+    let at = |hours: i64| now.add_minutes(hours * 60).time_short(false).replace(':', "");
+    assert_eq!(series(&at(-1), end.add_days(9), "uid-1", None), json!({"times": days, "taken": 0}));
+    assert_eq!(series(&at(1), end.add_days(9), "uid-2", None), json!({"times": days - 1, "taken": 0}));
+    // After midnight, on the day after the twelve months.
+    assert_eq!(series(&at(-1), end.add_days(9), "uid-3", Some(("00:30", "01:00"))), json!({"times": days, "taken": 1}));
+}
