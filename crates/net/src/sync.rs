@@ -2110,6 +2110,10 @@ struct InboxDelivery {
     unsorted: bool,
     missed: Option<u32>,
     attempted: Vec<u32>,
+    // A failed download may need a known message as a probe, only available
+    // once the older flags have come in (#1581).
+    suspects: Vec<u32>,
+    refused: Vec<u32>,
 }
 
 impl FolderSync<'_> {
@@ -2156,7 +2160,7 @@ impl FolderSync<'_> {
             && selected.uid_next > uid_seen.saturating_add(1)
             && selected.exists != 0
             && run.room.is_none()
-            && self.state.is_some_and(|s| s.uid_validity == selected.uid_validity && s.failing.is_empty())
+            && self.state.is_some_and(|s| s.uid_validity == selected.uid_validity && s.failing.values().all(|tries| *tries >= MAX_TRIES))
         {
             let range = format!("{}:{}", uid_seen + 1, selected.uid_next - 1);
             match imap.uid_fetch_flags_gmail(&range).map_err(NetError::from) {
@@ -2327,9 +2331,9 @@ impl FolderSync<'_> {
         // refusing everything for a while); and those a lost connection is blamed on once a fresh
         // connection has shown it was a message and not the line.
         let mut blamed: Vec<u32> = Vec::new();
-        let mut refused: Vec<u32> = Vec::new();
-        let mut suspects: Vec<u32> = Vec::new();
-        let mut handed = false;
+        let mut refused = std::mem::take(&mut delivered.refused);
+        let mut suspects = std::mem::take(&mut delivered.suspects);
+        let mut handed = !delivered.uids.is_empty();
         let mut came = std::mem::take(&mut delivered.uids);
         // What of the gaps the limit still leaves out: each message that comes ends a stretch.
         // Its bounds come from every message listed: one marked as deleted (not fetched while
@@ -2527,6 +2531,10 @@ impl FolderSync<'_> {
                 waiting = 0;
             }
         }
+        if incoming_only && alive && !handed {
+            delivered.suspects = std::mem::take(&mut suspects);
+            delivered.refused = std::mem::take(&mut refused);
+        }
         if alive {
             // Of the connection-breakers at the end, with no fetch after them to show it: one
             // alone is the message; several, with nothing handed over, may be the line, and a
@@ -2641,9 +2649,8 @@ impl FolderSync<'_> {
         self.leave_out(&blamed, run);
         delta.failed = blamed;
         log::debug!("a folder: {total} wanted, {} gone, read up to {}", delta.removed.len(), delta.uid_seen);
-        let sent_mail = handed || !came.is_empty();
         if refresh_history {
-            if sent_mail {
+            if handed {
                 // Even a single message (normally handed over at the end of this folder) reaches
                 // the window before the optional refresh of older categories.
                 let metadata = FolderDelta {
@@ -2665,7 +2672,7 @@ impl FolderSync<'_> {
             }
         }
         // It goes with the next piece: the next mailbox's first line, or the end of the run.
-        if !(refresh_history && sent_mail) || !delta.gmail.is_empty() || delta.gmail_sorted.is_some() {
+        if !(refresh_history && handed) || !delta.gmail.is_empty() || delta.gmail_sorted.is_some() {
             run.out.folders.push(delta);
         }
         alive
