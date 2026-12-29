@@ -998,6 +998,12 @@ msgid "A preview may omit some content from the original file."
 msgstr "Náhled nemusí zobrazit veškerý obsah původního souboru."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "A quote is opened and not closed."
+msgstr "Uvozovky jsou otevřené, ale neuzavřené."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "A report is written beside your mailbox."
@@ -5546,6 +5552,12 @@ msgid "Current View"
 msgstr "Aktuální zobrazení"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom"
+msgstr "Vlastní"
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Custom Dictionary…"
@@ -5680,6 +5692,12 @@ msgstr "Datum (RRRR-MM-DD)"
 #, fuzzy
 msgid "Date and Time"
 msgstr "Datum a čas"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Date format"
+msgstr "Formát data"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -11067,6 +11085,12 @@ msgstr "Hledám… zatím {folders}, {files}, {messages}"
 #, fuzzy
 msgid "Looks like a brand."
 msgstr "Vypadá jako značka."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Looks like: {example}"
+msgstr "Vypadá takto: {example}"
 
 #. interface
 #: crates/ui-egui/src/reading/react.rs
@@ -22630,6 +22654,24 @@ msgid "The folder isn't there."
 msgstr "Složka tam není."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format can't have control or direction characters."
+msgstr "Formát nesmí obsahovat řídicí znaky ani znaky měnící směr textu."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format is longer than {n} characters."
+msgstr "Formát je delší než {n} znaků."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format needs the day (d) and the month (M)."
+msgstr "Formát potřebuje den (d) a měsíc (M)."
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "The forward of several messages that was waiting was called off: another download took its place."
@@ -26433,6 +26475,12 @@ msgid "Type"
 msgstr "Typ"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Type a format."
+msgstr "Zadejte formát."
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Type a name in the search box to search the organisation's address list"
@@ -29192,6 +29240,12 @@ msgstr "na tomto počítači nelze otevřít port, na který by se přihlášen�
 #, fuzzy
 msgid "couldn't reach {host}: {reason}"
 msgstr "nepodařilo se spojit s {host}: {reason}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
+msgstr "d, dd: den · ddd, dddd: název dne · M, MM: měsíc · MMM, MMMM: název měsíce · yy, yyyy: rok · h, hh: hodina (1–12) · H, HH: hodina (0–23) · mm: minuty · tt: dopoledne/odpoledne"
 
 #. name
 #: crates/model/src/calendar.rs
@@ -35929,6 +35983,12 @@ msgstr "{why}: odešlete tuto zprávu z jiného účtu, nebo ji uložte jako kon
 #, fuzzy
 msgid "ΔLines"
 msgstr "ΔŘádky"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "“{letters}” isn't one of the letters below. Put other text in quotes."
+msgstr "„{letters}“ nepatří mezi písmena níže. Jiný text dejte do uvozovek."
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

@@ -830,6 +830,11 @@ msgid "A preview may omit some content from the original file."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "A quote is opened and not closed."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 msgid "A report is written beside your mailbox."
 msgstr ""
@@ -4601,6 +4606,11 @@ msgid "Current View"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Custom"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 msgid "Custom Dictionary…"
 msgstr ""
@@ -4710,6 +4720,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 msgid "Date and Time"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Date format"
 msgstr ""
 
 #. interface
@@ -9160,6 +9175,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/reading/warnings.rs
 msgid "Looks like a brand."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Looks like: {example}"
 msgstr ""
 
 #. interface
@@ -18726,6 +18746,21 @@ msgid "The folder isn't there."
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "The format can't have control or direction characters."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "The format is longer than {n} characters."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "The format needs the day (d) and the month (M)."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 msgid "The forward of several messages that was waiting was called off: another download took its place."
 msgstr ""
@@ -21868,6 +21903,11 @@ msgid "Type"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "Type a format."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 msgid "Type a name in the search box to search the organisation's address list"
 msgstr ""
@@ -24156,6 +24196,11 @@ msgstr ""
 #. why a mail server couldn't be used
 #: crates/net/src/lib.rs
 msgid "couldn't reach {host}: {reason}"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
 msgstr ""
 
 #. name
@@ -29693,6 +29738,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/credits.rs
 msgid "ΔLines"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+msgid "“{letters}” isn't one of the letters below. Put other text in quotes."
 msgstr ""
 
 #. what a command says

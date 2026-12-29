@@ -994,6 +994,12 @@ msgid "A preview may omit some content from the original file."
 msgstr "תצוגה מקדימה עשויה להשמיט חלק מהתוכן של הקובץ המקורי."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "A quote is opened and not closed."
+msgstr "נפתחה מירכה ולא נסגרה."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "A report is written beside your mailbox."
@@ -5540,6 +5546,12 @@ msgid "Current View"
 msgstr "תצוגה נוכחית"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom"
+msgstr "מותאם אישית"
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Custom Dictionary…"
@@ -5674,6 +5686,12 @@ msgstr "תאריך (YYYY-MM-DD)"
 #, fuzzy
 msgid "Date and Time"
 msgstr "תאריך ושעה"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Date format"
+msgstr "תבנית תאריך"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -11045,6 +11063,12 @@ msgstr "חיפוש… עד כה {folders} תיקיות, {files} קבצים, {mes
 #, fuzzy
 msgid "Looks like a brand."
 msgstr "נראה כמו שם מותג."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Looks like: {example}"
+msgstr "ייראה כך: {example}"
 
 #. interface
 #: crates/ui-egui/src/reading/react.rs
@@ -22591,6 +22615,24 @@ msgid "The folder isn't there."
 msgstr "התיקייה אינה קיימת."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format can't have control or direction characters."
+msgstr "התבנית לא יכולה להכיל תווי בקרה או תווי כיוון."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format is longer than {n} characters."
+msgstr "התבנית ארוכה מ־{n} תווים."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format needs the day (d) and the month (M)."
+msgstr "התבנית צריכה את היום (d) ואת החודש (M)."
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "The forward of several messages that was waiting was called off: another download took its place."
@@ -26373,6 +26415,12 @@ msgid "Type"
 msgstr "סוג"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Type a format."
+msgstr "הקלידו תבנית."
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Type a name in the search box to search the organisation's address list"
@@ -29123,6 +29171,12 @@ msgstr "לא ניתן היה לפתוח במחשב זה יציאה שאליה ת
 #, fuzzy
 msgid "couldn't reach {host}: {reason}"
 msgstr "לא ניתן היה להגיע אל {host}: {reason}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
+msgstr "d, dd: יום · ddd, dddd: שם היום · M, MM: חודש · MMM, MMMM: שם החודש · yy, yyyy: שנה · h, hh: שעה (1–12) · H, HH: שעה (0–23) · mm: דקות · tt: AM או PM"
 
 #. name
 #: crates/model/src/calendar.rs
@@ -35698,6 +35752,12 @@ msgstr "{why}: יש לשלוח הודעה זו מחשבון אחר, או לשמ�
 #, fuzzy
 msgid "ΔLines"
 msgstr "Δשורות"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "“{letters}” isn't one of the letters below. Put other text in quotes."
+msgstr "„{letters}” אינו אחת מהאותיות שלמטה. שימו טקסט אחר במירכאות."
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

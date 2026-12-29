@@ -273,6 +273,13 @@ pub(super) fn paint(
             }
         }
         let ink = if highlight && matches!(column, Column::Subject | Column::Date) { t.text_ink_on(t.accent_text, background) } else { ink };
+        // A format of the owner's own that the column cuts is said whole under the pointer (#2868).
+        if column == Column::Date
+            && app.session.prefs.list_dates == mailcraft_engine::ListDates::Custom
+            && p.layout_no_wrap(text.clone(), font.clone(), ink).size().x > cell.max.x - left - 7.0
+        {
+            ui.interact(cell, ui.scope_id().with(("date_cell", m.id, server)), Sense::hover()).on_hover_text(&text);
+        }
         let marks = match (&found, subject_at) {
             (Some(found), Some(part)) => found.in_part(&text, part),
             _ => Vec::new(),

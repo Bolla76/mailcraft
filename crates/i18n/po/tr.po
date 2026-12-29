@@ -998,6 +998,12 @@ msgid "A preview may omit some content from the original file."
 msgstr "Önizleme, özgün dosyadaki bazı içerikleri atlayabilir."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "A quote is opened and not closed."
+msgstr "Açılan bir tırnak kapatılmamış."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "A report is written beside your mailbox."
@@ -5544,6 +5550,12 @@ msgid "Current View"
 msgstr "Geçerli Görünüm"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom"
+msgstr "Özel"
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Custom Dictionary…"
@@ -5678,6 +5690,12 @@ msgstr "Tarih (YYYY-AA-GG)"
 #, fuzzy
 msgid "Date and Time"
 msgstr "Tarih ve Saat"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Date format"
+msgstr "Tarih biçimi"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -11049,6 +11067,12 @@ msgstr "Aranıyor… Şu ana kadar {folders}, {files}, {messages}"
 #, fuzzy
 msgid "Looks like a brand."
 msgstr "Bir marka gibi görünüyor."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Looks like: {example}"
+msgstr "Şöyle görünür: {example}"
 
 #. interface
 #: crates/ui-egui/src/reading/react.rs
@@ -22595,6 +22619,24 @@ msgid "The folder isn't there."
 msgstr "Klasör orada değil."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format can't have control or direction characters."
+msgstr "Biçimde denetim veya yön karakteri bulunamaz."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format is longer than {n} characters."
+msgstr "Biçim {n} karakterden uzun."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format needs the day (d) and the month (M)."
+msgstr "Biçimde gün (d) ve ay (M) bulunmalıdır."
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "The forward of several messages that was waiting was called off: another download took its place."
@@ -26377,6 +26419,12 @@ msgid "Type"
 msgstr "Tür"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Type a format."
+msgstr "Bir biçim yazın."
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Type a name in the search box to search the organisation's address list"
@@ -29125,6 +29173,12 @@ msgstr "bu bilgisayarda oturum açmanın geri dönebileceği bir bağlantı nokt
 #, fuzzy
 msgid "couldn't reach {host}: {reason}"
 msgstr "{host} adresine ulaşılamadı: {reason}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
+msgstr "d, dd: gün · ddd, dddd: günün adı · M, MM: ay · MMM, MMMM: ayın adı · yy, yyyy: yıl · h, hh: saat (1–12) · H, HH: saat (0–23) · mm: dakika · tt: ÖÖ veya ÖS"
 
 #. name
 #: crates/model/src/calendar.rs
@@ -35700,6 +35754,12 @@ msgstr "{why}: bu iletiyi başka bir hesaptan gönderin veya taslak olarak kayde
 #, fuzzy
 msgid "ΔLines"
 msgstr "ΔSatır"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "“{letters}” isn't one of the letters below. Put other text in quotes."
+msgstr "“{letters}” aşağıdaki harflerden biri değil. Diğer metni tırnak içine alın."
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

@@ -205,3 +205,151 @@ fn a_server_results_time_is_below_its_date() {
         assert!(both.height() > date.height() + 8.0 && (both.right() - date.right()).abs() < 1.0, "compact {compact}: {date:?} {both:?}");
     }
 }
+
+/// A format of the owner's own that no narrow row has room for.
+const LONG: &str = "dddd, d. MMMM yyyy 'um' HH:mm";
+
+fn custom(width: f32, edit: impl FnOnce(&mut MailApp)) -> Window {
+    window(|app| {
+        app.ui.list_width = width;
+        app.execute("file.options", json!({"listDates": "custom", "listDateFormat": LONG})).unwrap();
+        edit(app);
+    })
+}
+
+fn german() -> crate::i18n::RestoreLanguage {
+    let language = crate::i18n::RestoreLanguage::hold();
+    crate::i18n::set_current(crate::i18n::Lang::German);
+    crate::i18n::set_region(None);
+    language
+}
+
+/// What the newest row's date says in full.
+fn whole(harness: &mut Window) -> (Id, String) {
+    let app = harness.state_mut();
+    let id = app.session.rows()[0].id;
+    let m = app.session.mailbox.message(id).unwrap();
+    (id, crate::dates::list_date(&app.session, m.account, mailcraft_engine::list::when(m)))
+}
+
+/// #2868: a long date is cut in a narrow row, which keeps the sender's name and its height, and is
+/// said whole under the pointer.
+#[test]
+fn a_long_format_is_cut_in_a_row_and_said_whole_on_hover() {
+    let _language = german();
+    for (compact, one, lines) in [(false, false, 1), (true, false, 1), (false, false, 0), (false, true, 1)] {
+        let setup = |app: &mut MailApp| {
+            app.execute("view.compactRows", json!({"value": compact})).unwrap();
+            app.execute("view.oneLine", json!({"value": one})).unwrap();
+            app.execute("view.previewLines", json!({"value": lines})).unwrap();
+        };
+        let case = format!("compact {compact}, one {one}, lines {lines}");
+        let mut harness = custom(280.0, setup);
+        let (id, said) = whole(&mut harness);
+        let narrow = harness.state().hit.rect("messageTime", id).unwrap();
+        let sender = harness.state().hit.rect("messageSender", id).unwrap();
+        let subjects = widths(&mut harness);
+        assert!(subjects.iter().all(|(_, sender, _)| *sender > 30.0), "{case}: {subjects:?}");
+        if compact || one {
+            assert!(sender.right() <= narrow.left(), "{case}: {sender:?} {narrow:?}");
+        }
+        // The same rows with the whole date of the program's own are as high.
+        let tops = |harness: &mut Window| -> Vec<f32> { time_rects(harness).iter().map(|r| r.center().y).collect() };
+        let before = tops(&mut harness);
+        set_dates(&mut harness, "date");
+        let after = tops(&mut harness);
+        assert!(!before.is_empty() && before.len() == after.len(), "{case}");
+        for (a, b) in before.iter().zip(&after) {
+            assert!((a - b).abs() < 1.0, "{case}: {a} {b}");
+        }
+        set_dates(&mut harness, "custom");
+
+        // (In a single line Delete comes up over the end of the date.)
+        let on_date = if one { pos2(narrow.left() + 4.0, narrow.center().y) } else { narrow.center() };
+        harness.hover_at(on_date);
+        harness.run_steps(90);
+        assert!(harness.query_by_label(&said).is_some(), "{case}: no hover with {said}");
+        // A click on the date selects the row, as anywhere else on it.
+        harness.state_mut().session.sel.messages.clear();
+        harness.drag_at(on_date);
+        harness.drop_at(on_date);
+        harness.run_steps(3);
+        assert!(harness.state().session.sel.messages.contains(&id), "{case}");
+
+        // (With no reading pane beside it the list has the window's width.)
+        let mut wide = custom(900.0, |app| {
+            setup(app);
+            app.execute("view.readingPane", json!({"value": "off"})).unwrap();
+        });
+        let all = wide.state().hit.rect("messageTime", id).unwrap();
+        assert!(all.width() > narrow.width() + 20.0, "{case}: {narrow:?} {all:?}");
+        // A date shown whole says nothing more under the pointer.
+        wide.hover_at(all.center());
+        wide.run_steps(90);
+        assert!(wide.query_by_label(&said).is_none(), "{case}");
+    }
+}
+
+/// The Date column cuts it too, and says it whole on hover.
+#[test]
+fn a_long_format_is_cut_in_the_date_column_and_said_whole_on_hover() {
+    let _language = german();
+    let mut harness = custom(700.0, |app| {
+        app.execute("view.columns", json!({"enabled": true})).unwrap();
+        app.execute("view.readingPane", json!({"value": "off"})).unwrap();
+    });
+    // Wide enough that the columns fit.
+    harness.set_size(vec2(1600.0, 800.0));
+    harness.run_steps(3);
+    let (id, said) = whole(&mut harness);
+    let cell = harness.state().hit.rect("messageColumn", id * 16 + mailcraft_engine::columns::Column::Date as u64).unwrap();
+    harness.hover_at(cell.center());
+    harness.run_steps(90);
+    assert!(harness.query_by_label(&said).is_some(), "no hover with {said}");
+}
+
+/// The field in File › Options: named, reached by Tab, what is wrong is said, and the last format
+/// that can be used stays.
+#[test]
+fn the_field_says_what_is_wrong_and_keeps_the_last_good_format() {
+    let _language = crate::i18n::RestoreLanguage::hold();
+    crate::i18n::set_current(crate::i18n::Lang::English);
+    crate::i18n::set_region(None);
+    let mut harness = window(|app| {
+        app.execute("file.options", json!({"listDates": "custom"})).unwrap();
+    });
+    harness.state_mut().execute("ui.backstage", json!({"value": true, "page": "options"})).unwrap();
+    harness.run_steps(3);
+    harness.get_by_role_and_label(egui::accesskit::Role::ComboBox, "Dates in the message list").focus();
+    harness.run_steps(2);
+    harness.key_press(egui::Key::Tab);
+    harness.run_steps(2);
+    let field = harness.get_by_role_and_label(egui::accesskit::Role::TextInput, "Date format");
+    assert!(field.accesskit_node().is_focused(), "Tab from the choice reaches the field");
+    let type_over = |harness: &mut Window, text: &str| {
+        harness.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+        harness.run_steps(2);
+        if text.is_empty() {
+            harness.key_press(egui::Key::Backspace);
+        } else {
+            harness.event(egui::Event::Text(text.into()));
+        }
+        harness.run_steps(3);
+    };
+    type_over(&mut harness, "dddd d MMMM HH:mm");
+    assert_eq!(harness.state().session.prefs.list_date_format, "dddd d MMMM HH:mm");
+    let sample = "Looks like: Saturday 5 September 15:07";
+    assert!(harness.query_by_label(sample).is_some(), "no sample {sample}");
+    for (bad, said) in [
+        ("", "Type a format."),
+        ("d MMM q", "“q” isn't one of the letters below. Put other text in quotes."),
+        ("HH:mm", "The format needs the day (d) and the month (M)."),
+        ("d MMM 'x", "A quote is opened and not closed."),
+        ("d MMM \u{202e}", "The format can't have control or direction characters."),
+        (&"d".repeat(41), "The format is longer than 40 characters."),
+    ] {
+        type_over(&mut harness, bad);
+        assert!(harness.query_by_label(said).is_some(), "{bad:?}: {said}");
+        assert_eq!(harness.state().session.prefs.list_date_format, "dddd d MMMM HH:mm", "{bad:?}");
+    }
+}

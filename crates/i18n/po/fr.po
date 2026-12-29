@@ -870,6 +870,12 @@ msgid "A preview may omit some content from the original file."
 msgstr "Il se peut que l'aperçu n'affiche pas l'intégralité du contenu du fichier d'origine."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "A quote is opened and not closed."
+msgstr "Un guillemet est ouvert et n’est pas fermé."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 msgid "A report is written beside your mailbox."
 msgstr "Un rapport est rédigé à côté de votre boîte aux lettres."
@@ -5192,6 +5198,12 @@ msgid "Current View"
 msgstr "Affichage actuel"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom"
+msgstr "Personnalisé"
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Custom Dictionary…"
@@ -5325,6 +5337,12 @@ msgstr "Date (AAAA-MM-JJ)"
 #, fuzzy
 msgid "Date and Time"
 msgstr "Date et heure"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Date format"
+msgstr "Format de date"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -10590,6 +10608,12 @@ msgstr "Recherche… {folders}, {files}, {messages} jusqu'ici"
 #, fuzzy
 msgid "Looks like a brand."
 msgstr "Ressemble à une marque."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Looks like: {example}"
+msgstr "Aperçu : {example}"
 
 #. interface
 #: crates/ui-egui/src/reading/react.rs
@@ -21991,6 +22015,24 @@ msgid "The folder isn't there."
 msgstr "Le dossier n'existe pas."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format can't have control or direction characters."
+msgstr "Le format ne peut pas contenir de caractères de contrôle ou de sens d’écriture."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format is longer than {n} characters."
+msgstr "Le format dépasse {n} caractères."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format needs the day (d) and the month (M)."
+msgstr "Le format doit contenir le jour (d) et le mois (M)."
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "The forward of several messages that was waiting was called off: another download took its place."
@@ -25761,6 +25803,12 @@ msgid "Type"
 msgstr "Saisir"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Type a format."
+msgstr "Saisissez un format."
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Type a name in the search box to search the organisation's address list"
@@ -28468,6 +28516,12 @@ msgstr "impossible d'ouvrir un port sur cet ordinateur pour le retour de la conn
 #, fuzzy
 msgid "couldn't reach {host}: {reason}"
 msgstr "impossible de joindre {host} : {reason}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
+msgstr "d, dd: jour · ddd, dddd: nom du jour · M, MM: mois · MMM, MMMM: nom du mois · yy, yyyy: année · h, hh: heure (1–12) · H, HH: heure (0–23) · mm: minutes · tt: AM ou PM"
 
 #. name
 #: crates/model/src/calendar.rs
@@ -35024,6 +35078,12 @@ msgstr "{why} : envoyez ce message depuis un autre compte, ou enregistrez-le com
 #, fuzzy
 msgid "ΔLines"
 msgstr "ΔLignes"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "“{letters}” isn't one of the letters below. Put other text in quotes."
+msgstr "« {letters} » ne fait pas partie des lettres ci-dessous. Mettez tout autre texte entre guillemets."
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

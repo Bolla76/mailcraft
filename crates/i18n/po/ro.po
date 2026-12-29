@@ -998,6 +998,12 @@ msgid "A preview may omit some content from the original file."
 msgstr "Previzualizarea poate omite o parte din conținutul fișierului original."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "A quote is opened and not closed."
+msgstr "Ghilimele deschise și neînchise."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "A report is written beside your mailbox."
@@ -5546,6 +5552,12 @@ msgid "Current View"
 msgstr "Vizualizarea curentă"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom"
+msgstr "Particularizat"
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Custom Dictionary…"
@@ -5680,6 +5692,12 @@ msgstr "Dată (AAAA-LL-ZZ)"
 #, fuzzy
 msgid "Date and Time"
 msgstr "Dată și oră"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Date format"
+msgstr "Format de dată"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -11065,6 +11083,12 @@ msgstr "Se caută… {folders}, {files}, {messages} până acum"
 #, fuzzy
 msgid "Looks like a brand."
 msgstr "Seamănă cu o marcă."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Looks like: {example}"
+msgstr "Va arăta așa: {example}"
 
 #. interface
 #: crates/ui-egui/src/reading/react.rs
@@ -22628,6 +22652,24 @@ msgid "The folder isn't there."
 msgstr "Dosarul nu există."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format can't have control or direction characters."
+msgstr "Formatul nu poate conține caractere de control sau de direcție a textului."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format is longer than {n} characters."
+msgstr "Formatul are mai mult de {n} caractere."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format needs the day (d) and the month (M)."
+msgstr "Formatul are nevoie de zi (d) și de lună (M)."
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "The forward of several messages that was waiting was called off: another download took its place."
@@ -26431,6 +26473,12 @@ msgid "Type"
 msgstr "Tip"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Type a format."
+msgstr "Introduceți un format."
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Type a name in the search box to search the organisation's address list"
@@ -29188,6 +29236,12 @@ msgstr "nu s-a putut deschide un port pe acest computer la care să revină cone
 #, fuzzy
 msgid "couldn't reach {host}: {reason}"
 msgstr "{host} nu a putut fi contactat: {reason}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
+msgstr "d, dd: ziua · ddd, dddd: numele zilei · M, MM: luna · MMM, MMMM: numele lunii · yy, yyyy: anul · h, hh: ora (1–12) · H, HH: ora (0–23) · mm: minutele · tt: AM sau PM"
 
 #. name
 #: crates/model/src/calendar.rs
@@ -35923,6 +35977,12 @@ msgstr "{why}: trimiteți acest mesaj din alt cont sau salvați-l ca ciornă"
 #, fuzzy
 msgid "ΔLines"
 msgstr "ΔLinii"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "“{letters}” isn't one of the letters below. Put other text in quotes."
+msgstr "„{letters}” nu este una dintre literele de mai jos. Puneți alt text între ghilimele."
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

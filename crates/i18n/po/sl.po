@@ -1001,6 +1001,12 @@ msgid "A preview may omit some content from the original file."
 msgstr "Predogled lahko izpusti del vsebine izvirne datoteke."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "A quote is opened and not closed."
+msgstr "Narekovaj je odprt in ni zaprt."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "A report is written beside your mailbox."
@@ -5555,6 +5561,12 @@ msgid "Current View"
 msgstr "Trenutni pogled"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom"
+msgstr "Po meri"
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Custom Dictionary…"
@@ -5689,6 +5701,12 @@ msgstr "Datum (LLLL-MM-DD)"
 #, fuzzy
 msgid "Date and Time"
 msgstr "Datum in čas"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Date format"
+msgstr "Oblika datuma"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -11092,6 +11110,12 @@ msgstr "Iskanje… {folders}, {files}, {messages} doslej"
 #, fuzzy
 msgid "Looks like a brand."
 msgstr "Videti je kot blagovna znamka."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Looks like: {example}"
+msgstr "Videti je tako: {example}"
 
 #. interface
 #: crates/ui-egui/src/reading/react.rs
@@ -22672,6 +22696,24 @@ msgid "The folder isn't there."
 msgstr "Mape ni."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format can't have control or direction characters."
+msgstr "Oblika ne sme vsebovati krmilnih znakov ali znakov za smer besedila."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format is longer than {n} characters."
+msgstr "Oblika je daljša od {n} znakov."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format needs the day (d) and the month (M)."
+msgstr "Oblika potrebuje dan (d) in mesec (M)."
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "The forward of several messages that was waiting was called off: another download took its place."
@@ -26496,6 +26538,12 @@ msgid "Type"
 msgstr "Vrsta"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Type a format."
+msgstr "Vnesite obliko."
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Type a name in the search box to search the organisation's address list"
@@ -29264,6 +29312,12 @@ msgstr "na tem računalniku ni bilo mogoče odpreti vrat, na katera bi se vrnila
 #, fuzzy
 msgid "couldn't reach {host}: {reason}"
 msgstr "{host} ni bilo mogoče doseči: {reason}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
+msgstr "d, dd: dan · ddd, dddd: ime dneva · M, MM: mesec · MMM, MMMM: ime meseca · yy, yyyy: leto · h, hh: ura (1–12) · H, HH: ura (0–23) · mm: minute · tt: dop. ali pop."
 
 #. name
 #: crates/model/src/calendar.rs
@@ -36163,6 +36217,12 @@ msgstr "{why}: to sporočilo pošljite z drugega računa ali ga shranite kot osn
 #, fuzzy
 msgid "ΔLines"
 msgstr "ΔVrstice"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "“{letters}” isn't one of the letters below. Put other text in quotes."
+msgstr "»{letters}« ni med spodnjimi črkami. Drugo besedilo dajte v narekovaje."
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

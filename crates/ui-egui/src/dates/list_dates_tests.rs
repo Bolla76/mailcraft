@@ -31,3 +31,15 @@ fn the_message_list_says_the_whole_date_when_the_owner_wants_it() {
     // The message list alone: other lists of mail stay as short as says it.
     assert_eq!(mail_label(&s, account, NOW), "16:00");
 }
+
+#[test]
+fn a_format_of_ones_own_is_every_rows_today_too() {
+    let _language = RestoreLanguage::hold();
+    set_current(Lang::German);
+    set_region(None);
+    let mut s = Session::at(mailcraft_engine::sample::mailbox(NOW, 0), NOW, 0);
+    let account = s.mailbox.accounts_in_order()[0].id;
+    s.run("file.options", &json!({"listDates": "custom", "listDateFormat": "dddd, d. MMMM HH:mm"})).unwrap();
+    assert_eq!(list_date(&s, account, NOW), "Mittwoch, 14. Oktober 16:00");
+    assert_eq!(list_date(&s, account, NOW - 30 * 86_400), "Montag, 14. September 16:00");
+}

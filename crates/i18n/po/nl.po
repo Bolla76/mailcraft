@@ -992,6 +992,12 @@ msgid "A preview may omit some content from the original file."
 msgstr "Een voorbeeld bevat mogelijk niet alle inhoud van het oorspronkelijke bestand."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "A quote is opened and not closed."
+msgstr "Een aanhalingsteken is geopend en niet gesloten."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "A report is written beside your mailbox."
@@ -5390,6 +5396,12 @@ msgid "Current View"
 msgstr "Huidige weergave"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom"
+msgstr "Aangepast"
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Custom Dictionary…"
@@ -5521,6 +5533,12 @@ msgstr "Datum (YYYY-MM-DD)"
 #, fuzzy
 msgid "Date and Time"
 msgstr "Datum en tijd"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Date format"
+msgstr "Datumnotatie"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -10722,6 +10740,12 @@ msgstr "Zoeken… {folders}, {files}, {messages} tot nu toe"
 #, fuzzy
 msgid "Looks like a brand."
 msgstr "Lijkt op een merk."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Looks like: {example}"
+msgstr "Ziet er zo uit: {example}"
 
 #. interface
 #: crates/ui-egui/src/reading/react.rs
@@ -21996,6 +22020,24 @@ msgid "The folder isn't there."
 msgstr "De map is er niet."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format can't have control or direction characters."
+msgstr "De notatie mag geen besturingstekens of schrijfrichtingstekens bevatten."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format is longer than {n} characters."
+msgstr "De notatie is langer dan {n} tekens."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format needs the day (d) and the month (M)."
+msgstr "De notatie heeft de dag (d) en de maand (M) nodig."
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "The forward of several messages that was waiting was called off: another download took its place."
@@ -25754,6 +25796,12 @@ msgid "Type"
 msgstr "Typen"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Type a format."
+msgstr "Typ een notatie."
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Type a name in the search box to search the organisation's address list"
@@ -28469,6 +28517,12 @@ msgstr "kan geen poort op deze computer openen waarop de aanmelding kan terugkom
 #, fuzzy
 msgid "couldn't reach {host}: {reason}"
 msgstr "{host} kon niet worden bereikt: {reason}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
+msgstr "d, dd: dag · ddd, dddd: naam van de dag · M, MM: maand · MMM, MMMM: naam van de maand · yy, yyyy: jaar · h, hh: uur (1–12) · H, HH: uur (0–23) · mm: minuten · tt: AM of PM"
 
 #. name
 #: crates/model/src/calendar.rs
@@ -35030,6 +35084,12 @@ msgstr "{why}: verzend dit bericht vanuit een ander account of sla het op als co
 #, fuzzy
 msgid "ΔLines"
 msgstr "ΔRegels"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "“{letters}” isn't one of the letters below. Put other text in quotes."
+msgstr "‘{letters}’ is geen van de letters hieronder. Zet andere tekst tussen aanhalingstekens."
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

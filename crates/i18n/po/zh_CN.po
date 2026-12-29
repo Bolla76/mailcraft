@@ -992,6 +992,12 @@ msgid "A preview may omit some content from the original file."
 msgstr "预览可能无法显示原始文件中的全部内容。"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "A quote is opened and not closed."
+msgstr "引号未闭合。"
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "A report is written beside your mailbox."
@@ -5532,6 +5538,12 @@ msgid "Current View"
 msgstr "当前视图"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom"
+msgstr "自定义"
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Custom Dictionary…"
@@ -5666,6 +5678,12 @@ msgstr "日期（YYYY-MM-DD）"
 #, fuzzy
 msgid "Date and Time"
 msgstr "日期和时间"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Date format"
+msgstr "日期格式"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -11020,6 +11038,12 @@ msgstr "正在查找…目前有 {folders}、{files}、{messages}"
 #, fuzzy
 msgid "Looks like a brand."
 msgstr "看起来像某个品牌。"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Looks like: {example}"
+msgstr "显示效果：{example}"
 
 #. interface
 #: crates/ui-egui/src/reading/react.rs
@@ -22541,6 +22565,24 @@ msgid "The folder isn't there."
 msgstr "该文件夹不存在。"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format can't have control or direction characters."
+msgstr "格式不能包含控制字符或文字方向字符。"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format is longer than {n} characters."
+msgstr "格式超过 {n} 个字符。"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format needs the day (d) and the month (M)."
+msgstr "格式需要包含日 (d) 和月 (M)。"
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "The forward of several messages that was waiting was called off: another download took its place."
@@ -26302,6 +26344,12 @@ msgid "Type"
 msgstr "类型"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Type a format."
+msgstr "请输入格式。"
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Type a name in the search box to search the organisation's address list"
@@ -29043,6 +29091,12 @@ msgstr "无法在此计算机上打开供登录返回的端口"
 #, fuzzy
 msgid "couldn't reach {host}: {reason}"
 msgstr "无法连接到 {host}：{reason}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
+msgstr "d, dd: 日 · ddd, dddd: 星期名称 · M, MM: 月 · MMM, MMMM: 月份名称 · yy, yyyy: 年 · h, hh: 时 (1–12) · H, HH: 时 (0–23) · mm: 分钟 · tt: 上午或下午"
 
 #. name
 #: crates/model/src/calendar.rs
@@ -35456,6 +35510,12 @@ msgstr "{why}：请从其他账户发送此邮件，或将其保存为草稿"
 #, fuzzy
 msgid "ΔLines"
 msgstr "Δ行"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "“{letters}” isn't one of the letters below. Put other text in quotes."
+msgstr "“{letters}”不是下列字母之一。其他文字请放在引号内。"
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

@@ -7,10 +7,10 @@
 
 use std::sync::Arc;
 
-use egui::{Align2, Color32, Rect, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_engine::cmd::sync_progress::RunState;
 use mailcraft_engine::list::Row;
-use mailcraft_engine::{Drawn, Filter, Pane, SortBy};
+use mailcraft_engine::{Drawn, Filter, ListDates, Pane, SortBy};
 use mailcraft_model::sync::SyncPhase;
 use mailcraft_model::{AccountKind, FlagStatus, FolderKind, Id, Importance, Message};
 use serde_json::json;
@@ -1619,6 +1619,28 @@ struct LineLook<'a> {
     under: Color32,
 }
 
+/// The most of the width of a row's text that a date of the owner's own format takes (#2868):
+/// in two lines; with View › Compact Rows, where it is on the sender's line; and in a single line,
+/// where the subject is between the sender and the date.
+pub(super) const CUSTOM_DATE_SHARE: f32 = 0.6;
+pub(super) const CUSTOM_DATE_SHARE_COMPACT: f32 = 0.5;
+const CUSTOM_DATE_SHARE_ONE_LINE: f32 = 0.4;
+/// The least it has, however crowded the line.
+const CUSTOM_DATE_MIN: f32 = 48.0;
+
+/// A date of a row, its right edge at `at`. With `room` (a format of the owner's own, which can be
+/// any length) a longer one is cut there and said whole under the pointer.
+pub(super) fn paint_date(ui: &Ui, at: Pos2, room: Option<f32>, date: &str, font: FontId, color: Color32, id: egui::Id) -> Rect {
+    let Some(room) = room else { return ui.painter().text(at, Align2::RIGHT_CENTER, date, font, color) };
+    let cut = ui.painter().layout_no_wrap(date.to_string(), font.clone(), color).size().x > room;
+    let w = crate::theme::paint_clipped_from(ui.painter(), at, room, date, font, color, true);
+    let rect = Rect::from_min_max(pos2(at.x - w, at.y - 7.0), pos2(at.x, at.y + 7.0));
+    if cut {
+        ui.interact(rect, id, Sense::hover()).on_hover_text(date);
+    }
+    rect
+}
+
 /// The row's lines: who, the subject, the time, the marks and the preview (not in columns, #344).
 fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: Rect, look: &LineLook) {
     let LineLook {
@@ -1720,28 +1742,49 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // In a single line the time comes before the marks, and the quick actions take its place
     // while the pointer is over the row.
     let mut one_date_w = 0.0;
+    let custom = app.session.prefs.list_dates == ListDates::Custom;
+    let date_id = ui.scope_id().with(("msg_date", row.id, row.copy));
+    let share = if compact { CUSTOM_DATE_SHARE_COMPACT } else { CUSTOM_DATE_SHARE };
+    let mut date_room = custom.then_some((time_end - left) * share);
+    let importance = m.importance != Importance::Normal;
+    let marks = [warned, seal.is_some(), meeting.is_some(), files, importance, m.pinned, m.answered || m.forwarded];
+    let marks_w = marks.into_iter().filter(|&on| on).count() as f32 * MARK_STEP;
+    if one && custom {
+        // The same format whatever the room: cut, not shortened.
+        let spare = sender_line_end - 10.0 - marks_w - 4.0 - left - ONE_LINE_SENDER_MIN;
+        date_room = Some(spare.min((time_end - left) * CUSTOM_DATE_SHARE_ONE_LINE).max(CUSTOM_DATE_MIN));
+    }
+    // In a single line the quick actions take the date's place; a cut one is still said whole over
+    // what is left of it.
+    if one
+        && quick.is_some()
+        && let Some(room) = date_room
+    {
+        let full = p.layout_no_wrap(date.clone(), date_font.clone(), date_color).size().x;
+        let over_date = Rect::from_min_max(pos2(sender_line_end - room, line1 - 7.0), pos2(sender_line_end.min(delete_rect.min.x), line1 + 7.0));
+        if full > room && over_date.is_positive() {
+            ui.interact(over_date, date_id, Sense::hover()).on_hover_text(&date);
+        }
+    }
     if one && quick.is_none() {
         // The whole date (#2868) leaves the sender's name its least room; where it can't, the
         // date is as short as Automatic says it, if that is shorter.
-        let importance = m.importance != Importance::Normal;
-        let marks = [warned, seal.is_some(), meeting.is_some(), files, importance, m.pinned, m.answered || m.forwarded];
-        let marks_w = marks.into_iter().filter(|&on| on).count() as f32 * MARK_STEP;
         let date_w = p.layout_no_wrap(date.clone(), date_font.clone(), date_color).size().x;
-        if sender_line_end - date_w - 10.0 - marks_w - 4.0 < left + ONE_LINE_SENDER_MIN {
+        if !custom && sender_line_end - date_w - 10.0 - marks_w - 4.0 < left + ONE_LINE_SENDER_MIN {
             // (A day of the past week with its time can be the longer of the two.)
             let short = crate::dates::mail_label(&app.session, m.account, mailcraft_engine::list::when(&m));
             if p.layout_no_wrap(short.clone(), date_font.clone(), date_color).size().x < date_w {
                 date = short;
             }
         }
-        let at = p.text(pos2(sender_line_end, line1), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color);
+        let at = paint_date(ui, pos2(sender_line_end, line1), date_room, &date, date_font.clone(), date_color, date_id);
         app.hit.add("messageTime", row.id, at);
         one_date_w = at.width();
         x = sender_line_end - one_date_w - 10.0;
     }
     let mut date_at = None;
     if compact {
-        let at = p.text(pos2(time_end, line1), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color);
+        let at = paint_date(ui, pos2(time_end, line1), date_room, &date, date_font.clone(), date_color, date_id);
         date_at = Some(at);
         x = time_end - at.width() - TIME_GAP;
     }
@@ -1833,7 +1876,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     } else if compact {
         0.0
     } else {
-        let at = p.text(pos2(time_end, line2), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color);
+        let at = paint_date(ui, pos2(time_end, line2), date_room, &date, date_font.clone(), date_color, date_id);
         date_at = Some(at);
         at.width()
     };

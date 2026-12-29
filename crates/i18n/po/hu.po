@@ -998,6 +998,12 @@ msgid "A preview may omit some content from the original file."
 msgstr "Az előnézetben előfordulhat, hogy az eredeti fájl egyes részei nem jelennek meg."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "A quote is opened and not closed."
+msgstr "Egy idézőjel nincs bezárva."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "A report is written beside your mailbox."
@@ -5536,6 +5542,12 @@ msgid "Current View"
 msgstr "Jelenlegi nézet"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom"
+msgstr "Egyéni"
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Custom Dictionary…"
@@ -5668,6 +5680,12 @@ msgstr "Dátum (ÉÉÉÉ-HH-NN)"
 #, fuzzy
 msgid "Date and Time"
 msgstr "Dátum és idő"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Date format"
+msgstr "Dátumformátum"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -11027,6 +11045,12 @@ msgstr "{folders}, {files}, {messages} eddig"
 #, fuzzy
 msgid "Looks like a brand."
 msgstr "Márkának tűnik."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Looks like: {example}"
+msgstr "Így néz ki: {example}"
 
 #. interface
 #: crates/ui-egui/src/reading/react.rs
@@ -22559,6 +22583,24 @@ msgid "The folder isn't there."
 msgstr "Nincs ott a mappa."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format can't have control or direction characters."
+msgstr "A formátum nem tartalmazhat vezérlő- vagy írásirány-karaktereket."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format is longer than {n} characters."
+msgstr "A formátum hosszabb {n} karakternél."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format needs the day (d) and the month (M)."
+msgstr "A formátumban szerepelnie kell a napnak (d) és a hónapnak (M)."
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "The forward of several messages that was waiting was called off: another download took its place."
@@ -26339,6 +26381,12 @@ msgid "Type"
 msgstr "Típus"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Type a format."
+msgstr "Írjon be egy formátumot."
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Type a name in the search box to search the organisation's address list"
@@ -29083,6 +29131,12 @@ msgstr "nem sikerült portot nyitni ezen a számítógépen, amelyre a bejelentk
 #, fuzzy
 msgid "couldn't reach {host}: {reason}"
 msgstr "nem érhető el ez a kiszolgáló: {host}. Ok: {reason}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
+msgstr "d, dd: nap · ddd, dddd: a nap neve · M, MM: hónap · MMM, MMMM: a hónap neve · yy, yyyy: év · h, hh: óra (1–12) · H, HH: óra (0–23) · mm: perc · tt: de. vagy du."
 
 #. name
 #: crates/model/src/calendar.rs
@@ -35658,6 +35712,12 @@ msgstr "{why}: küldje ezt az üzenetet egy másik fiókból, vagy mentse piszko
 #, fuzzy
 msgid "ΔLines"
 msgstr "ΔSorok"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "“{letters}” isn't one of the letters below. Put other text in quotes."
+msgstr "A(z) „{letters}” nem szerepel az alábbi betűk között. Az egyéb szöveget tegye idézőjelbe."
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

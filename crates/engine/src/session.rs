@@ -1201,6 +1201,19 @@ pub enum ListDates {
     Date,
     /// The whole date and the time, always.
     DateTime,
+    /// The owner's own format ([`Prefs::list_date_format`]), always.
+    Custom,
+}
+
+fn lenient_list_dates<'de, D: serde::Deserializer<'de>>(d: D) -> Result<ListDates, D::Error> {
+    let value = serde_json::Value::deserialize(d)?;
+    Ok(ListDates::deserialize(value).unwrap_or_default())
+}
+
+fn lenient_date_format<'de, D: serde::Deserializer<'de>>(d: D) -> Result<String, D::Error> {
+    let value = serde_json::Value::deserialize(d)?;
+    let usable = value.as_str().filter(|f| crate::date_format::DateFormat::parse(f).is_ok());
+    Ok(usable.unwrap_or(crate::date_format::DATE_FORMAT_DEFAULT).to_string())
 }
 
 /// Preferences the engine acts on (File › Options); the front end saves them between runs.
@@ -1216,8 +1229,14 @@ pub struct Prefs {
     /// ([`Prefs::follow_conventions`]). `None`: settings saved before this was kept.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub clock_chosen: Option<bool>,
-    /// How the message list says when each message came (#2868).
+    /// How the message list says when each message came (#2868). One this program doesn't know
+    /// reads as [`ListDates::Auto`], so that no other setting is lost with it.
+    #[serde(deserialize_with = "lenient_list_dates")]
     pub list_dates: ListDates,
+    /// The format of [`ListDates::Custom`] ([`crate::date_format`]). One that can't be used
+    /// reads as the default.
+    #[serde(deserialize_with = "lenient_date_format")]
+    pub list_date_format: String,
     /// The same for the first day of the week.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub week_start_chosen: Option<bool>,
@@ -1367,6 +1386,7 @@ impl Default for Prefs {
             week_start: Weekday::Sun,
             clock_chosen: None,
             list_dates: ListDates::Auto,
+            list_date_format: crate::date_format::DATE_FORMAT_DEFAULT.into(),
             week_start_chosen: None,
             work_days: vec![Weekday::Mon, Weekday::Tue, Weekday::Wed, Weekday::Thu, Weekday::Fri],
             work_start: 8,
