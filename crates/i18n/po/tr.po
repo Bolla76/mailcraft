@@ -1235,8 +1235,8 @@ msgstr "Vurgu Rengi"
 msgid "Accent colour as hex"
 msgstr "Onaltılık (hex) olarak vurgu rengi"
 
-#. android, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/ribbon.rs
+#. android, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Accept"
 msgstr "Kabul Et"
@@ -1246,6 +1246,18 @@ msgstr "Kabul Et"
 #, fuzzy
 msgid "Accept Proposal"
 msgstr "Öneriyi Kabul Et"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Accept this meeting tentatively?"
+msgstr "Bu toplantı geçici olarak kabul edilsin mi?"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Accept this meeting?"
+msgstr "Bu toplantı kabul edilsin mi?"
 
 #. android, interface, name
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/model/src/calendar.rs crates/ui-egui/src/meeting_dialogs/share.rs
@@ -5739,8 +5751,8 @@ msgstr "Ara"
 msgid "December"
 msgstr "Aralık"
 
-#. android, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/ribbon.rs
+#. android, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Decline"
 msgstr "Reddet"
@@ -5762,6 +5774,12 @@ msgstr "Reddet ve Düzenleyiciye Bildir"
 #, fuzzy
 msgid "Decline the Others and Tell Their Organizers"
 msgstr "Diğerlerini Reddet ve Düzenleyicilerine Bildir"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Decline this meeting?"
+msgstr "Bu toplantı reddedilsin mi?"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -21381,7 +21399,7 @@ msgid "Tenant"
 msgstr "Kiracı"
 
 #. android, interface, name, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/model/src/calendar.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/ribbon.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/model/src/calendar.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Tentative"
 msgstr "Geçici"

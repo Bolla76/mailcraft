@@ -1225,8 +1225,8 @@ msgstr "Accentkleur"
 msgid "Accent colour as hex"
 msgstr "Accentkleur als hex-code"
 
-#. android, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/ribbon.rs
+#. android, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
 msgid "Accept"
 msgstr "Accepteren"
 
@@ -1235,6 +1235,18 @@ msgstr "Accepteren"
 #, fuzzy
 msgid "Accept Proposal"
 msgstr "Voorstel accepteren"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Accept this meeting tentatively?"
+msgstr "Deze vergadering voorlopig accepteren?"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Accept this meeting?"
+msgstr "Deze vergadering accepteren?"
 
 #. android, interface, name
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/model/src/calendar.rs crates/ui-egui/src/meeting_dialogs/share.rs
@@ -5581,8 +5593,8 @@ msgstr "dec"
 msgid "December"
 msgstr "december"
 
-#. android, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/ribbon.rs
+#. android, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
 msgid "Decline"
 msgstr "Afwijzen"
 
@@ -5603,6 +5615,12 @@ msgstr "Afwijzen en de organisator informeren"
 #, fuzzy
 msgid "Decline the Others and Tell Their Organizers"
 msgstr "De andere afwijzen en hun organisatoren informeren"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Decline this meeting?"
+msgstr "Deze vergadering weigeren?"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -20789,7 +20807,7 @@ msgid "Tenant"
 msgstr "Tenant"
 
 #. android, interface, name, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/model/src/calendar.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/ribbon.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/model/src/calendar.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/ribbon.rs
 msgid "Tentative"
 msgstr "Voorlopig"
 

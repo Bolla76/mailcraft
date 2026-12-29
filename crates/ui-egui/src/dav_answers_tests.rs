@@ -66,7 +66,7 @@ fn the_owner_is_told_the_server_tells_the_organizer_and_only_a_yes_sends() {
     let (command, params, question) = asked(&mut a).unwrap();
     assert!(question.text.contains("the server tells the organizer") && question.text.contains("Bo"), "{}", question.text);
     assert!(question.more.is_empty() && question.note.is_none(), "no answer without telling, and no note");
-    assert_eq!((question.action.as_str(), question.with.clone()), ("Send the Response Now", json!({"send": true})));
+    assert_eq!((question.action.as_str(), question.with.clone()), ("Accept", json!({"send": true})));
     assert!(a.session.mailbox.event_changes.is_empty(), "nothing goes before the yes");
     let params = crate::dialogs::answered(&params, &question.with, None);
     crate::dialogs::go_ahead(&mut a, &command, params);
@@ -95,6 +95,21 @@ fn a_series_is_asked_about_as_a_whole_and_what_cant_be_answered_is_refused_witho
     let (mut a, event, _folder) = app("refused", false, "");
     assert!(a.run("calendar.respond", json!({"id": event, "response": "accept"})).is_err());
     assert!(asked(&mut a).is_none() && a.session.mailbox.event_changes.is_empty());
+}
+
+/// The question names the answer, and so does the way to give it.
+#[test]
+fn the_question_names_the_answer() {
+    let (mut a, event, _folder) = app("names", true, "");
+    for (response, title, action) in [
+        ("accept", "Accept this meeting?", "Accept"),
+        ("tentative", "Accept this meeting tentatively?", "Tentative"),
+        ("decline", "Decline this meeting?", "Decline"),
+    ] {
+        a.run("calendar.respond", json!({"id": event, "response": response})).unwrap();
+        let (_, params, question) = asked(&mut a).unwrap();
+        assert_eq!((question.title.as_str(), question.action.as_str(), params["response"].as_str()), (title, action, Some(response)));
+    }
 }
 
 /// A meeting that lists its days shows as one here: the question says that the series is meant, and one
@@ -227,8 +242,10 @@ ORGANIZER;CN=Bo:mailto:bo@example.org\r\nATTENDEE:mailto:ada@example.org\r\nEND:
         let refused = (None, true);
         let only_on = |title: &str| if writes { (Some(title.to_string()), false) } else { refused.clone() };
         let start = "2026-12-03T10:00";
-        assert_eq!(asks("calendar.respond", json!({"id": event, "response": "accept"})), only_on("Send a Response?"));
-        assert_eq!(asks("calendar.respond", json!({"message": mail, "response": "accept"})), (Some("Send a Response?".into()), false), "{writes}");
+        // (The answer that goes by mail keeps its question.)
+        let by_mail_or = if writes { "Accept this meeting?" } else { "Send a Response?" };
+        assert_eq!(asks("calendar.respond", json!({"id": event, "response": "accept"})), only_on("Accept this meeting?"));
+        assert_eq!(asks("calendar.respond", json!({"message": mail, "response": "accept"})), (Some(by_mail_or.into()), false), "{writes}");
         assert_eq!(asks("calendar.delete", json!({"id": gym})), only_on("Delete Recurring Item"));
         assert_eq!(
             asks("calendar.new", json!({"title": "New", "start": start, "attendees": "bo@example.org", "calendar": calendar})),

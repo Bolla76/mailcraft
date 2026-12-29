@@ -2182,7 +2182,7 @@ fn calendar_question(app: &MailApp, id: &str, params: &Value) -> Option<Question
         }
         let who = e.organizer.as_ref().map(|who| who.display().trim().chars().take(80).collect::<String>()).unwrap_or_default();
         let days = mailcraft_engine::cmd::dav_answers::changed_days(&app.session.mailbox, e);
-        return Some(server_tells_question(&who, series, days));
+        return Some(server_tells_question(params, &who, series, days));
     }
     // 1. Just this one, or the entire series? Asked of the occurrence that is selected (the
     // grid selects the one it acts on); nothing is asked about what is the same for both.
@@ -2289,8 +2289,8 @@ fn calendar_question(app: &MailApp, id: &str, params: &Value) -> Option<Question
 
 /// The question before an answer to a meeting on a calendar server (#209), which tells the organizer
 /// (`who`) by itself: for the series, when it is one, but for the days of it that were changed on their
-/// own (`days`: there are some), which keep the answer they have.
-pub(crate) fn server_tells_question(who: &str, series: bool, days: bool) -> Question {
+/// own (`days`: there are some), which keep the answer they have. It names the answer that is given.
+pub(crate) fn server_tells_question(params: &Value, who: &str, series: bool, days: bool) -> Question {
     let who = if who.is_empty() { tl!("Somebody else") } else { who };
     let lead = crate::i18n::fmt(tl!("{name} organizes this meeting; you are invited to it."), &[("name", who)]);
     let mut text = format!("{lead} {}", tl!("Your answer is saved on the calendar server, and the server tells the organizer."));
@@ -2302,7 +2302,14 @@ pub(crate) fn server_tells_question(who: &str, series: bool, days: bool) -> Ques
         };
         text = format!("{text} {whole}");
     }
-    Question::new(tl!("Send a Response?"), text, tl!("Send the Response Now"), json!({"send": true}))
+    use mailcraft_model::Response;
+    let (title, action) = match params.get("response").and_then(Value::as_str).and_then(Response::parse) {
+        Some(Response::Accepted) => (tl!("Accept this meeting?"), tl!("Accept")),
+        Some(Response::Tentative) => (tl!("Accept this meeting tentatively?"), tl!("Tentative")),
+        Some(Response::Declined) => (tl!("Decline this meeting?"), tl!("Decline")),
+        _ => (tl!("Send a Response?"), tl!("Send the Response Now")),
+    };
+    Question::new(title, text, action, json!({"send": true}))
 }
 
 /// Whether the command would change what is in a calendar that can only be read here (a calendar

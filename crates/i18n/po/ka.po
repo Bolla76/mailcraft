@@ -1232,8 +1232,8 @@ msgstr "აქცენტის ფერი"
 msgid "Accent colour as hex"
 msgstr "აქცენტის ფერის hex-კოდი"
 
-#. android, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/ribbon.rs
+#. android, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Accept"
 msgstr "მიღება"
@@ -1243,6 +1243,18 @@ msgstr "მიღება"
 #, fuzzy
 msgid "Accept Proposal"
 msgstr "შეთავაზების მიღება"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Accept this meeting tentatively?"
+msgstr "პირობითად მიიღებთ ამ შეხვედრას?"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Accept this meeting?"
+msgstr "მიიღებთ ამ შეხვედრას?"
 
 #. android, interface, name
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/model/src/calendar.rs crates/ui-egui/src/meeting_dialogs/share.rs
@@ -5736,8 +5748,8 @@ msgstr "დეკ"
 msgid "December"
 msgstr "დეკემბერი"
 
-#. android, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/ribbon.rs
+#. android, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/ui-egui/src/dialogs.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Decline"
 msgstr "უარის თქმა"
@@ -5759,6 +5771,12 @@ msgstr "უარის თქმა და ორგანიზატორი
 #, fuzzy
 msgid "Decline the Others and Tell Their Organizers"
 msgstr "დანარჩენების უარყოფა და მათი ორგანიზატორებისთვის შეტყობინება"
+
+#. interface
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "Decline this meeting?"
+msgstr "უარყოფთ ამ შეხვედრას?"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -21378,7 +21396,7 @@ msgid "Tenant"
 msgstr "ტენანტი"
 
 #. android, interface, name, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/model/src/calendar.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/ribbon.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarScreen.kt crates/model/src/calendar.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/meeting_dialogs/share.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Tentative"
 msgstr "პირობითად"
