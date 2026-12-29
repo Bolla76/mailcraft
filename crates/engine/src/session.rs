@@ -1020,6 +1020,10 @@ pub struct Compose {
     /// other message, such a line is the owner's text.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub original_in_text: Option<String>,
+    /// The lines of that original as they went in, which tell it from a copy of its first lines in
+    /// the owner's text. (Not written anywhere: without it, the first such lines are taken.)
+    #[serde(skip)]
+    pub(crate) original_lines: Option<std::sync::Arc<[String]>>,
     /// The pictures put in the text with Insert › Pictures (#547): the text has a picture run for
     /// each it shows (ids from `mailcraft_model::pictures::FIRST_ID`). Those the text no longer
     /// shows stay until a cap needs the room, so that undo can bring one back; none is sent then.
