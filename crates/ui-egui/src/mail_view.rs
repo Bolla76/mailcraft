@@ -1262,7 +1262,8 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     let words_of = opened.as_ref().unwrap_or(&m);
     // Snoozed (#949): when it comes back or came from, in the preview's place; with no preview
     // line, before the subject. In the Snoozed folder's columns, Returns says it.
-    let snoozed = if in_columns && crate::snooze::in_snoozed_folder(app) { None } else { crate::snooze::mark(app, &m, &row.members) };
+    // (But not of mail that came back, which a search from there may find.)
+    let snoozed = crate::snooze::mark(app, &m, &row.members).filter(|_| !(in_columns && crate::snooze::in_returns_column(app, &m)));
     let marked = snoozed.is_some() && lines > 0 && !in_columns;
     let said = (lines > 0).then(|| preview(ui, words_of, usize::from(lines) * 200, |m, n| mailcraft_engine::list::row_preview(&app.session, m, n)));
     let said = if marked { snoozed.as_deref().map(Arc::from) } else { said };

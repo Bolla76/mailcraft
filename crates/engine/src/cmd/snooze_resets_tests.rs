@@ -88,6 +88,22 @@ fn an_imap_server_that_numbers_the_snoozed_folder_anew_keeps_the_return_time() {
 }
 
 #[test]
+fn another_mail_with_the_same_message_id_does_not_take_a_snoozed_messages_place() {
+    let id = "kickoff@mail.example";
+    let (mut s, account, _, snoozed) = imap(vec![mail(5, "Kickoff", id)]);
+    let anew = delta(Some(snoozed), "Snoozed", 4, vec![mail(21, "Something else", id), mail(22, "Kickoff", id)]);
+    apply_sync(&mut s, SyncResult { account, folders: vec![anew], ..Default::default() }).unwrap();
+    assert!(waits(&s, account, "Kickoff", NOW + 600));
+    let uid = |subject: &str| s.mailbox.messages.values().filter(|m| m.subject == subject).map(|m| m.uid).collect::<Vec<_>>();
+    assert_eq!((uid("Kickoff"), uid("Something else")), (vec![22], vec![21]));
+    // (Alone, it is no copy of the snoozed message either.)
+    let (mut s, account, _, snoozed) = imap(vec![mail(5, "Kickoff", id)]);
+    let anew = delta(Some(snoozed), "Snoozed", 4, vec![mail(21, "Something else", id)]);
+    apply_sync(&mut s, SyncResult { account, folders: vec![anew], ..Default::default() }).unwrap();
+    assert!(s.mailbox.messages.values().any(|m| m.subject == "Something else" && m.uid == 21 && m.snooze.is_none()));
+}
+
+#[test]
 fn a_whole_imap_account_numbered_anew_brings_nothing_back_early_and_a_reply_after_it_does() {
     let reply =
         |uid: u32, subject: &str| Message { in_reply_to: "kickoff@mail.example".into(), ..mail(uid, subject, &format!("{subject}@mail.example")) };
@@ -193,6 +209,41 @@ fn graph_new_ids(account: Id) -> [GraphMailResult; 2] {
     let listing = Some(FolderListing { folders, complete: true });
     let pages = vec![afresh("F-sn2", vec![there("M-new", "F-sn2", "Invoice 42")])];
     [GraphMailResult { listing, partial: true, ..graph_piece(account) }, GraphMailResult { pages, whole: true, ..graph_piece(account) }]
+}
+
+#[test]
+fn mail_that_comes_back_as_it_was_uses_up_the_time_kept_for_it() {
+    // (Listed under the id it had, in the new Snoozed folder or in another one.)
+    for folder in ["F-sn2", "F-ar"] {
+        let (mut s, account, m) = graph();
+        let [folders, mut mail] = graph_new_ids(account);
+        apply_graph_mail(&mut s, folders).unwrap();
+        assert_eq!(s.mailbox.account(account).unwrap().snoozes_kept.len(), 1);
+        mail.pages = vec![afresh(folder, vec![there("M-1", folder, "Invoice 42")])];
+        apply_graph_mail(&mut s, mail).unwrap();
+        assert!(s.mailbox.message(m).is_some(), "the same message");
+        assert_eq!(s.mailbox.account(account).unwrap().snoozes_kept, []);
+        assert_eq!(s.mailbox.message(m).unwrap().snooze.is_some(), folder == "F-sn2");
+    }
+}
+
+#[test]
+fn mail_that_came_back_while_its_folder_is_read_afresh_is_told_of_once() {
+    let (mut s, account, m) = graph();
+    // The listing has started, and the message's page is still to come.
+    s.mailbox.message_mut(m).unwrap().server.as_mut().unwrap().gone = true;
+    at(&mut s, NOW + 600);
+    assert_eq!(s.run("mail.returnDue", &json!({})).unwrap()["returned"], json!([m]));
+    assert_eq!(crate::arrivals::returned(&s.mailbox, &[m]).len(), 1);
+    // (Its move back hasn't reached the server, which lists it in Snoozed under a new id.)
+    let page = MessagePage { afresh: false, ..afresh("F-sn", vec![there("M-new", "F-sn", "Invoice 42")]) };
+    apply_graph_mail(&mut s, GraphMailResult { pages: vec![page], partial: true, ..graph_piece(account) }).unwrap();
+    let back = s.run("mail.returnDue", &json!({})).unwrap();
+    let [ref again] = back["returned"].as_array().unwrap()[..] else { panic!("{back}") };
+    let again = again.as_u64().unwrap();
+    assert_ne!(again, m);
+    assert!(crate::arrivals::returned(&s.mailbox, &[again]).is_empty(), "the owner was told");
+    assert!(!s.mailbox.message(m).unwrap().came_back(), "one of the two is on top");
 }
 
 #[test]

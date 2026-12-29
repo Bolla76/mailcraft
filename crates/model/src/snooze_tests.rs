@@ -341,3 +341,53 @@ fn too_many_kept_times_let_go_of_the_latest() {
     let left = &mb.account(account).unwrap().snoozes_kept;
     assert_eq!((left.len(), left.first().map(|k| k.snooze.until), left.last().map(|k| k.snooze.until)), (20_000, Some(0), Some(19_999)));
 }
+
+#[test]
+fn a_time_taken_up_by_a_copy_is_the_originals_no_more() {
+    // (With the times kept in the account's list, and with the originals alone.)
+    for kept in [true, false] {
+        let (mut mb, account, inbox, _) = world();
+        let copy = |folder| Message { account, folder, message_id: "twin@example.org".into(), ..Default::default() };
+        let old = [T0 + 100, T0 + 200].map(|until| {
+            let id = mb.add_message(copy(inbox)).unwrap();
+            mb.snooze_messages(&[id], until, "Snoozed").unwrap();
+            mb.message_mut(id).unwrap().server = Some(crate::sync::ServerMessage { id: format!("M{until}"), gone: true, ..Default::default() });
+            id
+        });
+        if kept {
+            mb.keep_snoozes(account);
+        }
+        let snoozed = mb.snoozed_folder(account).unwrap();
+        let mut times = Vec::new();
+        for _ in 0..3 {
+            let id = mb.add_message(copy(snoozed)).unwrap();
+            mb.resume_snoozes(account, &[id]);
+            times.push(mb.message(id).unwrap().snooze.map(|z| z.until));
+        }
+        assert_eq!(times, [Some(T0 + 100), Some(T0 + 200), None], "kept: {kept}");
+        assert!(old.iter().all(|id| mb.message(*id).unwrap().snooze.is_none()));
+        assert_eq!(mb.due_snoozes(T0 + 200).len(), 2, "each comes back once");
+    }
+}
+
+#[test]
+fn a_time_left_over_from_an_earlier_reading_never_wins_over_the_one_there_is_now() {
+    // (Kept again before the message comes down afresh, or on the old message alone.)
+    for kept in [true, false] {
+        let (mut mb, account, inbox, _) = world();
+        let copy = |folder| Message { account, folder, message_id: "late@example.org".into(), ..Default::default() };
+        let old = mb.add_message(copy(inbox)).unwrap();
+        mb.snooze_messages(&[old], T0 + 200, "Snoozed").unwrap();
+        mb.message_mut(old).unwrap().server = Some(crate::sync::ServerMessage { id: "M1".into(), gone: true, ..Default::default() });
+        let left = Snooze { until: T0 - 500, ..Default::default() };
+        mb.account_mut(account).unwrap().snoozes_kept =
+            vec![KeptSnooze { message_id: "late@example.org".into(), snooze: left, ..Default::default() }];
+        if kept {
+            mb.keep_snoozes(account);
+            mb.forget_message(old).unwrap();
+        }
+        let new = mb.add_message(copy(mb.snoozed_folder(account).unwrap())).unwrap();
+        assert_eq!(mb.resume_snoozes(account, &[new]), 1);
+        assert_eq!(mb.message(new).unwrap().snooze.unwrap().until, T0 + 200, "kept: {kept}");
+    }
+}

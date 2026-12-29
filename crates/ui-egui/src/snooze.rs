@@ -42,6 +42,11 @@ fn waiting(app: &MailApp, m: &Message) -> Option<i64> {
     (app.session.mailbox.snoozed_folder(m.account) == Some(m.folder)).then_some(z.until)
 }
 
+/// Whether the Returns column says when `m` comes back: the row needs no mark for it then.
+pub(crate) fn in_returns_column(app: &MailApp, m: &Message) -> bool {
+    in_snoozed_folder(app) && waiting(app, m).is_some()
+}
+
 /// The Return time of `m` as the Snoozed folder's Returns column writes it; empty for a message
 /// this computer has no time for (another device snoozed it).
 pub(crate) fn returns(app: &MailApp, m: &Message) -> String {
@@ -78,6 +83,13 @@ fn label(choice: Choice) -> &'static str {
 pub(crate) fn any_waiting(app: &mut MailApp) -> bool {
     let ids = app.session.acting_on();
     ids.iter().any(|id| app.session.mailbox.message(*id).is_some_and(|m| waiting(app, m).is_some()))
+}
+
+/// [`any_waiting`] of the messages selected themselves, for a menu's button, which can't have the
+/// list built.
+pub(crate) fn selected_waits(app: &MailApp) -> bool {
+    let s = &app.session;
+    s.sel.messages.iter().any(|id| s.mailbox.message(*id).is_some_and(|m| waiting(app, m).is_some())) && app.enabled("mail.unsnooze")
 }
 
 /// The items of the Snooze menu (ribbon and right-click), acting on the selection.

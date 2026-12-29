@@ -29,8 +29,8 @@ pub(crate) struct RulesDue {
     /// rules wait, in order of id.
     chunks: BTreeMap<Id, (Weak<Chunk>, Vec<Id>)>,
     /// The chunks of those above that hold a message with a snooze, waiting or come back, each with
-    /// the earliest Return time of those that wait.
-    snoozed: BTreeMap<Id, Option<Timestamp>>,
+    /// the Return times of those that wait.
+    snoozed: BTreeMap<Id, Vec<Timestamp>>,
     /// How many messages were looked at ([`crate::Session::rules_due_checks`]).
     checked: u64,
 }
@@ -55,9 +55,10 @@ impl RulesDue {
         !self.snoozed.is_empty()
     }
 
-    /// The earliest Return time a message waits for, as of the last [`RulesDue::update`].
-    pub(crate) fn next_return(&self) -> Option<Timestamp> {
-        self.snoozed.values().flatten().min().copied()
+    /// The earliest Return time later than `after` that a message waits for, as of the last
+    /// [`RulesDue::update`].
+    pub(crate) fn next_return(&self, after: Timestamp) -> Option<Timestamp> {
+        self.snoozed.values().flatten().filter(|at| **at > after).min().copied()
     }
 
     /// How many messages were looked at, in all.
@@ -77,7 +78,7 @@ impl RulesDue {
             let due = chunk.iter().filter(|(_, m)| m.rules_due()).map(|(id, _)| *id).collect();
             let mut snoozes = chunk.values().filter_map(|m| m.snooze).peekable();
             if snoozes.peek().is_some() {
-                self.snoozed.insert(*key, snoozes.filter(|z| z.waiting()).map(|z| z.until).min());
+                self.snoozed.insert(*key, snoozes.filter(|z| z.waiting()).map(|z| z.until).collect());
             } else {
                 self.snoozed.remove(key);
             }

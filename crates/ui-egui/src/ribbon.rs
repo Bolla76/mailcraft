@@ -233,7 +233,10 @@ pub(crate) fn usable(app: &MailApp, ctx: &egui::Context, item: &Item) -> bool {
 
 /// Whether a menu can be opened now: the command it stands for can run, or it stands for none.
 fn menu_usable(app: &MailApp, menu: Menu) -> bool {
-    (menu != Menu::RecentAttachments || crate::recent_attachments::available(app)) && menu.command().is_none_or(|command| app.enabled(command))
+    // (Return Now is in Snooze's, also where nothing selected can be snoozed again.)
+    let other = menu == Menu::Snooze && crate::snooze::selected_waits(app);
+    (menu != Menu::RecentAttachments || crate::recent_attachments::available(app))
+        && (other || menu.command().is_none_or(|command| app.enabled(command)))
 }
 
 /// Whether a menu holds a text field the owner clicks in and types into: the font menu's search

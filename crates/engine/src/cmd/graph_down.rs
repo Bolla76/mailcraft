@@ -240,6 +240,7 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
     // The server's copies of messages being moved out of the account are not new mail.
     let mut moving_out: HashSet<String> = index.moving.of(mb, account);
     let mut added: Vec<Id> = Vec::new();
+    let mut restored: Vec<Id> = Vec::new();
     if page.afresh {
         for m in mb.messages.values_mut() {
             if m.account == account
@@ -343,6 +344,7 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
                 m.folder = folder;
                 m.rules_waiting = None;
                 mb.messages.insert(id, kept);
+                restored.push(id);
                 index.note(mb, account, &there.server.id, id);
                 update(mb, account, id, folder, &page.folder, there, answers);
                 down.changed += 1;
@@ -503,7 +505,9 @@ pub fn take_page(mb: &mut Mailbox, index: &mut ServerIndex, account: Id, page: &
             }
         }
     }
-    // Snoozed mail the server lists under a new id waits on (#949).
+    // Snoozed mail the server lists under a new id waits on (#949); what is here as it was needs
+    // nothing kept for it.
+    mb.snoozes_found(account, &restored);
     mb.resume_snoozes(account, &added);
     if !sorting {
         down.filled.append(&mut added);

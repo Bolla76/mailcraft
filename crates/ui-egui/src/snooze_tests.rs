@@ -290,3 +290,84 @@ fn the_right_click_menu_scrolls_to_its_last_item_in_a_small_window() {
     let menu = (item(&w, "Open in a Window"), item(&w, "Details"));
     assert!(screen.contains_rect(menu.1), "{menu:?}");
 }
+
+#[test]
+fn return_now_is_there_with_mail_another_computer_snoozed_selected_too() {
+    let (mut w, id) = window();
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 3600})).unwrap();
+    let folder = snoozed_folder(&w, id);
+    let account = w.state().session.mailbox.message(id).unwrap().account;
+    let theirs = mailcraft_model::Message { account, folder, subject: "Theirs".into(), ..Default::default() };
+    let theirs = w.state_mut().session.mailbox.add_message(theirs).unwrap();
+    w.state_mut().session.mailbox_changed();
+    w.state_mut().run("folder.select", json!({"id": folder})).unwrap();
+    w.state_mut().session.sel.messages = vec![id, theirs];
+    w.run_steps(3);
+    w.get_by_label("Snooze").click();
+    w.run_steps(3);
+    w.get_by_label_contains("Return Now").click();
+    w.run_steps(3);
+    assert!(snooze_of(&w, id).is_some_and(|z| !z.waiting()));
+    assert_eq!(w.state().session.mailbox.message(theirs).unwrap().folder, folder);
+}
+
+#[test]
+fn another_mailbox_in_place_closes_the_dialog() {
+    let (mut w, _) = window();
+    w.state_mut().run("ui.dialog", json!({"name": "snooze"})).unwrap();
+    assert!(matches!(w.state().dialog, Some(crate::dialogs::Dialog::Snooze(_))));
+    w.state_mut().execute("file.new", json!({})).ok();
+    assert!(w.state().dialog.is_none());
+}
+
+/// What the pointer over a cell of the list's columns says.
+fn hovered(w: &mut Window, id: Id, column: Column, says: &str) -> bool {
+    let cell = w.state().hit.rect("messageColumn", id * 16 + column as u64).unwrap();
+    w.hover_at(cell.center());
+    w.run_steps(60);
+    w.query_by_label(says).is_some()
+}
+
+#[test]
+fn a_search_from_the_snoozed_folder_marks_mail_that_came_back() {
+    let (mut w, id) = window();
+    let mb = &mut w.state_mut().session.mailbox;
+    mb.message_mut(id).unwrap().subject = "Zeppelin".into();
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 86_400})).unwrap();
+    let folder = snoozed_folder(&w, id);
+    let few = json!([{"column": "from", "width": 120}, {"column": "subject", "width": 120}]);
+    w.state_mut().run("view.columns", json!({"enabled": true, "items": few})).unwrap();
+    w.state_mut().run("folder.select", json!({"id": folder})).unwrap();
+    w.state_mut().execute("view.search", json!({"query": "zeppelin", "scope": "everywhere"})).unwrap();
+    w.run_steps(5);
+    // Waiting, its Returns column says it, and the subject doesn't again.
+    let m = w.state().session.mailbox.message(id).unwrap().clone();
+    let waits = super::mark(w.state(), &m, &[]).unwrap();
+    assert!(!hovered(&mut w, id, Column::Subject, &waits));
+    w.state_mut().run("mail.unsnooze", json!({"ids": [id]})).unwrap();
+    w.run_steps(5);
+    let m = w.state().session.mailbox.message(id).unwrap().clone();
+    let back = super::mark(w.state(), &m, &[]).unwrap();
+    assert!(hovered(&mut w, id, Column::Subject, &back), "{back}");
+}
+
+#[test]
+fn a_return_time_too_long_for_its_column_is_whole_under_the_pointer() {
+    let (mut w, id) = window();
+    let until = testing::now() + 400 * 86_400;
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": until})).unwrap();
+    // (In the bold of unread mail it is a little wider than its column.)
+    w.state_mut().session.mailbox.message_mut(id).unwrap().read = false;
+    w.state_mut().session.mailbox_changed();
+    let folder = snoozed_folder(&w, id);
+    let few = json!([{"column": "from", "width": 120}, {"column": "subject", "width": 120}]);
+    w.state_mut().run("view.columns", json!({"enabled": true, "items": few})).unwrap();
+    w.state_mut().run("folder.select", json!({"id": folder})).unwrap();
+    w.run_steps(5);
+    let says = super::when(w.state(), until);
+    let cell = w.state().hit.rect("messageColumn", id * 16 + Column::Returns as u64).unwrap();
+    let painter = w.ctx.debug_painter();
+    let room = painter.layout_no_wrap(says.clone(), crate::theme::semibold(12.0), egui::Color32::BLACK).size().x;
+    assert!(room > cell.width() - 14.0, "{room} in {}", cell.width());
+    assert!(hovered(&mut w, id, Column::Returns, &says));
+}

@@ -89,3 +89,23 @@ fn mail_that_is_due_and_cant_come_back_is_tried_once_a_minute() {
     app.session.clock.now = Some(NOW + 6);
     assert_eq!(wakes_after(&mut app), Some(Duration::from_secs(59)), "not every frame");
 }
+
+#[test]
+fn mail_that_cant_come_back_does_not_hide_the_next_that_can() {
+    let mut mailbox = Mailbox::with_local_account("Ann", "ann@example.org");
+    let account = mailbox.accounts[0].id;
+    let other = mailbox.add_account(mailcraft_model::Account { email: "two@example.org".into(), ..Default::default() });
+    let [stuck, inbox] = [other, account].map(|a| mailbox.folder_of_kind(a, FolderKind::Inbox).unwrap());
+    let [a, b] = [(other, stuck), (account, inbox)]
+        .map(|(account, folder)| mailbox.add_message(Message { account, folder, read: true, ..Default::default() }).unwrap());
+    let mut app = MailApp::new(Session::at(mailbox, NOW, 0), Services::default());
+    app.autosave = false;
+    app.execute("mail.snooze", json!({"ids": [a], "until": NOW + 5})).unwrap();
+    app.execute("mail.snooze", json!({"ids": [b], "until": NOW + 15})).unwrap();
+    app.session.mailbox.folders.retain(|f| f.id != stuck);
+    app.session.clock.now = Some(NOW + 5);
+    assert_eq!(wakes_after(&mut app), Some(Duration::from_secs(10)));
+    app.session.clock.now = Some(NOW + 15);
+    assert_eq!(wakes_after(&mut app), Some(Duration::from_secs(60)), "only the one that can't is left");
+    assert_eq!(app.session.mailbox.message(b).unwrap().folder, inbox);
+}

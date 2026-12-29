@@ -217,6 +217,22 @@ pub(crate) fn group_of(s: &Session, id: Id) -> Option<String> {
     heading(s, m, s.today()).map(|h| h.key(s.view.sort))
 }
 
+/// The group `row` of `rows` is shown in, as it is kept when it is collapsed ([`group_of`]): a row
+/// under an open conversation in that conversation's, and a conversation any of whose messages
+/// came back (#949) in Pinned, whatever its newest is.
+pub(crate) fn group_of_row(s: &Session, rows: &[Row], row: &Row) -> Option<String> {
+    let head = row.under.map_or(Some(row), |top| rows.iter().find(|r| r.under.is_none() && r.id == top));
+    if s.view.sort == SortBy::Date && head.is_some_and(|r| came_back(s, r)) {
+        return Some(Heading::Pinned.key(SortBy::Date));
+    }
+    group_of(s, row.under.unwrap_or(row.id))
+}
+
+/// Whether any message `row` stands for is snoozed mail that came back and hasn't been read.
+fn came_back(s: &Session, row: &Row) -> bool {
+    row.members.iter().any(|id| s.mailbox.message(*id).is_some_and(|m| m.came_back()))
+}
+
 /// Whether a list sorted by `sort` first has `m` on top, under Pinned: pinned mail, and in a
 /// date-sorted list snoozed mail that came back and hasn't been read (#949).
 fn on_top(m: &Message, sort: SortBy) -> bool {
@@ -693,7 +709,7 @@ pub(crate) fn listing(
         for (i, row) in out.iter_mut().enumerate().filter(|(_, r)| r.under.is_none()) {
             let m = if direct { shown.get(i).copied() } else { mb.message(row.id) };
             // (A conversation's row is on top for any of its messages, not only its newest.)
-            let top = back && row.members.iter().any(|id| mb.message(*id).is_some_and(|m| m.came_back()));
+            let top = back && came_back(s, row);
             let heading = if top { Some(Heading::Pinned) } else { m.and_then(|m| headings.of(m)) };
             if heading != last {
                 row.group = heading.as_ref().map(Heading::label);
@@ -722,15 +738,9 @@ pub(crate) fn listing(
 /// snoozed mail that came back (#949): that is there to be seen.
 /// `no_heading` are the rows (by their place in `rows`) where the list goes on without a heading.
 fn folded(s: &Session, rows: Vec<Row>, no_heading: &HashSet<usize>) -> Vec<Row> {
-    let back = |id: &Id| s.mailbox.message(*id).is_some_and(|m| m.came_back());
     let pinned = Heading::Pinned.key(SortBy::Date);
-    let shown = s.view.sort == SortBy::Date
-        && rows
-            .iter()
-            .skip_while(|r| r.group_key.as_ref() != Some(&pinned))
-            .enumerate()
-            .take_while(|(i, r)| *i == 0 || r.group_key.is_none())
-            .any(|(_, r)| back(&r.id) || r.members.iter().any(back));
+    // (Wherever in the list: Pinned may be there twice, with a conversation of another heading between.)
+    let shown = s.view.sort == SortBy::Date && rows.iter().any(|r| came_back(s, r));
     let mut out: Vec<Row> = Vec::with_capacity(rows.len());
     // Whether the rows now are of a collapsed group, whose first row is the last of `out`.
     let mut folding = false;

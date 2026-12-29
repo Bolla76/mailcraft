@@ -3901,7 +3901,10 @@ fn matched(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, theirs: &Mess
         None if m.placed.is_empty() => same_id(m),
         None => carries(&m.placed),
     };
-    let by_id = expected.iter().position(|id| waiting(id).is_some_and(known));
+    // (A sender chooses the Message-ID: one that is the same mail too goes first, and a snoozed
+    // message, whose Return time would go with it, is no other's copy, #949.)
+    let same = |id: &Id, loosely: bool| waiting(id).is_some_and(|m| known(m) && (loosely && m.snooze.is_none() || same_mail(m, theirs)));
+    let by_id = expected.iter().position(|id| same(id, false)).or_else(|| expected.iter().position(|id| same(id, true)));
     let loose = |m: &Message| m.placed.is_empty() && sent_marker(m).is_none() && same_mail(m, theirs);
     let at = by_id.or_else(|| expected.iter().position(|id| waiting(id).is_some_and(loose)))?;
     let id = expected.swap_remove(at);

@@ -520,3 +520,90 @@ fn what_can_never_be_snoozed_says_why_before_it_is_tried() {
     }
     assert_eq!(w.s.mailbox.snooze_refusal(&[w.a, w.b]), None, "a new time for one that waits is fine");
 }
+
+/// A world in conversation view whose `a` has come back and is in one conversation with a newer
+/// message, and which has a third, pinned one, newer than both.
+fn conversation() -> (World, Id, Id) {
+    let mut w = back();
+    let add = |s: &mut Session, subject: &str, received: i64, pinned: bool| {
+        let m = Message { account: w.account, folder: w.inbox, subject: subject.into(), received, pinned, read: true, ..Default::default() };
+        s.mailbox.add_message(m).unwrap()
+    };
+    let newer = add(&mut w.s, "Kickoff", NOON - 50, false);
+    w.s.mailbox.message_mut(newer).unwrap().in_reply_to = "a@example.org".into();
+    let pinned = add(&mut w.s, "Pinned one", NOON - 10, true);
+    w.s.mailbox_changed();
+    w.s.run("view.conversations", &json!({"value": true})).unwrap();
+    (w, newer, pinned)
+}
+
+#[test]
+fn collapsing_the_group_of_a_conversation_that_came_back_is_pinneds() {
+    let (mut w, newer, _) = conversation();
+    let row = w.s.rows().iter().find(|r| r.id == newer).cloned().unwrap();
+    assert_eq!(row.members, [newer, w.a]);
+    // By the row's message, and by the selection.
+    let said = w.s.run("view.collapseGroup", &json!({"id": newer})).unwrap();
+    assert_eq!(said["collapsed"], json!(["Pinned"]));
+    w.s.run("view.expandGroup", &json!({"group": "Pinned"})).unwrap();
+    w.s.run("mail.select", &json!({"id": newer})).unwrap();
+    let said = w.s.run("view.collapseGroup", &json!({})).unwrap();
+    assert_eq!(said["collapsed"], json!(["Pinned"]));
+}
+
+#[test]
+fn a_collapsed_pinned_group_hides_no_mail_that_came_back_further_down() {
+    let (mut w, newer, _) = conversation();
+    // A conversation an older pinned message of which puts it among the pinned ones, under its
+    // newest message's date: Pinned is two groups.
+    let m = w.s.mailbox.message_mut(w.b).unwrap();
+    (m.pinned, m.received) = (true, NOON - 60);
+    let m = Message {
+        account: w.account,
+        folder: w.inbox,
+        subject: "Budget".into(),
+        in_reply_to: "b@example.org".into(),
+        received: NOON - 55,
+        read: true,
+        ..Default::default()
+    };
+    w.s.mailbox.add_message(m).unwrap();
+    w.s.mailbox_changed();
+    let groups: Vec<_> = w.s.rows().iter().filter_map(|r| r.group.clone()).collect();
+    assert_eq!(groups.iter().filter(|g| *g == "Pinned").count(), 2, "{groups:?}");
+    w.s.run("view.collapseGroup", &json!({"group": "Pinned"})).unwrap();
+    assert!(w.s.rows().iter().any(|r| r.id == newer && r.folded.is_none()), "{:?}", w.s.rows());
+}
+
+#[test]
+fn read_and_marked_unread_again_it_is_no_longer_on_top_whether_or_not_the_server_has_the_move() {
+    for returning in [false, true] {
+        for look in [false, true] {
+            let mut w = back();
+            w.s.mailbox.message_mut(w.a).unwrap().snooze.as_mut().unwrap().returning = returning;
+            // (A move the server hasn't made yet is still in flight.)
+            if returning {
+                let to = w.inbox;
+                let from = "Snoozed".into();
+                w.s.mailbox.pending.push(mailcraft_model::Pending::Move { account: w.account, message: w.a, from, uid: 1, synced: None, to });
+            }
+            w.s.run("mail.markRead", &json!({"ids": [w.a]})).unwrap();
+            if look {
+                w.s.run("mail.returnDue", &json!({})).unwrap();
+            }
+            w.s.run("mail.markUnread", &json!({"ids": [w.a]})).unwrap();
+            let m = w.s.mailbox.message(w.a).unwrap();
+            assert!(!m.read && !m.came_back(), "in flight: {returning}, looked: {look}");
+            assert_ne!(listed(&mut w.s)[0].1.as_deref(), Some("Pinned"));
+            // A refusal is still seen: it waits again, and comes back again.
+            if returning {
+                let snoozed = w.s.mailbox.snoozed_folder(w.account).unwrap();
+                w.s.mailbox.message_mut(w.a).unwrap().folder = snoozed;
+                w.s.mailbox.pending.clear();
+                w.s.mailbox_changed();
+                assert_eq!(w.s.run("mail.returnDue", &json!({})).unwrap()["returned"], json!([w.a]));
+                assert!(w.s.mailbox.message(w.a).unwrap().came_back());
+            }
+        }
+    }
+}

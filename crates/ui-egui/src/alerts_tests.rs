@@ -906,6 +906,29 @@ fn snoozed_mail_that_comes_back_is_told_of_once() {
     assert_eq!(shown.iter().map(|a| a.body.as_str()).collect::<Vec<_>>(), ["Kickoff"]);
 }
 
+#[test]
+fn mail_that_came_down_and_came_back_in_one_run_is_told_of_once() {
+    let (mut app, recorder, account, inbox) = window();
+    let ctx = egui::Context::default();
+    let now = app.session.now();
+    app.session.clock.now = Some(now);
+    frame(&mut app, &ctx, false);
+    let (_tx, rx) = std::sync::mpsc::channel();
+    app.sync_rx = Some(crate::MailRun::Imap { account: 0, opening: app.session.openings(), rx });
+    frame(&mut app, &ctx, false);
+    deliver(&mut app, account, inbox, &[(2, "Zoe", "Kickoff"), (3, "Rowan", "Lunch?")]);
+    let id = app.session.mailbox.messages.values().find(|m| m.subject == "Kickoff").unwrap().id;
+    app.execute("mail.snooze", json!({"ids": [id], "until": now + 60})).unwrap();
+    app.session.clock.now = Some(now + 61);
+    app.snooze_tick(&ctx);
+    frame(&mut app, &ctx, false);
+    app.sync_rx = None;
+    frame(&mut app, &ctx, false);
+    frame(&mut app, &ctx, false);
+    let shown = recorder.shown.lock().unwrap();
+    assert_eq!(shown.iter().map(|a| a.body.as_str()).collect::<Vec<_>>(), ["Kickoff", "Lunch?"]);
+}
+
 // ---- a message held in the Outbox (#3140) ----
 
 /// A message of `subject` queued in `account`'s Outbox, as Send leaves it.

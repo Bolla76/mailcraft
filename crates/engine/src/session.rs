@@ -3071,11 +3071,11 @@ impl Session {
         self.due_rules.checked()
     }
 
-    /// The earliest Return time a snoozed message waits for (#949), if one does: for the window to
-    /// wake by. Cheap at every frame, as the rules' turn is.
-    pub fn next_return(&mut self) -> Option<Timestamp> {
+    /// The earliest Return time later than `after` that a snoozed message waits for (#949), if one
+    /// does: for the window to wake by. Cheap at every frame, as the rules' turn is.
+    pub fn next_return(&mut self, after: Timestamp) -> Option<Timestamp> {
         self.due_rules.update(&self.mailbox.messages);
-        self.due_rules.next_return()
+        self.due_rules.next_return(after)
     }
 
     /// After a command changed the mailbox, before the revision moves on: when nothing the list

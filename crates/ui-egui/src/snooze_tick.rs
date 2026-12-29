@@ -26,15 +26,16 @@ impl MailApp {
         }
         let now = self.session.now();
         let last = self.snooze_last;
-        // (One that can't come back stays due: it is tried again with the minute, not every frame.)
-        let came = self.session.next_return().is_some_and(|at| (last.saturating_add(1)..=now).contains(&at));
+        // (One that can't come back stays due: it is tried again with the minute, not every frame,
+        // and hides none that comes after it.)
+        let came = self.session.next_return(last).is_some_and(|at| at <= now);
         if last == 0 || now < last || now.saturating_sub(last) >= EVERY || came {
             self.snooze_last = now;
             self.return_due(ctx);
         }
-        if let Some(at) = self.session.next_return() {
+        if self.session.next_return(i64::MIN).is_some() {
             let look = self.snooze_last.saturating_add(EVERY);
-            let next = if at > now { at.min(look) } else { look };
+            let next = self.session.next_return(now).map_or(look, |at| at.min(look));
             let wait = u64::try_from(next.saturating_sub(now)).unwrap_or(1).max(1);
             ctx.request_repaint_after(std::time::Duration::from_secs(wait));
         }

@@ -217,6 +217,9 @@ pub struct State {
     /// whole, with the opening of its mailbox and when each was first held (#2144): told of once
     /// its rules have run, or after [`HELD_FOR`]. At most [`arrivals::MOST`].
     held: Option<(u64, Vec<(Id, mailcraft_time::Stopwatch)>)>,
+    /// Snoozed mail that came back, and was told of, while a Send/Receive is under way (#949), with
+    /// the opening of its mailbox: what the run brought of it isn't told of again.
+    back: Option<(u64, Vec<Id>)>,
     /// How long mail is held instead of [`HELD_FOR`].
     #[cfg(test)]
     held_for: Option<std::time::Duration>,
@@ -458,6 +461,12 @@ pub fn reminders_due(app: &mut MailApp, due: &[Reminder]) {
 pub(crate) fn snoozed_back(app: &mut MailApp, ctx: &egui::Context, ids: &[Id]) {
     let found = arrivals::returned(&app.session.mailbox, ids);
     let opening = app.session.openings();
+    if busy(app) || app.alerts.run.is_some() {
+        slot_for(&mut app.alerts.back, opening).extend(ids);
+    }
+    if let Some((_, held)) = app.alerts.held.as_mut() {
+        held.retain(|(id, _)| !ids.contains(id));
+    }
     tell(app, ctx, found, opening);
 }
 
@@ -500,10 +509,12 @@ pub fn tick(app: &mut MailApp, ctx: &egui::Context) {
         return;
     }
     let mut found = Vec::new();
+    let back = app.alerts.back.take().filter(|(of, _)| *of == opening).map(|(_, ids)| ids).unwrap_or_default();
     if let Some((before, was)) = app.alerts.run.take()
         && was == path
     {
-        let (now, held) = arrivals::arrivals_holding(&app.session.mailbox, &before);
+        let (now, mut held) = arrivals::arrivals_holding(&app.session.mailbox, &before);
+        held.retain(|id| !back.contains(id));
         found = now;
         let over = hold(app, opening, held);
         found.extend(arrivals::released(&app.session.mailbox, &over, |_| true).0);
@@ -527,6 +538,7 @@ pub fn tick(app: &mut MailApp, ctx: &egui::Context) {
         }
         found.extend(arrivals::alerted(&app.session.mailbox, &fresh));
     }
+    found.retain(|a| !back.contains(&a.message));
     tell(app, ctx, found, opening);
     let rev = app.session.rev();
     if app.alerts.idle.is_none() || app.alerts.idle_rev != rev || app.alerts.idle.as_ref().is_some_and(|(_, p)| *p != path) {

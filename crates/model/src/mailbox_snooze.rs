@@ -69,6 +69,10 @@ pub struct Snooze {
     /// folder with this on, the server refused the move. Any other move of the message ends it.
     #[serde(skip_serializing_if = "std::ops::Not::not", deserialize_with = "crate::sync::lenient_or_default")]
     pub returning: bool,
+    /// It was read since it came back, before its server confirmed the move: marked unread again, it
+    /// wears no mark. Kept until then for the move, which the server may still refuse.
+    #[serde(skip_serializing_if = "std::ops::Not::not", deserialize_with = "crate::sync::lenient_or_default")]
+    pub opened: bool,
     /// How many times the server refused to move it back ([`MAX_SNOOZE_REFUSALS`]).
     #[serde(skip_serializing_if = "is_zero", deserialize_with = "crate::sync::lenient_or_default")]
     pub refusals: u8,
@@ -139,6 +143,7 @@ impl KeptSnooze {
         let z = m.snooze?;
         let until = match z.returned {
             None if m.folder == snoozed => z.until,
+            // (The owner was told of it then, and isn't again.)
             Some(at) if z.returning => z.until.min(at),
             _ => return None,
         };
@@ -146,7 +151,9 @@ impl KeptSnooze {
         if seen.is_some() && m.date == 0 {
             return None;
         }
-        Some(KeptSnooze { message_id: m.message_id.clone(), seen, snooze: Snooze { until, returned: None, returning: false, ..z } })
+        let refusals = if z.returning { z.refusals.max(1) } else { z.refusals };
+        let snooze = Snooze { until, returned: None, returning: false, opened: false, refusals, ..z };
+        Some(KeptSnooze { message_id: m.message_id.clone(), seen, snooze })
     }
 
     fn is(&self, m: &crate::Message) -> bool {
@@ -161,7 +168,17 @@ impl crate::Message {
     /// Whether this is snoozed mail that has come back and hasn't been read since: it wears its
     /// "snoozed until …" mark, and a list sorted by date has it on top.
     pub fn came_back(&self) -> bool {
-        !self.read && self.snooze.is_some_and(|z| !z.waiting())
+        !self.read && self.snooze.is_some_and(|z| !z.waiting() && !z.opened)
+    }
+
+    /// Mark this unread. Snoozed mail that came back and was read in between doesn't go back on top.
+    pub fn mark_unread(&mut self) {
+        if self.read
+            && let Some(z) = self.snooze.filter(|z| !z.waiting())
+        {
+            self.snooze = z.returning.then_some(Snooze { opened: true, ..z });
+        }
+        self.read = false;
     }
 }
 
@@ -382,22 +399,25 @@ impl Mailbox {
         let Some(snoozed) = self.snoozed_folder(account) else { return };
         // (An IMAP message moved back here has no UID until its server has made the move.)
         let there = |m: &crate::Message| m.server.is_some() || m.uid != 0 || m.synced.is_some() || m.snooze.is_some_and(|z| z.returning);
-        let found: Vec<KeptSnooze> =
+        let mut found: Vec<KeptSnooze> =
             self.messages.values().filter(|m| m.account == account && there(m)).filter_map(|m| KeptSnooze::of(m, snoozed)).collect();
         if found.is_empty() {
             return;
         }
         let Ok(a) = self.account_mut(account) else { return };
-        a.snoozes_kept.retain(|k| !found.contains(k));
-        a.snoozes_kept.extend(found);
-        trim_kept(&mut a.snoozes_kept);
+        // (Before those left over from an earlier reading: the first that fits is taken.)
+        let left = std::mem::take(&mut a.snoozes_kept);
+        let more: Vec<KeptSnooze> = left.into_iter().filter(|k| !found.contains(k)).collect();
+        found.extend(more);
+        trim_kept(&mut found);
+        a.snoozes_kept = found;
     }
 
     /// Of `arrived`, mail that just came down from `account`'s server as new, what lies in the
     /// Snoozed folder and is a message that waited there takes its snooze up again: one kept
     /// ([`Mailbox::keep_snoozes`]), or that of a message a listing afresh no longer finds by the id
-    /// it had. (That one keeps its own: should the listing name it after all, both come back.)
-    /// How many did.
+    /// it had. Each snooze is taken once, and is that message's no more. How many did.
+    // lean: should a later page name the old message after all, it stays in Snoozed; its copy returns.
     pub fn resume_snoozes(&mut self, account: Id, arrived: &[Id]) -> usize {
         let Some(snoozed) = self.snoozed_folder(account) else { return 0 };
         let new: Vec<Id> =
@@ -405,29 +425,54 @@ impl Mailbox {
         if new.is_empty() {
             return 0;
         }
-        let mut known: Vec<KeptSnooze> = self.account(account).map(|a| a.snoozes_kept.clone()).unwrap_or_default();
         let gone = |m: &crate::Message| m.account == account && m.server.as_ref().is_some_and(|s| s.gone);
-        known.extend(self.messages.values().filter(|m| gone(m)).filter_map(|m| KeptSnooze::of(m, snoozed)));
-        if known.is_empty() {
+        let mut old: Vec<(KeptSnooze, Id)> =
+            self.messages.values().filter(|m| gone(m)).filter_map(|m| Some((KeptSnooze::of(m, snoozed)?, m.id))).collect();
+        let mut kept = self.account(account).map(|a| a.snoozes_kept.clone()).unwrap_or_default();
+        if kept.is_empty() && old.is_empty() {
             return 0;
         }
         let after_id = self.messages.keys().next_back().copied().unwrap_or(0);
         let mut resumed = 0;
         for id in new {
-            // (Each is taken once: two copies of one mail have a time each.)
-            let Some(at) = self.message(id).and_then(|m| known.iter().position(|k| k.is(m))) else { continue };
-            let kept = known.remove(at);
-            if let Ok(a) = self.account_mut(account)
-                && let Some(at) = a.snoozes_kept.iter().position(|k| *k == kept)
+            let Some(m) = self.message(id) else { continue };
+            // (The old message's first: one in the list may be left over from an earlier reading.)
+            let Some(taken) = old.iter().map(|(k, _)| k).chain(&kept).find(|k| k.is(m)).cloned() else { continue };
+            // (The same snooze may be both in the list and still on the old message.)
+            if let Some(at) = kept.iter().position(|k| *k == taken) {
+                kept.remove(at);
+            }
+            if let Some(at) = old.iter().position(|(k, _)| *k == taken)
+                && let Ok(m) = self.message_mut(old.remove(at).1)
             {
-                a.snoozes_kept.remove(at);
+                m.snooze = None;
             }
             if let Ok(m) = self.message_mut(id) {
-                m.snooze = Some(Snooze { after_id, ..kept.snooze });
+                m.snooze = Some(Snooze { after_id, ..taken.snooze });
                 resumed += 1;
             }
         }
+        if resumed > 0
+            && let Ok(a) = self.account_mut(account)
+        {
+            a.snoozes_kept = kept;
+        }
         resumed
+    }
+
+    /// `ids`, messages of `account` that are here again as they were, snooze and all: what was kept
+    /// for them ([`Mailbox::keep_snoozes`]) goes.
+    pub fn snoozes_found(&mut self, account: Id, ids: &[Id]) {
+        for id in ids {
+            let Some((m, z)) = self.message(*id).and_then(|m| Some((m, m.snooze?))) else { continue };
+            let kept = self.account(account).map(|a| a.snoozes_kept.as_slice()).unwrap_or_default();
+            let of = |own: bool| kept.iter().position(|k| k.is(m) && (!own || k.snooze.after_id == z.after_id && k.snooze.until == z.until));
+            if let Some(at) = of(true).or_else(|| of(false))
+                && let Ok(a) = self.account_mut(account)
+            {
+                a.snoozes_kept.remove(at);
+            }
+        }
     }
 
     /// For an undo (or redo) that makes this the mailbox, `now` being the one it is done in: which
@@ -539,7 +584,7 @@ impl Mailbox {
                         fix.push((m.id, None));
                     } else {
                         out.reset += 1;
-                        fix.push((m.id, Some(Snooze { returned: None, returning: false, refusals, ..s })));
+                        fix.push((m.id, Some(Snooze { returned: None, returning: false, opened: false, refusals, ..s })));
                     }
                 }
                 (false, true) => {
@@ -549,7 +594,11 @@ impl Mailbox {
                 (false, false) if s.returning && !self.in_flight(m, &moving) => {
                     out.confirmed += 1;
                     // (Read while it was on its way back: nothing of it is left to keep.)
-                    fix.push((m.id, (!m.read).then_some(Snooze { returning: false, ..s })));
+                    fix.push((m.id, (!m.read && !s.opened).then_some(Snooze { returning: false, ..s })));
+                }
+                (false, false) if s.returning && m.read && !s.opened => {
+                    out.opened += 1;
+                    fix.push((m.id, Some(Snooze { opened: true, ..s })));
                 }
                 (false, false) if !s.returning && m.read => {
                     out.opened += 1;

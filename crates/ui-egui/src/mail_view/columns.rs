@@ -316,6 +316,9 @@ pub(super) fn paint(
         {
             crate::snooze::whole(ui, cell, (m.id, copy), mark);
         }
+        if column == Column::Returns && ui.painter().layout_no_wrap(text.clone(), font.clone(), ink).size().x > cell.max.x - left - 7.0 {
+            crate::snooze::whole(ui, cell, (m.id, copy, "returns"), &text);
+        }
         // Cell bounds for deterministic UI tests; row interactions retain (id, copy).
         if !server {
             app.hit.add("messageColumn", (m.id.saturating_mul(16)).saturating_add(column as u64), cell);
