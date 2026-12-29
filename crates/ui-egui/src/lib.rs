@@ -4809,6 +4809,8 @@ impl MailApp {
                 self.pause_fetch();
                 self.session.driver.round.queue.clear();
                 self.session.driver.round.inbox_queue.clear();
+                // (Nor does what was done meanwhile start one as soon as it has stopped.)
+                self.session.driver.round.run_had.clear();
                 self.forget_retries_not_under_way();
                 // (Nor does a run called off for something else go on after, nor a Send/Receive
                 // that waited for the folder on screen to be read.)
@@ -6270,10 +6272,10 @@ impl MailApp {
 
     /// A run of `account` is over: what still waits to go to its server, and when that was seen.
     /// What a server refused, or what waits on the owner, then doesn't start a run every few
-    /// seconds ([`MailApp::auto_sync`]), whichever way the account is kept in step.
+    /// seconds ([`MailApp::auto_sync`]), whichever way the account is kept in step. What was done
+    /// here while the run was under way goes with one at the next look (#3543).
     pub(crate) fn note_pushed(&mut self, account: Id) {
-        let waiting = self.waiting_to_go(account);
-        self.session.driver.round.note_pushed(account, waiting, now_ms());
+        mailcraft_engine::sync_driver::run_ended(&mut self.session, account, now_ms());
     }
 
     /// What waits to go from `account` is not what its last run left undone: the next look
@@ -7095,6 +7097,11 @@ impl MailApp {
                 self.session.sync_status.clear();
                 self.note_sync_problems(account, std::slice::from_ref(&e), false);
                 self.sign_in_came_to_nothing(account, &e, asked_for);
+                // (What waited for the run that was to follow doesn't ask the provider again at
+                // every look, as after a run that failed: all of it, whatever a run that never
+                // went had noted.)
+                self.session.driver.round.run_had.remove(&account);
+                self.note_pushed(account);
             }
         }
     }
@@ -7423,6 +7430,7 @@ impl MailApp {
                         self.forget_refused_sign_in(whose, false);
                     }
                     self.sync_sign_in_over();
+                    self.note_pushed(whose);
                     self.session.sync_status = tl!("Send/Receive stopped unexpectedly").to_string();
                     return;
                 }
