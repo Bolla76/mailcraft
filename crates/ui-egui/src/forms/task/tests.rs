@@ -211,6 +211,20 @@ fn another_end_keeps_the_series_and_another_pattern_goes_on_from_the_due_date() 
     assert_eq!((t.due, t.repeat.as_ref().map(|r| r.first)), (Date::new(2026, 11, 16), Date::new(2026, 11, 16)));
 }
 
+/// A day of the week switched off and on again is no other pattern.
+#[test]
+fn the_same_days_chosen_again_keep_the_series() {
+    let (_, _, mut f) = repeating(json!({"freq": "weekly", "byDay": ["mon", "fri"]}));
+    let first = f.first;
+    assert!(first.is_some());
+    answer(&mut f, |d| {
+        d.repeat.days.rotate_left(1);
+        d.repeat.ends = super::super::event::Ends::After;
+        d.repeat.count = 5;
+    });
+    assert_eq!(f.first, first);
+}
+
 #[test]
 fn the_same_rule_from_another_day_starts_again() {
     let (mut s, id, mut f) = repeating(json!({"freq": "daily", "interval": 3}));

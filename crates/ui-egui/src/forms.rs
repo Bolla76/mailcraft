@@ -1882,7 +1882,10 @@ mod event {
         fn same_days(&self) -> bool {
             let days = |d: &RecurrenceDialog| {
                 let r = &d.repeat;
-                (d.start.clone(), r.freq, r.interval, r.days.clone(), r.nth, d.day, d.weekday, d.month)
+                // (Whatever order they were chosen in.)
+                let mut chosen = r.days.clone();
+                chosen.sort();
+                (d.start.clone(), r.freq, r.interval, chosen, r.nth, d.day, d.weekday, d.month)
             };
             self.had_rule && self.opened.as_deref().is_some_and(|opened| days(opened) == days(self))
         }

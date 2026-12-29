@@ -98,8 +98,9 @@ fn apply(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError> {
         let along = t.reminder.map(|at| s.local(at)).map(|at| (at.date.add_days(moved), at.hour, at.minute));
         let goes_along = v.get("due").is_some() && given.map(|at| (at.date, at.hour, at.minute)) == along;
         t.reminder = given.map(|at| s.instant_of(at));
-        if let Some(series) = t.repeat.as_mut().filter(|_| !goes_along) {
-            series.remind_at = None;
+        let skipped = given.and_then(|at| skipped(s, at));
+        if let Some(series) = t.repeat.as_mut().filter(|_| skipped.is_some() || !goes_along) {
+            series.remind_at = skipped;
         }
     }
     Ok(())
@@ -123,7 +124,10 @@ fn apply_recurrence(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError
             } else {
                 let repeat = TaskRepeat::starting(rule, t.due.unwrap_or_else(|| s.today())).ok_or_else(|| bad("`recurrence` gives no day"))?;
                 let days = t.move_due(repeat.day);
-                let remind_at = t.repeat.as_ref().and_then(|series| series.remind_at);
+                let remind_at = match &t.repeat {
+                    Some(series) => series.remind_at,
+                    None => p::datetime(v, "reminder")?.and_then(|at| skipped(s, at)),
+                };
                 t.repeat = Some(TaskRepeat { remind_at, ..repeat });
                 // (On the same day it stays as it was said.)
                 if days != 0 {
@@ -151,8 +155,13 @@ fn move_reminder(s: &Session, t: &mut Task, days: i64) {
     let at = s.instant_of(wall);
     t.reminder = Some(at);
     if let Some(series) = &mut t.repeat {
-        series.remind_at = (s.local(at) != wall).then(|| u16::from(wall.hour) * 60 + u16::from(wall.minute));
+        series.remind_at = skipped(s, wall);
     }
+}
+
+/// The time of `at`, in minutes of the day, when the clocks skip it on that day.
+fn skipped(s: &Session, at: DateTime) -> Option<u16> {
+    (s.local(s.instant_of(at)) != at).then(|| u16::from(at.hour) * 60 + u16::from(at.minute))
 }
 
 /// Whose tasks the list shows: what the owner chose, while it means something. With no account
