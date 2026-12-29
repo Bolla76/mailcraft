@@ -1312,6 +1312,10 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
     if !before.same_mailbox(&a) {
         (a.server_addresses, a.server_addresses_looked_up) = (None, false);
     }
+    // So with how full it is (#2089).
+    if !before.same_imap_mailbox(&a) {
+        a.quota = None;
+    }
     // A shared mailbox is its address, read with its owner's sign-in (#70): another address
     // would be another mailbox under the same folders' ids.
     if before.is_shared() {
@@ -2810,10 +2814,13 @@ fn take_in_news(s: &mut Session, account: Id, result: &mut SyncResult) -> (Count
     adopt_listed(mb, account, &mut on_server, &result.listed, result.namespaces.as_ref());
     if !result.listed.is_empty() {
         mark_unlisted(mb, account, result);
-        // A server that no longer says how full the mailbox is leaves no old figure (#2089).
-        if let Ok(a) = mb.account_mut(account) {
-            a.quota = result.quota.filter(|quota| quota.limit > 0);
-        }
+    }
+    // With the list, a server that no longer says how full the mailbox is leaves no old figure;
+    // without it, only a figure asked again after a deletion says anything (#2089).
+    if (!result.listed.is_empty() || result.quota.is_some())
+        && let Ok(a) = mb.account_mut(account)
+    {
+        a.quota = result.quota.filter(|quota| quota.limit > 0);
     }
     if result.listed_all {
         nowhere_for_sent_copies(mb, account, lang, &mut result.errors);

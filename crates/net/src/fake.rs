@@ -480,12 +480,20 @@ pub struct ImapWorld {
     /// Offer QUOTA (RFC 9208) and answer GETQUOTAROOT with this storage, `used limit` in units of
     /// 1024 bytes; `NO` refuses it. Empty: not offered.
     pub quota: String,
+    /// What [`ImapWorld::quota`] is once messages have been expunged; empty: as before.
+    pub quota_after: String,
     /// Every line received.
     pub log: Vec<String>,
     pub connections: usize,
 }
 
 impl ImapWorld {
+    fn expunged(&mut self) {
+        if !self.quota_after.is_empty() {
+            self.quota = std::mem::take(&mut self.quota_after);
+        }
+    }
+
     /// What the server says it can do.
     fn capabilities(&self, secured: bool) -> String {
         let xoauth2 = match (self.token.is_empty(), self.oauthbearer, self.no_xoauth2) {
@@ -1206,6 +1214,7 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
             "EXPUNGE" => match open.filter(|_| !read_only).and_then(|i| world.mailboxes.get_mut(i)) {
                 Some(mailbox) => {
                     mailbox.remove(|m| m.has("\\Deleted"));
+                    world.expunged();
                     reply.extend(format!("{tag} OK gone\r\n").bytes());
                 }
                 None => reply.extend(format!("{tag} NO [READ-ONLY] nothing is open to be changed\r\n").bytes()),
@@ -1303,6 +1312,7 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
                     }
                     Some(at) if what == "EXPUNGE" => {
                         world.mailboxes[at].remove(|m| m.has("\\Deleted") && in_set(set, m.uid));
+                        world.expunged();
                         reply.extend(format!("{tag} OK gone\r\n").bytes());
                     }
                     Some(at) => {

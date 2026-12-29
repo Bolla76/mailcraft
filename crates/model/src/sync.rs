@@ -1057,8 +1057,8 @@ pub struct SyncResult {
     /// them all in plain ASCII (#2208): whose a folder the listing leaves out is.
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "lenient")]
     pub namespaces: Option<ServerNamespaces>,
-    /// How full the mailbox is on its server, with the listing (#2089); `None` when the server
-    /// doesn't say.
+    /// How full the mailbox is on its server (#2089), with the listing, and again once the run has
+    /// deleted messages there; `None` when the server doesn't say.
     #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "lenient")]
     pub quota: Option<crate::Quota>,
     /// The run went through every folder it lists, reading each or finding it unchanged (#2208):
@@ -1276,6 +1276,7 @@ impl SyncResult {
     pub fn has_news(&self) -> bool {
         !(self.folders.is_empty()
             && self.listed.is_empty()
+            && self.quota.is_none()
             && self.sent.is_empty()
             && self.filed.is_empty()
             && self.unfiled.is_empty()
@@ -1367,9 +1368,11 @@ impl SyncResult {
         (self.account, self.email) = (later.account, later.email);
         (self.partial, self.progress, self.step, self.stopped) = (later.partial, later.progress, later.step, later.stopped);
         self.timings.absorb(&later.timings);
+        if !later.listed.is_empty() || later.quota.is_some() {
+            self.quota = later.quota;
+        }
         if !later.listed.is_empty() {
-            (self.listed, self.listed_all) = (later.listed, later.listed_all);
-            (self.namespaces, self.quota) = (later.namespaces, later.quota);
+            (self.listed, self.listed_all, self.namespaces) = (later.listed, later.listed_all, later.namespaces);
         }
         self.read_through |= later.read_through;
         self.sent.extend(later.sent);

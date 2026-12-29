@@ -4,7 +4,6 @@
 //! and what is left of the room on File › Info.
 
 use egui_kittest::kittest::Queryable as _;
-use mailcraft_model::Quota;
 use serde_json::json;
 
 use super::*;
@@ -39,4 +38,27 @@ fn a_nearly_full_mailbox_is_said_above_its_mail_and_on_info() {
     assert!(w.query_by_label("8.0 GB free of 10.0 GB on the server").is_some());
     set(&mut w, None);
     assert!(w.query_by_label("8.0 GB free of 10.0 GB on the server").is_none());
+}
+
+/// In All Accounts the mailbox that is full is said by name, whichever account stands in for the
+/// list, and in one account's own folder as before.
+#[test]
+fn all_accounts_says_which_mailbox_is_nearly_full() {
+    let mut w = testing::window("view.mail");
+    let app = w.state_mut();
+    let first = app.session.mailbox.accounts[0].id;
+    let other = app.execute("account.add", json!({"email": "ada@club.example", "kind": "local"})).unwrap()["id"].as_u64().unwrap();
+    app.session.mailbox.account_mut(other).unwrap().quota = Some(Quota { used: 95, limit: 100 });
+    app.execute("view.allAccounts", json!({})).unwrap();
+    w.run_steps(3);
+    assert!(w.state().hit.rect("quotaNotice", first).is_none());
+    assert!(w.query_by_label("ada@club.example: The mailbox is nearly full: 95 bytes of 100 bytes").is_some());
+    w.state_mut().session.mailbox.account_mut(first).unwrap().quota = Some(Quota { used: 100, limit: 100 });
+    w.run_steps(3);
+    let line = |id| w.state().hit.rect("quotaNotice", id).unwrap();
+    assert!(line(first).max.y <= line(other).min.y, "one under the other");
+    let inbox = w.state().session.mailbox.folder_of_kind(other, FolderKind::Inbox).unwrap();
+    w.state_mut().execute("folder.select", json!({"id": inbox})).unwrap();
+    w.run_steps(3);
+    assert!(w.query_by_label("The mailbox is nearly full: 95 bytes of 100 bytes").is_some());
 }
