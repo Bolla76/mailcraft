@@ -2098,8 +2098,13 @@ pub fn waiting_changes(s: &Session, account: Id) -> HashSet<String> {
     const MOST: usize = 500;
     let mb = &s.mailbox;
     let mut out = HashSet::new();
-    if mb.account(account).is_some_and(|a| a.kind == AccountKind::Microsoft) {
-        out.extend(super::graph_mail::folder_changes(mb, account, MOST).0.iter().map(|c| format!("{c:?}")));
+    let kind = mb.account(account).map(|a| a.kind);
+    if matches!(kind, Some(AccountKind::Microsoft | AccountKind::Exchange)) {
+        out.extend(super::graph_mail::folder_changes(mb, account, MOST).0.iter().map(|c| match c {
+            // (By its id alone: what was in it is no change of its own.)
+            mailcraft_model::sync::FolderChange::Delete { id, .. } => format!("delete folder {id}"),
+            c => format!("{c:?}"),
+        }));
         for mut change in super::graph_up::message_changes(s, account, MOST).0 {
             // (The time a flag is completed is the time of asking: no change of its own.)
             if let mailcraft_model::sync::MessageChange::Update { flag: Some(flag), .. } = &mut change {
@@ -2109,6 +2114,8 @@ pub fn waiting_changes(s: &Session, account: Id) -> HashSet<String> {
         }
         // (A draft saved again is another change: each save is counted.)
         out.extend(super::graph_drafts::waiting(mb, account).map(|(m, d)| format!("draft {} {}", m.id, d.saves)));
+    } else if kind == Some(AccountKind::Jmap) {
+        out.extend(super::jmap_up::changes(mb, account, MOST).0.iter().map(|c| format!("{c:?}")));
     } else {
         out.extend(remote_ops(s, account, MOST, false).0.iter().map(|op| format!("{op:?}")));
     }
