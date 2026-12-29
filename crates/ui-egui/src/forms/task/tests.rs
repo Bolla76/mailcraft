@@ -211,6 +211,29 @@ fn another_end_keeps_the_series_and_another_pattern_goes_on_from_the_due_date() 
     assert_eq!((t.due, t.repeat.as_ref().map(|r| r.first)), (Date::new(2026, 11, 16), Date::new(2026, 11, 16)));
 }
 
+/// A task without a due date counts from today: its start and its reminder move as the command
+/// alone moves them.
+#[test]
+fn a_task_without_a_due_date_that_begins_to_repeat_moves_as_the_command_moves_it() {
+    let mut s = session();
+    let today = s.today();
+    let first = today.add_days(5);
+    let day = |n: i64| today.add_days(n).iso();
+    let new = json!({"title": "Plan", "start": day(-1), "reminder": format!("{}T08:30", day(0))});
+    let [by_form, by_command] = [(); 2].map(|()| s.run("tasks.new", &new).unwrap()["id"].as_u64().unwrap());
+    let mut f = TaskForm::edit(&s, &json!({"id": by_form})).unwrap();
+    answer(&mut f, |d| d.repeat.days = vec![first.weekday()]);
+    let (command, params) = f.command();
+    s.run(command, &params).unwrap();
+    s.run("tasks.edit", &json!({"id": by_command, "recurrence": params["recurrence"]})).unwrap();
+    let dates = |id: Id| {
+        let t = s.mailbox.task(id).unwrap();
+        (t.start, t.due, t.reminder)
+    };
+    assert_eq!((dates(by_form).0, dates(by_form).1), (Some(today.add_days(4)), Some(first)));
+    assert_eq!(dates(by_form), dates(by_command));
+}
+
 /// A day of the week switched off and on again is no other pattern.
 #[test]
 fn the_same_days_chosen_again_keep_the_series() {

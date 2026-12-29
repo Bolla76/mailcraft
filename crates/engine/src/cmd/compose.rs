@@ -313,6 +313,17 @@ pub(super) fn is_rule_line(line: &Paragraph) -> bool {
     !line.runs.is_empty() && line.runs.iter().all(|r| r.rule)
 }
 
+/// The lines of the original that `text` is, without the blank ones round it
+/// ([`Compose::original_lines`]).
+pub(super) fn original_lines(text: &RichText) -> std::sync::Arc<[String]> {
+    let lines = text.paragraphs();
+    // (A line drawn across, which an original in HTML starts with, isn't blank.)
+    let written = |line: &Paragraph| line.chars() > 0;
+    let from = lines.iter().position(written).unwrap_or(0);
+    let to = lines.iter().rposition(written).map_or(0, |i| i + 1);
+    lines.get(from..to).unwrap_or_default().iter().map(Paragraph::text).collect()
+}
+
 /// Put `sig` in a message that has none because its account had none, where a message started
 /// with it has it: after the owner's text with a blank line above it, and in a reply or forward
 /// started with its original quoted in the text, above that original.
@@ -324,10 +335,16 @@ fn put_signature_back(c: &mut Compose, sig: &Signature) -> Result<(), CmdError> 
     // started without its original, a forward as an attachment) there is none.
     // (An original in HTML made text of the message has a line drawn across there.)
     let opens = |line: &Paragraph| is_original_line(&line.text()) || is_rule_line(line);
-    let heading = c
-        .original_in_text
+    let by_from_line =
+        |from_line: &str| paragraphs.windows(2).position(|w| matches!(w, [line, next] if opens(line) && next.text().trim() == from_line.trim()));
+    // The original as it went in, when it is still so: the owner may have copied its first lines
+    // into their text, and it may quote a message with the same ones itself.
+    let whole = c
+        .original_lines
         .as_deref()
-        .and_then(|from_line| paragraphs.windows(2).position(|w| matches!(w, [line, next] if opens(line) && next.text().trim() == from_line.trim())));
+        .filter(|lines| !lines.is_empty())
+        .and_then(|lines| paragraphs.windows(lines.len()).rposition(|w| w.iter().zip(lines).all(|(p, line)| p.text() == *line)));
+    let heading = whole.or_else(|| c.original_in_text.as_deref().and_then(by_from_line));
     // A blank line above the signature, and one between it and the original: the blank line the
     // original starts with is cut in two (put back when the owner took it away).
     enum Place {
@@ -1153,6 +1170,7 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
         original_in_text,
         ..Default::default()
     };
+    c.original_lines = c.original_in_text.is_some().then(|| original_lines(c.body.text()));
     if let Some(sig) = &sig {
         start_with(&mut c, sig, 1)?;
     }

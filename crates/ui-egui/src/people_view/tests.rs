@@ -614,4 +614,11 @@ fn a_phone_row_calls_the_stored_number() {
     ] {
         assert_eq!(call_target(none), None, "{none:?}");
     }
+    // A number is short: no more than that is looked at, however long a field a card brings (this
+    // is asked at each frame).
+    let spaced = |spaces: usize| format!("123{}4567", " ".repeat(spaces));
+    assert_eq!(call_target(&spaced(CALL_MAX - 7)).as_deref(), Some("tel:1234567"));
+    for spaces in [CALL_MAX - 6, 64_000] {
+        assert_eq!(call_target(&spaced(spaces)), None, "{spaces}");
+    }
 }

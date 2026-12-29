@@ -916,11 +916,18 @@ pub(crate) fn section(ui: &mut Ui, title: &str) {
     ui.add_space(4.0);
 }
 
+/// The longest field, in bytes, that may be a number to call: 15 digits and the signs between them
+/// are far shorter, and a card from a file can hold a megabyte.
+const CALL_MAX: usize = 64;
+
 /// What a click on a phone row calls: the number as a `tel:` link, when the row holds nothing
 /// but a number (its digits and the signs a number is written with). A row that says more, such
 /// as an extension, that is written in other digits or that may hold two numbers, is no link: what
 /// would be called is not what the row shows (#2895).
 pub(crate) fn call_target(number: &str) -> Option<String> {
+    if number.len() > CALL_MAX {
+        return None;
+    }
     let plain = number.chars().all(|c| c.is_ascii_digit() || matches!(c, ' ' | '\u{a0}' | '+' | '-' | '.' | '/' | '(' | ')'));
     // (All the digits go into one call. `030/1234567` has its area code before the slash; a longer
     // part there, or white space beside it, is a number of its own. No number has over 15 digits.)
@@ -939,9 +946,16 @@ pub(crate) fn call_target(number: &str) -> Option<String> {
 /// isn't called don't count: `0049 171 1234567` is one.
 fn two_numbers(number: &str) -> bool {
     let number = number.trim().replace("(0)", "");
-    let number = number.strip_prefix("00").unwrap_or(&number);
-    let whole = |part: &str| part.chars().filter(char::is_ascii_digit).count() >= 7;
-    number.match_indices(char::is_whitespace).any(|(at, _)| number.split_at_checked(at).is_some_and(|(before, after)| whole(before) && whole(after)))
+    // The digits so far, and those before the first white space that has seven before it.
+    let (mut digits, mut before) = (0_usize, None);
+    for c in number.strip_prefix("00").unwrap_or(&number).chars() {
+        if c.is_ascii_digit() {
+            digits += 1;
+        } else if c.is_whitespace() && digits >= 7 {
+            before.get_or_insert(digits);
+        }
+    }
+    before.is_some_and(|before| digits - before >= 7)
 }
 
 /// One line of a section: an icon, a value and its label. A `link` is a button.

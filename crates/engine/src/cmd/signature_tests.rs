@@ -1424,6 +1424,37 @@ fn a_signature_put_back_goes_above_the_original_and_not_a_pasted_opening_line() 
     }
 }
 
+/// The opening line and the From line of the original, copied into the owner's own text, don't draw
+/// the signature there; nor does the same sender's message quoted inside the original.
+#[test]
+fn a_signature_put_back_goes_above_the_original_and_not_a_copy_of_its_header() {
+    let mut s = session();
+    let a = account(&s);
+    let none = run(&mut s, "account.add", json!({"email": "bo@example.org", "name": "Bo"}))["id"].as_u64().unwrap();
+    run(&mut s, "signature.defaults", json!({"account": none, "new": "", "reply": ""}));
+    run(&mut s, "signature.defaults", json!({"account": a, "reply": ""}));
+    let plain = s.mailbox.messages.values().find(|m| m.account == a && m.body.html.is_none() && !m.draft).unwrap().id;
+    let body = |s: &Session| s.compose.as_ref().unwrap().body.plain();
+    run(&mut s, "mail.reply", json!({"id": plain}));
+    let header = body(&s).trim_start().lines().take(2).collect::<Vec<_>>().join("\n");
+    run(&mut s, "compose.discard", json!({}));
+    s.mailbox.message_mut(plain).unwrap().body.text = format!("Again:\n\n{header}\nThe first one\n");
+    let copied = format!("Hi\n\n{header}\nThis is my text\nBye");
+    // (Also with more written under the original.)
+    for (own, under) in [("Hi", ""), (copied.as_str(), ""), (copied.as_str(), "And below")] {
+        run(&mut s, "signature.defaults", json!({"account": a, "reply": ""}));
+        run(&mut s, "mail.reply", json!({"id": plain}));
+        let original = body(&s);
+        assert_eq!(original.matches(&header).count(), 2, "{original:?}");
+        run(&mut s, "compose.set", json!({"body": format!("{own}{original}{under}")}));
+        run(&mut s, "signature.defaults", json!({"account": a, "reply": "Standard"}));
+        run(&mut s, "compose.set", json!({"account": none, "from": ""}));
+        run(&mut s, "compose.set", json!({"account": a, "from": ""}));
+        assert_eq!(body(&s), format!("{own}\n\nAvery Quinn\nLumen Studio{original}{under}"));
+        run(&mut s, "compose.discard", json!({}));
+    }
+}
+
 /// The caret stays where it was in the text when a signature is put back after it (review of
 /// #2712).
 #[test]
