@@ -886,14 +886,14 @@ fn gmail_fallback_refreshes_flags_and_labels_of_early_mail_in_separate_and_combi
     let imap = Fake::imap(gmail_world());
     let first = whole(&request(account(Some(&imap), None), local_folders()), Limits::in_pieces(), gmail());
     let folders = applied(&local_folders(), &first);
-    inbox(&mut imap.world()).messages.push(message(7, "", "Stays"));
+    inbox(&mut imap.world()).messages.push(message(7, "$Forwarded", "Stays"));
     imap.world().log.clear();
     let mut result = SyncResult::default();
     let mut refreshed = false;
     sync_as(&request(account(Some(&imap), None), folders), Limits::in_pieces(), gmail(), &AtomicBool::new(false), &mut |piece| {
         for d in piece.folders.iter().filter(|d| d.remote == "INBOX") {
             if let Some(m) = d.new.iter().find(|m| m.uid == 7) {
-                assert!(!m.read && m.gmail_labels.is_empty());
+                assert!(!m.read && m.forwarded && m.gmail_labels.is_empty());
                 let mut world = imap.world();
                 let mailbox = inbox(&mut world);
                 mailbox.messages.retain(|m| m.uid != 1);
@@ -913,6 +913,8 @@ fn gmail_fallback_refreshes_flags_and_labels_of_early_mail_in_separate_and_combi
     assert_eq!(uids(&news.new), [7]);
     let m = &news.new[0];
     assert!(m.read && m.flag == mailcraft_model::FlagStatus::Flagged);
+    assert!(!m.forwarded);
     assert_eq!(m.keywords.words, ["Work"]);
+    assert!(m.categories.is_empty());
     assert_eq!(m.gmail_labels, ["News"]);
 }

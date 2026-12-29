@@ -1445,27 +1445,26 @@ impl SyncResult {
                     // A combined answer applies flags before adding new messages. Fold a fresh
                     // listing into earlier deliveries too, as separate pieces would do (#3528).
                     if !folder.new.is_empty() && !flags.is_empty() {
-                        let mut early: std::collections::HashMap<_, _> = folder.new.iter_mut().map(|m| (m.uid, m)).collect();
+                        let mut early: std::collections::HashMap<_, _> = folder.new.iter_mut().map(|m| (m.uid, (m, None))).collect();
+                        for k in keywords.iter().flatten() {
+                            if let Some((_, listed)) = early.get_mut(&k.uid) {
+                                *listed = Some(k);
+                            }
+                        }
                         for f in &flags {
-                            if let Some(m) = early.get_mut(&f.uid) {
+                            if let Some((m, listed)) = early.get_mut(&f.uid) {
                                 m.read = f.read;
                                 m.flag = if f.flagged { FlagStatus::Flagged } else { FlagStatus::None };
                                 m.answered = f.answered;
                                 m.draft = f.draft;
                                 if keywords.is_some() {
-                                    m.keywords.words.clear();
-                                    m.keywords.cut = false;
+                                    let (words, cut) = listed.map_or((&[][..], false), |k| (k.words.as_slice(), k.cut));
+                                    crate::keywords::refresh_arrival(m, words, cut);
                                 }
                             }
                         }
-                        for k in keywords.iter().flatten() {
-                            if let Some(m) = early.get_mut(&k.uid) {
-                                m.keywords.words.clone_from(&k.words);
-                                m.keywords.cut = k.cut;
-                            }
-                        }
                         for g in &gmail_labels {
-                            if let Some(m) = early.get_mut(&g.uid) {
+                            if let Some((m, _)) = early.get_mut(&g.uid) {
                                 m.gmail_labels.clone_from(&g.labels);
                             }
                         }
