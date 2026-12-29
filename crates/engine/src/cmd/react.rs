@@ -163,7 +163,7 @@ pub(crate) fn list_post_address(value: &str) -> Option<String> {
 /// each with several addresses, written as in any link (RFC 6068).
 pub(crate) fn list_post_addresses(value: &str) -> Vec<String> {
     let rest = value.to_ascii_lowercase();
-    let link = |rest: &str| rest.split(['>', '?', ' ']).next().and_then(|to| mailcraft_mime::parse_mailto(&format!("mailto:{to}")));
+    let link = |rest: &str| rest.split(['>', ' ']).next().and_then(|to| mailcraft_mime::parse_mailto(&format!("mailto:{to}")));
     let named = rest.split("mailto:").skip(1).filter_map(link).flat_map(|link| link.to);
     named.map(|a| a.trim().to_lowercase()).filter(|a| !a.is_empty()).collect()
 }

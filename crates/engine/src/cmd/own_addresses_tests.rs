@@ -165,6 +165,7 @@ fn an_address_that_is_somebody_elses_stays_a_recipient() {
         format!("<mailto:list@example.org>, {post}"),
         format!("<mailto:list@example.org,{LANE}?subject=post>"),
         format!("<https://example.org/post>, <mailto:{lane}>"),
+        format!("<mailto:?subject=post&to={lane}>"),
     ] {
         let headers = [("List-Post", post.as_str())];
         assert!(respond(&mut s, id, "mail.replyAll", &Mail { headers: &headers, ..PLAIN }).1.contains(LANE), "{post}");
