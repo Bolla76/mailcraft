@@ -773,19 +773,20 @@ struct ListTouch {
 impl ListTouch {
     /// Pair the touch start with its synthesized pointer press in the same input batch.
     /// egui-winit sends the touch first, and eframe on the web sends the press first.
-    /// How far the finger moved, and the row of a drag that ended in this batch.
-    fn read(input: &egui::InputState, active: &mut Option<Self>) -> (f32, Option<egui::Id>) {
+    /// How far the finger moved, and for one that was lifted in this batch its row and how far it
+    /// had moved until then.
+    fn read(input: &egui::InputState, active: &mut Option<Self>) -> (f32, Option<(egui::Id, f32)>) {
         Self::read_from(input, active, cfg!(target_arch = "wasm32"))
     }
 
     /// [`ListTouch::read`], by the order the browser sends them in when `web`.
-    fn read_from(input: &egui::InputState, active: &mut Option<Self>, web: bool) -> (f32, Option<egui::Id>) {
+    fn read_from(input: &egui::InputState, active: &mut Option<Self>, web: bool) -> (f32, Option<(egui::Id, f32)>) {
         use egui::{Event, PointerButton, TouchPhase};
 
         let mut start = None;
         let mut press = None;
         let mut delta = 0.0;
-        let mut ended = None;
+        let mut released = None;
         for event in &input.events {
             match *event {
                 Event::Touch { device_id, id, phase: TouchPhase::Start, pos, .. } => {
@@ -795,7 +796,6 @@ impl ListTouch {
                             *active = Some(touch);
                             press = None;
                             delta = 0.0;
-                            ended = None;
                         }
                     } else {
                         start = Some(touch);
@@ -808,7 +808,6 @@ impl ListTouch {
                     *active = start.take().filter(|touch| touch.pos == pos);
                     press = Some(pos);
                     delta = 0.0;
-                    ended = None;
                 }
                 Event::Touch { device_id, id, phase: TouchPhase::Move, pos, .. } => {
                     if let Some(touch) = active.as_mut().filter(|touch| (touch.device, touch.finger) == (device_id, id)) {
@@ -816,13 +815,25 @@ impl ListTouch {
                         touch.pos = pos;
                     }
                 }
-                Event::Touch { device_id, id, phase: TouchPhase::End | TouchPhase::Cancel, .. }
+                Event::Touch { device_id, id, phase: TouchPhase::End, .. }
                     if active.is_some_and(|touch| (touch.device, touch.finger) == (device_id, id)) =>
                 {
-                    ended = active.take();
+                    released = active.take().and_then(|touch| touch.row).map(|row| (row, std::mem::take(&mut delta)));
                 }
-                Event::PointerButton { button: PointerButton::Primary, pressed: false, .. } | Event::PointerGone => {
-                    ended = active.take().or(ended);
+                Event::Touch { device_id, id, phase: TouchPhase::Cancel, .. }
+                    if active.is_some_and(|touch| (touch.device, touch.finger) == (device_id, id)) =>
+                {
+                    *active = None;
+                }
+                Event::PointerButton { button: PointerButton::Primary, pressed: false, .. } => {
+                    if let Some(row) = active.take().and_then(|touch| touch.row) {
+                        released = Some((row, std::mem::take(&mut delta)));
+                    }
+                    start = None;
+                    press = None;
+                }
+                Event::PointerGone => {
+                    *active = None;
                     start = None;
                     press = None;
                 }
@@ -830,9 +841,9 @@ impl ListTouch {
             }
         }
         if !input.pointer.primary_down() {
-            ended = active.take().or(ended);
+            *active = None;
         }
-        (delta, ended.and_then(|touch| touch.row))
+        (delta, released)
     }
 }
 
@@ -941,7 +952,7 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     }
     let touch_id = ui.make_persistent_id("message_list_touch");
     let mut touch = ui.data(|data| data.get_temp::<ListTouch>(touch_id));
-    let (delta, ended) = ui.input(|input| ListTouch::read(input, &mut touch));
+    let (delta, released) = ui.input(|input| ListTouch::read(input, &mut touch));
     let out = area.show_viewport(ui, |ui, viewport| {
         // The bar's looks are the bar's alone.
         ui.set_style(plain);
@@ -990,10 +1001,18 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
             server_rows::show(app, ui, &local, origin.x, origin.y + rows_end, width, server_h, viewport.translate(origin.to_vec2()), in_columns);
         }
         // The row may scroll out of the rendered range while it still owns the drag.
-        // A drag that ended with these events has its last movement still to come.
-        let dragged = touch.and_then(|touch| touch.row).is_some_and(|row| ui.ctx().dragged_id() == Some(row));
-        if delta != 0.0 && (dragged || ended.is_some_and(|row| ui.ctx().drag_stopped_id() == Some(row))) {
-            ui.scroll_with_delta_animation(vec2(0.0, delta), egui::style::ScrollAnimation::none());
+        let active_delta = if touch.and_then(|touch| touch.row).is_some_and(|row| ui.ctx().dragged_id() == Some(row)) { delta } else { 0.0 };
+        // egui clears its pending drag on release before assigning a drag ID. If the
+        // pointer moved far enough in that batch, use the row that received the press.
+        let released_delta = released
+            .filter(|(row, _)| match ui.ctx().drag_stopped_id() {
+                Some(stopped) => stopped == *row,
+                None => ui.input(|input| input.pointer.is_decidedly_dragging()),
+            })
+            .map_or(0.0, |(_, delta)| delta);
+        let scroll = active_delta + released_delta;
+        if scroll != 0.0 {
+            ui.scroll_with_delta_animation(vec2(0.0, scroll), egui::style::ScrollAnimation::none());
         }
     });
     ui.data_mut(|data| match touch {
@@ -1560,17 +1579,17 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     if resp.hovered() && !selected {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(400));
     }
-    if resp.drag_started() {
-        if let Some(touch) = touch {
+    if let Some(touch) = touch {
+        if resp.drag_started() || resp.is_pointer_button_down_on() {
             touch.row = Some(resp.id);
-        } else {
-            let mut ids: Vec<Id> = if selected { app.session.acting_on() } else { row.members.clone() };
-            // The row grabbed first: what a drop on the module bar opens (#873).
-            if let Some(at) = ids.iter().position(|id| *id == row.id) {
-                ids[..=at].rotate_right(1);
-            }
-            resp.dnd_set_drag_payload(MessageDrag(ids));
         }
+    } else if resp.drag_started() {
+        let mut ids: Vec<Id> = if selected { app.session.acting_on() } else { row.members.clone() };
+        // The row grabbed first: what a drop on the module bar opens (#873).
+        if let Some(at) = ids.iter().position(|id| *id == row.id) {
+            ids[..=at].rotate_right(1);
+        }
+        resp.dnd_set_drag_payload(MessageDrag(ids));
     }
     if let Some((delete, flag)) = &quick {
         if delete.clicked() {

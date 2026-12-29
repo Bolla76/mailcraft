@@ -85,19 +85,7 @@ fn a_touchpad_scrolls_exactly_its_points() {
     assert!((step - 30.0).abs() < 0.5, "30 points moved the list {step}");
 }
 
-#[test]
-fn a_finger_dragging_a_message_row_scrolls_the_list() {
-    finger_drag(false);
-}
-
-/// The last movement counts when the finger is lifted in the same batch of events.
-#[test]
-fn a_finger_lifted_as_it_moves_scrolls_all_the_way() {
-    finger_drag(true);
-}
-
-/// Four movements of 25 points up a row, the last with the finger's lifting when `lifted`.
-fn finger_drag(lifted: bool) {
+fn touch_scroll(moves: usize, step_points: f32, release_with_last_move: bool) -> (f32, bool) {
     use egui::{Event, Modifiers, PointerButton, TouchDeviceId, TouchId, TouchPhase};
 
     let mut harness = window();
@@ -116,10 +104,10 @@ fn finger_drag(lifted: bool) {
         Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE },
     ]);
     harness.step();
-    for i in 0..4 {
-        pos.y -= 25.0;
+    for step in 0..moves {
+        pos.y -= step_points;
         harness.input_mut().events.extend([touch(pos, TouchPhase::Move), Event::PointerMoved(pos)]);
-        if lifted && i == 3 {
+        if release_with_last_move && step + 1 == moves {
             harness.input_mut().events.extend([
                 touch(pos, TouchPhase::End),
                 Event::PointerButton { pos, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE },
@@ -128,10 +116,35 @@ fn finger_drag(lifted: bool) {
         }
         harness.step();
     }
-    harness.run_steps(2);
+    harness.run_steps(4);
     let after = harness.state().hit.rect("message", row).unwrap();
-    let moved = before.min.y - after.min.y;
-    assert!((moved - 100.0).abs() < 1.0, "a finger that moved 100 points moved the list {moved}");
+    (before.min.y - after.min.y, harness.state_mut().session.acting_on() == [row])
+}
+
+#[test]
+fn a_finger_dragging_a_message_row_scrolls_the_list() {
+    let (moved, _) = touch_scroll(4, 25.0, false);
+    assert!((moved - 100.0).abs() <= 1.0, "100 points of touch moved the list by {moved} points");
+}
+
+#[test]
+fn the_last_touch_move_is_applied_once_when_released_in_the_same_frame() {
+    let (moved, _) = touch_scroll(4, 25.0, true);
+    assert!((moved - 100.0).abs() <= 1.0, "100 points ending in release moved the list by {moved} points");
+}
+
+#[test]
+fn a_touch_can_start_dragging_and_release_in_the_same_frame() {
+    let (moved, selected) = touch_scroll(1, 25.0, true);
+    assert!((moved - 25.0).abs() <= 1.0, "25 points ending in release moved the list by {moved} points");
+    assert!(!selected, "the drag did not select the row");
+}
+
+#[test]
+fn a_tap_with_a_little_movement_still_selects_the_message() {
+    let (moved, selected) = touch_scroll(1, 1.0, true);
+    assert!(moved.abs() < 0.5, "the tap moved the list by {moved} points");
+    assert!(selected, "the tap selected the row");
 }
 
 /// In the browser a second finger that lands presses again where the first one is, before its own
