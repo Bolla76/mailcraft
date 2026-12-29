@@ -20698,6 +20698,12 @@ msgid "Something did not go through, or did not arrive as it was sent. The steps
 msgstr "某些操作未完成，或者收到的内容与发送的不一致。下方步骤说明了具体情况。"
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "Something was shared, but the message you are writing couldn't be saved first: {why}"
+msgstr "有内容共享过来，但无法先保存正在撰写的邮件：{why}"
+
+#. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Something you deleted here wasn't deleted on the previous calendar server, and is still there: {titles}."
@@ -22001,7 +22007,7 @@ msgid "The browser keeps no mailbox file to encrypt"
 msgstr "浏览器中没有可加密的邮箱文件"
 
 #. interface
-#: crates/ui-egui/src/opened_message.rs
+#: crates/ui-egui/src/opened_message.rs crates/ui-egui/src/shared_in.rs
 #, fuzzy
 msgid "The browser opens no files from the system"
 msgstr "浏览器无法打开系统文件"
@@ -23198,6 +23204,12 @@ msgstr "您正在撰写的邮件有未保存的更改。"
 #, fuzzy
 msgid "The message you were writing was saved to Drafts; a link opened a new one"
 msgstr "您正在撰写的邮件已保存到“草稿”；链接打开了一封新邮件"
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "The message you were writing was saved to Drafts; what was shared is in a new one"
+msgstr "您正在撰写的邮件已保存到“草稿”；共享的内容在一封新邮件中"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -27378,6 +27390,12 @@ msgid "What was remembered may still be in the system's credential store, in ent
 msgstr "记住的内容可能仍在系统的凭证存储中，位于名为 MailCraft 的条目里。"
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "What was shared couldn't be opened: {why}"
+msgstr "无法打开共享的内容：{why}"
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "What was waiting for the form to be closed was called off: another download took its place."
@@ -28637,6 +28655,12 @@ msgid "a file is being imported into this mailbox: wait for it to finish, then s
 msgstr "正在向此邮箱导入文件：请等待完成，然后再保存到其他位置"
 
 #. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "a file is larger than {mb} MB"
+msgstr "有文件超过 {mb} MB"
+
+#. what a command says
 #: crates/model/src/mailbox.rs
 #, fuzzy
 msgid "a folder can't be put before itself"
@@ -29736,6 +29760,12 @@ msgstr "此图片类型无法在这里显示"
 msgid "it is a kind of picture that can't be shown here (AVIF or HEIC)"
 msgstr "此图片类型无法在这里显示（AVIF 或 HEIC）"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it is damaged"
+msgstr "内容已损坏"
+
 #. interface
 #: crates/ui-egui/src/reading/images.rs
 #, fuzzy
@@ -29753,6 +29783,12 @@ msgstr "图片过大，无法显示"
 #, fuzzy
 msgid "it is too long for the platform"
 msgstr "对该平台而言太长"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it isn't something this version of MailCraft can take"
+msgstr "此版本的 MailCraft 无法接收它"
 
 #. name
 #: crates/engine/src/cmd/rules.rs
@@ -29939,6 +29975,12 @@ msgstr "标记数量超出一次列表所能保留的范围"
 #, fuzzy
 msgid "more than {max} folders"
 msgstr "超过 {max} 个文件夹"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "more than {n} files were shared at once"
+msgstr "一次共享了超过 {n} 个文件"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31519,6 +31561,12 @@ msgstr "文件为空"
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "此文件超过公钥文件的大小上限（1 MB）"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "the files are larger than {mb} MB together"
+msgstr "文件总大小超过 {mb} MB"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -32772,6 +32820,12 @@ msgstr "邮箱文件旁没有可用于其副本的空闲名称"
 #, fuzzy
 msgid "there is no search"
 msgstr "没有搜索任务"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "there is nothing in it"
+msgstr "其中没有任何内容"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -34143,6 +34197,12 @@ msgstr "{name} 不是 Exchange 服务器账户"
 msgid "{name} isn't an address a shared mailbox can be opened at"
 msgstr "{name} 不是可用于打开共享邮箱的地址"
 
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{name} isn't attached: {why}"
+msgstr "未附加 {name}：{why}"
+
 #. what a command says
 #: crates/engine/src/cmd/account.rs
 #, fuzzy
@@ -35388,6 +35448,13 @@ msgstr[0] "{n} 人暂时接受"
 msgid "{n} thing in it didn't fit with the rest and was put right."
 msgid_plural "{n} things in it didn't fit with the rest and were put right."
 msgstr[0] "其中 {n} 项与其他内容不一致，已修正。"
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{n} thing you shared can't be attached"
+msgid_plural "{n} things you shared can't be attached"
+msgstr[0] "您共享的 {n} 项无法附加"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/gmail_tabs.rs crates/ui-egui/src/nav.rs

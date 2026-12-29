@@ -17186,6 +17186,11 @@ msgid "Something did not go through, or did not arrive as it was sent. The steps
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+msgid "Something was shared, but the message you are writing couldn't be saved first: {why}"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/dav_settings.rs
 msgid "Something you deleted here wasn't deleted on the previous calendar server, and is still there: {titles}."
 msgid_plural "{n} things you deleted here weren't deleted on the previous calendar server, and are still there: {titles}."
@@ -18273,7 +18278,7 @@ msgid "The browser keeps no mailbox file to encrypt"
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/opened_message.rs
+#: crates/ui-egui/src/opened_message.rs crates/ui-egui/src/shared_in.rs
 msgid "The browser opens no files from the system"
 msgstr ""
 
@@ -19271,6 +19276,11 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/files.rs
 msgid "The message you were writing was saved to Drafts; a link opened a new one"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+msgid "The message you were writing was saved to Drafts; what was shared is in a new one"
 msgstr ""
 
 #. interface
@@ -22768,6 +22778,11 @@ msgid "What was remembered may still be in the system's credential store, in ent
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+msgid "What was shared couldn't be opened: {why}"
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 msgid "What was waiting for the form to be closed was called off: another download took its place."
 msgstr ""
@@ -23813,6 +23828,11 @@ msgid "a file is being imported into this mailbox: wait for it to finish, then s
 msgstr ""
 
 #. what a command says
+#: crates/engine/src/shared.rs
+msgid "a file is larger than {mb} MB"
+msgstr ""
+
+#. what a command says
 #: crates/model/src/mailbox.rs
 msgid "a folder can't be put before itself"
 msgstr ""
@@ -24736,6 +24756,11 @@ msgstr ""
 msgid "it is a kind of picture that can't be shown here (AVIF or HEIC)"
 msgstr ""
 
+#. what a command says
+#: crates/engine/src/shared.rs
+msgid "it is damaged"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/reading/images.rs
 msgid "it is damaged, or larger than can be shown"
@@ -24749,6 +24774,11 @@ msgstr ""
 #. what a command says
 #: crates/mobile/src/error.rs
 msgid "it is too long for the platform"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/shared.rs
+msgid "it isn't something this version of MailCraft can take"
 msgstr ""
 
 #. name
@@ -24904,6 +24934,11 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/import_pst.rs
 msgid "more than {max} folders"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/shared.rs
+msgid "more than {n} files were shared at once"
 msgstr ""
 
 #. interface
@@ -26225,6 +26260,11 @@ msgstr ""
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr ""
 
+#. what a command says
+#: crates/engine/src/shared.rs
+msgid "the files are larger than {mb} MB together"
+msgstr ""
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 msgid "the files from the earlier change don't fit the mailbox file there is now, and may hold the only copy of some mail; nothing was removed: move them aside instead"
@@ -27268,6 +27308,11 @@ msgstr ""
 #. why a command can't run
 #: crates/engine/src/cmd/search_server.rs
 msgid "there is no search"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/shared.rs
+msgid "there is nothing in it"
 msgstr ""
 
 #. what a command says
@@ -28416,6 +28461,11 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/cmd/graph_mail.rs
 msgid "{name} isn't an address a shared mailbox can be opened at"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+msgid "{name} isn't attached: {why}"
 msgstr ""
 
 #. what a command says
@@ -29626,6 +29676,13 @@ msgstr[1] ""
 #: crates/ui-egui/src/opening.rs
 msgid "{n} thing in it didn't fit with the rest and was put right."
 msgid_plural "{n} things in it didn't fit with the rest and were put right."
+msgstr[0] ""
+msgstr[1] ""
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+msgid "{n} thing you shared can't be attached"
+msgid_plural "{n} things you shared can't be attached"
 msgstr[0] ""
 msgstr[1] ""
 

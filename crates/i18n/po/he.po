@@ -20741,6 +20741,12 @@ msgid "Something did not go through, or did not arrive as it was sent. The steps
 msgstr "משהו לא עבר, או לא הגיע כפי שנשלח. השלבים שלהלן מפרטים מה קרה."
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "Something was shared, but the message you are writing couldn't be saved first: {why}"
+msgstr "משהו שותף, אך לא ניתן היה לשמור תחילה את ההודעה שבכתיבה: {why}"
+
+#. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Something you deleted here wasn't deleted on the previous calendar server, and is still there: {titles}."
@@ -22045,7 +22051,7 @@ msgid "The browser keeps no mailbox file to encrypt"
 msgstr "הדפדפן אינו שומר קובץ תיבת דואר שניתן להצפין"
 
 #. interface
-#: crates/ui-egui/src/opened_message.rs
+#: crates/ui-egui/src/opened_message.rs crates/ui-egui/src/shared_in.rs
 #, fuzzy
 msgid "The browser opens no files from the system"
 msgstr "הדפדפן אינו פותח קבצים מהמערכת"
@@ -23247,6 +23253,12 @@ msgstr "בהודעה הנכתבת יש שינויים שלא נשמרו."
 #, fuzzy
 msgid "The message you were writing was saved to Drafts; a link opened a new one"
 msgstr "ההודעה שנכתבה נשמרה בטיוטות; קישור פתח הודעה חדשה"
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "The message you were writing was saved to Drafts; what was shared is in a new one"
+msgstr "ההודעה שנכתבה נשמרה בטיוטות; מה ששותף נמצא בהודעה חדשה"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -27453,6 +27465,12 @@ msgid "What was remembered may still be in the system's credential store, in ent
 msgstr "ייתכן שמה שנשמר עדיין נמצא במאגר פרטי ההתחברות של המערכת, ברשומות בשם MailCraft."
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "What was shared couldn't be opened: {why}"
+msgstr "לא ניתן היה לפתוח את מה ששותף: {why}"
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "What was waiting for the form to be closed was called off: another download took its place."
@@ -28712,6 +28730,12 @@ msgid "a file is being imported into this mailbox: wait for it to finish, then s
 msgstr "קובץ מיובא כעת לתיבת הדואר הזו: המתינו לסיום ואז שמרו במקום אחר"
 
 #. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "a file is larger than {mb} MB"
+msgstr "קובץ גדול יותר מ-{mb} MB"
+
+#. what a command says
 #: crates/model/src/mailbox.rs
 #, fuzzy
 msgid "a folder can't be put before itself"
@@ -29816,6 +29840,12 @@ msgstr "מדובר בסוג תמונה שלא ניתן להציג כאן"
 msgid "it is a kind of picture that can't be shown here (AVIF or HEIC)"
 msgstr "מדובר בסוג תמונה שלא ניתן להציג כאן (AVIF או HEIC)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it is damaged"
+msgstr "התוכן פגום"
+
 #. interface
 #: crates/ui-egui/src/reading/images.rs
 #, fuzzy
@@ -29833,6 +29863,12 @@ msgstr "גדול מדי להצגה"
 #, fuzzy
 msgid "it is too long for the platform"
 msgstr "הערך ארוך מדי עבור הפלטפורמה"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it isn't something this version of MailCraft can take"
+msgstr "גרסה זו של MailCraft אינה יכולה לקבל אותו"
 
 #. name
 #: crates/engine/src/cmd/rules.rs
@@ -30019,6 +30055,12 @@ msgstr "יותר דגלים מכפי שרשימה אחת יכולה להכיל"
 #, fuzzy
 msgid "more than {max} folders"
 msgstr "יותר מ־{max} תיקיות"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "more than {n} files were shared at once"
+msgstr "שותפו יותר מ-{n} קבצים בבת אחת"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31601,6 +31643,12 @@ msgstr "הקובץ ריק"
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "הקובץ גדול מהמותר עבור קובץ מפתחות ציבוריים (1 מ״ב)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "the files are larger than {mb} MB together"
+msgstr "הקבצים יחד גדולים יותר מ-{mb} MB"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -32854,6 +32902,12 @@ msgstr "אין שם פנוי לעותק של תיבת הדואר לצדה"
 #, fuzzy
 msgid "there is no search"
 msgstr "אין חיפוש"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "there is nothing in it"
+msgstr "אין בו דבר"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -34228,6 +34282,12 @@ msgstr "{name} אינו חשבון שרת Exchange"
 #, fuzzy
 msgid "{name} isn't an address a shared mailbox can be opened at"
 msgstr "{name} אינה כתובת שניתן לפתוח בה תיבת דואר משותפת"
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{name} isn't attached: {why}"
+msgstr "{name} לא צורף: {why}"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -35622,6 +35682,14 @@ msgid "{n} thing in it didn't fit with the rest and was put right."
 msgid_plural "{n} things in it didn't fit with the rest and were put right."
 msgstr[0] "{n} פריט בו לא תאם לשאר ותוקן."
 msgstr[1] "{n} פריטים בו לא תאמו לשאר ותוקנו."
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{n} thing you shared can't be attached"
+msgid_plural "{n} things you shared can't be attached"
+msgstr[0] "לא ניתן לצרף פריט {n} ששיתפת"
+msgstr[1] "לא ניתן לצרף {n} פריטים ששיתפת"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/gmail_tabs.rs crates/ui-egui/src/nav.rs

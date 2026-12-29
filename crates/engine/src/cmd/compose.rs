@@ -26,7 +26,7 @@ use crate::{BodyFormat, CmdError, CmdResult, CommandSpec, Compose, ComposeMode, 
 /// Largest single attachment and most attachments on one message.
 /// The most bytes one attachment may have, and the most the messages forwarded whole together.
 pub const MAX_ATTACHMENT: usize = 64 << 20;
-const MAX_ATTACHMENTS: usize = 200;
+pub(crate) const MAX_ATTACHMENTS: usize = 200;
 
 pub fn specs() -> Vec<CommandSpec> {
     vec![
