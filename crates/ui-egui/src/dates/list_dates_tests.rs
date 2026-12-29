@@ -43,3 +43,17 @@ fn a_format_of_ones_own_is_every_rows_today_too() {
     assert_eq!(list_date(&s, account, NOW), "Mittwoch, 14. Oktober 16:00");
     assert_eq!(list_date(&s, account, NOW - 30 * 86_400), "Montag, 14. September 16:00");
 }
+
+/// The letters' help of File › Options names `tt` by what `tt` writes, in every language.
+#[test]
+fn the_help_says_am_and_pm_as_the_list_writes_them() {
+    const HELP: &str = "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM";
+    for lang in Lang::available() {
+        let help = lang.t(HELP);
+        let said = help.split("tt: ").nth(1).unwrap_or_default();
+        for hour in [0, 12] {
+            let written = mailcraft_i18n::date::am_pm(&lang, hour);
+            assert!(said.contains(written), "{lang:?}: {said:?} has no {written:?}");
+        }
+    }
+}

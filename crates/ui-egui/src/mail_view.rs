@@ -1226,6 +1226,16 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     let resp = ui.interact(rect, ui.scope_id().with(("msg", key)), Sense::click_and_drag());
     app.hit.add("message", row.id, rect);
     let unread = row.unread > 0;
+    // A date in a format of the owner's own can be cut in the row: its accessible text has it
+    // whole (#2868).
+    if app.session.prefs.list_dates == ListDates::Custom {
+        resp.widget_info(|| {
+            let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
+            let subject = crate::people_view::one_line(subject, 512);
+            let date = crate::dates::list_date(&app.session, m.account, mailcraft_engine::list::when(&m));
+            egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{}, {subject}, {date}", who(&app.session, &m, row.under.is_some())))
+        });
+    }
     // The strip down the left edge is a switch between read and unread. It sits on top of the
     // row, so a click there changes the mark and leaves the selection alone.
     let read_switch = |ui: &mut Ui, at: Rect, tag: &'static str| {
@@ -1429,7 +1439,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     if in_columns {
         // The count is the conversation's in every folder, as the row's lines give it (#503).
         let count = if row.conversation() { row.size() } else { 1 };
-        columns::paint(app, ui, &m, rect, unread, count, row.under.is_some(), false, under);
+        columns::paint(app, ui, &m, row.copy, rect, unread, count, row.under.is_some(), false, under);
         if let Some((delete, flag)) = &quick {
             let flag_icon = icons::row_flag(m.flag);
             for (resp, at, icon) in [(delete, delete_rect, "delete"), (flag, flag_target, flag_icon)] {
@@ -1754,18 +1764,6 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         let spare = sender_line_end - 10.0 - marks_w - 4.0 - left - ONE_LINE_SENDER_MIN;
         date_room = Some(spare.min((time_end - left) * CUSTOM_DATE_SHARE_ONE_LINE).max(CUSTOM_DATE_MIN));
     }
-    // In a single line the quick actions take the date's place; a cut one is still said whole over
-    // what is left of it.
-    if one
-        && quick.is_some()
-        && let Some(room) = date_room
-    {
-        let full = p.layout_no_wrap(date.clone(), date_font.clone(), date_color).size().x;
-        let over_date = Rect::from_min_max(pos2(sender_line_end - room, line1 - 7.0), pos2(sender_line_end.min(delete_rect.min.x), line1 + 7.0));
-        if full > room && over_date.is_positive() {
-            ui.interact(over_date, date_id, Sense::hover()).on_hover_text(&date);
-        }
-    }
     if one && quick.is_none() {
         // The whole date (#2868) leaves the sender's name its least room; where it can't, the
         // date is as short as Automatic says it, if that is shorter.
@@ -1781,6 +1779,16 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         app.hit.add("messageTime", row.id, at);
         one_date_w = at.width();
         x = sender_line_end - one_date_w - 10.0;
+    } else if one && let Some(room) = date_room {
+        // The quick actions take the date's place. One of the owner's format that is cut moves
+        // left of them, so that what is hovered is the date and nothing else (#2868).
+        let room = room.min(x - marks_w - 4.0 - left - ONE_LINE_SENDER_MIN);
+        if room >= CUSTOM_DATE_MIN && p.layout_no_wrap(date.clone(), date_font.clone(), date_color).size().x > room {
+            let at = paint_date(ui, pos2(x, line1), Some(room), &date, date_font.clone(), date_color, date_id);
+            app.hit.add("messageTime", row.id, at);
+            one_date_w = at.width();
+            x = at.left() - 10.0;
+        }
     }
     let mut date_at = None;
     if compact {

@@ -58,3 +58,11 @@ fn a_value_this_program_does_not_know_loses_no_other_setting() {
         assert_eq!((prefs.list_dates, prefs.work_start, prefs.list_date_format.as_str()), (ListDates::Custom, 6, "d MMM yyyy"));
     }
 }
+
+/// The params text is shown as it is written (`mailcraft-cli commands`, MCP).
+#[test]
+fn the_params_of_file_options_have_no_backslashes() {
+    let s = Session::at(crate::sample::mailbox(0, 0), 0, 0);
+    let params = s.registry.get("file.options").unwrap().params;
+    assert!(params.contains(r#""custom""#) && !params.contains('\\'), "{params}");
+}

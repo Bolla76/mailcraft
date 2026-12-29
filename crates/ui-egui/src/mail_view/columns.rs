@@ -150,11 +150,14 @@ fn sort_mark_x(cell: Rect, written: f32) -> Option<f32> {
 
 /// Metadata only: no body or attachment is loaded to paint a column, but for the seal, whose check
 /// reads the bytes a signed message came as, one row a frame, a large one's on a thread ([`crate::reading::signature_seal`]).
+/// `copy` tells a message's rows apart where it has several ([`mailcraft_engine::list::Row::copy`]),
+/// and the server's results, whose messages have no id, from one another.
 /// `background` is what the row's layers make under its text ([`crate::theme::RowLayers::under`]).
 pub(super) fn paint(
     app: &mut MailApp,
     ui: &Ui,
     m: &Message,
+    copy: u16,
     rect: Rect,
     unread: bool,
     members: usize,
@@ -278,7 +281,7 @@ pub(super) fn paint(
             && app.session.prefs.list_dates == mailcraft_engine::ListDates::Custom
             && p.layout_no_wrap(text.clone(), font.clone(), ink).size().x > cell.max.x - left - 7.0
         {
-            ui.interact(cell, ui.scope_id().with(("date_cell", m.id, server)), Sense::hover()).on_hover_text(&text);
+            ui.interact(cell, ui.scope_id().with(("date_cell", m.id, copy, server)), Sense::hover()).on_hover_text(&text);
         }
         let marks = match (&found, subject_at) {
             (Some(found), Some(part)) => found.in_part(&text, part),
