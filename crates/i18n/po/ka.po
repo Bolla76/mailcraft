@@ -28219,6 +28219,12 @@ msgid "Your answer is saved on the calendar server, and the server tells the org
 msgstr "თქვენი პასუხი კალენდრის სერვერზე ინახება და სერვერი მას ორგანიზატორს ატყობინებს."
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+msgstr "თქვენი პასუხი შეხვედრაზე „{title}“ არ გაგზავნილა: კალენდრის სერვერის პარამეტრები მის გაგზავნამდე შეიცვალა. საჭიროების შემთხვევაში შეხვედრას ხელახლა უპასუხეთ."
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Your automatic replies couldn't be read: {error}"

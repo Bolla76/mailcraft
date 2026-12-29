@@ -28144,6 +28144,12 @@ msgid "Your answer is saved on the calendar server, and the server tells the org
 msgstr "您的答复将保存在日历服务器上，并由服务器告知组织者。"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+msgstr "您对“{title}”的答复未发送：在发出之前，日历服务器的设置已被更改。如有需要，请重新答复会议。"
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Your automatic replies couldn't be read: {error}"

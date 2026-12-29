@@ -19,7 +19,8 @@ pub(crate) fn under_way(mailbox: &Mailbox, account: Id) -> Option<String> {
 }
 
 /// The answers a command gave up (`unanswered`, by title), a line each: not shown by the server, or gone
-/// with the server's settings (`settings`). And those the server has and couldn't pass on (`undelivered`).
+/// with the server's settings (`settings`); those that never left (`unsent`); and those the server has and
+/// couldn't pass on (`undelivered`).
 pub(crate) fn given_up(told: &Value, settings: bool) -> Vec<String> {
     let undelivered =
         tl!("The calendar server has your answer to \"{title}\", but says that it couldn't tell the organizer. Write to the organizer yourself.");
@@ -32,7 +33,11 @@ pub(crate) fn given_up(told: &Value, settings: bool) -> Vec<String> {
             "The calendar server doesn't show your answer to \"{title}\": the meeting was changed there, or the answer wasn't taken. Look at the meeting and answer it again if you need to."
         )
     };
+    let unsent = tl!(
+        "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+    );
     let titles = |key: &str| told.get(key).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
     let line = |text: &str, title: &str| crate::i18n::fmt(text, &[("title", &crate::people_view::one_line(title, 160))]);
-    titles("unanswered").map(|title| line(text, title)).chain(titles("undelivered").map(|title| line(undelivered, title))).collect()
+    let lines = |key: &str, text: &str| titles(key).map(|title| line(text, title)).collect::<Vec<_>>();
+    [lines("unanswered", text), lines("unsent", unsent), lines("undelivered", undelivered)].concat()
 }

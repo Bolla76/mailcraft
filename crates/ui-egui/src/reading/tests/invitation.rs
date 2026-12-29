@@ -372,6 +372,50 @@ fn a_click_on_an_answer_asks_before_anything_is_sent() {
     assert_eq!(outbox(harness.state(), account).len(), 1);
 }
 
+/// Where the calendar server tells the organizer there is one way to answer, with its question: no
+/// menu beside the buttons that goes past it.
+#[test]
+fn where_the_server_tells_the_organizer_an_answer_has_no_menu() {
+    let meeting = Meeting::default();
+    let (mut app, account, ids) = mail_app(vec![meeting.mail()]);
+    let dir = std::env::temp_dir().join(format!("mc-ui-invitation-dav-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    app.session.path = Some(dir.join("mailbox.mailcraft"));
+    app.session.switch_dav(Some("1"));
+    app.execute("account.davSet", json!({"id": account, "calendarHomes": ["https://dav.example.org/cal/"]})).unwrap();
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut app.session, account, Some(true), None).unwrap();
+    let have = app.session.mailbox.account(account).unwrap();
+    let work = "https://dav.example.org/cal/work/";
+    let raw = meeting.ics().replace("METHOD:REQUEST\r\n", "");
+    let download = json!({
+        "account": account, "email": have.email, "server": have.dav.as_ref().unwrap().identity(&have.email),
+        "generation": app.session.dav_generation.get(&account).copied().unwrap_or(0),
+        "listing": mailcraft_model::DavListing {
+            calendars: vec![mailcraft_model::DavCalendar { href: work.into(), name: "Work".into(), schedules: Some(true), ..Default::default() }],
+            complete: true,
+            capped: false,
+        },
+        "collections": [mailcraft_model::DavRead {
+            href: work.into(),
+            state: mailcraft_model::DavReadState::Read,
+            complete: true,
+            changes: vec![mailcraft_model::DavChange { href: format!("{work}m.ics"), etag: "\"1\"".into(), raw: Some(raw), gone: false }],
+            ..Default::default()
+        }],
+    });
+    app.execute("sync.applyDav", json!({"result": download})).unwrap();
+    let mut harness = window(app, (1280.0, 900.0));
+    select(&mut harness, ids[0]);
+    for kind in ["invitationAcceptMenu", "invitationTentativeMenu", "invitationDeclineMenu"] {
+        assert!(hit(&harness, kind, ids[0]).is_none(), "{kind}");
+    }
+    press(&mut harness, "invitationAccept", ids[0]);
+    harness.run_steps(2);
+    let asked = matches!(&harness.state().dialog, Some(Dialog::Confirm { ask, .. }) if ask.text.contains("the server tells the organizer"));
+    assert!(asked && harness.state().session.mailbox.event_changes.is_empty());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn the_menu_beside_an_answer_offers_its_three_ways() {
     let (app, account, ids) = mail_app(vec![Meeting::default().mail()]);

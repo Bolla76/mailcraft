@@ -1438,6 +1438,41 @@ fn accept_unasked(s: &mut Session, account: Id) {
     s.mailbox.account_mut(account).unwrap().dav.as_mut().unwrap().send_calendars = None;
 }
 
+/// An answer the owner replaced doesn't come back to go by an agent's undo without their yes.
+#[test]
+fn an_agent_doesnt_bring_back_an_answer_the_owner_replaced() {
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+    accept(&mut s, "Review");
+    let id = titled(&s, "Review").id;
+    run(&mut s, "calendar.respond", json!({"id": id, "response": "decline", "send": true}));
+    assert_eq!(s.undo_reverts(false), Some(crate::agent::Class::Send));
+    s.agent = Some(Vec::new());
+    refusal(&mut s, "edit.undo", json!({}));
+    s.agent = None;
+    assert_eq!(answer_of(&s, "Review"), Response::Declined);
+    // The owner's own Undo asks nobody.
+    assert!(s.undo());
+    let body = &ask(&mut s, account).answers[0].body;
+    assert!(body.contains("PARTSTAT=ACCEPTED"), "{body}");
+}
+
+/// What was given up with the yes doesn't come back with Undo or Redo, to go under a later yes.
+#[test]
+fn undo_doesnt_bring_back_an_answer_that_ended_with_the_yes() {
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+    accept(&mut s, "Review");
+    let id = titled(&s, "Review").id;
+    run(&mut s, "calendar.respond", json!({"id": id, "response": "decline", "send": true}));
+    assert_eq!(crate::cmd::dav_account::answer_sending(&mut s, account, Some(false), None).unwrap(), ["Review"]);
+    sends(&mut s, account, true);
+    assert!(!s.undo() && !s.redo());
+    assert!(s.mailbox.event_changes.is_empty() && ask(&mut s, account).answers.is_empty());
+    // Where nothing was given up, the steps stay.
+    run(&mut s, "calendar.new", json!({"title": "Lunch", "start": "2026-11-13T12:00", "end": "2026-11-13T13:00"}));
+    sends(&mut s, account, false);
+    assert!(s.undo());
+}
+
 /// The owner no longer lets changes go to the server while an answer waits: it is given up and said, and
 /// doesn't go should they let it again. One that is out is still settled by what the server shows.
 #[test]

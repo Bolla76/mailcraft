@@ -28216,6 +28216,12 @@ msgid "Your answer is saved on the calendar server, and the server tells the org
 msgstr "A sua resposta é guardada no servidor de calendário, e o servidor comunica-a ao organizador."
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+msgstr "A sua resposta a \"{title}\" não foi enviada: as definições do servidor de calendário foram alteradas antes de ela poder sair. Responda novamente à reunião se necessário."
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Your automatic replies couldn't be read: {error}"

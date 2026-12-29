@@ -28149,6 +28149,12 @@ msgid "Your answer is saved on the calendar server, and the server tells the org
 msgstr "回答は予定表サーバーに保存され、サーバーが開催者に知らせます。"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+msgstr "「{title}」への回答は送信されませんでした。送信される前に、予定表サーバーの設定が変更されました。必要であれば、会議にもう一度回答してください。"
+
+#. interface
 #: crates/ui-egui/src/auto_replies.rs
 #, fuzzy
 msgid "Your automatic replies couldn't be read: {error}"

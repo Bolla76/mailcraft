@@ -344,7 +344,7 @@ fn an_answer_that_ends_with_the_owners_yes_is_said() {
     a.execute("calendar.respond", json!({"id": event, "response": "accept", "send": true})).unwrap();
     a.answer_dav(account, Some(false), None).unwrap();
     assert!(a.session.mailbox.event_changes.is_empty());
-    assert!(a.said_text().contains("may not have your answer to \"Board\""), "{}", a.said_text());
+    assert!(a.said_text().contains("Your answer to \"Board\" wasn't sent"), "{}", a.said_text());
 }
 
 /// A changed mind where the server couldn't tell the organizer of the answer it has: what waited is taken
