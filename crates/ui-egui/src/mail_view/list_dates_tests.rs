@@ -566,3 +566,69 @@ fn every_result_on_the_server_says_its_own_date() {
         each_date_cell_says_it(&mut harness, said, 1);
     }
 }
+
+/// Where a narrow single line has no room left of Delete for the date, the row says it whole under
+/// the pointer.
+#[test]
+fn a_single_line_with_no_room_for_the_date_says_it_under_the_pointer() {
+    let _language = german();
+    let marked = std::cell::Cell::new(0);
+    let mut harness = custom(240.0, |app| {
+        app.execute("view.oneLine", json!({"value": true})).unwrap();
+        let id = app.session.rows()[0].id;
+        let mut m = app.session.mailbox.message(id).unwrap().clone();
+        m.pinned = true;
+        m.answered = true;
+        m.importance = mailcraft_model::Importance::High;
+        app.session.mailbox.messages.insert(id, std::sync::Arc::new(m));
+        marked.set(id);
+    });
+    let id = marked.get();
+    let m = harness.state().session.mailbox.message(id).unwrap();
+    let said = crate::dates::list_date(&harness.state().session, m.account, mailcraft_engine::list::when(m));
+    let row = harness.state().hit.rect("message", id).unwrap();
+    harness.hover_at(row.center());
+    harness.run_steps(3);
+    assert!(harness.state().hit.rect("messageTime", id).is_none(), "there is room for the date: the case isn't reached");
+    harness.run_steps(90);
+    assert!(harness.query_by_label(&said).is_some(), "no hover with {said}");
+    // Over Delete the row's date is not said.
+    let delete = harness.state().hit.rect("messageDelete", id).unwrap();
+    harness.hover_at(pos2(1.0, 1.0));
+    harness.run_steps(90);
+    harness.hover_at(delete.center());
+    harness.run_steps(90);
+    assert!(harness.query_by_label(&said).is_none(), "over Delete");
+}
+
+/// File can close or change page with the field neither left nor pressed away from: an agent,
+/// a screen reader, a reminder, quitting. A format that can be used is taken all the same.
+#[test]
+fn a_typed_format_is_not_lost_when_file_goes_from_under_the_field() {
+    let _language = crate::i18n::RestoreLanguage::hold();
+    crate::i18n::set_current(crate::i18n::Lang::English);
+    crate::i18n::set_region(None);
+    let mut harness = options_window();
+    for (leave, format) in [(json!({"value": true, "page": "info"}), "d M"), (json!({"value": false}), "dd M")] {
+        open_options(&mut harness);
+        focus_field(&mut harness);
+        type_over(&mut harness, format);
+        harness.state_mut().execute("ui.backstage", leave).unwrap();
+        harness.run_steps(3);
+        assert_eq!(format_of(&harness), format);
+    }
+    // Quitting.
+    open_options(&mut harness);
+    focus_field(&mut harness);
+    type_over(&mut harness, "d MM");
+    assert!(harness.state_mut().close_requested());
+    assert_eq!(format_of(&harness), "d MM");
+    // A format set from elsewhere meanwhile is not written over.
+    open_options(&mut harness);
+    focus_field(&mut harness);
+    type_over(&mut harness, "d M");
+    harness.state_mut().execute("file.options", json!({"listDateFormat": "d M yy"})).unwrap();
+    harness.state_mut().execute("ui.backstage", json!({"value": false})).unwrap();
+    harness.run_steps(3);
+    assert_eq!(format_of(&harness), "d M yy");
+}

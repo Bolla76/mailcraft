@@ -1458,6 +1458,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
             row,
             rect,
             &LineLook {
+                resp: &resp,
                 unread,
                 overdue,
                 one,
@@ -1608,6 +1609,8 @@ fn who(s: &mailcraft_engine::Session, m: &Message, under: bool) -> String {
 
 /// Where a row's lines go and what they show, worked out by [`message_row`].
 struct LineLook<'a> {
+    /// The row's own response, under everything else in it.
+    resp: &'a egui::Response,
     unread: bool,
     overdue: bool,
     one: bool,
@@ -1654,6 +1657,7 @@ pub(super) fn paint_date(ui: &Ui, at: Pos2, room: Option<f32>, date: &str, font:
 /// The row's lines: who, the subject, the time, the marks and the preview (not in columns, #344).
 fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: Rect, look: &LineLook) {
     let LineLook {
+        resp,
         unread,
         overdue,
         one,
@@ -1783,7 +1787,13 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         // The quick actions take the date's place. One of the owner's format that is cut moves
         // left of them, so that what is hovered is the date and nothing else (#2868).
         let room = room.min(x - marks_w - 4.0 - left - ONE_LINE_SENDER_MIN);
-        if room >= CUSTOM_DATE_MIN && p.layout_no_wrap(date.clone(), date_font.clone(), date_color).size().x > room {
+        if room < CUSTOM_DATE_MIN {
+            // No room to draw it: the row says it whole. (Over its text only: the pointer reaches
+            // the row through the buttons on it too.)
+            if ui.input(|i| i.pointer.hover_pos()).is_some_and(|at| (left..delete_rect.min.x).contains(&at.x)) {
+                let _ = (*resp).clone().on_hover_text(&date);
+            }
+        } else if p.layout_no_wrap(date.clone(), date_font.clone(), date_color).size().x > room {
             let at = paint_date(ui, pos2(x, line1), Some(room), &date, date_font.clone(), date_color, date_id);
             app.hit.add("messageTime", row.id, at);
             one_date_w = at.width();

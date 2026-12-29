@@ -875,14 +875,10 @@ fn row(ui: &mut Ui, label: &str, add: impl FnOnce(&mut Ui)) {
 /// message's date looks, what is wrong with a format that can't be used (the last one that can
 /// stays), and the letters.
 fn date_format_field(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
-    let id = ui.scope_id().with("opt_list_date_format");
     let stored = app.session.prefs.list_date_format.clone();
-    // What is typed, the format it was typed over (one changed from elsewhere shows anew), and
-    // the pass it was last shown in (a draft of an earlier visit to the page is gone).
-    let pass = ui.ctx().cumulative_pass_nr();
-    let kept = ui.data(|d| d.get_temp::<(String, String, u64)>(id));
-    let mut draft =
-        kept.filter(|(_, over, shown)| *over == stored && shown.saturating_add(1) >= pass).map_or_else(|| stored.clone(), |(draft, ..)| draft);
+    // What is typed and not yet taken; one typed over a format since changed from elsewhere
+    // shows anew.
+    let mut draft = app.date_format_draft.take().filter(|(_, over)| *over == stored).map_or_else(|| stored.clone(), |(draft, _)| draft);
     row(ui, tl!("Date format"), |ui| {
         let width = ui.available_width().clamp(120.0, 280.0);
         let edit = ui.add(egui::TextEdit::singleline(&mut draft).desired_width(width).char_limit(200));
@@ -902,16 +898,13 @@ fn date_format_field(app: &mut MailApp, ui: &mut Ui, t: &Tokens) {
             draft.clone_from(&stored);
         }
         // Taken when the field is left (Enter leaves it too), so that a half-typed format is never
-        // the one kept.
-        // (A press elsewhere is leaving it too: a click on another page takes the field away
-        // before it could say that it lost the keyboard.)
-        let pressed_elsewhere = edit.has_focus() && !edit.contains_pointer() && ui.input(|i| i.pointer.any_pressed());
-        if (edit.lost_focus() || pressed_elsewhere) && draft != stored && DateFormat::parse(&draft).is_ok() {
+        // the one kept. File going from under the field takes it too (`keep_date_format`).
+        if edit.lost_focus() && draft != stored && DateFormat::parse(&draft).is_ok() {
             let _ = app.run("file.options", json!({"listDateFormat": draft}));
         }
     });
     let now = app.session.prefs.list_date_format.clone();
-    ui.data_mut(|d| d.insert_temp(id, (draft.clone(), now, pass)));
+    app.date_format_draft = Some((draft.clone(), now));
     match DateFormat::parse(&draft) {
         Ok(format) => {
             // A day and a month of one digit and an afternoon, so the letters differ.
