@@ -15450,8 +15450,9 @@ msgstr "Anlagenvorschau wird vorbereitet…"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "Prepend Text"
-msgstr ""
+msgstr "Text voranstellen"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs

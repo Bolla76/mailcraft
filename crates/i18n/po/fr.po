@@ -15715,8 +15715,9 @@ msgstr "Préparation de l'aperçu de la pièce jointe…"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "Prepend Text"
-msgstr ""
+msgstr "Ajouter du texte au début"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs

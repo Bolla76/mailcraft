@@ -16238,8 +16238,9 @@ msgstr "Ek önizlemesi hazırlanıyor…"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "Prepend Text"
-msgstr ""
+msgstr "Başa Metin Ekle"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs

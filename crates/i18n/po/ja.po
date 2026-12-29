@@ -16208,8 +16208,9 @@ msgstr "添付ファイルのプレビューを準備しています…"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "Prepend Text"
-msgstr ""
+msgstr "先頭にテキストを挿入"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs

@@ -16211,8 +16211,9 @@ msgstr "Preparazione dell’anteprima…"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "Prepend Text"
-msgstr ""
+msgstr "Anteponi testo"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs

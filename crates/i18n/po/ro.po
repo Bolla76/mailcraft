@@ -16258,8 +16258,9 @@ msgstr "Se pregătește previzualizarea atașamentului…"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "Prepend Text"
-msgstr ""
+msgstr "Inserare text la început"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs

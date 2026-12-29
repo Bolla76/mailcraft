@@ -16261,8 +16261,9 @@ msgstr "Przygotowywanie podglądu załącznika…"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "Prepend Text"
-msgstr ""
+msgstr "Wstaw tekst na początku"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs

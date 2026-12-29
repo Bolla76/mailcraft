@@ -16233,8 +16233,9 @@ msgstr "Preparando visualização do anexo…"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "Prepend Text"
-msgstr ""
+msgstr "Inserir texto no início"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs

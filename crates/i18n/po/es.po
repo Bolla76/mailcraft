@@ -16220,8 +16220,9 @@ msgstr "Preparando la vista previa del dato adjunto…"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "Prepend Text"
-msgstr ""
+msgstr "Anteponer texto"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs

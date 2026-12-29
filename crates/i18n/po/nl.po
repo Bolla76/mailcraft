@@ -15799,8 +15799,9 @@ msgstr "Voorbeeld van bijlage voorbereiden…"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "Prepend Text"
-msgstr ""
+msgstr "Tekst vooraan invoegen"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs

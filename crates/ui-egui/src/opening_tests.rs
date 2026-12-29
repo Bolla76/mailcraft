@@ -1446,7 +1446,8 @@ fn an_alias_of_the_mailbox_opened_at_startup_skips_read_ahead_and_claim() {
 
     let (services, asked) = locking_host(false);
     let mut app = sample_app(services);
-    // Desktop startup keeps the same canonical target that it locked.
+    // The path the window has open is another spelling than the one asked for, by a link or by
+    // what the system writes in front of a whole path on Windows.
     app.session.path = Some(file.canonicalize().unwrap());
     let params = json!({"path": alias.to_string_lossy()});
     assert!(!reads_ahead(&app, &params), "Recent points to the mailbox already open");

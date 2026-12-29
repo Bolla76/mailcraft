@@ -27,7 +27,7 @@ fn find_items(items: &str) -> ItemsPage {
 }
 
 #[test]
-fn folder_and_message_pages_require_an_explicit_last_page_flag() {
+fn only_a_flag_that_says_yes_ends_a_folder_list_and_a_message_page_without_one_is_the_last() {
     let folders = crate::folder::FindFolder::new(crate::folder::DistinguishedFolder::MessageRoot, true, 0, 100);
     let items = crate::SyncFolderItems::new("folder", "old", 100, crate::Shape::Full);
     for (flag, last) in [
@@ -45,6 +45,8 @@ fn folder_and_message_pages_require_an_explicit_last_page_flag() {
 
         let element = flag.map_or_else(String::new, |v| format!("<m:IncludesLastItemInRange>{v}</m:IncludesLastItemInRange>"));
         let changes = format!("<m:SyncState>new</m:SyncState>{element}<m:Changes/>");
+        // (Some servers never write the flag here: asking on would go on for ever.)
+        let last = last || flag.is_none();
         assert_eq!(items.answer(&answer("SyncFolderItems", &changes)).unwrap().last, last, "SyncFolderItems {flag:?}");
     }
 }
@@ -54,7 +56,8 @@ fn an_empty_message_page_can_reuse_its_cursor_only_at_the_end() {
     let items = crate::SyncFolderItems::new("folder", "cursor", 100, crate::Shape::Full);
     for changes in ["", "<m:Changes/>"] {
         let body = format!("<m:SyncState>cursor</m:SyncState>{changes}");
-        assert_eq!(items.answer(&answer("SyncFolderItems", &body)).unwrap_err(), crate::Error::Unexpected);
+        let more = format!("{body}<m:IncludesLastItemInRange>false</m:IncludesLastItemInRange>");
+        assert_eq!(items.answer(&answer("SyncFolderItems", &more)).unwrap_err(), crate::Error::Unexpected);
         let done = format!("{body}<m:IncludesLastItemInRange>true</m:IncludesLastItemInRange>");
         assert!(items.answer(&answer("SyncFolderItems", &done)).unwrap().last);
     }

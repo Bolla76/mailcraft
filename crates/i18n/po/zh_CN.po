@@ -16201,8 +16201,9 @@ msgstr "正在准备附件预览…"
 
 #. command label
 #: crates/engine/src/cmd/compose.rs
+#, fuzzy
 msgid "Prepend Text"
-msgstr ""
+msgstr "在开头插入文本"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
