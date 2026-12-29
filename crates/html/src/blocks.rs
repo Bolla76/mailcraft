@@ -1622,6 +1622,9 @@ impl Builder {
                 if std::mem::take(&mut self.pre_start) && c == '\n' {
                     continue;
                 }
+                if c == '\n' && self.pre == 0 && self.end_picture_line() {
+                    continue;
+                }
                 if c == '\n' || c == '\t' || !c.is_control() {
                     self.push(c);
                 }
@@ -1638,6 +1641,8 @@ impl Builder {
                     c => c,
                 };
                 match c {
+                    // (Room above the first block is none, but this line is of the text.)
+                    '\n' if self.spans.is_empty() && self.frame().blocks.is_empty() => self.push(c),
                     '\n' => self.line_break(),
                     ' ' | '\t' | '\x0C' => self.space(),
                     c if !c.is_control() => self.push(c),
@@ -1781,13 +1786,16 @@ impl Builder {
         }
         // A break with no text before it is an empty line; right after a picture, it only ends
         // the picture's line.
-        if self.spans.is_empty() {
-            if !std::mem::take(&mut self.after_picture) {
-                self.add_space();
-            }
+        if self.end_picture_line() {
             return;
         }
-        if let Some(last) = self.spans.last_mut() {
+        if self.spans.is_empty() {
+            self.add_space();
+            return;
+        }
+        if self.style().white_space != WhiteSpace::Keep
+            && let Some(last) = self.spans.last_mut()
+        {
             let kept = last.text.trim_end_matches(' ').len();
             last.text.truncate(kept);
             if last.text.is_empty() {
@@ -1799,6 +1807,21 @@ impl Builder {
         if !self.spans.is_empty() {
             self.append('\n');
         }
+    }
+
+    /// Whether a line break here only ends the line of the picture before it: nothing but spaces
+    /// (kept by `white-space`) was written beside it. They go.
+    fn end_picture_line(&mut self) -> bool {
+        if !self.after_picture || self.spans.iter().any(|s| !s.text.trim_matches([' ', '\t']).is_empty()) {
+            return false;
+        }
+        if !self.spans.is_empty() {
+            self.spans.clear();
+            self.forget_looks();
+            self.fresh = true;
+        }
+        self.after_picture = false;
+        true
     }
 
     /// Drop white space at the end of the block being built; the number of line breaks dropped.

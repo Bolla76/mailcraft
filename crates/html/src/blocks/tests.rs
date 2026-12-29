@@ -375,6 +375,44 @@ fn kept_white_space_between_the_tags_of_a_table_or_before_an_items_text_is_nothi
     }
 }
 
+/// Kept spaces stay before a `<br>`, as before a newline of the text.
+#[test]
+fn kept_spaces_stay_before_a_line_break() {
+    assert_eq!(parse("<div style='white-space:pre-wrap'>a  <br>b</div>")[0].text(), "a  \nb");
+    assert_eq!(parse("<div style='white-space:pre-line'>a  <br>b</div>")[0].text(), "a\nb");
+    assert_eq!(parse("<div>a  <br>b</div>")[0].text(), "a\nb");
+}
+
+/// A newline kept after a picture ends the picture's line, as a `<br>` does: the text is below it.
+#[test]
+fn a_kept_newline_ends_the_line_of_a_picture() {
+    for (value, between, beside) in [
+        ("pre-wrap", "\n", false),
+        ("pre-wrap", "  \r\n", false),
+        ("pre-wrap", " <br>", false),
+        ("pre-line", "\n", false),
+        ("normal", "<br>", false),
+        ("pre-wrap", " ", true),
+        ("normal", "\n", true),
+    ] {
+        let blocks = parse(&format!("<div style='white-space:{value}'><img src='cid:x' width=40 height=40>{between}a</div>"));
+        assert_eq!(blocks.len(), 2, "{value} {between:?}");
+        assert_eq!((blocks[1].text().as_str(), blocks[1].beside), ("a", beside), "{value} {between:?}");
+    }
+}
+
+/// A newline the text of a `pre-line` block begins with is an empty line, also at the top.
+#[test]
+fn pre_line_keeps_the_empty_lines_a_text_begins_with() {
+    let text = |html: &str| parse(html).iter().map(Block::text).collect::<Vec<_>>();
+    assert_eq!(text("<div style='white-space:pre-line'>\na</div>"), ["\na"]);
+    assert_eq!(text("<div style='white-space:pre-line'> \r\n  \n a</div>"), ["\n\na"]);
+    let below = parse("<p>x</p><div style='white-space:pre-line'>\na</div>");
+    assert_eq!((below[1].text().as_str(), below[1].space), ("a", below[1].space.max(1)));
+    // A `<br>` there is room above the first block, which has none.
+    assert_eq!(text("<div style='white-space:pre-line'><br>a</div>"), ["a"]);
+}
+
 /// `white-space: pre-line` collapses the white space as ever but keeps the breaks of the text.
 #[test]
 fn pre_line_collapses_the_space_but_keeps_the_breaks() {
