@@ -1334,6 +1334,12 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
     if !a.email.trim().eq_ignore_ascii_case(before.email.trim()) || session(&a) != session(&before) {
         a.sender_state.clear();
     }
+    // So is what its calendar server said of the owner's other addresses.
+    if let Some(dav) = a.dav.as_mut().filter(|_| !a.email.trim().eq_ignore_ascii_case(before.email.trim())) {
+        dav.own = Default::default();
+        // (And it is asked anew at once, whatever was asked for the old address.)
+        s.dav_own_asked.remove(&id);
+    }
     let had_books = before.contacts_in_dav();
     // What its server said its mailbox takes mail at was said of that mailbox: another address,
     // server, sign-in name or kind is another one, whose server is asked again (#3005 review).

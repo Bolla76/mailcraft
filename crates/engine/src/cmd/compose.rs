@@ -432,6 +432,21 @@ pub(crate) fn reply_all_skips(s: &Session, account: Id, from: &Address, a: &Addr
     if is_owners(s, &from.email) { is_owners(s, &a.email) } else { answers_as(s, account, &a.email) }
 }
 
+/// Whether `a`, on `m` answered from `account`, is the owner's by the word of the calendar server
+/// ([`mailcraft_model::Mailbox::is_told_own`]), so that a reply to all leaves it out as it does an alias:
+/// of the sign-in that answers, or of any account for mail the owner sent. Not the address of the list `m` came through.
+pub(crate) fn told_own(s: &Session, account: Id, m: &Message, a: &Address) -> bool {
+    let sign_in = s.mailbox.account(account).map(|a| a.shared_of.unwrap_or(a.id));
+    let any = sign_in.is_none() || is_owners(s, &m.from.email);
+    s.mailbox.account_rows().iter().any(|x| (any || Some(x.id) == sign_in) && s.mailbox.is_told_own(x.id, &a.email))
+        && !m.header_values("List-Post").flat_map(super::react::list_post_addresses).any(|list| list.eq_ignore_ascii_case(a.email.trim()))
+}
+
+/// Whether `m` lies where only what this account sent does: its Sent Items or Outbox.
+fn on_sent_side(s: &Session, m: &Message) -> bool {
+    s.mailbox.folder(m.folder).is_some_and(|f| matches!(f.kind, FolderKind::Sent | FolderKind::Outbox))
+}
+
 /// An address for an error message: short, and without control characters.
 fn shown_address(text: &str) -> String {
     text.trim().chars().filter(|ch| !ch.is_control()).take(80).collect()
@@ -946,9 +961,8 @@ fn to_itself(s: &Session, m: &Message) -> bool {
 /// one that is never wrong about whom the mail came from. Mail to others too is still taken for the
 /// owner's own wherever it is (#797): its recipients are the ones to answer.
 fn wrote_to_oneself(s: &Session, m: &Message) -> bool {
-    let sent_side = s.mailbox.folder(m.folder).is_some_and(|f| matches!(f.kind, FolderKind::Sent | FolderKind::Outbox));
     let own = |a: &Address| s.mailbox.account(m.account).is_some_and(|acc| acc.is_own(&a.email));
-    !sent_side && sent_from(s, m.account, &m.from.email) && to_itself(s, m) && m.to.iter().chain(&m.cc).chain(&m.bcc).all(own)
+    !on_sent_side(s, m) && sent_from(s, m.account, &m.from.email) && to_itself(s, m) && m.to.iter().chain(&m.cc).chain(&m.bcc).all(own)
 }
 
 /// The To line of a reply to `m`, sent from `from` (an address of the account `m` is answered
@@ -962,6 +976,8 @@ fn wrote_to_oneself(s: &Session, m: &Message) -> bool {
 ///   the reply is from (each of them one of the owner's own addresses, as the first step took the
 ///   rest): a form writing to its own mailbox with another of the owner's accounts in Reply-To
 ///   (#2769). A Sent copy from a send-as address is no form's: this step passes it over;
+///   (Mail in Sent Items from an address that is the owner's by the server's word, [`told_own`], was
+///   sent from this account's side too: with another program, as nothing goes out from one here.)
 /// - when it was sent from this account's side to others, or is such a Sent copy, its To
 ///   addresses, less the address the reply is from (#1727); not mail the owner wrote to his own
 ///   mailbox outside Sent Items ([`wrote_to_oneself`], #2888): that goes to its sender;
@@ -981,7 +997,7 @@ fn reply_line(s: &Session, m: &Message, from: &str, sent_as: bool) -> Vec<Addres
     if !to.is_empty() {
         return to;
     }
-    let sent = sent_from(s, m.account, &m.from.email);
+    let sent = sent_from(s, m.account, &m.from.email) || (on_sent_side(s, m) && s.mailbox.is_told_own(m.account, &m.from.email));
     let to_oneself = wrote_to_oneself(s, m);
     if sent && to_itself(s, m) {
         for a in m.reply_to.iter().filter(|a| !is_from(a)) {
@@ -1045,10 +1061,20 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
             let mut to = reply_line(s, &m, &from, sent_as.is_some());
             let mut cc = Vec::new();
             if mode == ComposeMode::ReplyAll {
+                // (That line may be the To of mail the owner sent, or a Reply-To: the owner's other
+                // addresses go from it too, and who wrote is answered when that leaves nobody.)
+                let mut others: Vec<Address> = to.iter().filter(|a| a.same_mailbox(&m.from) || !told_own(s, m.account, &m, a)).cloned().collect();
+                if others.is_empty() && !m.reply_to.is_empty() && !is_owners(s, &m.from.email) {
+                    others.push(m.from.clone());
+                }
+                if !others.is_empty() {
+                    to = others;
+                }
                 // The owner's own Sent copy as a send-as address is mail the owner sent: every
                 // owner address is left out, as for one sent from the owner's own.
                 let skip = |a: &Address| {
-                    if sent_as.is_some() { is_owners(s, &a.email) || is_from(a) } else { reply_all_skips(s, m.account, &m.from, a) }
+                    let owners = if sent_as.is_some() { is_owners(s, &a.email) || is_from(a) } else { reply_all_skips(s, m.account, &m.from, a) };
+                    owners || told_own(s, m.account, &m, a)
                 };
                 for a in m.to.iter().filter(|a| !skip(a)) {
                     add(&mut to, &[], a);

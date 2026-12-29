@@ -1096,6 +1096,7 @@ fn dav_books_stay(out: &mut Mailbox, now: &Mailbox) {
     for account in &now.accounts {
         let Some(dav) = account.dav.as_ref() else { continue };
         let Ok(back) = out.account_mut(account.id) else { continue };
+        let same_address = back.email.trim().eq_ignore_ascii_case(account.email.trim());
         let Some(was) = back.dav.as_mut().filter(|was| !was.is_another_place(&back.email, dav, &account.email)) else { continue };
         // (All of them, as their folders all stay. Of the calendars, those the server still has come
         // first: what is here now fits, so one that is over the cap is one it no longer lists.)
@@ -1104,6 +1105,11 @@ fn dav_books_stay(out: &mut Mailbox, now: &Mailbox) {
         was.collections.sort_by_key(|c| !dav.collections.iter().any(|now| !now.contacts && now.href == c.href));
         was.collections.truncate(DavServer::MAX_COLLECTIONS.saturating_sub(books.len()));
         was.collections.extend(books);
+        // (Nor is what the server said since of the owner's addresses undone, unless it was said of
+        // another address of the account than it has again.)
+        if same_address {
+            was.own = dav.own.clone();
+        }
     }
 }
 

@@ -2110,6 +2110,9 @@ pub struct Session {
     /// D6): one changed or taken back while the request was out is settled once the answer comes. Never
     /// saved: a request out when the program ends brings no answer.
     pub dav_sent: std::collections::HashMap<Id, mailcraft_model::Event>,
+    /// When each account's calendar server was last asked which addresses are the owner's (Unix
+    /// seconds). Never saved.
+    pub dav_own_asked: std::collections::HashMap<Id, i64>,
     /// The events of [`Session::dav_sent`] that had gone before without an answer (#209 D6): a
     /// server that says they changed there may mean that earlier try. Never saved.
     pub dav_again: std::collections::HashSet<Id>,
@@ -2408,6 +2411,7 @@ impl Session {
             dav_generation: Default::default(),
             dav_sent: Default::default(),
             dav_again: Default::default(),
+            dav_own_asked: Default::default(),
             dav_asked_from: Default::default(),
             dav_aside: Default::default(),
             read_at: HashMap::new(),
@@ -5681,6 +5685,7 @@ impl Session {
         self.dav_seen.clear();
         self.dav_sent.clear();
         self.dav_again.clear();
+        self.dav_own_asked.clear();
         self.dav_asked_from.clear();
         self.dav_contacts = Default::default();
         // The background fetch's waits and offline flag were the old mailbox's.

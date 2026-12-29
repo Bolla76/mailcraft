@@ -26,6 +26,7 @@ mod contact_sync_tests;
 pub mod dav;
 pub mod dav_down;
 mod dav_find;
+mod dav_own;
 mod dav_server;
 pub mod device_limits;
 #[cfg(test)]
@@ -93,7 +94,9 @@ pub mod zoned;
 use serde::{Deserialize, Serialize};
 
 pub use accounts::AccountRow;
-pub use address::{Address, MAX_ADDRESS, format_list, format_list_capped, is_valid_email, mailbox_address, shown_list_capped, shown_whole_address};
+pub use address::{
+    Address, MAX_ADDRESS, format_list, format_list_capped, is_valid_email, mail_address, mailbox_address, shown_list_capped, shown_whole_address,
+};
 pub use calendar::{
     Attendee, Calendar, CalendarOwner, Event, Freq, ListedTwice, MAX_JOIN_LINK, MAX_OPENED_CALENDARS, Occurrence, OnlineMeeting, OnlineProvider,
     OpenedCalendar, Proposal, Recurrence, Response, ResponseOptions, Rights, ShowAs,
@@ -104,6 +107,7 @@ pub use dav_down::{
     DavProblem, DavPut, DavPutOver, DavRead, DavReadState, DavUpdate, DavUpdated, DavWrite, DavWriteKind, DavWriteResult, DavWritten,
 };
 pub use dav_find::{DavFindFailure, DavFindQuestion, DavFound};
+pub use dav_own::DavOwn;
 pub use dav_server::{DavCollectionState, DavSaid, DavServer, origin_of};
 pub use device_limits::{DeviceLimits, PHONE_DEFAULTS, PHONE_DOWNLOAD, PHONE_KEEP, PHONE_STORAGE};
 pub use ews_server::{EwsServer, is_exchange_online, is_google_host, is_microsoft_domain, is_microsoft_or_google_host, is_within};
