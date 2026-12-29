@@ -48,8 +48,9 @@ pub(crate) use help::Help;
 pub const WIDTH: f32 = 520.0;
 /// The most characters an address, a name or a user name takes.
 const LINE: usize = 254;
-/// Longest Always Cc line: the 20 addresses it takes, as long as they may be.
-const ALWAYS_CC: usize = 20 * (LINE + 2);
+/// Longest Always Cc line: the addresses it takes, each as long as it may be with a name as long as
+/// it is kept (escaped, a letter of it takes two), and `"" <>; ` round them.
+const ALWAYS_CC: usize = mailcraft_engine::cmd::account::MAX_ALWAYS_CC * (LINE + 2 * mailcraft_model::MAX_NAME + 7);
 /// The most characters a host name takes.
 const HOST: usize = 253;
 /// The most characters a password takes.

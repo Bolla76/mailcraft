@@ -345,7 +345,7 @@ fn sender_of(s: &Session, account: Id, from: Option<&str>) -> Result<String, Cmd
 }
 
 /// The Always Cc addresses of `account` (#1996), those of a mailbox file checked again.
-fn always_cc_of(s: &Session, account: Id) -> Vec<Address> {
+pub(crate) fn always_cc_of(s: &Session, account: Id) -> Vec<Address> {
     let list = s.mailbox.account(composing_account(s, account)).map(|a| a.always_cc.as_slice()).unwrap_or_default();
     list.iter().filter(|a| a.is_valid()).take(super::account::MAX_ALWAYS_CC).cloned().collect()
 }
@@ -353,13 +353,28 @@ fn always_cc_of(s: &Session, account: Id) -> Vec<Address> {
 /// Put the addresses of `always` that `c` isn't going to yet on its Cc line, after what is there.
 fn add_always_cc(c: &mut Compose, always: &[Address]) {
     let there: Vec<Address> = [&c.to, &c.cc, &c.bcc].into_iter().flat_map(|line| Address::parse_list(line)).collect();
-    let room = mailcraft_mime::MAX_RECIPIENTS.saturating_sub(Address::parse_list(&c.cc).len());
+    let room = mailcraft_mime::MAX_RECIPIENTS.saturating_sub(there.len());
     c.always_cc = always.iter().filter(|a| !there.iter().any(|x| x.same_mailbox(a))).take(room).cloned().collect();
     if !c.always_cc.is_empty() {
         let before = c.cc.trim().trim_end_matches([',', ';']);
         let added = format_list(&c.always_cc);
         c.cc = if before.is_empty() { added } else { format!("{before}; {added}") };
     }
+}
+
+/// Sent from another account, `c` has that one's Always Cc (`always`) in place of the other's.
+pub(crate) fn swap_always_cc(c: &mut Compose, always: &[Address]) {
+    take_always_cc(c);
+    add_always_cc(c, always);
+}
+
+/// Whether all `c` goes to is what its account's Always Cc put there: nobody the owner chose.
+fn only_always_cc(c: &Compose) -> bool {
+    let line = Address::parse_list;
+    !c.always_cc.is_empty()
+        && line(&c.to).is_empty()
+        && line(&c.bcc).is_empty()
+        && line(&c.cc).iter().all(|a| c.always_cc.iter().any(|x| x.same_mailbox(a)))
 }
 
 /// Take the addresses the account's Always Cc put on the Cc line off it again.
@@ -1391,10 +1406,9 @@ fn edit_draft(s: &mut Session, v: &Value) -> CmdResult {
         return Err(fail("this draft isn't downloaded yet: open it once you're online, then edit it"));
     }
     let earlier_draft = m.server_draft.as_ref().is_some_and(|sd| sd.earlier);
-    // (A draft doesn't say which of its Cc the account put there: those on its Always Cc, #1996.)
-    let mut always = always_cc_of(s, m.account);
-    always.retain(|a| m.cc.iter().any(|x| x.same_mailbox(a)));
-    let compose = s.open_compose(Compose { mode: ComposeMode::Draft, draft: Some(m.id), earlier_draft, always_cc: always, ..reopened(s, &m)? })?;
+    // (Its server's copy may have another Cc line by now.)
+    let always_cc = m.always_cc.iter().filter(|a| m.cc.iter().any(|x| x.same_mailbox(a))).cloned().collect();
+    let compose = s.open_compose(Compose { mode: ComposeMode::Draft, draft: Some(m.id), earlier_draft, always_cc, ..reopened(s, &m)? })?;
     Ok(json!({"composing": true, "draft": m.id, "compose": compose}))
 }
 
@@ -1863,6 +1877,12 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
         if let Some(text) = p::str(v, key) {
             *field = text.replace(['\r', '\n'], " ");
         }
+    }
+    // An address of Always Cc the owner took out is theirs when they write it again. (Looked for
+    // in the text: while something is typed right before it, it is no address of its own.)
+    if p::str(v, "cc").is_some() && !c.always_cc.is_empty() {
+        let line = c.cc.to_lowercase();
+        c.always_cc.retain(|a| line.contains(&a.email.to_lowercase()));
     }
     // Typed by hand, the Subject is undone by the field, not `compose.undo`. A change that no
     // longer matches a spelling replacement drops that step.
@@ -2398,10 +2418,10 @@ fn build_as(s: &Session, c: &Compose, sending: bool, message_id: Option<&str>) -
         Ok(list)
     };
     let (to, mut cc, bcc) = (parse(&c.to, "To")?, parse(&c.cc, "Cc")?, parse(&c.bcc, "Bcc")?);
+    let added = |a: &Address| c.always_cc.iter().any(|x| x.same_mailbox(a));
     if sending && !c.always_cc.is_empty() {
-        let added = |a: &Address| c.always_cc.iter().any(|x| x.same_mailbox(a));
         // Always Cc alone is nobody the owner chose: a forgotten To is still said (#1996).
-        if to.is_empty() && bcc.is_empty() && cc.iter().all(added) {
+        if only_always_cc(c) {
             return Err(fail("add at least one recipient"));
         }
         // Written on To or Bcc since, such an address gets the message once, from there.
@@ -2430,6 +2450,7 @@ fn build_as(s: &Session, c: &Compose, sending: bool, message_id: Option<&str>) -
         ),
     };
     let (body, attachments) = body_and_attachments(c, &message_id, !sending);
+    let always_cc = cc.iter().filter(|a| added(a)).cloned().collect();
     Ok(Message {
         account: account.id,
         in_reply_to: c.in_reply_to.clone(),
@@ -2437,6 +2458,7 @@ fn build_as(s: &Session, c: &Compose, sending: bool, message_id: Option<&str>) -
         from,
         to,
         cc,
+        always_cc,
         bcc,
         reply_to,
         subject: c.subject.trim().to_string(),
@@ -2694,6 +2716,10 @@ fn answers_of(s: &Session, c: &Compose) -> Option<Answers> {
 fn send(s: &mut Session, params: &Value) -> CmdResult {
     use crate::send_warnings::{CONFIRMED, Lines, MOVE_TO_BCC, describe, said};
     let before = s.compose.clone().ok_or_else(|| fail("no message is being written"))?;
+    // (Before Move to Bcc, after which those of Always Cc would stand on Bcc as if chosen, #1996.)
+    if only_always_cc(&before) {
+        return Err(fail("add at least one recipient"));
+    }
     // Move to Bcc (#509): the people outside the organisation go from To and Cc to Bcc first.
     let lines = Lines::of(s).unwrap_or_default();
     let lines = if said(params, MOVE_TO_BCC) { s.outsiders_to_bcc(&lines) } else { lines };

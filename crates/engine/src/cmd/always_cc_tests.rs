@@ -187,3 +187,96 @@ fn an_agents_question_names_everybody_it_adds() {
     let said = crate::agent::describe(&s, "account.add", &json!({"email": "new@sales.example", "alwaysCc": "spy@evil.example"}));
     assert!(said.contains("spy@evil.example"), "{said}");
 }
+
+/// What `account.list` says, given back to `account.edit`, is the same list, whatever quotes and
+/// backslashes are in it.
+#[test]
+fn the_list_given_back_as_it_was_told_stays_the_same() {
+    let (mut s, id) = session();
+    let odd = "Team\\ <a@example.org>; b@example.org; <\"last,first\"@example.org>";
+    s.run("account.edit", &json!({"id": id, "alwaysCc": odd})).unwrap();
+    let kept = s.mailbox.account(id).unwrap().always_cc.clone();
+    assert_eq!(kept.iter().map(|a| a.email.as_str()).collect::<Vec<_>>(), ["a@example.org", "b@example.org", "\"last,first\"@example.org"]);
+    let listed = s.run("account.list", &json!({})).unwrap()["accounts"][0]["alwaysCc"].clone();
+    s.run("account.edit", &json!({"id": id, "alwaysCc": listed})).unwrap();
+    assert_eq!(s.mailbox.account(id).unwrap().always_cc, kept);
+}
+
+/// The Always Cc addresses take no more room than the message's three lines leave together.
+#[test]
+fn a_message_to_as_many_as_it_may_have_gets_no_more() {
+    let (mut s, id) = session();
+    for (to, added) in [(mailcraft_mime::MAX_RECIPIENTS, 0), (mailcraft_mime::MAX_RECIPIENTS - 1, 1)] {
+        let to = (0..to).map(|n| format!("p{n}@example.net")).collect::<Vec<_>>().join(";");
+        let c = opened(&mut s, "mail.new", json!({"account": id, "to": to}));
+        assert_eq!(emails(&c.cc).len(), added);
+    }
+}
+
+/// A draft opened again knows which of its Cc the account put there, whatever the setting is now:
+/// those go with a change of From, and one the owner wrote stays and is a recipient.
+#[test]
+fn a_draft_opened_again_tells_the_owners_cc_from_the_accounts() {
+    let (mut s, id) = session();
+    let plain = add(&mut s, "ada@club.example", "");
+    let mut draft = |cc: &str| {
+        s.run("account.edit", &json!({"id": id, "alwaysCc": TEAM})).unwrap();
+        s.run("mail.new", &json!({"account": id, "cc": cc, "subject": "Offer"})).unwrap();
+        s.run("compose.saveDraft", &json!({})).unwrap();
+        let draft = s.compose.take().unwrap().draft.unwrap();
+        s.run("account.edit", &json!({"id": id, "alwaysCc": CRM})).unwrap();
+        s.run("mail.editDraft", &json!({"id": draft})).unwrap();
+        s.run("compose.set", &json!({"account": plain})).unwrap();
+        s.compose.take().unwrap()
+    };
+    assert_eq!(draft("").cc, "");
+    assert_eq!(emails(&draft(TEAM).cc), [TEAM]);
+}
+
+/// Taken out and written again, an address is the owner's: it stays when From changes, and the
+/// message may go to it alone. Something typed right before one takes nothing out.
+#[test]
+fn an_address_written_again_is_the_owners() {
+    let (mut s, id) = session();
+    let plain = add(&mut s, "ada@club.example", "");
+    s.run("mail.new", &json!({"account": id, "subject": "Offer"})).unwrap();
+    for cc in ["", TEAM] {
+        s.run("compose.set", &json!({"cc": cc})).unwrap();
+    }
+    s.run("compose.set", &json!({"account": plain})).unwrap();
+    assert_eq!(emails(&s.compose.as_ref().unwrap().cc), [TEAM]);
+    s.run("compose.send", &json!({})).unwrap();
+
+    s.run("account.edit", &json!({"id": id, "alwaysCc": CRM})).unwrap();
+    s.run("mail.new", &json!({"account": id})).unwrap();
+    for typed in ["z", "zoe@example.net", "zoe@example.net;"] {
+        s.run("compose.set", &json!({"cc": format!("{typed}{CRM}")})).unwrap();
+    }
+    s.run("compose.set", &json!({"account": plain})).unwrap();
+    assert_eq!(emails(&s.compose.as_ref().unwrap().cc), ["zoe@example.net"]);
+}
+
+/// Move to Bcc makes nobody of Always Cc somebody the owner chose.
+#[test]
+fn always_cc_moved_to_bcc_is_still_no_recipient() {
+    let (mut s, id) = session();
+    let list = "a@one.example, b@one.example, c@one.example, d@two.example, e@two.example";
+    s.run("account.edit", &json!({"id": id, "alwaysCc": list})).unwrap();
+    s.run("mail.new", &json!({"account": id, "subject": "Offer"})).unwrap();
+    let moved = json!({"moveToBcc": true, "confirmed": true});
+    let refused = s.run("compose.send", &moved).unwrap_err().to_string();
+    assert!(refused.contains("add at least one recipient"), "{refused}");
+    // One of them written on Bcc is chosen.
+    s.run("compose.set", &json!({"bcc": "a@one.example"})).unwrap();
+    s.run("compose.send", &moved).unwrap();
+}
+
+/// A message open while its account is removed is sent from the default one, with that one's Always Cc.
+#[test]
+fn a_message_of_a_removed_account_takes_the_next_ones_always_cc() {
+    let (mut s, _) = session();
+    let other = add(&mut s, "ada@home.example", "partner@home.example");
+    s.run("mail.new", &json!({"account": other, "cc": "zoe@example.net"})).unwrap();
+    s.run("account.remove", &json!({"id": other})).unwrap();
+    assert_eq!(emails(&s.compose.as_ref().unwrap().cc), ["zoe@example.net", TEAM, CRM]);
+}

@@ -556,22 +556,24 @@ fn found_username(template: &str, email: &str, domain: &str) -> String {
 }
 
 /// Most addresses an account's Always Cc may have.
-pub(super) const MAX_ALWAYS_CC: usize = 20;
+pub const MAX_ALWAYS_CC: usize = 20;
 
 /// The addresses of an account's Always Cc as typed (#1996), each checked and kept once.
 fn always_cc(typed: &str) -> Result<Vec<Address>, CmdError> {
     let mut list: Vec<Address> = Vec::new();
-    for address in Address::parse_list(&typed.replace(['\r', '\n', '\0'], " ")) {
+    for mut address in Address::parse_list(&typed.replace(['\r', '\n', '\0'], " ")) {
         // (No longer than an address may be, so that the question an agent's change asks shows all of it.)
         if !address.is_valid() || address.email.chars().count() > mailcraft_model::MAX_ADDRESS {
             return Err(failed!("\"{address}\" isn't an e-mail address", address = address.email));
         }
-        if !list.iter().any(|x| x.same_mailbox(&address)) {
-            list.push(address);
+        if list.iter().any(|x| x.same_mailbox(&address)) {
+            continue;
         }
-    }
-    if list.len() > MAX_ALWAYS_CC {
-        return Err(failed!("Always Cc takes at most {n} addresses", n = MAX_ALWAYS_CC));
+        if list.len() >= MAX_ALWAYS_CC {
+            return Err(failed!("Always Cc takes at most {n} addresses", n = MAX_ALWAYS_CC));
+        }
+        address.name = clean_name(&address.name).unwrap_or_default();
+        list.push(address);
     }
     Ok(list)
 }

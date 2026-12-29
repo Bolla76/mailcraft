@@ -401,6 +401,11 @@ pub struct Message {
     /// was carried, even after a restart. Never a MIME header, and never set from mail that comes in.
     #[serde(skip_serializing_if = "is_false")]
     pub agent_started: bool,
+    /// Those of a draft's `cc` that its account's Always Cc put there (#1996), so that a change of
+    /// From takes them away after it is opened again too. Never a MIME header, and never set from
+    /// mail that comes in.
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::sync::lenient_list")]
+    pub always_cc: Vec<crate::Address>,
     pub pinned: bool,
     /// Its snooze (#949): when it comes back and where it came from; once it has come back, the
     /// mark it wears until opened. `None` for a message never snoozed.

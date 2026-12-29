@@ -5323,9 +5323,12 @@ impl Session {
             self.sel.todo_message = None;
         }
         let fallback = mb.default_account().map_or(0, |a| a.id);
-        for c in self.compose.iter_mut().chain(self.composing.iter_mut()) {
-            if mb.account(c.account).is_none() {
+        let gone = |c: &Compose| mb.account(c.account).is_none();
+        if self.compose.iter().chain(&self.composing).any(gone) {
+            let always = crate::cmd::compose::always_cc_of(self, fallback);
+            for c in self.compose.iter_mut().chain(self.composing.iter_mut()).filter(|c| gone(c)) {
                 c.account = fallback;
+                crate::cmd::compose::swap_always_cc(c, &always);
             }
         }
         // And its times are by the clock of the zone the calendar is shown in.

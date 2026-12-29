@@ -35,3 +35,19 @@ fn always_cc_is_set_in_account_settings() {
         }
     }
 }
+
+/// The longest list the account takes is shown whole, so that a change of one address in it loses
+/// none of the others.
+#[test]
+fn the_longest_list_is_shown_whole() {
+    let mut a = app(true);
+    let id = a.execute("account.add", json!({"email": "ada@lumen.example", "kind": "microsoft"})).unwrap()["id"].as_u64().unwrap();
+    let domain = format!("{}.example", ["b".repeat(60).as_str(); 4].join(".").split_at(230).0);
+    let name = "\\\\".repeat(mailcraft_model::MAX_NAME);
+    let list: Vec<String> = (0..20).map(|n| format!("\"{name}\" <a{n:02}@{domain}>")).collect();
+    a.execute("account.edit", json!({"id": id, "alwaysCc": list.join("; ")})).unwrap();
+    let kept = &a.session.mailbox.account(id).unwrap().always_cc;
+    assert_eq!((kept.len(), kept[0].name.chars().count()), (20, mailcraft_model::MAX_NAME));
+    let page = AccountSetup::open(&a, &json!({"id": id})).unwrap();
+    assert_eq!(mailcraft_model::Address::parse_list(&page.always_cc), *kept);
+}
