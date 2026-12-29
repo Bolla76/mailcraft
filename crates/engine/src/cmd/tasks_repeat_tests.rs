@@ -302,7 +302,32 @@ fn a_reminder_the_clocks_skip_is_at_its_time_again_on_the_next_day() {
     assert_eq!(s.local(s.mailbox.task(next).unwrap().reminder.unwrap()).iso(), "2027-03-29T03:30:00");
 }
 
-/// A reminder that is given is by the clock of its own day, not by today's.
+/// On the day the clocks skip 02:30 the reminder is shown at 03:30. Moved off that day with its
+/// due date, it stays where the owner sees it until the next task, whatever else is changed; left
+/// on the old day on purpose, 03:30 is the time the owner gave.
+#[test]
+fn a_reminder_moved_off_the_day_the_clocks_skip_stays_as_it_is_shown() {
+    let time = |s: &Session, id: Id| s.wall_at(s.mailbox.task(id).unwrap().reminder.unwrap()).iso();
+    let skipped = || {
+        let mut s = session(d(2027, 3, 27));
+        s.clock.offset = None;
+        s.prefs.time_zone = "Europe/Berlin".into();
+        let first = made(&mut s, json!({"title": "Feed", "due": "2027-03-27", "reminder": "2027-03-27T02:30", "recurrence": {"freq": "daily"}}));
+        let id = complete(&mut s, first).unwrap();
+        assert_eq!(time(&s, id), "2027-03-28T03:30:00");
+        (s, id)
+    };
+    let (mut s, id) = skipped();
+    run(&mut s, "tasks.edit", json!({"id": id, "due": "2027-03-29", "reminder": "2027-03-29T03:30"}));
+    run(&mut s, "tasks.edit", json!({"id": id, "title": "Feed the cat"}));
+    assert_eq!(time(&s, id), "2027-03-29T03:30:00", "only the title was changed");
+
+    let (mut s, id) = skipped();
+    run(&mut s, "tasks.edit", json!({"id": id, "due": "2027-03-29", "reminder": "2027-03-28T03:30"}));
+    let next = complete(&mut s, id).unwrap();
+    assert!(time(&s, next).ends_with("T03:30:00"), "{}", time(&s, next));
+}
+
 #[test]
 fn a_reminder_after_the_clocks_change_is_at_the_time_given() {
     let mut s = session(d(2026, 10, 19));

@@ -361,6 +361,11 @@ fn the_dialog_opens_for_no_task_named_wrongly() {
     for wrong in [json!({"id": null}), json!({"id": "seven"})] {
         assert!(super::super::Form::open("taskRecurrence", &app, &wrong).is_none(), "{wrong}");
     }
+    // And whoever asked is told so, not that a dialog is open.
+    for wrong in [json!({"id": null}), json!({"id": "seven"}), json!({"id": 987_654})] {
+        let said = app.execute("tasks.recurrence", wrong.clone());
+        assert!(said.is_err() && app.dialog.is_none(), "{wrong}: {said:?}");
+    }
 }
 
 #[test]

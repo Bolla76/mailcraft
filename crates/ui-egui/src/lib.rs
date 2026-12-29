@@ -3692,9 +3692,9 @@ impl MailApp {
             };
             let dialog = dialogs::open_dialog(self, name, &asked);
             let asked = self.ask_in(dialog, name)?;
-            // Folder Properties asks the engine first: when the engine refuses, there is no
+            // Folder Properties (Task Recurrence too) asks the engine first: when the engine refuses, there is no
             // dialog, and the command runs below so that the refusal is said as any command's is.
-            if self.dialog.is_some() || !matches!(name, "folderProperties" | "wordCount" | "print" | "senders") {
+            if self.dialog.is_some() || !matches!(name, "folderProperties" | "wordCount" | "print" | "senders" | "taskRecurrence") {
                 return Ok(asked);
             }
         }
