@@ -555,6 +555,10 @@ pub(crate) fn sync_shown(app: &MailApp) -> SyncShown {
         };
         return SyncShown::Bar { label, fraction };
     }
+    // A download the owner waits for says so beside its Cancel; a Send/Receive keeps its words.
+    if app.fetching.long() && !app.stoppable_run() && !app.signing_in() && !app.approving() {
+        return SyncShown::Text(tl!("Downloading the whole message…").to_string());
+    }
     let sync = &app.session.sync_status;
     if !app.syncing() && !app.signing_in() && !app.approving() {
         let held = held_outbox_counts(app).values().sum();

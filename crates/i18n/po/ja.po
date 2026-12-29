@@ -6642,7 +6642,7 @@ msgid "Downloading the organisation's address book…"
 msgstr "組織のアドレス帳をダウンロードしています…"
 
 #. interface
-#: crates/ui-egui/src/reading.rs
+#: crates/ui-egui/src/chrome.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Downloading the whole message…"
 msgstr "メッセージ全体をダウンロードしています…"

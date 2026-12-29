@@ -6650,7 +6650,7 @@ msgid "Downloading the organisation's address book…"
 msgstr "הורדת פנקס הכתובות של הארגון…"
 
 #. interface
-#: crates/ui-egui/src/reading.rs
+#: crates/ui-egui/src/chrome.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Downloading the whole message…"
 msgstr "הורדת ההודעה במלואה…"

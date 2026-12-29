@@ -6646,7 +6646,7 @@ msgid "Downloading the organisation's address book…"
 msgstr "Descargando la libreta de direcciones de la organización…"
 
 #. interface
-#: crates/ui-egui/src/reading.rs
+#: crates/ui-egui/src/chrome.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Downloading the whole message…"
 msgstr "Descargando el mensaje completo…"

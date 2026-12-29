@@ -6651,7 +6651,7 @@ msgid "Downloading the organisation's address book…"
 msgstr "A transferir a lista de endereços da organização…"
 
 #. interface
-#: crates/ui-egui/src/reading.rs
+#: crates/ui-egui/src/chrome.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Downloading the whole message…"
 msgstr "A transferir a mensagem inteira…"

@@ -751,3 +751,23 @@ fn a_forward_left_waiting_in_another_mailbox_isnt_said_to_be_called_off() {
     assert_eq!(app.run("mail.reply", json!({"id": x})).unwrap()["pending"], "download");
     assert_eq!(said(&app), "Downloading the message first…");
 }
+
+/// While a download the owner waits for runs, the status bar says so beside its Cancel, also
+/// where no Send/Receive has left any words; then it says what it said before.
+#[test]
+fn the_status_bar_says_a_download_runs() {
+    use crate::chrome::{SyncShown, sync_shown};
+    for before in ["Done: up to date", ""] {
+        let (mut app, ids, jobs) = window();
+        app.session.sync_status = before.into();
+        let was = sync_shown(&app);
+        app.execute("mail.select", json!({"id": ids[0][0]})).unwrap();
+        app.drive_fetch();
+        assert!(app.fetching.for_owner(), "nothing is being downloaded");
+        assert_eq!(sync_shown(&app), was, "a short download changes nothing");
+        app.fetching.since -= LONG_MS;
+        assert_eq!(sync_shown(&app), SyncShown::Text("Downloading the whole message…".into()));
+        answer(&mut app, &jobs, &[], &[]);
+        assert_eq!(sync_shown(&app), was);
+    }
+}

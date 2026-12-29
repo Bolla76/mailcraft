@@ -6659,7 +6659,7 @@ msgid "Downloading the organisation's address book…"
 msgstr "Pobieranie książki adresowej organizacji…"
 
 #. interface
-#: crates/ui-egui/src/reading.rs
+#: crates/ui-egui/src/chrome.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Downloading the whole message…"
 msgstr "Pobieranie całej wiadomości…"

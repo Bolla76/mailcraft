@@ -6641,7 +6641,7 @@ msgid "Downloading the organisation's address book…"
 msgstr "正在下载组织的通讯簿…"
 
 #. interface
-#: crates/ui-egui/src/reading.rs
+#: crates/ui-egui/src/chrome.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "Downloading the whole message…"
 msgstr "正在下载完整邮件…"
