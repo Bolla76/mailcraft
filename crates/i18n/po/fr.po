@@ -16336,8 +16336,8 @@ msgstr "Clé de récupération"
 msgid "Recovery key"
 msgstr "Clé de récupération"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Recurrence"
 msgstr "Périodicité"
@@ -20642,6 +20642,12 @@ msgstr "Retirer cette clé de la carte"
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 msgid "Task"
 msgstr "Tâche"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Task Recurrence"
+msgstr "Récurrence de la tâche"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -27785,6 +27791,12 @@ msgid "a colour is written #rrggbb"
 msgstr "une couleur s'écrit #rrggbb"
 
 #. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a completed task can't repeat"
+msgstr "une tâche terminée ne peut pas se répéter"
+
+#. what a command says
 #: crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs
 #, fuzzy
 msgid "a contact needs a name, a company or an e-mail address"
@@ -28138,6 +28150,12 @@ msgstr "les images d'une signature sont au format PNG, JPEG ou GIF (de nombreux 
 #, fuzzy
 msgid "a task needs a title"
 msgstr "une tâche doit avoir un titre"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a task that repeats needs a due date"
+msgstr "une tâche qui se répète doit avoir une date d'échéance"
 
 #. why a mail server couldn't be used
 #: crates/net/src/oauth/custom.rs
@@ -29733,6 +29751,12 @@ msgstr "seule une partie de « {subject} » est sur cet ordinateur, le message n
 #, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
 msgstr "seule une partie de « {subject} » est sur cet ordinateur, le message ne peut donc pas être envoyé"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "only a task on this computer can repeat, not one in Microsoft To Do"
+msgstr "seule une tâche sur cet ordinateur peut se répéter, pas une tâche de Microsoft To Do"
 
 #. what a command says
 #: crates/model/src/archive.rs

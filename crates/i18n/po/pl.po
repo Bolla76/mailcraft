@@ -16894,8 +16894,8 @@ msgstr "Klucz odzyskiwania"
 msgid "Recovery key"
 msgstr "Klucz odzyskiwania"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Recurrence"
 msgstr "Cykliczność"
@@ -21269,6 +21269,12 @@ msgstr "Usuń ten klucz z karty"
 #, fuzzy
 msgid "Task"
 msgstr "Zadanie"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Task Recurrence"
+msgstr "Cykliczność zadania"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -28501,6 +28507,12 @@ msgid "a colour is written #rrggbb"
 msgstr "kolor zapisuje się jako #rrggbb"
 
 #. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a completed task can't repeat"
+msgstr "ukończone zadanie nie może się powtarzać"
+
+#. what a command says
 #: crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs
 #, fuzzy
 msgid "a contact needs a name, a company or an e-mail address"
@@ -28855,6 +28867,12 @@ msgstr "obrazy w podpisie to PNG, JPEG lub GIF (wiele programów pocztowych nie 
 #, fuzzy
 msgid "a task needs a title"
 msgstr "zadanie wymaga tytułu"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a task that repeats needs a due date"
+msgstr "powtarzające się zadanie wymaga terminu wykonania"
 
 #. why a mail server couldn't be used
 #: crates/net/src/oauth/custom.rs
@@ -30466,6 +30484,12 @@ msgstr "na tym komputerze jest tylko część wiadomości „{subject}”, więc
 #, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
 msgstr "na tym komputerze jest tylko część wiadomości „{subject}”, więc nie można jej wysłać"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "only a task on this computer can repeat, not one in Microsoft To Do"
+msgstr "powtarzać się może tylko zadanie na tym komputerze, nie zadanie w Microsoft To Do"
 
 #. what a command says
 #: crates/model/src/archive.rs

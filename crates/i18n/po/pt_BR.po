@@ -16865,8 +16865,8 @@ msgstr "Chave de Recuperação"
 msgid "Recovery key"
 msgstr "Chave de recuperação"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Recurrence"
 msgstr "Recorrência"
@@ -21236,6 +21236,12 @@ msgstr "Remover esta chave do cartão"
 #, fuzzy
 msgid "Task"
 msgstr "Tarefa"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Task Recurrence"
+msgstr "Recorrência da Tarefa"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -28433,6 +28439,12 @@ msgid "a colour is written #rrggbb"
 msgstr "uma cor é escrita #rrggbb"
 
 #. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a completed task can't repeat"
+msgstr "uma tarefa concluída não pode se repetir"
+
+#. what a command says
 #: crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs
 #, fuzzy
 msgid "a contact needs a name, a company or an e-mail address"
@@ -28787,6 +28799,12 @@ msgstr "as imagens da assinatura são PNG, JPEG ou GIF (muitos programas de emai
 #, fuzzy
 msgid "a task needs a title"
 msgstr "uma tarefa precisa de um título"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a task that repeats needs a due date"
+msgstr "uma tarefa que se repete precisa de uma data de vencimento"
 
 #. why a mail server couldn't be used
 #: crates/net/src/oauth/custom.rs
@@ -30392,6 +30410,12 @@ msgstr "apenas parte de “{subject}” está neste computador, então não pode
 #, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
 msgstr "apenas parte de “{subject}” está neste computador, então não pode ser enviada"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "only a task on this computer can repeat, not one in Microsoft To Do"
+msgstr "só uma tarefa neste computador pode se repetir, não uma no Microsoft To Do"
 
 #. what a command says
 #: crates/model/src/archive.rs

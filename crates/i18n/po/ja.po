@@ -16839,8 +16839,8 @@ msgstr "回復キー"
 msgid "Recovery key"
 msgstr "回復キー"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Recurrence"
 msgstr "定期的なアイテム"
@@ -21205,6 +21205,12 @@ msgstr "この鍵をカードから外す"
 #, fuzzy
 msgid "Task"
 msgstr "タスク"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Task Recurrence"
+msgstr "定期的なタスクの設定"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -28365,6 +28371,12 @@ msgid "a colour is written #rrggbb"
 msgstr "色は #rrggbb の形式で指定します"
 
 #. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a completed task can't repeat"
+msgstr "完了したタスクは繰り返せません"
+
+#. what a command says
 #: crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs
 #, fuzzy
 msgid "a contact needs a name, a company or an e-mail address"
@@ -28719,6 +28731,12 @@ msgstr "署名に使用できる画像は PNG、JPEG、GIF です (他の形式�
 #, fuzzy
 msgid "a task needs a title"
 msgstr "タスクにはタイトルが必要です"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a task that repeats needs a due date"
+msgstr "繰り返すタスクには期限が必要です"
 
 #. why a mail server couldn't be used
 #: crates/net/src/oauth/custom.rs
@@ -30318,6 +30336,12 @@ msgstr "「{subject}」は一部しかこのコンピューターにないため
 #, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
 msgstr "「{subject}」は一部しかこのコンピューターにないため、送信できません"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "only a task on this computer can repeat, not one in Microsoft To Do"
+msgstr "繰り返せるのはこのコンピューター上のタスクだけで、Microsoft To Do のタスクは繰り返せません"
 
 #. what a command says
 #: crates/model/src/archive.rs

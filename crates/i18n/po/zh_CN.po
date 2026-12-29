@@ -16832,8 +16832,8 @@ msgstr "恢复密钥"
 msgid "Recovery key"
 msgstr "恢复密钥"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Recurrence"
 msgstr "重复"
@@ -21194,6 +21194,12 @@ msgstr "从卡中移除此密钥"
 #, fuzzy
 msgid "Task"
 msgstr "任务"
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Task Recurrence"
+msgstr "任务重复设置"
 
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
@@ -28360,6 +28366,12 @@ msgid "a colour is written #rrggbb"
 msgstr "颜色使用 #rrggbb 格式"
 
 #. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a completed task can't repeat"
+msgstr "已完成的任务不能重复"
+
+#. what a command says
 #: crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs
 #, fuzzy
 msgid "a contact needs a name, a company or an e-mail address"
@@ -28714,6 +28726,12 @@ msgstr "签名图片须为 PNG、JPEG 或 GIF（许多邮件程序无法显示�
 #, fuzzy
 msgid "a task needs a title"
 msgstr "任务必须有标题"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a task that repeats needs a due date"
+msgstr "重复的任务必须有截止日期"
 
 #. why a mail server couldn't be used
 #: crates/net/src/oauth/custom.rs
@@ -30313,6 +30331,12 @@ msgstr "此计算机上只有“{subject}”的一部分，因此无法编辑"
 #, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
 msgstr "此计算机上只有“{subject}”的一部分，因此无法发送"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "only a task on this computer can repeat, not one in Microsoft To Do"
+msgstr "只有这台计算机上的任务可以重复，Microsoft To Do 中的任务不可以"
 
 #. what a command says
 #: crates/model/src/archive.rs
