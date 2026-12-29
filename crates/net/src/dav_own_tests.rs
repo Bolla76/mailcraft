@@ -117,6 +117,12 @@ fn a_server_that_fails_at_it_has_no_answer_and_the_read_is_as_it_was() {
         let (out, _) = read(&s, true, |r| (r.url() == PRINCIPAL).then(answer));
         assert!(out == plain, "{n}: {out:?}");
     }
+    // It answers, but not who is signed in.
+    let unsaid = "<d:multistatus xmlns:d=\"DAV:\"><d:response><d:href>/dav/cal/owner/</d:href><d:propstat><d:prop><d:current-user-principal/></d:prop>\
+                  <d:status>HTTP/1.1 503 Service Unavailable</d:status></d:propstat></d:response></d:multistatus>";
+    let asks_who = |r: &HttpRequest| String::from_utf8_lossy(r.body()).contains("current-user-principal");
+    let (out, _) = read(&s, true, |r| asks_who(r).then(|| Ok(HttpResponse::new(207, unsaid.as_bytes().to_vec()))));
+    assert!(out == plain, "{out:?}");
     // One that the calendars' server sent on to itself isn't about who was asked.
     let (out, _) =
         read(&s, true, |r| (r.url() == PRINCIPAL).then(|| Ok(HttpResponse::new(302, Vec::new()).with_field("location", "/dav/cal/owner/"))));

@@ -22,8 +22,14 @@ fn read(body: &str) -> Option<Vec<String>> {
 
 #[test]
 fn the_mail_addresses_of_a_person_are_read() {
-    let ada = set(&["MAILTO:ada@example.org", "/pal/ada%40example.org/", " mailto:ada%2Blists@example.org ", "urn:uuid:7"]);
-    let expected = Some(vec!["ada@example.org".to_string(), "ada+lists@example.org".to_string()]);
+    let ada = set(&[
+        "MAILTO:ada@example.org",
+        "/pal/ada%40example.org/",
+        " mailto:ada%2Blists@example.org ",
+        "urn:uuid:7",
+        "mailto:ada%2Fnews@example.org",
+    ]);
+    let expected = Some(vec!["ada@example.org".to_string(), "ada+lists@example.org".to_string(), "ada/news@example.org".to_string()]);
     assert_eq!(read(&answer(&ada, "200 OK")), expected);
     assert_eq!(read(&answer(&format!("{ada}<B:calendar-user-type>individual</B:calendar-user-type>"), "200 OK")), expected);
 }
@@ -58,10 +64,24 @@ fn what_is_no_plain_mail_address_is_left_out() {
 }
 
 #[test]
+fn who_is_signed_in_is_unsaid_only_when_that_failed() {
+    let who = "<A:current-user-principal><A:href>/pal/ada@example.org/</A:href></A:current-user-principal>";
+    for status in ["503 Service Unavailable", "403 Forbidden", "429 Too Many Requests"] {
+        assert!(principal_unsaid(answer("<A:current-user-principal/>", status).as_bytes()), "{status}");
+        assert!(!principal_unsaid(answer("<A:resourcetype/>", status).as_bytes()), "{status}");
+    }
+    for said in [answer(who, "200 OK"), answer("<A:current-user-principal/>", "404 Not Found"), String::new()] {
+        assert!(!principal_unsaid(said.as_bytes()), "{said}");
+    }
+}
+
+#[test]
 fn an_error_is_no_answer_and_a_server_that_has_none_says_so() {
     let ada = set(&["mailto:ada@example.org"]);
     assert_eq!(read(&answer(&ada, "404 Not Found")), Some(Vec::new()));
-    assert_eq!(read(&answer(&ada, "503 Service Unavailable")), None);
+    for status in ["503 Service Unavailable", "403 Forbidden", "429 Too Many Requests"] {
+        assert_eq!(read(&answer(&ada, status)), None, "{status}");
+    }
     let refused = "<d:multistatus xmlns:d=\"DAV:\"><d:response><d:href>/pal/ada%40example.org/</d:href><d:status>HTTP/1.1 403 Forbidden</d:status></d:response></d:multistatus>";
     assert_eq!(read(refused), None);
     // About somebody else than was asked.

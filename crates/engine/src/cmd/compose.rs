@@ -327,7 +327,7 @@ pub(crate) fn told_own(s: &Session, account: Id, m: &Message, a: &Address) -> bo
     let sign_in = s.mailbox.account(account).map(|a| a.shared_of.unwrap_or(a.id));
     let any = sign_in.is_none() || is_owners(s, &m.from.email);
     s.mailbox.account_rows().iter().any(|x| (any || Some(x.id) == sign_in) && s.mailbox.is_told_own(x.id, &a.email))
-        && !m.header_values("List-Post").filter_map(super::react::list_post_address).any(|list| list.eq_ignore_ascii_case(a.email.trim()))
+        && !m.header_values("List-Post").flat_map(super::react::list_post_addresses).any(|list| list.eq_ignore_ascii_case(a.email.trim()))
 }
 
 /// Whether `m` lies where only what this account sent does: its Sent Items or Outbox.
@@ -890,6 +890,15 @@ fn respond(s: &mut Session, v: &Value, mode: ComposeMode) -> CmdResult {
             let mut to = reply_line(s, &m, &from, sent_as.is_some());
             let mut cc = Vec::new();
             if mode == ComposeMode::ReplyAll {
+                // (That line may be the To of mail the owner sent, or a Reply-To: the owner's other
+                // addresses go from it too, and who wrote is answered when that leaves nobody.)
+                let mut others: Vec<Address> = to.iter().filter(|a| a.same_mailbox(&m.from) || !told_own(s, m.account, &m, a)).cloned().collect();
+                if others.is_empty() && !m.reply_to.is_empty() && !is_owners(s, &m.from.email) {
+                    others.push(m.from.clone());
+                }
+                if !others.is_empty() {
+                    to = others;
+                }
                 // The owner's own Sent copy as a send-as address is mail the owner sent: every
                 // owner address is left out, as for one sent from the owner's own.
                 let skip = |a: &Address| {

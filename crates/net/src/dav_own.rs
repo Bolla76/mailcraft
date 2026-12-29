@@ -24,6 +24,9 @@ impl Run<'_> {
             let Some(site) = self.site_of(home).filter(|site| !asked.contains(site)) else { continue };
             asked.push(site);
             let answer = self.ask_aside(site, home, &|ep, url| ep.propfind_principal(url))?;
+            if own::principal_unsaid(answer.body()) {
+                return None;
+            }
             let who = self.multistatus(site, &answer, home).ok()?;
             // (It says that nobody is signed in, or names somebody on another server.)
             let Some(principal) = who.entries.into_iter().find_map(|e| e.principal) else { continue };

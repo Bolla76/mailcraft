@@ -12,7 +12,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::{Account, Id, Mailbox, mailbox_address};
+use crate::{Account, Id, Mailbox, mail_address};
 
 /// The addresses a calendar server said are the owner's. Not a setting; kept with the account, so
 /// that they are known when the server isn't reached.
@@ -29,7 +29,7 @@ pub struct DavOwn {
 
 fn clean(addresses: &[String]) -> Vec<String> {
     let mut kept: Vec<String> = Vec::new();
-    for address in addresses.iter().filter_map(|a| mailbox_address(a)).map(|a| a.to_ascii_lowercase()) {
+    for address in addresses.iter().filter_map(|a| mail_address(a)).map(|a| a.to_ascii_lowercase()) {
         // (`*@domain` is everybody's there.)
         if kept.len() < DavOwn::MAX && !address.starts_with("*@") && !kept.contains(&address) {
             kept.push(address);
@@ -99,10 +99,11 @@ impl Mailbox {
     /// contact's of another name.
     fn is_anothers(&self, account: &Account, email: &str) -> bool {
         let is = |a: &str| a.trim().eq_ignore_ascii_case(email);
-        // (The owner's own card has the account's address or name; one without a name says nothing.)
+        // (The owner's own card has the account's address or name. One without a name says nothing: it
+        // goes by an address of its own.)
         let mine = |c: &crate::Contact| {
             let name = c.name();
-            c.has_email(&account.email) || name.eq_ignore_ascii_case(account.display_name.trim()) || is(&name)
+            c.has_email(&account.email) || name.eq_ignore_ascii_case(account.display_name.trim()) || c.has_email(&name)
         };
         self.accounts.iter().any(|a| (a.id != account.id && a.is_own(email)) || a.sender_address(email).is_some_and(|s| !s.kind.is_alias()))
             || self.calendars.iter().filter_map(|c| c.owner.as_ref()).any(|o| is(&o.address))

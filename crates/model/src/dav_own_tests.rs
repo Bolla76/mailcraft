@@ -3,6 +3,7 @@
 use std::sync::Arc;
 
 use super::*;
+use crate::mailbox_address;
 use crate::{AccountKind, CalendarOwner, Contact, DavServer, Labeled, SenderAddress, SenderKind};
 
 const ADA: &str = "ada@example.org";
@@ -25,6 +26,8 @@ fn mailbox(told: &[&str]) -> Mailbox {
 fn an_answer_counts_only_with_the_accounts_own_address_in_it() {
     let own = DavOwn::said("Ada@Example.org", &list(&[LANE, "ADA@example.org", "Help@example.org", "help@example.org"]), 7);
     assert_eq!((own.at, own.addresses.clone()), (7, list(&[ADA, LANE, "help@example.org"])));
+    let odd = DavOwn::said(ADA, &list(&[ADA, "Ada/News@example.org"]), 7);
+    assert_eq!(odd.addresses, list(&[ADA, "ada/news@example.org"]));
     // Somebody else's, whoever signed in: nothing of it, and it was asked.
     assert_eq!(DavOwn::said(ADA, &list(&[LANE, "bob@example.org"]), 7), DavOwn { at: 7, addresses: Vec::new() });
     // The account has another address since: none of them is its.
@@ -101,4 +104,5 @@ fn an_address_that_is_somebody_elses_here_is_never_the_owners() {
     assert!(with(&knows(card("Me at work", &[LANE, ADA]))));
     assert!(with(&knows(card("ada quinn", &[LANE]))));
     assert!(with(&knows(card("", &[LANE]))));
+    assert!(with(&knows(card("", &["ada.work@example.org", LANE]))));
 }

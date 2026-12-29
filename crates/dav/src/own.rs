@@ -22,13 +22,30 @@ pub fn addresses(body: &[u8], origin: &Origin, principal: &str) -> Option<Vec<St
     // isn't there.)
     let mut parts = response.children.iter().filter(|n| n.is(DAV, "propstat")).peekable();
     parts.peek()?;
-    if parts.any(|part| part.value(DAV, "status").and_then(crate::answer::status_code).is_none_or(|code| code >= 500)) {
+    if parts.any(unsaid) {
         return None;
     }
     let named = |name: &str| xml::properties(response).find(|p| p.is(CALDAV, name));
     let person = named("calendar-user-type").map(|p| p.text.trim()).is_none_or(|kind| kind.is_empty() || kind.eq_ignore_ascii_case("INDIVIDUAL"));
     let Some(set) = named("calendar-user-address-set").filter(|_| person) else { return Some(Vec::new()) };
     Some(set.children.iter().filter(|c| c.is(DAV, "href")).filter_map(|href| mail(&href.text)).take(MAX_ADDRESSES).collect())
+}
+
+/// Whether the server couldn't or wouldn't say these properties: neither what they are nor that it
+/// hasn't them (404).
+fn unsaid(propstat: &Node) -> bool {
+    let code = propstat.value(DAV, "status").and_then(crate::answer::status_code);
+    code.is_none_or(|code| code != 404 && !(200..300).contains(&code))
+}
+
+/// Whether an answer to [`crate::request::Endpoint::propfind_principal`] holds that who is signed in
+/// couldn't be said, which isn't that it is nobody.
+pub fn principal_unsaid(body: &[u8]) -> bool {
+    let names_it = |part: &Node| part.child(DAV, "prop").is_some_and(|prop| prop.child(DAV, "current-user-principal").is_some());
+    xml::parse(body).is_ok_and(|root| {
+        let responses = root.children.iter().filter(|n| n.is(DAV, "response"));
+        responses.flat_map(|r| &r.children).any(|n| n.is(DAV, "propstat") && names_it(n) && unsaid(n))
+    })
 }
 
 /// The address of a `mailto:` that names one and says nothing more (RFC 6068).
@@ -44,7 +61,7 @@ fn mail(href: &str) -> Option<String> {
         let mut digit = || rest.next().and_then(|b| char::from(b).to_digit(16)).and_then(|d| u8::try_from(d).ok());
         bytes.push(if byte == b'%' { digit()?.checked_mul(16)?.checked_add(digit()?)? } else { byte });
     }
-    mailcraft_model::mailbox_address(std::str::from_utf8(&bytes).ok()?)
+    mailcraft_model::mail_address(std::str::from_utf8(&bytes).ok()?)
 }
 
 #[cfg(test)]

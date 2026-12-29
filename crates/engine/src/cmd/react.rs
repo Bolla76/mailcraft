@@ -156,11 +156,14 @@ fn automated(m: &Message) -> bool {
 
 /// The address a `List-Post` line names (`<mailto:list@example.org>`), lower case.
 pub(crate) fn list_post_address(value: &str) -> Option<String> {
+    list_post_addresses(value).into_iter().next()
+}
+
+/// All the addresses a `List-Post` line names, lower case: it may give several to choose from.
+pub(crate) fn list_post_addresses(value: &str) -> Vec<String> {
     let rest = value.to_ascii_lowercase();
-    let at = rest.find("mailto:")?;
-    let address = rest.get(at + "mailto:".len()..)?;
-    let end = address.find(['>', '?', ' ', ',']).unwrap_or(address.len());
-    address.get(..end).map(|a| a.trim().to_string()).filter(|a| !a.is_empty())
+    let address = |rest: &str| rest.split(['>', '?', ' ', ',']).next().map(|a| a.trim().to_string());
+    rest.split("mailto:").skip(1).filter_map(address).filter(|a| !a.is_empty()).collect()
 }
 
 /// Whether the part of `address` before the `@` is one of the names programs send from.

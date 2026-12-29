@@ -63,10 +63,11 @@ struct Mail<'a> {
     cc: &'a [&'a str],
     folder: FolderKind,
     headers: &'a [(&'a str, &'a str)],
+    reply_to: &'a [&'a str],
 }
 
 const PLAIN: Mail =
-    Mail { from: "bob@example.net", to: &[LANE, "cy@example.net"], cc: &["dee@example.net"], folder: FolderKind::Inbox, headers: &[] };
+    Mail { from: "bob@example.net", to: &[LANE, "cy@example.net"], cc: &["dee@example.net"], folder: FolderKind::Inbox, headers: &[], reply_to: &[] };
 
 /// What `command` on that message opens: its From, To and Cc.
 fn respond(s: &mut Session, account: Id, command: &str, mail: &Mail) -> (String, String, String) {
@@ -77,6 +78,7 @@ fn respond(s: &mut Session, account: Id, command: &str, mail: &Mail) -> (String,
         from: Address::new("", mail.from),
         to: list(mail.to),
         cc: list(mail.cc),
+        reply_to: list(mail.reply_to),
         headers: mail.headers.iter().map(|(n, v)| (n.to_string(), v.to_string())).collect(),
         subject: "Lunch".into(),
         date: 1_791_000_000,
@@ -105,6 +107,14 @@ fn a_reply_to_all_leaves_out_the_address_the_mail_came_to() {
     assert_eq!(respond(&mut s, id, "mail.replyAll", &copied).2, "dee@example.net");
     let sent = Mail { from: ADA, folder: FolderKind::Sent, to: &["cy@example.net"], cc: &[LANE], ..PLAIN };
     assert_eq!(respond(&mut s, id, "mail.replyAll", &sent), (String::new(), "cy@example.net".into(), String::new()));
+    let sent = Mail { to: &[LANE, "cy@example.net"], cc: &[], ..sent };
+    assert_eq!(respond(&mut s, id, "mail.replyAll", &sent).1, "cy@example.net");
+    // (To nobody else: it still goes where that mail went.)
+    assert_eq!(respond(&mut s, id, "mail.replyAll", &Mail { to: &[LANE], ..sent }).1, LANE);
+    // One that its writer names in Reply-To: who wrote is answered, or whom he names beside it.
+    let named = Mail { to: &[ADA], cc: &[], reply_to: &[LANE], ..PLAIN };
+    assert_eq!(respond(&mut s, id, "mail.replyAll", &named).1, "bob@example.net");
+    assert_eq!(respond(&mut s, id, "mail.replyAll", &Mail { reply_to: &[LANE, "eve@example.net"], ..named }).1, "eve@example.net");
 }
 
 #[test]
@@ -129,7 +139,7 @@ fn nothing_else_goes_by_the_servers_word() {
 #[test]
 fn mail_sent_from_one_with_another_program_is_the_owners_in_sent_items_alone() {
     let (mut s, id) = knowing(&[LANE]);
-    let sent = Mail { from: LANE, to: &["cy@example.net"], cc: &["dee@example.net"], folder: FolderKind::Sent, headers: &[] };
+    let sent = Mail { from: LANE, to: &["cy@example.net"], cc: &["dee@example.net"], folder: FolderKind::Sent, ..PLAIN };
     assert_eq!(respond(&mut s, id, "mail.replyAll", &sent), (String::new(), "cy@example.net".into(), "dee@example.net".into()));
     // (Anybody may write to the Inbox in its name.)
     let received = Mail { folder: FolderKind::Inbox, ..sent };
@@ -149,8 +159,10 @@ fn an_address_that_is_somebody_elses_stays_a_recipient() {
     // The list the message came through.
     let (mut s, id) = knowing(&[LANE]);
     let post = format!("<mailto:{}>", LANE.to_uppercase());
-    let headers = [("List-Post", post.as_str())];
-    assert!(respond(&mut s, id, "mail.replyAll", &Mail { headers: &headers, ..PLAIN }).1.contains(LANE));
+    for post in [post.clone(), format!("<mailto:list@example.org>, {post}")] {
+        let headers = [("List-Post", post.as_str())];
+        assert!(respond(&mut s, id, "mail.replyAll", &Mail { headers: &headers, ..PLAIN }).1.contains(LANE), "{post}");
+    }
     // An address nobody said anything of.
     assert!(respond(&mut s, id, "mail.replyAll", &PLAIN).1.contains("cy@example.net"));
 }
@@ -199,8 +211,11 @@ fn another_server_or_address_knows_nothing_of_them() {
     let (mut s, id) = knowing(&[LANE]);
     s.run("account.edit", &json!({"id": id, "email": "ada@example.net"})).unwrap();
     assert!(told(&s, id).is_empty() && ask(&mut s, id).own_addresses);
+    // Nor is the new address kept waiting for what was asked for the one before, unanswered.
+    s.run("account.edit", &json!({"id": id, "email": "ada@example.com"})).unwrap();
     // An answer about somebody else, whoever's name signs in there.
     let next = ask(&mut s, id);
+    assert!(next.own_addresses);
     answer(&mut s, &next, Some(&["bob@example.org", LANE]), DavProblem::None).unwrap();
     assert!(told(&s, id).is_empty());
 }
@@ -214,6 +229,18 @@ fn they_outlast_a_restart_and_an_undo() {
     s.run("edit.undo", &json!({})).unwrap();
     assert!(s.mailbox.contacts.is_empty(), "the contact is undone");
     assert_eq!(told(&s, id), [LANE]);
+    // But what was said of an address goes with it: the one that is back has its own again.
+    let (mut t, id_t) = knowing(&[LANE]);
+    let (homes, user) = (["https://dav.example.org/cal/ada/"], "ada");
+    t.run("account.davSet", &json!({"id": id_t, "calendarHomes": homes, "username": user})).unwrap();
+    let next = ask(&mut t, id_t);
+    answer(&mut t, &next, Some(&[ADA, LANE]), DavProblem::None).unwrap();
+    t.run("account.edit", &json!({"id": id_t, "email": "ada@example.net"})).unwrap();
+    let next = ask(&mut t, id_t);
+    answer(&mut t, &next, Some(&["ada@example.net", "a.q@example.net"]), DavProblem::None).unwrap();
+    assert_eq!(told(&t, id_t), ["a.q@example.net"]);
+    t.run("edit.undo", &json!({})).unwrap();
+    assert_eq!((t.mailbox.account(id_t).unwrap().email.as_str(), told(&t, id_t)), (ADA, vec![LANE.to_string()]));
     let file = serde_json::to_string(&s.mailbox).unwrap();
     let mut back: mailcraft_model::Mailbox = serde_json::from_str(&file).unwrap();
     back.repair();

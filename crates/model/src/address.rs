@@ -192,13 +192,24 @@ pub const MAX_ADDRESS: usize = 254;
 /// local part is RFC 5322's dot-atom, the domain dot-separated labels of letters, digits and
 /// hyphens, at most [`MAX_ADDRESS`] long. Trimmed, letter case kept; `None` when it isn't one.
 pub fn mailbox_address(text: &str) -> Option<String> {
+    plain_address(text, b"")
+}
+
+/// As [`mailbox_address`], with the characters of a local part that a URL reads as well
+/// (`ada/news@example.org`). Only for an address that is compared with others: never for one that
+/// goes into a URL.
+pub fn mail_address(text: &str) -> Option<String> {
+    plain_address(text, b"#%/?")
+}
+
+fn plain_address(text: &str, more: &[u8]) -> Option<String> {
     let address = text.trim();
     if address.is_empty() || address.len() > MAX_ADDRESS || !address.is_ascii() {
         return None;
     }
     let (local, domain) = address.split_once('@')?;
-    // RFC 5322's `atext` without `#`, `%`, `/` and `?`, which a URL reads.
-    let atext = |b: u8| b.is_ascii_alphanumeric() || b"!$&'*+-=^_`{|}~".contains(&b);
+    // RFC 5322's `atext`, of which a URL reads `#`, `%`, `/` and `?`: those only when asked for.
+    let atext = |b: u8| b.is_ascii_alphanumeric() || b"!$&'*+-=^_`{|}~".contains(&b) || more.contains(&b);
     let dot_atom =
         |part: &str, allowed: &dyn Fn(u8) -> bool| !part.is_empty() && part.split('.').all(|piece| !piece.is_empty() && piece.bytes().all(allowed));
     let label = |b: u8| b.is_ascii_alphanumeric() || b == b'-';
