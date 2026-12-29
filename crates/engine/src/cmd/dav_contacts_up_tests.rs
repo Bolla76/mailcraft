@@ -640,6 +640,24 @@ fn a_contact_deleted_there_and_changed_here_stays_deleted_and_the_owners_version
     }
 }
 
+/// An undo that takes the yes away (it brings another place back) has the address book read-only at
+/// once; any other leaves it as it is.
+#[test]
+fn an_undo_without_the_yes_shuts_the_address_book_at_once() {
+    let d = desk("undo-shuts");
+    let writable = |mailbox: &mailcraft_model::Mailbox| mailbox.contact_folders.iter().find(|f| f.remote == BOOK).unwrap().writable;
+    for (elsewhere, open) in [(false, true), (true, false)] {
+        let now = d.s.mailbox.clone();
+        let mut back = now.clone();
+        if elsewhere {
+            back.accounts[0].dav.as_mut().unwrap().calendar_homes = vec!["https://dav.example.org/cal/other/".into()];
+        }
+        crate::undo::dav_sending_stays(&mut back.accounts, &now);
+        crate::cmd::contacts_remote::after_undo(&mut back, &now, &Default::default());
+        assert_eq!((writable(&now), writable(&back)), (true, open), "{elsewhere}");
+    }
+}
+
 /// Moved to another address book on the phone, it is there once: not made again in the old one.
 #[test]
 fn a_contact_moved_there_and_changed_here_is_on_the_server_once() {

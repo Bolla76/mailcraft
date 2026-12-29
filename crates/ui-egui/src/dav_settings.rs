@@ -711,12 +711,12 @@ impl MailApp {
         self.set_dialog(Some(Dialog::Confirm { command: COMMAND.to_string(), params, ask: Box::new(ask) }));
     }
 
-    /// What a question about `account` is about, as a hash: this mailbox, its servers and the name
+    /// What a question about `account` is about, as a hash: this mailbox and account, its servers and the name
     /// that signs in there.
     fn dav_asked_about(&self, account: Id) -> Option<String> {
         let a = self.session.mailbox.account(account)?;
         let about = a.dav.as_ref()?.asked_about(&a.email);
-        Some(crate::unconfirmed::digest(format!("{}\u{1}{about}", self.session.openings()).as_bytes()))
+        Some(crate::unconfirmed::digest(format!("{}\u{1}{account}\u{1}{about}", self.session.openings()).as_bytes()))
     }
 
     /// The question for `account` is still to be answered.
