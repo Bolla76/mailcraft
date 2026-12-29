@@ -3116,7 +3116,7 @@ impl Session {
                 return None;
             }
             if was.read != now.read {
-                if self.sorts_by(SortBy::Read) {
+                if self.sorts_by(SortBy::Read) || (self.view.sort == SortBy::Date && now.snooze.is_some()) {
                     return None;
                 }
                 read.push(*id);
@@ -3168,6 +3168,8 @@ impl Session {
             && mailcraft_model::search::Query::parse(&self.view.search).is_empty()
             // Arranged by Read, the opened message belongs elsewhere in the rows now (#2828).
             && !self.sorts_by(SortBy::Read)
+            // So does snoozed mail that came back, on top of a date-sorted list until read (#949).
+            && !(self.view.sort == SortBy::Date && old.came_back())
             && self.list_cache.as_ref().is_some_and(|c| c.key == self.list_key());
         let Ok(m) = self.mailbox.message_mut(id) else { return };
         m.read = true;

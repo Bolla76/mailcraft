@@ -22,7 +22,7 @@ use mailcraft_model::{FolderKind, Id, MAX_SNOOZE_AHEAD, Mailbox, Message};
 use serde_json::{Value, json};
 use std::collections::{HashMap, HashSet};
 
-use super::{bad, fail, needs_message, select_after_removal, targets, targets_whole};
+use super::{bad, fail, needs_message, select_after_removal, targets_whole};
 
 /// The years a Return time given as a date and time may be in, as an automatic reply's are.
 const FIRST_YEAR: i32 = 1990;
@@ -32,6 +32,58 @@ use crate::{CmdResult, CommandSpec, Session};
 /// Enabled only with messages selected that may be snoozed: none that a JMAP account's server has, for now.
 fn needs_snoozable(s: &Session) -> Option<&'static str> {
     needs_message(s).or_else(|| s.mailbox.snooze_refusal(&s.sel.messages))
+}
+
+/// "Later today" is this long from now.
+const LATER_TODAY: i64 = 3 * 3600;
+
+/// One of the ready-made Return times of Home › Tags › Snooze.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Choice {
+    /// In three hours.
+    LaterToday,
+    Tomorrow,
+    /// The coming Saturday.
+    Weekend,
+    /// The coming Monday.
+    NextWeek,
+}
+
+/// The ready-made Return times as of now, each day's at the start of working hours (Calendar
+/// options) in the zone the calendar is shown in. "This weekend" isn't offered on a Saturday or a
+/// Sunday, when the coming Saturday is next week's.
+pub fn choices(s: &Session) -> Vec<(Choice, i64)> {
+    let now = s.now();
+    let today = s.wall_at(now).date;
+    let morning =
+        |days: i64| s.instant_of(mailcraft_time::DateTime { date: today.add_days(days), hour: s.prefs.work_start.min(23), minute: 0, second: 0 });
+    // 0 is Monday.
+    let weekday = i64::from(today.weekday().index());
+    let mut out = vec![(Choice::LaterToday, now.saturating_add(LATER_TODAY)), (Choice::Tomorrow, morning(1))];
+    if weekday < 5 {
+        out.push((Choice::Weekend, morning(5 - weekday)));
+    }
+    out.push((Choice::NextWeek, morning(7 - weekday)));
+    out
+}
+
+/// The Return time `days`, `hours` and `minutes` from now: the days are calendar days (the same
+/// time of day, also across a change of the clocks), the hours and minutes are elapsed time.
+/// `None` when that isn't later than now or is beyond what a snooze takes.
+pub fn time_from_now(s: &Session, days: u32, hours: u32, minutes: u32) -> Option<i64> {
+    let now = s.now();
+    let ahead = i64::from(days);
+    if ahead.saturating_mul(86_400) > MAX_SNOOZE_AHEAD {
+        return None;
+    }
+    let from = if days == 0 {
+        now
+    } else {
+        let wall = s.wall_at(now);
+        s.instant_of(mailcraft_time::DateTime { date: wall.date.add_days(ahead), ..wall })
+    };
+    let at = from.saturating_add(i64::from(hours) * 3600).saturating_add(i64::from(minutes) * 60);
+    (at > now && at <= now.saturating_add(MAX_SNOOZE_AHEAD)).then_some(at)
 }
 
 /// The most messages one `mail.returnDue` brings back; the rest come at the next one, a minute on.
@@ -92,7 +144,8 @@ fn snooze(s: &mut Session, v: &Value) -> CmdResult {
 }
 
 fn unsnooze(s: &mut Session, v: &Value) -> CmdResult {
-    let ids = targets(s, v)?;
+    // (A closed conversation's row stands for its messages: they were snoozed together.)
+    let ids = targets_whole(s, v)?;
     let before = s.rows();
     let now = s.now();
     let back = s.mailbox.return_snoozed(&ids, now);

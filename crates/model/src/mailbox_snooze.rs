@@ -76,12 +76,14 @@ pub struct Settled {
     pub gave_up: Vec<Id>,
     /// Returns the server confirmed.
     pub confirmed: usize,
+    /// Messages that had come back and have been read since: their mark is over.
+    pub opened: usize,
 }
 
 impl Settled {
     /// Whether anything of any message changed.
     pub fn any(&self) -> bool {
-        self.called_off + self.reset + self.confirmed > 0 || !self.gave_up.is_empty()
+        self.called_off + self.reset + self.confirmed + self.opened > 0 || !self.gave_up.is_empty()
     }
 }
 
@@ -89,6 +91,14 @@ impl Snooze {
     /// Whether the message waits for its Return time (it hasn't come back).
     pub fn waiting(&self) -> bool {
         self.returned.is_none()
+    }
+}
+
+impl crate::Message {
+    /// Whether this is snoozed mail that has come back and hasn't been read since: it wears its
+    /// "snoozed until …" mark, and a list sorted by date has it on top.
+    pub fn came_back(&self) -> bool {
+        !self.read && self.snooze.is_some_and(|z| !z.waiting())
     }
 }
 
@@ -316,7 +326,9 @@ impl Mailbox {
     ///   server (the return was in flight): it waits again, and is tried again at the next step,
     ///   until the server has refused [`MAX_SNOOZE_REFUSALS`] times and the snooze is called off;
     ///   or was filed there by hand: its snooze is called off, and it stays;
-    /// - a return the server has confirmed is no longer in flight.
+    /// - a return the server has confirmed is no longer in flight;
+    /// - one that has come back and been read forgets its snooze (marking it unread again later
+    ///   doesn't put it back on top).
     pub fn settle_snoozes(&mut self) -> Settled {
         let moving: HashSet<Id> = self
             .pending
@@ -352,7 +364,12 @@ impl Mailbox {
                 }
                 (false, false) if s.returning && !self.in_flight(m, &moving) => {
                     out.confirmed += 1;
-                    fix.push((m.id, Some(Snooze { returning: false, ..s })));
+                    // (Read while it was on its way back: nothing of it is left to keep.)
+                    fix.push((m.id, (!m.read).then_some(Snooze { returning: false, ..s })));
+                }
+                (false, false) if !s.returning && m.read => {
+                    out.opened += 1;
+                    fix.push((m.id, None));
                 }
                 _ => {}
             }
