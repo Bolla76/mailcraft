@@ -1126,7 +1126,15 @@ fn contacts_pictures_count_against_the_memory_an_import_may_hold() {
     let dir = crate::import_pst_memory_tests::Temp::new("pictures");
     for mut s in [session(), crate::import_pst_memory_tests::kept_session(&dir)] {
         let three = people_file(vec![pictured("Ada One"), pictured("Bo Two"), pictured("Cy Three")]);
+        // A dry run says the same of them.
+        let said = |answer: &Json| {
+            answer["notes"].as_array().unwrap().iter().filter(|n| n["why"].as_str().unwrap().contains("left out")).cloned().collect::<Vec<_>>()
+        };
+        let dry = import(&mut s, &three, json!({"dryRun": true})).unwrap();
+        assert_eq!(dry["contacts"], 3);
+        assert!(s.mailbox.contacts.values().all(|c| c.picture.is_none()));
         let answer = import(&mut s, &three, json!({})).unwrap();
+        assert_eq!((said(&dry), said(&dry).len()), (said(&answer), 1));
         assert_eq!(answer["contacts"], 3);
         let pictured_names = |s: &Session| {
             let mut names: Vec<String> = s.mailbox.contacts.values().filter(|c| c.picture.is_some()).map(|c| c.name().to_string()).collect();

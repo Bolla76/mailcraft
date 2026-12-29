@@ -147,8 +147,14 @@ pub fn probe_icon(data: &[u8]) -> Option<[u32; 2]> {
 }
 
 fn probe_as(data: &[u8], kinds: &[image::ImageFormat]) -> Option<[u32; 2]> {
+    probe_within(data, kinds, MAX_PICTURE_SIDE, MAX_DECODE_BYTES)
+}
+
+/// [`probe_as`] with the caps of [`reader_within`]: what comes before a picture's pixels (a PNG's
+/// colour profile) may be large unpacked, and is read for its size already.
+fn probe_within(data: &[u8], kinds: &[image::ImageFormat], side: u32, room: u64) -> Option<[u32; 2]> {
     // A decoder is somebody else's code reading hostile bytes: should it panic, that is a damaged picture.
-    let size = std::panic::catch_unwind(|| reader(data, kinds).and_then(|r| r.into_dimensions().ok())).ok().flatten()?;
+    let size = std::panic::catch_unwind(|| reader_within(data, kinds, side, room).and_then(|r| r.into_dimensions().ok())).ok().flatten()?;
     let (w, h) = size;
     let within = w >= 1 && h >= 1 && w <= MAX_PICTURE_SIDE && h <= MAX_PICTURE_SIDE && u64::from(w) * u64::from(h) <= MAX_PICTURE_PIXELS;
     within.then_some([w, h])
@@ -197,7 +203,7 @@ fn decode_as(data: &[u8], max_side: u32, max_width: u32, kinds: &[image::ImageFo
 }
 
 fn decode_within(data: &[u8], max_side: u32, max_width: u32, kinds: &[image::ImageFormat], side: u32, room: u64) -> Option<egui::ColorImage> {
-    let size = probe_as(data, kinds).filter(|[w, h]| *w <= side && *h <= side)?;
+    let size = probe_within(data, kinds, side, room).filter(|[w, h]| *w <= side && *h <= side)?;
     let decoded = std::panic::catch_unwind(|| reader_within(data, kinds, side, room).and_then(|r| r.decode().ok())).ok().flatten()?;
     let rgba = decoded.into_rgba8();
     let [w, h] = kept_size(size, max_side, max_width);
