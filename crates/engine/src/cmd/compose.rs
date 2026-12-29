@@ -326,7 +326,7 @@ pub(crate) fn reply_all_skips(s: &Session, account: Id, from: &Address, a: &Addr
 pub(crate) fn told_own(s: &Session, account: Id, m: &Message, a: &Address) -> bool {
     let sign_in = s.mailbox.account(account).map(|a| a.shared_of.unwrap_or(a.id));
     let any = sign_in.is_none() || is_owners(s, &m.from.email);
-    s.mailbox.accounts.iter().any(|x| (any || Some(x.id) == sign_in) && s.mailbox.is_told_own(x.id, &a.email))
+    s.mailbox.account_rows().iter().any(|x| (any || Some(x.id) == sign_in) && s.mailbox.is_told_own(x.id, &a.email))
         && !m.header_values("List-Post").filter_map(super::react::list_post_address).any(|list| list.eq_ignore_ascii_case(a.email.trim()))
 }
 
