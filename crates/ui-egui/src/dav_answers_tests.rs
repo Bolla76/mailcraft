@@ -163,7 +163,7 @@ fn an_answer_given_up_is_kept_until_the_owner_clears_it() {
     // The server's settings are put away while the answer waits: the window says which it was, once.
     a.execute("account.davOff", json!({"id": account})).unwrap();
     let all = |a: &MailApp| a.sync_problem_lines().join("\n");
-    assert_eq!(all(&a).matches("may not have your answer to \"Board\"").count(), 1, "{}", all(&a));
+    assert_eq!(all(&a).matches("Your answer to \"Board\" wasn't sent").count(), 1, "{}", all(&a));
     let said = crate::dav_answers::given_up(&json!({"unanswered": ["One\r\nline", "Two"], "undelivered": ["Three"]}), false);
     assert!(said.len() == 3 && said[0].contains("\"One line\"") && said[2].contains("couldn't tell the organizer"), "{said:?}");
     a.say_dav(account, said);
@@ -370,4 +370,15 @@ ORGANIZER;SCHEDULE-STATUS=\"5.1\":mailto:bo@example.org\r\nATTENDEE;PARTSTAT=ACC
     crate::dialogs::go_ahead(&mut a, "calendar.respond", json!({"id": event, "response": "accept", "send": true}));
     assert!(a.said_text().contains("Write to the organizer yourself"), "{}", a.said_text());
     assert!(a.session.mailbox.event_changes.is_empty());
+}
+
+/// While an answer is on its way, the meeting can't be answered: that is said at once, not after a yes.
+#[test]
+fn an_answer_on_its_way_is_said_before_any_question() {
+    let (mut a, event, _folder) = app("out", true, "");
+    let account = a.session.mailbox.event(event).unwrap().origin.account;
+    a.execute("calendar.respond", json!({"id": event, "response": "accept", "send": true})).unwrap();
+    a.execute("sync.davRequest", json!({"account": account})).unwrap();
+    let said = a.run("calendar.respond", json!({"id": event, "response": "decline"})).unwrap_err().to_string();
+    assert!(said.contains("still on its way") && asked(&mut a).is_none(), "{said}");
 }

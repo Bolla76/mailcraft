@@ -84,7 +84,9 @@ impl Run<'_> {
         };
         let ms = self.multistatus(site, &response, url).ok()?;
         let one = ms.entries.len() == 1;
-        Some(ms.entries.into_iter().find(|e| e.is_base || one))
+        let own = ms.entries.into_iter().find(|e| e.is_base || one);
+        // (The one property that is asked for, which the server couldn't tell just now.)
+        if own.as_ref().is_some_and(|own| own.failed) { None } else { Some(own) }
     }
 }
 

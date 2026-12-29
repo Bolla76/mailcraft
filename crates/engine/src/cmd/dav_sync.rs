@@ -105,7 +105,7 @@ pub fn specs() -> Vec<CommandSpec> {
             .when(available),
         CommandSpec::new("sync.applyDav", "Apply Calendars and Contacts Server", "Send / Receive", apply)
             .pure()
-            .params(r#"{"result": DavDownload} — takes in what a host read from a calendar server: the calendars its homes list, each collection's changed or gone resources, and what the server made of the request's `creates`, `updates`, `deletes` and `answers` (`created`, `updated`, `deleted`, `answered`). Refused, and nothing taken in, when the download was read under settings that have changed since. Answers {"added", "updated", "removed", "calendars", "sent", "refused": [title] (kept on this computer), "kept": [title] (the server kept its own), "copies": [string | null] (for each of "kept", the calendar on this computer that has what was changed here, as an event of its own; null: there was no more to keep than the deletion), "unanswered": [title] (meetings whose answer the server doesn't show), "undelivered": [title] (meetings whose answer the server has, and couldn't tell the organizer), "skipped", "problem", "wait", "messages": [string]}."#)
+            .params(r#"{"result": DavDownload} — takes in what a host read from a calendar server: the calendars its homes list, each collection's changed or gone resources, and what the server made of the request's `creates`, `updates`, `deletes` and `answers` (`created`, `updated`, `deleted`, `answered`). Refused, and nothing taken in, when the download was read under settings that have changed since. Answers {"added", "updated", "removed", "calendars", "sent", "refused": [title] (kept on this computer), "kept": [title] (the server kept its own), "copies": [string | null] (for each of "kept", the calendar on this computer that has what was changed here, as an event of its own; null: there was no more to keep than the deletion), "unanswered": [title] (meetings whose answer the server doesn't show), "unsent": [title] (meetings whose answer was given up before it went), "undelivered": [title] (meetings whose answer the server has, and couldn't tell the organizer), "skipped", "problem", "wait", "messages": [string]}."#)
             .when(super::dav_account::switched_on),
         CommandSpec::new("sync.davChanges", "Calendar and Contacts Changes to Send", "Send / Receive", changes)
             .pure()
@@ -1582,6 +1582,8 @@ pub(super) struct Took {
     pub(super) reread: Vec<String>,
     /// The titles of meetings whose answer the server doesn't show ([`super::dav_answers`]).
     pub(super) unanswered: Vec<String>,
+    /// And those of answers given up before they were sent.
+    pub(super) unsent: Vec<String>,
     /// The titles of meetings whose answer the server has, and couldn't tell the organizer.
     pub(super) undelivered: Vec<String>,
     /// What the owner should hear, a line each.
@@ -1636,7 +1638,7 @@ fn apply(s: &mut Session, v: &Value) -> CmdResult {
     Ok(json!({
         "added": took.added, "updated": took.updated, "removed": took.removed, "calendars": took.calendars,
         "sent": took.sent, "refused": took.refused, "kept": took.kept, "copies": took.copies,
-        "unanswered": took.unanswered, "undelivered": took.undelivered,
+        "unanswered": took.unanswered, "unsent": took.unsent, "undelivered": took.undelivered,
         "skipped": took.skipped.saturating_add(download.skipped as usize),
         "problem": serde_json::to_value(problem).unwrap_or(Value::Null),
         "wait": download.wait.min(600), "messages": took.messages,
@@ -1848,7 +1850,7 @@ fn no_state_gone(s: &mut Session, account: Id, href: &str, offset_at: &dyn Fn(i6
         } else if c.kind == EventChangeKind::Update {
             give_up(s, &c, offset_at, took);
         } else if c.kind == EventChangeKind::Respond {
-            took.unanswered.push(title);
+            if c.out.is_none() { &mut took.unsent } else { &mut took.unanswered }.push(title);
         }
         s.dav_sent.remove(&c.event);
     }

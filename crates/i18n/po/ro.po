@@ -28281,8 +28281,8 @@ msgstr "Răspunsul dvs. este salvat pe serverul de calendar, iar serverul îl co
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
-msgstr "Răspunsul dvs. la „{title}” nu a fost trimis: setările serverului de calendar au fost modificate înainte ca el să poată pleca. Răspundeți din nou la întâlnire dacă e nevoie."
+msgid "Your answer to \"{title}\" wasn't sent: the meeting or the calendar server's settings were changed before it could go. Look at the meeting and answer it again if you need to."
+msgstr "Răspunsul dvs. la „{title}” nu a fost trimis: întâlnirea sau setările serverului de calendar au fost modificate înainte ca el să poată pleca. Uitați-vă la întâlnire și răspundeți din nou dacă e nevoie."
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -36442,6 +36442,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linii"
+
+#, fuzzy
+#~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+#~ msgstr "Răspunsul dvs. la „{title}” nu a fost trimis: setările serverului de calendar au fost modificate înainte ca el să poată pleca. Răspundeți din nou la întâlnire dacă e nevoie."
 
 #, fuzzy
 #~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."

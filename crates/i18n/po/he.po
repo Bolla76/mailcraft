@@ -28221,8 +28221,8 @@ msgstr "תשובתך נשמרת בשרת לוח השנה, והשרת מודיע 
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
-msgstr "תשובתך ל\"{title}\" לא נשלחה: הגדרות שרת לוח השנה שונו לפני שהספיקה לצאת. אפשר להשיב שוב לפגישה אם צריך."
+msgid "Your answer to \"{title}\" wasn't sent: the meeting or the calendar server's settings were changed before it could go. Look at the meeting and answer it again if you need to."
+msgstr "תשובתך ל\"{title}\" לא נשלחה: הפגישה או הגדרות שרת לוח השנה שונו לפני שהספיקה לצאת. כדאי לעיין בפגישה ולהשיב שוב אם צריך."
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -36212,6 +36212,10 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
+
+#, fuzzy
+#~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+#~ msgstr "תשובתך ל\"{title}\" לא נשלחה: הגדרות שרת לוח השנה שונו לפני שהספיקה לצאת. אפשר להשיב שוב לפגישה אם צריך."
 
 #, fuzzy
 #~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."

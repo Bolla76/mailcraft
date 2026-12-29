@@ -28352,8 +28352,8 @@ msgstr "Vaš odgovor se shrani na strežnik koledarja, strežnik pa ga sporoči 
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
-msgstr "Vaš odgovor na »{title}« ni bil poslan: nastavitve strežnika koledarja so bile spremenjene, preden je lahko odšel. Po potrebi znova odgovorite na srečanje."
+msgid "Your answer to \"{title}\" wasn't sent: the meeting or the calendar server's settings were changed before it could go. Look at the meeting and answer it again if you need to."
+msgstr "Vaš odgovor na »{title}« ni bil poslan: srečanje ali nastavitve strežnika koledarja so bile spremenjene, preden je lahko odšel. Oglejte si srečanje in po potrebi znova odgovorite."
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -36687,6 +36687,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Vrstice"
+
+#, fuzzy
+#~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+#~ msgstr "Vaš odgovor na »{title}« ni bil poslan: nastavitve strežnika koledarja so bile spremenjene, preden je lahko odšel. Po potrebi znova odgovorite na srečanje."
 
 #, fuzzy
 #~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."

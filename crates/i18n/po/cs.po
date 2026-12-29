@@ -28285,8 +28285,8 @@ msgstr "Vaše odpověď se uloží na kalendářový server a server ji sdělí 
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
-msgstr "Vaše odpověď na „{title}“ nebyla odeslána: nastavení kalendářového serveru bylo změněno dřív, než mohla odejít. V případě potřeby na schůzku odpovězte znovu."
+msgid "Your answer to \"{title}\" wasn't sent: the meeting or the calendar server's settings were changed before it could go. Look at the meeting and answer it again if you need to."
+msgstr "Vaše odpověď na „{title}“ nebyla odeslána: schůzka nebo nastavení kalendářového serveru se změnily dřív, než mohla odejít. Podívejte se na schůzku a v případě potřeby odpovězte znovu."
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -36448,6 +36448,10 @@ msgstr "−Binární"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Řádky"
+
+#, fuzzy
+#~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+#~ msgstr "Vaše odpověď na „{title}“ nebyla odeslána: nastavení kalendářového serveru bylo změněno dřív, než mohla odejít. V případě potřeby na schůzku odpovězte znovu."
 
 #, fuzzy
 #~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."

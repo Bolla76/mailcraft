@@ -4445,6 +4445,7 @@ pub(crate) fn sends_events(before: &Mailbox, after: &Mailbox) -> bool {
     after.event_changes.iter().filter(|c| c.send).any(|c| {
         !before.event_changes.iter().any(|b| {
             (b.send, b.account, b.kind, b.event, &b.token) == (true, c.account, c.kind, c.event, &c.token)
+                && (&b.series, b.occurrence) == (&c.series, c.occurrence)
                 && (b.response, &b.comment, &b.proposed) == (c.response, &c.comment, &c.proposed)
         })
     })

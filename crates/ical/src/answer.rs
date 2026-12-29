@@ -193,7 +193,7 @@ struct Component {
     organizer: Option<bool>,
     /// Its server says that the last answer couldn't be delivered to the organizer.
     undelivered: bool,
-    sequence: u32,
+    sequence: Option<u32>,
     repeats: bool,
     /// The owner's own line or lines.
     mine: Vec<(Line, Property)>,
@@ -250,7 +250,8 @@ fn find(doc: &str, me: &str, day: Option<&str>) -> Result<Found, AnswerError> {
                         event.day = Some(p.value.trim().to_string());
                     }
                     "RRULE" | "RDATE" => event.repeats = true,
-                    "SEQUENCE" => event.sequence = p.value.trim().parse().unwrap_or(0),
+                    "SEQUENCE" if event.sequence.is_some() => return Err(AnswerError::Unreadable),
+                    "SEQUENCE" => event.sequence = Some(p.value.trim().parse().unwrap_or(0)),
                     "ORGANIZER" => {
                         // (The server decides by every organizer line of the document, section 7.1.)
                         if !p.sent_by_server()? {
@@ -289,7 +290,7 @@ fn find(doc: &str, me: &str, day: Option<&str>) -> Result<Found, AnswerError> {
     if event.organizer != Some(false) {
         return Err(AnswerError::NoOrganizer);
     }
-    let (undelivered, sequence, repeats) = (event.undelivered, event.sequence, event.repeats);
+    let (undelivered, sequence, repeats) = (event.undelivered, event.sequence.unwrap_or(0), event.repeats);
     let uid = crate::values::unescape_text(uid.as_deref().unwrap_or_default());
     let mut mine = event.mine.into_iter();
     let (line, p) = match (mine.next(), mine.next()) {
@@ -349,10 +350,11 @@ pub fn answer(doc: &str, me: &str, day: Option<&str>, response: Response) -> Res
     // its writer doesn't keep to that.)
     let head = before.rsplit('\n').next().unwrap_or_default().len();
     let tail = unbroken(after.split_inclusive('\n').next().unwrap_or_default()).len();
-    let was = head.saturating_add(at.end.saturating_sub(at.start)).saturating_add(tail);
+    let was = doc.get(at.start.saturating_sub(head)..at.end.saturating_add(tail)).ok_or(AnswerError::Unreadable)?;
+    let short = was.split_inclusive('\n').all(|line| unbroken(line).len() <= LINE);
     let mut line = new;
     let (mut before, mut after) = (before, after);
-    if was <= LINE && head.saturating_add(line.len()).saturating_add(tail) > LINE {
+    if short && head.saturating_add(line.len()).saturating_add(tail) > LINE {
         let (kept, start) = before.split_at_checked(before.len().saturating_sub(head)).ok_or(AnswerError::Unreadable)?;
         let (end, rest) = after.split_at_checked(tail).ok_or(AnswerError::Unreadable)?;
         line = folded(&format!("{start}{line}{end}"));

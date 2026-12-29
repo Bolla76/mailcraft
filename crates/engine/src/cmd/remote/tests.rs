@@ -2228,6 +2228,12 @@ fn an_answer_brought_back_in_place_of_another_is_a_send() {
             assert!(s.undo() && asks(&s, "edit.redo"), "{kind:?}");
         }
     }
+    // The same answer to another day of a series.
+    let (mut s, _, _, theirs) = meetings();
+    run(&mut s, "calendar.respond", json!({"id": theirs, "response": "tentative", "send": true}));
+    let mut other = s.mailbox.clone();
+    (other.event_changes[0].series, other.event_changes[0].occurrence) = ("g-1".into(), 7);
+    assert_eq!(overstep(&other, &s.mailbox, &[]), Some(Class::Send));
     // Another time proposed with the same answer.
     let (mut s, _, _, theirs) = meetings();
     run(&mut s, "calendar.respond", json!({"id": theirs, "response": "tentative", "send": true}));

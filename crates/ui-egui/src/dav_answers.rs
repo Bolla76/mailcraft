@@ -34,7 +34,7 @@ pub(crate) fn given_up(told: &Value, settings: bool) -> Vec<String> {
         )
     };
     let unsent = tl!(
-        "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+        "Your answer to \"{title}\" wasn't sent: the meeting or the calendar server's settings were changed before it could go. Look at the meeting and answer it again if you need to."
     );
     let titles = |key: &str| told.get(key).and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
     let line = |text: &str, title: &str| crate::i18n::fmt(text, &[("title", &crate::people_view::one_line(title, 160))]);

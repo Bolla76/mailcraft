@@ -152,11 +152,12 @@ fn sequence_of(text: &str) -> u32 {
 }
 
 /// The meeting a calendar part is about, cut to size: what a message says is kept no longer and
-/// no stranger than what a server may say of an event.
-fn tidy(mut event: Event, offset_at: &dyn Fn(Timestamp) -> i32) -> (Event, Option<(String, Date)>) {
+/// no stranger than what a server may say of an event. `day`: it may be one occurrence of a series.
+fn tidy(mut event: Event, day: bool, offset_at: &dyn Fn(Timestamp) -> i32) -> (Event, Option<(String, Date)>) {
     // One occurrence of a series comes from the reader as `<uid>#<recurrence-id>`.
     let mut instance = None;
-    if let Some((uid, written)) = event.uid.rsplit_once('#')
+    if day
+        && let Some((uid, written)) = event.uid.rsplit_once('#')
         // (Written the longer way, `2026-11-09`, it is named as the others are: only when the reader
         // says that it is an occurrence, since any meeting can have such a uid.)
         && let written = if event.origin.original.is_some() { written.replace(['-', ':'], "") } else { written.to_string() }
@@ -191,7 +192,7 @@ fn tidy(mut event: Event, offset_at: &dyn Fn(Timestamp) -> i32) -> (Event, Optio
 /// and the instant that names.
 pub(crate) fn tidy_imported(event: Event, offset_at: &dyn Fn(Timestamp) -> i32) -> Event {
     let categories = event.categories.clone();
-    let (mut event, instance) = tidy(event, offset_at);
+    let (mut event, instance) = tidy(event, true, offset_at);
     if let Some((written, _)) = instance
         && !event.uid.is_empty()
     {
@@ -199,6 +200,12 @@ pub(crate) fn tidy_imported(event: Event, offset_at: &dyn Fn(Timestamp) -> i32) 
     }
     event.categories = categories;
     event
+}
+
+/// Whether a calendar part has the property `name`, however it is written and folded.
+fn mentions(text: &str, name: &str) -> bool {
+    let whole = text.replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "");
+    whole.lines().any(|line| line.get(..name.len()).is_some_and(|start| start.eq_ignore_ascii_case(name)))
 }
 
 /// The meeting the message named in `v` (or the selected one) carries.
@@ -224,7 +231,10 @@ fn read(s: &Session, v: &Value) -> Result<Invitation, CmdError> {
         let notes = file.notes;
         // The meeting itself comes first; changed days of a series follow it.
         if let Some(event) = file.events.into_iter().next() {
-            let (event, instance) = tidy(event, &offset_at);
+            // (A meeting's own `UID` may read like an occurrence's name: one that names no occurrence is
+            // a meeting of its own.)
+            let day = event.uid.contains('#') && mentions(&text, "RECURRENCE-ID");
+            let (event, instance) = tidy(event, day, &offset_at);
             return Ok(Invitation {
                 message: id,
                 account: message.account,
@@ -344,11 +354,26 @@ fn with_uid<'a>(s: &'a Session, uid: &str, account: Id, dav: bool) -> Vec<&'a Ev
     found
 }
 
+/// Whether an event is known to be the other kind of thing than what is named: a meeting or series of its
+/// own for a day of a series (`day`), or the other way round. The name alone doesn't say: a meeting's own
+/// `UID` may read `<uid>#<day>`. A calendar server's document tells. Of a copy on this computer only that
+/// it is a day is sure: those of earlier versions don't have the instant.
+fn other_kind(s: &Session, event: &Event, day: bool) -> bool {
+    if of_dav(s, event) {
+        return super::super::dav_answers::is_day(s, event).is_some_and(|is| is != day);
+    }
+    !day && event.uid.contains('#') && event.origin.original.is_some()
+}
+
 /// The calendar servers' (#209) copies of just what the invitation is to: the meeting, or the one day
 /// of a series that was changed on its own there, however each names that day. Not the series of a
 /// day: an answer to the one is no answer to the other.
 fn servers_copies<'a>(s: &'a Session, invitation: &Invitation) -> Vec<&'a Event> {
-    let Some((written, _)) = &invitation.instance else { return with_uid(s, &invitation.event.uid, invitation.account, true) };
+    let Some((written, _)) = &invitation.instance else {
+        let mut whole = with_uid(s, &invitation.event.uid, invitation.account, true);
+        whole.retain(|event| !other_kind(s, event, false));
+        return whole;
+    };
     let here = remote::offset_of(s);
     // (The reader's instant first: it has one for a whole day too, which can be written two ways.)
     let instant = |written: &str, event: &Event| event.origin.original.or_else(|| recurrence_instant(written, event, &here));
@@ -358,7 +383,7 @@ fn servers_copies<'a>(s: &'a Session, invitation: &Invitation) -> Vec<&'a Event>
             uid.trim().eq_ignore_ascii_case(invitation.event.uid.trim()) && (day == written || (named.is_some() && instant(day, event) == named))
         })
     };
-    s.mailbox.events.values().map(Arc::as_ref).filter(is_day).filter(|event| of_dav(s, event)).collect()
+    s.mailbox.events.values().map(Arc::as_ref).filter(is_day).filter(|event| of_dav(s, event) && !other_kind(s, event, true)).collect()
 }
 
 /// The event of the calendar that a message is about. A calendar server's copy (#209) is it only
@@ -368,8 +393,12 @@ fn servers_copies<'a>(s: &'a Session, invitation: &Invitation) -> Vec<&'a Event>
 /// answered as if the copy weren't there, and the meeting may be there twice.
 fn about(s: &Session, invitation: &Invitation) -> About {
     let copies = |dav: bool| {
-        let uid = |uid: &str| with_uid(s, uid, invitation.account, dav);
-        (uid(&invitation.event.uid), uid(&invitation.own_uid()))
+        let uid = |uid: &str, day: bool| {
+            let mut found = with_uid(s, uid, invitation.account, dav);
+            found.retain(|event| !other_kind(s, event, day));
+            found
+        };
+        (uid(&invitation.event.uid, false), uid(&invitation.own_uid(), invitation.instance.is_some()))
     };
     let (found, own) = copies(false);
     if !found.is_empty() || !own.is_empty() {

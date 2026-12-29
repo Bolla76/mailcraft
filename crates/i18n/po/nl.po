@@ -27574,8 +27574,8 @@ msgstr "Uw antwoord wordt op de agendaserver opgeslagen, en de server laat het d
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
-msgstr "Uw antwoord op \"{title}\" is niet verzonden: de instellingen van de agendaserver zijn gewijzigd voordat het weg kon. Beantwoord de vergadering zo nodig opnieuw."
+msgid "Your answer to \"{title}\" wasn't sent: the meeting or the calendar server's settings were changed before it could go. Look at the meeting and answer it again if you need to."
+msgstr "Uw antwoord op \"{title}\" is niet verzonden: de vergadering of de instellingen van de agendaserver zijn gewijzigd voordat het weg kon. Bekijk de vergadering en beantwoord die zo nodig opnieuw."
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -35544,6 +35544,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Regels"
+
+#, fuzzy
+#~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+#~ msgstr "Uw antwoord op \"{title}\" is niet verzonden: de instellingen van de agendaserver zijn gewijzigd voordat het weg kon. Beantwoord de vergadering zo nodig opnieuw."
 
 #, fuzzy
 #~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."

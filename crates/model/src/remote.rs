@@ -663,6 +663,10 @@ pub struct EventChange {
     /// this is what the server said (`NotNow`: nothing). It is not given again before the meeting was read.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub out: Option<crate::DavPutOver>,
+    /// For such an answer: the owner's yes to changes there ended while it was out. It is still looked
+    /// for on the server, and not given again, whatever they say later.
+    #[serde(skip_serializing_if = "is_false")]
+    pub withdrawn: bool,
     /// For such an answer: the runs in a row that the server answered without its calendar being
     /// read to the end. Counted apart from `failures`, the times it was tried.
     #[serde(skip_serializing_if = "is_none_yet")]

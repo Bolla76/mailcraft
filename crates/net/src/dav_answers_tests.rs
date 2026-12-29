@@ -141,6 +141,31 @@ fn an_owner_the_server_hides_or_puts_elsewhere_is_nobody_to_answer_for() {
         ("calendar-user-address-set", Some((207, principal)), Some(false)),
         ("calendar-user-address-set", Some((404, "")), Some(false)),
         ("calendar-user-address-set", Some((503, "")), None),
+        // (Answered, but for the one property: the server couldn't say just now.)
+        (
+            "<d:owner/>",
+            Some((
+                207,
+                "</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat><d:propstat><d:prop><d:owner/></d:prop><d:status>HTTP/1.1 503 Busy</d:status></d:propstat><d:propstat><d:prop>",
+            )),
+            None,
+        ),
+        (
+            "calendar-user-address-set",
+            Some((
+                207,
+                "</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat><d:propstat><d:prop><c:calendar-user-address-set/></d:prop><d:status>HTTP/1.1 503 Busy</d:status></d:propstat><d:propstat><d:prop>",
+            )),
+            None,
+        ),
+        (
+            "calendar-user-address-set",
+            Some((
+                207,
+                "</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat><d:propstat><d:prop><c:calendar-user-address-set/></d:prop><d:status>HTTP/1.1 404 Not Found</d:status></d:propstat><d:propstat><d:prop>",
+            )),
+            Some(false),
+        ),
     ] {
         let s = server(true);
         let x = Says(&s, of, with, Cell::new(0));

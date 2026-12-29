@@ -23402,7 +23402,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
-msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+msgid "Your answer to \"{title}\" wasn't sent: the meeting or the calendar server's settings were changed before it could go. Look at the meeting and answer it again if you need to."
 msgstr ""
 
 #. interface

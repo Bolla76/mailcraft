@@ -28151,8 +28151,8 @@ msgstr "回答は予定表サーバーに保存され、サーバーが開催者
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
-msgstr "「{title}」への回答は送信されませんでした。送信される前に、予定表サーバーの設定が変更されました。必要であれば、会議にもう一度回答してください。"
+msgid "Your answer to \"{title}\" wasn't sent: the meeting or the calendar server's settings were changed before it could go. Look at the meeting and answer it again if you need to."
+msgstr "「{title}」への回答は送信されませんでした。送信される前に、会議または予定表サーバーの設定が変更されました。会議を確認し、必要であればもう一度回答してください。"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -35970,6 +35970,10 @@ msgstr "−バイナリ"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+#~ msgstr "「{title}」への回答は送信されませんでした。送信される前に、予定表サーバーの設定が変更されました。必要であれば、会議にもう一度回答してください。"
 
 #, fuzzy
 #~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."

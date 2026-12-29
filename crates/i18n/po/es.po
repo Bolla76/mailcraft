@@ -28188,8 +28188,8 @@ msgstr "Su respuesta se guarda en el servidor de calendario, y el servidor se la
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
-msgstr "Su respuesta a «{title}» no se envió: la configuración del servidor de calendario se cambió antes de que pudiera salir. Responda de nuevo a la reunión si hace falta."
+msgid "Your answer to \"{title}\" wasn't sent: the meeting or the calendar server's settings were changed before it could go. Look at the meeting and answer it again if you need to."
+msgstr "Su respuesta a «{title}» no se envió: la reunión o la configuración del servidor de calendario cambiaron antes de que pudiera salir. Mire la reunión y respóndala de nuevo si hace falta."
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -36172,6 +36172,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Líneas"
+
+#, fuzzy
+#~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+#~ msgstr "Su respuesta a «{title}» no se envió: la configuración del servidor de calendario se cambió antes de que pudiera salir. Responda de nuevo a la reunión si hace falta."
 
 #, fuzzy
 #~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."

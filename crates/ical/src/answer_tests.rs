@@ -87,6 +87,15 @@ fn a_line_without_an_answer_gets_one_and_no_line_grows_too_long() {
     }
 }
 
+/// A value with a fold in it: the lines it was on are joined, and folded anew when that is too long.
+#[test]
+fn a_line_joined_by_a_shorter_value_is_folded_again() {
+    let folded = format!("ATTENDEE;CN={};PARTSTAT=NEEDS\r\n -ACTION:mailto:{ME}", "a".repeat(40));
+    let out = answer(&meeting(&folded), ME, None, Response::Accepted).unwrap();
+    assert!(out.lines().all(|line| line.len() <= LINE), "{out}");
+    assert_eq!(out.replace("\r\n ", ""), meeting(&folded.replace("\r\n ", "").replace("NEEDS-ACTION", "ACCEPTED")));
+}
+
 fn response(doc: &str, day: Option<&str>) -> Result<Response, AnswerError> {
     answered(doc, ME, day).map(|said| said.response)
 }
@@ -159,6 +168,7 @@ fn what_is_not_plain_is_refused() {
         (meeting("ATTENDEE;PARTSTAT=DELEGATED;DELEGATED-TO=\"mailto:cy@example.org\":mailto:ada@example.org"), AnswerError::Delegated),
         (meeting("ATTENDEE;PARTSTAT=ACCEPTED;PARTSTAT=DECLINED:mailto:ada@example.org"), AnswerError::Unreadable),
         (meeting(mine).replace("UID:m1\r\n", ""), AnswerError::Unreadable),
+        (meeting(&format!("SEQUENCE:1\r\nSEQUENCE:99\r\n{mine}")), AnswerError::Unreadable),
         (meeting(mine).replace("END:VCALENDAR\r\n", ""), AnswerError::Unreadable),
         (meeting(mine).replace("Pl\u{e4}ne", "Pl\u{fffd}ne"), AnswerError::Unreadable),
         (meeting(mine).repeat(2), AnswerError::Unreadable),

@@ -28146,8 +28146,8 @@ msgstr "您的答复将保存在日历服务器上，并由服务器告知组织
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
-msgstr "您对“{title}”的答复未发送：在发出之前，日历服务器的设置已被更改。如有需要，请重新答复会议。"
+msgid "Your answer to \"{title}\" wasn't sent: the meeting or the calendar server's settings were changed before it could go. Look at the meeting and answer it again if you need to."
+msgstr "您对“{title}”的答复未发送：在发出之前，会议或日历服务器的设置已被更改。请查看会议，如有需要请重新答复。"
 
 #. interface
 #: crates/ui-egui/src/auto_replies.rs
@@ -35965,6 +35965,10 @@ msgstr "−二进制"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
+#~ msgstr "您对“{title}”的答复未发送：在发出之前，日历服务器的设置已被更改。如有需要，请重新答复会议。"
 
 #, fuzzy
 #~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."

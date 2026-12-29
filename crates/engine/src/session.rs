@@ -6930,10 +6930,12 @@ impl Session {
                         drop(counts_before);
                     }
                     self.counts_through(&changes, (rev_before, messages_at_run), stood, counts_aside);
-                    if history && (wipes_history(id) || dav_changed(&before.mailbox, &self.mailbox)) {
+                    let mailed = || crate::cmd::dav_answers::mailed_instead(&before.mailbox, &self.mailbox);
+                    if history && (wipes_history(id) || dav_changed(&before.mailbox, &self.mailbox) || mailed()) {
                         // The mail is gone from this computer (#177): no step brings it back,
                         // and none holds its content on disk. (Or a server's calendars and
-                        // contacts came or went, [`dav_changed`].)
+                        // contacts came or went, [`dav_changed`], or a mail took the place of an answer
+                        // to a meeting that waited for one.)
                         self.dirty = true;
                         self.history.clear();
                         self.redo.clear();

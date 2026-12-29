@@ -445,6 +445,11 @@ pub(crate) fn question(app: &mut MailApp, id: &str, params: &Value) -> Option<Op
     let organizer = info.people.organizer.as_ref().map(person_text).filter(|who| !who.is_empty());
     let who = organizer.unwrap_or_else(|| tl!("Somebody else").to_string());
     if info.server_tells {
+        // (One that is on its way: the command says so, and nothing is asked.)
+        let there = info.event.and_then(|event| app.session.mailbox.event(event));
+        if there.is_some_and(|event| mailcraft_engine::cmd::dav_answers::is_out(&app.session, event)) {
+            return Some(None);
+        }
         return Some(Some(crate::dialogs::server_tells_question(params, &who, info.repeats.is_some() || info.whole_series, info.changed_days)));
     }
     let lead = crate::i18n::fmt(tl!("{name} organizes this meeting; you are invited to it."), &[("name", &who)]);

@@ -2196,7 +2196,8 @@ fn calendar_question(app: &MailApp, id: &str, params: &Value) -> Option<Question
     if id == "calendar.respond" && mailcraft_engine::cmd::dav_answers::is_theirs(&app.session, e) {
         let series = mailcraft_engine::cmd::dav_answers::repeats(&app.session, e);
         let day = series && params.get("scope").and_then(Value::as_str) == Some("occurrence");
-        if has("send") || day || !mailcraft_engine::cmd::dav_answers::takes(&app.session, e) {
+        let out = mailcraft_engine::cmd::dav_answers::is_out(&app.session, e);
+        if has("send") || day || out || !mailcraft_engine::cmd::dav_answers::takes(&app.session, e) {
             return None;
         }
         let who = e.organizer.as_ref().map(|who| who.display().trim().chars().take(80).collect::<String>()).unwrap_or_default();

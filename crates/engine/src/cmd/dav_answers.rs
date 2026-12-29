@@ -77,6 +77,31 @@ pub fn takes(s: &Session, e: &Event) -> bool {
     is_theirs(s, e) && (waiting(&s.mailbox, e).is_some() || ready(s, e).is_ok())
 }
 
+/// Whether an answer to the meeting is on its way to its server: it can't be given another one yet.
+pub fn is_out(s: &Session, e: &Event) -> bool {
+    waiting(&s.mailbox, e).is_some_and(|c| c.out.is_some())
+}
+
+/// Whether `e` is a changed day of a series (`true`) or a meeting or series of its own, by its server's
+/// document: a meeting's own `UID` may read like a day's name. `None` when that can't be told.
+pub(super) fn is_day(s: &Session, e: &Event) -> Option<bool> {
+    if !e.uid.contains('#') {
+        return Some(false);
+    }
+    let me = s.mailbox.account(e.origin.account)?.email.trim();
+    place(document(s, e)?, me, e).ok().map(|place| place.day.is_some())
+}
+
+/// Whether what a command changed put mail into an Outbox and took back an answer that waited for a
+/// calendar server ([`give_way`]). No step brings that answer back: the mail may be on its way by then, or
+/// stay where it is, and the organizer would hear two.
+pub(crate) fn mailed_instead(before: &Mailbox, after: &Mailbox) -> bool {
+    let there = |c: &EventChange| after.event_changes.iter().any(|now| is_answer(now, c.account) && now.remote == c.remote);
+    let outbox = |m: &mailcraft_model::Message| after.folder(m.folder).is_some_and(|f| f.kind == mailcraft_model::FolderKind::Outbox);
+    before.event_changes.iter().any(|c| c.kind == EventChangeKind::Respond && !c.answered_as.is_empty() && !there(c))
+        && after.messages.iter().any(|(id, m)| outbox(m) && !before.messages.contains_key(id))
+}
+
 /// Whether days of the series `e` were changed on their own: they keep the answer they have when the
 /// series is answered.
 pub fn changed_days(mailbox: &Mailbox, e: &Event) -> bool {
@@ -105,10 +130,12 @@ pub fn under_way(mailbox: &Mailbox, account: Id) -> usize {
 }
 
 /// The titles of the meetings whose answers go with the calendar server of `account` that has
-/// `collections`: not sent yet, or sent and not seen there.
-pub(super) fn unsettled(mailbox: &Mailbox, account: Id, collections: &[String]) -> Vec<String> {
+/// `collections`: those not sent yet, and those sent and not seen there.
+pub(super) fn unsettled(mailbox: &Mailbox, account: Id, collections: &[String]) -> (Vec<String>, Vec<String>) {
     let ours = |c: &&EventChange| is_answer(c, account) && collections.iter().any(|k| within(k, resource_of(&c.remote)));
-    mailbox.event_changes.iter().filter(ours).map(|c| c.base.as_deref().map(|b| b.title.clone()).unwrap_or_default()).collect()
+    let (unsent, sent): (Vec<_>, Vec<_>) = mailbox.event_changes.iter().filter(ours).partition(|c| c.out.is_none());
+    let titles = |list: Vec<&EventChange>| list.into_iter().map(|c| c.base.as_deref().map(|b| b.title.clone()).unwrap_or_default()).collect();
+    (titles(unsent), titles(sent))
 }
 
 /// The server's document of a meeting, and the owner's place in it.
@@ -212,6 +239,9 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
             s.want_document(e);
         }
     })?;
+    if is_out(s, e) {
+        return Err(on_its_way());
+    }
     // (It shows as one day here, and is a series there: an answer to one day would be one to them all.)
     if place.said.repeats && (p::str(v, "scope") == Some("occurrence") || (p::str(v, "scope").is_none() && p::date(v, "occurrence")?.is_some())) {
         return Err(one_day());
@@ -242,7 +272,9 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
             ));
         }
         None => {
-            remote::room_for_change(&s.mailbox)?;
+            if !there {
+                remote::room_for_change(&s.mailbox)?;
+            }
             None
         }
     };
@@ -298,13 +330,15 @@ fn take_back(s: &mut Session, c: &EventChange) {
 
 /// The owner's yes to changes in the account's calendars is gone (taken back, or it was for another server
 /// or sign-in): the answers that wait under it end with it, or they would go under a later one, weeks
-/// after they were given. Their titles, for the owner to be told; none while the yes stands.
+/// after they were given. Their titles, for the owner to be told; none while the yes stands. One that is
+/// out is still looked for, and not given again.
 pub(super) fn without_yes(s: &mut Session, account: Id) -> Vec<String> {
     if s.mailbox.account(account).and_then(|a| a.dav.as_ref()).is_none_or(|d| d.send_calendars == Some(true)) {
         return Vec::new();
     }
     let waits: Vec<EventChange> = s.mailbox.event_changes.iter().filter(|c| is_answer(c, account) && c.out.is_none()).cloned().collect();
     waits.iter().for_each(|c| take_back(s, c));
+    s.mailbox.event_changes.iter_mut().filter(|c| is_answer(c, account)).for_each(|c| c.withdrawn = true);
     waits.into_iter().map(|c| c.base.map(|b| b.title).unwrap_or_default()).collect()
 }
 
@@ -432,7 +466,7 @@ pub(super) fn settle(s: &mut Session, account: Id, download: &DavDownload, took:
     let answers: Vec<EventChange> = s.mailbox.event_changes.iter().filter(|c| is_answer(c, account)).cloned().collect();
     let (now, mut changed) = (s.now(), !ended.is_empty());
     took.told |= changed;
-    took.unanswered.extend(ended);
+    took.unsent.extend(ended);
     for mut c in answers {
         let href = resource_of(&c.remote).to_string();
         let Some(home) = homes.iter().find(|home| within(home, &href)) else { continue };
@@ -495,6 +529,7 @@ pub(super) fn settle(s: &mut Session, account: Id, download: &DavDownload, took:
             }
         };
         let fate = match fate {
+            Fate::Again if c.withdrawn => Fate::Lost,
             Fate::Again => {
                 c.failures = c.failures.saturating_add(1);
                 c.retry_at = now.saturating_add(remote::wait_after(c.failures, None));
@@ -524,7 +559,8 @@ pub(super) fn settle(s: &mut Session, account: Id, download: &DavDownload, took:
                 {
                     *e = Event { id: e.id, calendar: e.calendar, ..base.clone() };
                 }
-                took.unanswered.push(base.map(|b| b.title.clone()).unwrap_or_default());
+                let told = if was.out.is_none() { &mut took.unsent } else { &mut took.unanswered };
+                told.push(base.map(|b| b.title.clone()).unwrap_or_default());
             }
         }
         // (Read again whole unless this download brings it: a token shows only what changed since.

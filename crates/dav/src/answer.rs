@@ -57,6 +57,8 @@ pub struct Entry {
     pub etag: Option<String>,
     /// `calendar-data` or `address-data`.
     pub data: Option<String>,
+    /// A property came with a server error (5xx): what is missing here may only not have been told.
+    pub failed: bool,
     /// The data was over [`MAX_DATA`] and was not kept.
     pub data_too_large: bool,
     /// `resourcetype` holds `collection`.
@@ -220,6 +222,10 @@ fn read_response(response: &Node, origin: &Origin, base: &str, out: &mut Multist
             is_base: url == base || url.trim_end_matches('/') == base.trim_end_matches('/'),
             href: url,
             status: status.unwrap_or(200),
+            failed: response
+                .children
+                .iter()
+                .any(|n| n.is(DAV, "propstat") && n.value(DAV, "status").and_then(status_code).is_some_and(|code| code >= 500)),
             ..Entry::default()
         };
         if status == Some(507) && !has_props && entry.is_base {

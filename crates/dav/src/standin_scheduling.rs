@@ -4,6 +4,7 @@
 //! but the attendee's own answer, and counts the answers it would send to organizers.
 
 use super::{DAV_HEADER, StandIn, State, error_body};
+use crate::document;
 use crate::http::HttpResponse;
 
 /// An answer the server would have sent to a meeting's organizer (an iTIP `REPLY`).
@@ -70,24 +71,50 @@ pub(super) fn colleague(s: &State, path: &str) -> Option<HttpResponse> {
     })
 }
 
-/// The document's lines without folds, each with how many events began before it.
-fn lines(doc: &str) -> Vec<(usize, String)> {
-    let mut event = 0;
-    let flat = doc.replace("\r\n ", "").replace("\r\n\t", "");
-    flat.split("\r\n")
-        .map(|line| {
-            event += usize::from(line == "BEGIN:VEVENT");
-            (event, line.to_string())
-        })
-        .collect()
+/// A line of a document taken apart as it is written: names in upper case, parameters cut outside quotes.
+#[derive(Clone, PartialEq, Eq)]
+struct Prop {
+    /// How many events began before it.
+    event: usize,
+    /// Where it is in the document.
+    span: std::ops::Range<usize>,
+    name: String,
+    params: Vec<(String, String)>,
+    value: String,
 }
 
-/// A line's answer, and the line without it.
-fn partstat(line: &str) -> (String, String) {
-    let Some((head, tail)) = line.split_once(";PARTSTAT=") else { return (String::new(), line.into()) };
-    let end = tail.find([';', ':']).unwrap_or(tail.len());
-    let (stat, rest) = (tail.get(..end).unwrap_or(""), tail.get(end..).unwrap_or(""));
-    (stat.into(), format!("{head}{rest}"))
+impl Prop {
+    fn param(&self, name: &str) -> Option<&str> {
+        self.params.iter().find(|(n, _)| n == name).map(|(_, value)| value.trim_matches('"'))
+    }
+    /// Whether it is somebody with one of `addresses`.
+    fn is(&self, addresses: &[String]) -> bool {
+        let mailto = self.value.get(..7).filter(|s| s.eq_ignore_ascii_case("mailto:")).and_then(|_| self.value.get(7..));
+        [mailto, self.param("EMAIL")].into_iter().flatten().any(|who| addresses.iter().any(|a| a.eq_ignore_ascii_case(who)))
+    }
+    /// What it says but for the parameter `name`.
+    fn without(&self, name: &str) -> (&str, Vec<&(String, String)>, &str) {
+        (&self.name, self.params.iter().filter(|(n, _)| n != name).collect(), &self.value)
+    }
+}
+
+/// The document's lines, read as the client's own editor reads them ([`document::lines`]).
+fn props(doc: &str) -> Option<Vec<Prop>> {
+    let mut event = 0;
+    let mut out = Vec::new();
+    for line in document::lines(doc).ok()?.into_iter().filter(|line| !line.text.is_empty()) {
+        let (head, value) = document::parts(&line.text).ok()?;
+        let mut quoted = false;
+        let mut head = head.split(|c: char| {
+            quoted ^= c == '"';
+            c == ';' && !quoted
+        });
+        let name = head.next()?.to_ascii_uppercase();
+        let params = head.map(|p| p.split_once('=').unwrap_or((p, ""))).map(|(n, v)| (n.to_ascii_uppercase(), v.to_owned())).collect();
+        event += usize::from(name == "BEGIN" && value.eq_ignore_ascii_case("VEVENT"));
+        out.push(Prop { event, span: line.span, name, params, value: value.to_owned() });
+    }
+    Some(out)
 }
 
 /// What a `PUT` over a meeting somebody else organizes comes to: `None` goes on, with the answers
@@ -101,41 +128,34 @@ pub(super) fn put(s: &mut State, index: usize, name: &str, data: &mut String) ->
     let old = s.colls.get(index)?.members.get(name)?.body.clone();
     let theirs = s.colls.get(index).is_some_and(|c| s.colleagues.contains(&c.name));
     let addresses = if theirs { vec![COLLEAGUES_ADDRESS.to_owned()] } else { s.addresses.clone() };
-    let owners = |line: &str| {
-        let line = line.to_ascii_lowercase();
-        let is = |who: &String| {
-            let who = who.to_ascii_lowercase();
-            line.ends_with(&format!("mailto:{who}")) || line.contains(&format!(";email={who};")) || line.contains(&format!(";email={who}:"))
-        };
-        addresses.iter().any(is)
-    };
-    let (before, after) = (lines(&old), lines(data.as_str()));
-    if !before.iter().any(|(_, l)| l.starts_with("ORGANIZER") && !owners(l)) {
+    let refused = || Some(error_body(403, "c:allowed-attendee-scheduling-object-change"));
+    let before = props(&old)?;
+    let Some(after) = props(data.as_str()) else { return refused() };
+    let organizers = || before.iter().filter(|p| p.name == "ORGANIZER");
+    if !organizers().any(|p| !p.is(&addresses)) || !before.iter().any(|p| p.name == "ATTENDEE" && p.is(&addresses)) {
         return None;
-    }
-    if !before.iter().any(|(_, l)| l.starts_with("ATTENDEE") && owners(l)) {
-        return None;
-    }
-    let mut replies = Vec::new();
-    for ((event, was), (_, is)) in before.iter().zip(&after) {
-        if was == is {
-            continue;
-        }
-        let ((_, was), (stat, rest)) = (partstat(was), partstat(is));
-        if !was.starts_with("ATTENDEE") || !owners(&was) || was != rest {
-            return Some(error_body(403, "c:allowed-attendee-scheduling-object-change"));
-        }
-        let day = after.iter().filter(|(e, _)| e == event).find_map(|(_, l)| l.strip_prefix("RECURRENCE-ID"));
-        let day = day.and_then(|l| l.split_once(':')).map(|(_, v)| v.to_string());
-        replies.push(Reply { name: name.into(), partstat: stat, day });
     }
     if before.len() != after.len() {
-        return Some(error_body(403, "c:allowed-attendee-scheduling-object-change"));
+        return refused();
     }
-    let by_server = |l: &String| !l.contains("SCHEDULE-AGENT") || l.contains("SCHEDULE-AGENT=SERVER");
-    if before.iter().filter(|(_, l)| l.starts_with("ORGANIZER")).all(|(_, l)| by_server(l)) {
+    let mut replies = Vec::new();
+    for (was, is) in before.iter().zip(&after) {
+        if was.without("") == is.without("") {
+            continue;
+        }
+        if was.name != "ATTENDEE" || !was.is(&addresses) || was.without("PARTSTAT") != is.without("PARTSTAT") {
+            return refused();
+        }
+        let day = after.iter().find(|p| p.event == is.event && p.name == "RECURRENCE-ID").map(|p| p.value.clone());
+        replies.push(Reply { name: name.into(), partstat: is.param("PARTSTAT").unwrap_or_default().into(), day });
+    }
+    if organizers().all(|p| p.param("SCHEDULE-AGENT").is_none_or(|agent| agent.eq_ignore_ascii_case("SERVER"))) {
         if let Some(status) = s.schedule_status.as_ref().filter(|_| !replies.is_empty()) {
-            *data = data.replace("\r\nORGANIZER", &format!("\r\nORGANIZER;SCHEDULE-STATUS=\"{status}\""));
+            for p in after.iter().rev().filter(|p| p.name == "ORGANIZER") {
+                let (name, params, value) = p.without("SCHEDULE-STATUS");
+                let params: String = params.iter().map(|(n, v)| format!(";{n}={v}")).collect();
+                data.replace_range(p.span.clone(), &format!("{name};SCHEDULE-STATUS=\"{status}\"{params}:{value}\r\n"));
+            }
         }
         s.replies.extend(replies);
     }
