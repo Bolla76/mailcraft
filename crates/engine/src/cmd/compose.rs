@@ -1581,7 +1581,10 @@ fn reopened(s: &Session, m: &Message) -> Result<Compose, CmdError> {
     for a in m.attachments.iter().filter(|a| a.inline) {
         inline.entry(a.content_id.as_str()).or_insert(a);
     }
-    let own_id = |cid: &str| cid.strip_prefix(PICTURE_CID)?.split('.').next()?.parse::<u32>().ok();
+    let own_id = |cid: &str| {
+        let id = cid.strip_prefix(PICTURE_CID)?.split('.').next()?.parse::<u32>().ok()?;
+        (id >= mailcraft_model::pictures::FIRST_ID || cid.ends_with("@mailcraft.invalid")).then_some(id)
+    };
     let signature_id = |cid: &str| cid.strip_prefix("sig-").and_then(|id| id.split('.').next()).is_some_and(|id| id.parse::<u32>().is_ok());
     let read_pictures = |omitted: &HashMap<String, bool>| {
         let eligible = |img: &mailcraft_mime_model::rich::ImgRef| omitted.get(&img.cid) != Some(&img.small);
