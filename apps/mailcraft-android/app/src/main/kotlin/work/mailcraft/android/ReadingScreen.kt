@@ -155,6 +155,7 @@ internal fun ReadingPane(
         LinkDetails(texts, link, onChoose = { choice ->
             when (choice) {
                 LinkChoice.Open -> notice = followed(texts, actions, link)
+                LinkChoice.CopyLink -> copyToClipboard(context, link.shown)
                 LinkChoice.OpenOriginal -> notice = followed(texts, actions, link.asWritten())
                 LinkChoice.CopyOriginal -> copyToClipboard(context, link.asWritten().shown)
             }
@@ -282,9 +283,9 @@ internal fun LinkDetails(texts: Texts, link: LinkInfo, onChoose: (LinkChoice) ->
                 Text(link.shown, style = MaterialTheme.typography.bodyLarge)
                 if (link.original != null) {
                     Text(texts.t("Tracking codes removed"), style = MaterialTheme.typography.bodyMedium)
-                    linkChoices(link).filter { it != LinkChoice.Open }.forEach { choice ->
-                        TextButton(onClick = { onChoose(choice) }) { Text(choice.label(texts)) }
-                    }
+                }
+                linkChoices(link).filter { it != LinkChoice.Open }.forEach { choice ->
+                    TextButton(onClick = { onChoose(choice) }) { Text(choice.label(texts)) }
                 }
             }
         },

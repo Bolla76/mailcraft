@@ -155,6 +155,8 @@ class BodySemanticsTest {
     @Test
     fun everyDistinctLinkOfAMessageIsOfferedAsAnAction() {
         val many = (1..40).map { LinkRange(it, it + 1, LinkInfo(LinkGoes.Browser, "https://x$it.example/")) }
-        assertEquals(40, linkActionLabels(EnglishTexts, many).size)
+        // (31 actions are all a node may have: the last one opens the list of every link.)
+        assertEquals(31, linkActionLabels(EnglishTexts, many).size)
+        assertEquals(40, linkList(many).size)
     }
 }

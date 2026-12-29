@@ -16,8 +16,9 @@ class LinkMenuTest {
 
     @Test
     fun aLinkWithCodesTakenOffOffersItsOriginal() {
-        assertEquals(listOf(LinkChoice.Open, LinkChoice.OpenOriginal, LinkChoice.CopyOriginal), linkChoices(cleaned))
-        assertEquals(listOf(LinkChoice.Open), linkChoices(plain))
+        val every = listOf(LinkChoice.Open, LinkChoice.CopyLink, LinkChoice.OpenOriginal, LinkChoice.CopyOriginal)
+        assertEquals(every, linkChoices(cleaned))
+        assertEquals(listOf(LinkChoice.Open, LinkChoice.CopyLink), linkChoices(plain))
         assertEquals(LinkInfo(LinkGoes.Browser, WRITTEN), cleaned.asWritten())
         assertEquals(plain, plain.asWritten())
     }
@@ -39,7 +40,48 @@ class LinkMenuTest {
     @Test
     fun aScreenReaderIsOfferedTheOriginalToo() {
         val labels = linkActionLabels(EnglishTexts, listOf(LinkRange(0, 1, cleaned)))
-        val expected = listOf("Open link: $CLEAN", "Open Original Link: $WRITTEN", "Copy Original Link: $WRITTEN")
+        val expected = listOf(
+            "Open link: $CLEAN",
+            "Copy Link: $CLEAN",
+            "Open Original Link: $WRITTEN",
+            "Copy Original Link: $WRITTEN",
+        )
         assertEquals(expected, labels)
+    }
+
+    // Compose throws on the 32nd custom action of one node: the app would close with a screen reader on.
+    @Test
+    fun aTextWithManyLinksStaysUnderTheLimitAndLeavesNoneOut() {
+        for (coded in listOf(true, false)) {
+            val links = (1..40).map { n ->
+                val written = "https://x$n.example/?utm_source=a".takeIf { coded }
+                LinkRange(n, n + 1, LinkInfo(LinkGoes.Browser, "https://x$n.example/", written))
+            }
+            val offered = linkActions(links)
+            assertEquals(30, offered.actions.size)
+            assertTrue(offered.actions.all { it.first == LinkChoice.Open })
+            assertTrue(offered.more)
+            assertEquals(31, linkActionLabels(EnglishTexts, links).size)
+            assertEquals("Links", linkActionLabels(EnglishTexts, links).last())
+            assertEquals(links.map { it.link }, linkList(links))
+        }
+    }
+
+    @Test
+    fun originalsGoFirstWhenThereIsNoRoomForThem() {
+        val links = (1..11).map { n ->
+            LinkRange(n, n + 1, LinkInfo(LinkGoes.Browser, "https://x$n.example/", "https://x$n.example/?utm_source=a"))
+        }
+        val offered = linkActions(links)
+        assertEquals(30, offered.actions.size)
+        assertEquals(11, offered.actions.count { it.first == LinkChoice.Open })
+        assertTrue(offered.more)
+    }
+
+    @Test
+    fun thirtyOneActionsFitAsTheyAre() {
+        val links = (1..31).map { LinkRange(it, it + 1, LinkInfo(LinkGoes.Browser, "https://x$it.example/")) }
+        assertEquals(31, linkActions(links).actions.size)
+        assertFalse(linkActions(links).more)
     }
 }

@@ -3,15 +3,16 @@
 package work.mailcraft.android
 
 /** What a link offers: the core said which addresses it has, nothing is read from them here. */
-internal enum class LinkChoice { Open, OpenOriginal, CopyOriginal }
+internal enum class LinkChoice { Open, CopyLink, OpenOriginal, CopyOriginal }
 
 /** The choices for [link]: the two for its original only where tracking codes came off. */
 internal fun linkChoices(link: LinkInfo): List<LinkChoice> =
-    if (link.original == null) listOf(LinkChoice.Open) else LinkChoice.entries
+    if (link.original == null) listOf(LinkChoice.Open, LinkChoice.CopyLink) else LinkChoice.entries
 
 /** [LinkChoice] in the owner's words. */
 internal fun LinkChoice.label(texts: Texts): String = when (this) {
     LinkChoice.Open -> texts.t("Open")
+    LinkChoice.CopyLink -> texts.t("Copy Link")
     LinkChoice.OpenOriginal -> texts.t("Open Original Link")
     LinkChoice.CopyOriginal -> texts.t("Copy Original Link")
 }
@@ -23,10 +24,24 @@ internal fun LinkInfo.asWritten(): LinkInfo = original?.let { LinkInfo(goes, it)
 internal fun linksFor(links: Map<String, LinkInfo>, removeCodes: Boolean): Map<String, LinkInfo> =
     if (removeCodes) links else links.mapValues { it.value.asWritten() }
 
-/** What a screen reader is offered for the links of a text: each place once, and each original once. */
-internal fun linkActions(links: List<LinkRange>): List<Pair<LinkChoice, LinkInfo>> {
-    val all = links.map { it.link }
+/** Compose throws, and the app closes, on a 32nd custom action of one node while a screen reader is on. */
+private const val MAX_ACTIONS = 31
+
+/** The custom actions of one text, and whether [linkList] has more to offer than they hold. */
+internal data class LinkActions(val actions: List<Pair<LinkChoice, LinkInfo>>, val more: Boolean)
+
+/** Every link of a text, each once. */
+internal fun linkList(links: List<LinkRange>): List<LinkInfo> = links.map { it.link }.distinct()
+
+/**
+ * What a screen reader is offered for the links of a text: each place once, then each original once.
+ * Where that is more than one node may have, one is left for the list of every link.
+ */
+internal fun linkActions(links: List<LinkRange>): LinkActions {
+    val all = linkList(links)
     val open = all.distinctBy { it.shown }.map { LinkChoice.Open to it }
     val written = all.filter { it.original != null }.distinctBy { it.original }
-    return open + written.flatMap { link -> linkChoices(link).filter { it != LinkChoice.Open }.map { it to link } }
+    val every = open + written.flatMap { link -> linkChoices(link).filter { it != LinkChoice.Open }.map { it to link } }
+    val more = every.size > MAX_ACTIONS
+    return LinkActions(if (more) every.take(MAX_ACTIONS - 1) else every, more)
 }

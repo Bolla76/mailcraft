@@ -40,9 +40,11 @@ impl Rules {
             return None;
         }
         let link = WebLink::parse(url.trim())?;
+        let clean = without_tracking_codes(&link)?;
+        // (The unsubscribe addresses are read only for a link that would change.)
         if self.keep.iter().any(|kept| WebLink::parse(kept).as_ref() == Some(&link)) {
             return None;
         }
-        without_tracking_codes(&link).map(WebLink::into_string)
+        Some(clean.into_string())
     }
 }
