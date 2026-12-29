@@ -21858,6 +21858,12 @@ msgid "The attached message has no files"
 msgstr "მიმაგრებულ წერილს ფაილები არ აქვს"
 
 #. interface
+#: crates/ui-egui/src/drag_out.rs
+#, fuzzy
+msgid "The attachment couldn't be dragged out: its file couldn't be read or written."
+msgstr "დანართის გარეთ გადათრევა ვერ მოხერხდა: მისი ფაილი ვერ წაიკითხა ან ვერ ჩაიწერა."
+
+#. interface
 #: crates/ui-egui/src/attachment_preview.rs
 #, fuzzy
 msgid "The attachment preview could not be opened."

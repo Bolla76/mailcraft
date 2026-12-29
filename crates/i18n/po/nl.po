@@ -21264,6 +21264,12 @@ msgid "The attached message has no files"
 msgstr "Het bijgevoegde bericht bevat geen bestanden"
 
 #. interface
+#: crates/ui-egui/src/drag_out.rs
+#, fuzzy
+msgid "The attachment couldn't be dragged out: its file couldn't be read or written."
+msgstr "De bijlage kon niet naar buiten worden gesleept: het bestand kon niet worden gelezen of geschreven."
+
+#. interface
 #: crates/ui-egui/src/attachment_preview.rs
 #, fuzzy
 msgid "The attachment preview could not be opened."

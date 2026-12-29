@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Messages dragged out of the window: when the pointer leaves it with the button still down, the
-//! messages being dragged are written as `.eml` files in a folder of the drag's own, for the
-//! program to hand to the system's drag (`apps/mailcraft/src/drag_out.rs`), which puts them
+//! Messages and attachments dragged out of the window: when the pointer leaves it with the button
+//! still down, the messages being dragged are written as `.eml` files, an attachment as the file it
+//! is (#626), in a folder of the drag's own, for the program to hand to the system's drag (`apps/mailcraft/src/drag_out.rs`), which puts them
 //! wherever they are let go: the desktop, a folder in Explorer, a chat program or a terminal.
 //!
 //! Explorer copies a file while it is let go, but a chat program or a terminal often reads it only
@@ -17,6 +17,25 @@ use serde_json::json;
 
 use crate::MailApp;
 use crate::mail_view::MessageDrag;
+
+/// Whether the program hands what leaves the window to the system's drag: on Windows only so far.
+/// Elsewhere an attachment isn't picked up, since there is nowhere inside the window to let it go.
+/// (The tests draw the window as it is on Windows.)
+pub(crate) const HANDED_OVER: bool = cfg!(any(windows, test));
+
+/// An attachment being dragged: attachment `index` of message `id`. Let go outside the window, it
+/// is the file Save As writes ([`MailApp::take_drag_out`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct AttachmentDrag {
+    pub id: Id,
+    pub index: usize,
+}
+
+/// What is being dragged out of the window.
+enum Dragged {
+    Messages(Vec<Id>),
+    Attachment(AttachmentDrag),
+}
 
 /// How long a drag's files stay after the drop: what they were let go on may read them only when the
 /// message there is sent. Then they go by themselves ([`Outgoing::remove_after`]), or before that
@@ -159,14 +178,18 @@ fn pointer_left(ctx: &egui::Context) -> bool {
 }
 
 impl MailApp {
-    /// The messages being dragged, written as `.eml` files, once the pointer has left the window:
-    /// the drag inside the window ends there (a drop on a folder is over). None while the pointer
-    /// is inside, when no message is dragged, or when none could be written. A message that could
+    /// What is being dragged, written as files, once the pointer has left the window: messages as
+    /// `.eml` files, an attachment as the file it is. The drag inside the window ends there (a drop
+    /// on a folder is over). None while the pointer is inside, when neither is dragged, or when
+    /// nothing could be written. A message that could
     /// not be written (more than [`MOST`], or one `file.exportMessage` refuses) is left out, and the
     /// status bar says so. Every message is written from what this computer keeps of it, as
     /// `file.exportMessage` does for one the server holds no bytes of; none waits for its server.
     pub fn take_drag_out(&mut self, ctx: &egui::Context) -> Option<Outgoing> {
-        let ids = egui::DragAndDrop::payload::<MessageDrag>(ctx)?.0.clone();
+        let dragged = match egui::DragAndDrop::payload::<MessageDrag>(ctx) {
+            Some(messages) => Dragged::Messages(messages.0.clone()),
+            None => Dragged::Attachment(*egui::DragAndDrop::payload::<AttachmentDrag>(ctx)?),
+        };
         if !pointer_left(ctx) {
             return None;
         }
@@ -177,14 +200,17 @@ impl MailApp {
         if is_link(&run)
             && let Err(e) = remove_folder(&run)
         {
-            log::warn!("messages couldn't be dragged out: a link stands where their folder should be: {e}");
+            log::warn!("nothing could be dragged out: a link stands where their folder should be: {e}");
             return None;
         }
         // A folder of this drag's own: the files of earlier drags may still be read where they
         // were let go.
         let folder = run.join(NEXT.fetch_add(1, Ordering::Relaxed).to_string());
         let _ = std::fs::remove_dir_all(&folder);
-        let files = self.write_messages(&folder, &ids);
+        let files = match dragged {
+            Dragged::Messages(ids) => self.write_messages(&folder, &ids),
+            Dragged::Attachment(attachment) => self.write_attachment(&folder, attachment),
+        };
         if files.is_empty() {
             let _ = std::fs::remove_dir_all(&folder);
             return None;
@@ -222,5 +248,22 @@ impl MailApp {
             self.status(tl!("Some messages couldn't be dragged out: any beyond the first 20, and those that couldn't be written."));
         }
         files
+    }
+
+    /// The attachment as the file it is in `folder`, as `mail.saveAttachment` writes it: under the
+    /// name Save As offers, made safe, and marked as from the Internet. Written at once from what is
+    /// kept here: one whose content hasn't come from its server yet isn't, and the status bar says so.
+    fn write_attachment(&mut self, folder: &std::path::Path, AttachmentDrag { id, index }: AttachmentDrag) -> Vec<PathBuf> {
+        let name = self.session.mailbox.message(id).and_then(|m| m.attachments.get(index)).map(|a| self.session.attachment_save_name(id, index, a));
+        if let Some(name) = name
+            && std::fs::create_dir_all(folder).is_ok()
+        {
+            let path = folder.join(name);
+            if self.session.run("mail.saveAttachment", &json!({"id": id, "index": index, "path": path.to_string_lossy()})).is_ok() {
+                return vec![path];
+            }
+        }
+        self.status(tl!("The attachment couldn't be dragged out: its file couldn't be read or written."));
+        Vec::new()
     }
 }

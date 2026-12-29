@@ -21861,6 +21861,12 @@ msgid "The attached message has no files"
 msgstr "Ekli iletide dosya yok"
 
 #. interface
+#: crates/ui-egui/src/drag_out.rs
+#, fuzzy
+msgid "The attachment couldn't be dragged out: its file couldn't be read or written."
+msgstr "Ek dışarı sürüklenemedi: dosyası okunamadı veya yazılamadı."
+
+#. interface
 #: crates/ui-egui/src/attachment_preview.rs
 #, fuzzy
 msgid "The attachment preview could not be opened."

@@ -21857,6 +21857,12 @@ msgid "The attached message has no files"
 msgstr "בהודעה המצורפת אין קבצים"
 
 #. interface
+#: crates/ui-egui/src/drag_out.rs
+#, fuzzy
+msgid "The attachment couldn't be dragged out: its file couldn't be read or written."
+msgstr "לא ניתן היה לגרור את הקובץ המצורף החוצה: לא ניתן היה לקרוא או לכתוב את הקובץ שלו."
+
+#. interface
 #: crates/ui-egui/src/attachment_preview.rs
 #, fuzzy
 msgid "The attachment preview could not be opened."

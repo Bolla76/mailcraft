@@ -1128,7 +1128,9 @@ fn file_item(
     let filed = m.id != 0 && !opened;
     // Its files work where the message is filed, and in the window that holds a message file.
     let live = filed || held.is_some();
-    let resp = ui.interact(main_rect, ui.make_persistent_id(("attachment", m.id, index)), Sense::click());
+    // A filed one can be dragged out of the window too, to be let go as its file (#626).
+    let sense = if filed && crate::drag_out::HANDED_OVER { Sense::click_and_drag() } else { Sense::click() };
+    let resp = ui.interact(main_rect, ui.make_persistent_id(("attachment", m.id, index)), sense);
     let drop_sense = if live { Sense::click() } else { Sense::hover() };
     let drop = ui.interact(drop_rect, ui.make_persistent_id(("attachmentMenu", m.id, index)), drop_sense);
     app.hit.add("attachment", attachment_key(m.id, index), main_rect);
@@ -1183,6 +1185,7 @@ fn file_item(
         }
         resp.context_menu(|ui| held_menu(ui, app, window, index));
     } else {
+        resp.dnd_set_drag_payload(crate::drag_out::AttachmentDrag { id: m.id, index });
         let hint = tl!("Click to select {name}; double-click to open it");
         let resp = resp.on_hover_text(crate::i18n::fmt(hint, &[("name", shown)]));
         if resp.double_clicked() {

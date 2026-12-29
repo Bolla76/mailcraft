@@ -21257,6 +21257,12 @@ msgid "The attached message has no files"
 msgstr "Le message joint ne contient aucun fichier"
 
 #. interface
+#: crates/ui-egui/src/drag_out.rs
+#, fuzzy
+msgid "The attachment couldn't be dragged out: its file couldn't be read or written."
+msgstr "La pièce jointe n’a pas pu être glissée hors de la fenêtre : son fichier n’a pas pu être lu ou écrit."
+
+#. interface
 #: crates/ui-egui/src/attachment_preview.rs
 #, fuzzy
 msgid "The attachment preview could not be opened."

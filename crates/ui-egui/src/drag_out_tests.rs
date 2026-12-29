@@ -1,10 +1,12 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! Messages dragged out of the window are written as `.eml` files once the pointer is outside it.
+//! Messages dragged out of the window are written as `.eml` files, and an attachment as the file it
+//! is, once the pointer is outside it.
 
 use egui::{Event, Modifiers, PointerButton, Pos2, pos2};
 use mailcraft_engine::Session;
 
+use crate::drag_out::AttachmentDrag;
 use crate::mail_view::MessageDrag;
 use crate::{MailApp, Services};
 
@@ -293,4 +295,72 @@ fn a_link_where_the_runs_folder_should_be_is_never_followed() {
     assert!(theirs.exists());
     next.remove().unwrap();
     std::fs::remove_dir_all(&elsewhere).unwrap();
+}
+
+/// The sample's message with `invoice-october.csv`, and the attachment's index.
+fn invoice(a: &MailApp) -> AttachmentDrag {
+    let found =
+        a.session.mailbox.messages.values().find_map(|m| m.attachments.iter().position(|f| f.name == "invoice-october.csv").map(|i| (m.id, i)));
+    let (id, index) = found.expect("the sample's invoice");
+    AttachmentDrag { id, index }
+}
+
+/// Drags `attachment` out of the window and takes what is written.
+fn attachment_dragged_out(a: &mut MailApp, ctx: &egui::Context, attachment: AttachmentDrag) -> Option<super::drag_out::Outgoing> {
+    frame(ctx, vec![Event::PointerMoved(pos2(100.0, 100.0)), button(pos2(100.0, 100.0), true)], |ctx| {
+        egui::DragAndDrop::set_payload(ctx, attachment)
+    });
+    frame(ctx, vec![Event::PointerMoved(pos2(2000.0, 300.0))], |_| {});
+    let mut taken = None;
+    frame(ctx, vec![], |ctx| taken = a.take_drag_out(ctx));
+    taken
+}
+
+#[test]
+fn an_attachment_dragged_out_of_the_window_is_written_as_the_file_it_is() {
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let (mut a, ctx) = (app(), egui::Context::default());
+    let invoice = invoice(&a);
+    let want = a.session.read_attachment(invoice.id, invoice.index).expect("its bytes");
+    let out = attachment_dragged_out(&mut a, &ctx, invoice).expect("written");
+    let [file] = &out.files[..] else { panic!("one file, not {:?}", out.files) };
+    assert_eq!(file.file_name().and_then(|n| n.to_str()), Some("invoice-october.csv"));
+    assert_eq!(std::fs::read(file).unwrap(), want.to_vec());
+    assert!(super::drag_out::is_ours(file), "let go back over the window, it isn't taken as a file from elsewhere");
+    assert!(!egui::DragAndDrop::has_payload_of_type::<AttachmentDrag>(&ctx), "the drag inside the window is over");
+    out.remove().unwrap();
+}
+
+#[test]
+fn an_attachments_hostile_name_never_leads_out_of_the_drags_folder() {
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let (mut a, ctx) = (app(), egui::Context::default());
+    let invoice = invoice(&a);
+    for name in ["../../outside.csv", "..\\..\\outside.csv", "C:\\outside.csv", "/outside.csv", "..", ""] {
+        a.session.mailbox.message_mut(invoice.id).unwrap().attachments[invoice.index].name = name.into();
+        let out = attachment_dragged_out(&mut a, &ctx, invoice).expect("written");
+        assert_eq!(out.files[0].parent(), Some(out.folder.as_path()), "{name}");
+        assert!(out.files[0].is_file(), "{name}");
+        out.remove().unwrap();
+    }
+}
+
+#[test]
+fn an_attachment_still_inside_the_window_is_not_written() {
+    let (mut a, ctx) = (app(), egui::Context::default());
+    let invoice = invoice(&a);
+    frame(&ctx, vec![Event::PointerMoved(pos2(100.0, 100.0)), button(pos2(100.0, 100.0), true)], |ctx| egui::DragAndDrop::set_payload(ctx, invoice));
+    frame(&ctx, vec![Event::PointerMoved(pos2(300.0, 300.0))], |_| {});
+    frame(&ctx, vec![], |ctx| assert!(a.take_drag_out(ctx).is_none()));
+    assert!(egui::DragAndDrop::has_payload_of_type::<AttachmentDrag>(&ctx), "still held");
+}
+
+#[test]
+fn an_attachment_that_cannot_be_written_is_not_handed_over_and_the_status_bar_says_so() {
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let (mut a, ctx) = (app(), egui::Context::default());
+    let id = invoice(&a).id;
+    assert!(attachment_dragged_out(&mut a, &ctx, AttachmentDrag { id, index: 999 }).is_none());
+    let said = a.status_msg.as_ref().map(|(text, _)| text.as_str()).unwrap_or_default();
+    assert!(said.contains("couldn't be dragged out"), "{said}");
 }
