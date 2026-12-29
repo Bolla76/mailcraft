@@ -2234,6 +2234,9 @@ impl FolderSync<'_> {
         let highest = listed.iter().map(|m| m.uid).max();
         // Messages marked as deleted are on their way out; like other mail programs, we don't show them.
         let present: BTreeMap<u32, &Fetched> = listed.iter().filter(|m| !has(&m.flags, "\\Deleted")).map(|m| (m.uid, m)).collect();
+        // A fresh listing after the two ranges disagreed may have lost mail already handed
+        // over. Include it in removals without replaying the first listing's flags on survivors.
+        known.extend(delivered.uids.iter().copied().filter(|uid| !present.contains_key(uid)));
         let mut alive = true;
         // What to download, in UID order: what isn't here of the newest the limit allows (of
         // all, without one), above how far the mailbox was read, below how far down, or in a gap
@@ -2267,8 +2270,10 @@ impl FolderSync<'_> {
                     && (reset || !self.given_up(*uid))
             })
             .collect();
-        // How far the mailbox is read while messages are still to come.
-        let below = wanted.first().map_or(uid_seen, |lowest| lowest.saturating_sub(1).max(uid_seen));
+        // The second listing may add a higher UID while a lower one from the first pass
+        // still needs another run. Neither a piece nor the final cursor may pass that miss.
+        let earliest = |uid: Option<u32>| delivered.missed.into_iter().chain(uid).min();
+        let below = earliest(wanted.first().copied()).map_or(uid_seen, |lowest| lowest.saturating_sub(1).max(uid_seen));
         // How much of it a device with limits takes this time, the newest first: all the room
         // there is; of a folder read for the first time its share, while others wait for theirs,
         // and half of it for the Inbox, which comes first.
@@ -2323,7 +2328,7 @@ impl FolderSync<'_> {
         // Mail that comes without its category says so with every piece: the run may end there.
         delta.gmail_sorted = sorted.is_none().then_some(false);
         // The lowest UID that is wanted but didn't arrive: the next run starts again from there.
-        let mut missed = delivered.missed;
+        let mut missed: Option<u32> = None;
         // Messages that were asked for and not handed over, without a word why.
         let mut silent: Vec<u32> = Vec::new();
         // Messages that failed to download this run (#1581): those the server said no to, held
@@ -2561,6 +2566,7 @@ impl FolderSync<'_> {
                 missed = Some(missed.map_or(lowest, |missed| missed.min(lowest)));
             }
         }
+        let missed = earliest(missed);
         if incoming_only {
             delivered.uids = came;
             delivered.attempted = wanted;

@@ -1436,6 +1436,12 @@ impl SyncResult {
                     if uid_gaps.is_some() {
                         folder.uid_gaps = uid_gaps;
                     }
+                    // A later Inbox listing can retract mail from an earlier piece (#3528).
+                    // Applying a combined answer removes first, then adds what is new.
+                    if !removed.is_empty() && !folder.new.is_empty() {
+                        let gone: std::collections::HashSet<_> = removed.iter().copied().collect();
+                        folder.new.retain(|message| !gone.contains(&message.uid));
+                    }
                     folder.new.extend(new);
                     folder.flags.extend(flags);
                     folder.removed.extend(removed);
