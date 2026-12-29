@@ -159,11 +159,13 @@ pub(crate) fn list_post_address(value: &str) -> Option<String> {
     list_post_addresses(value).into_iter().next()
 }
 
-/// All the addresses a `List-Post` line names, lower case: it may give several to choose from.
+/// All the addresses a `List-Post` line names, lower case: it may give several links to choose from,
+/// each with several addresses, written as in any link (RFC 6068).
 pub(crate) fn list_post_addresses(value: &str) -> Vec<String> {
     let rest = value.to_ascii_lowercase();
-    let address = |rest: &str| rest.split(['>', '?', ' ', ',']).next().map(|a| a.trim().to_string());
-    rest.split("mailto:").skip(1).filter_map(address).filter(|a| !a.is_empty()).collect()
+    let link = |rest: &str| rest.split(['>', '?', ' ']).next().and_then(|to| mailcraft_mime::parse_mailto(&format!("mailto:{to}")));
+    let named = rest.split("mailto:").skip(1).filter_map(link).flat_map(|link| link.to);
+    named.map(|a| a.trim().to_lowercase()).filter(|a| !a.is_empty()).collect()
 }
 
 /// Whether the part of `address` before the `@` is one of the names programs send from.

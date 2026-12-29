@@ -159,7 +159,13 @@ fn an_address_that_is_somebody_elses_stays_a_recipient() {
     // The list the message came through.
     let (mut s, id) = knowing(&[LANE]);
     let post = format!("<mailto:{}>", LANE.to_uppercase());
-    for post in [post.clone(), format!("<mailto:list@example.org>, {post}")] {
+    let lane = LANE.replace('.', "%2E");
+    for post in [
+        post.clone(),
+        format!("<mailto:list@example.org>, {post}"),
+        format!("<mailto:list@example.org,{LANE}?subject=post>"),
+        format!("<https://example.org/post>, <mailto:{lane}>"),
+    ] {
         let headers = [("List-Post", post.as_str())];
         assert!(respond(&mut s, id, "mail.replyAll", &Mail { headers: &headers, ..PLAIN }).1.contains(LANE), "{post}");
     }
