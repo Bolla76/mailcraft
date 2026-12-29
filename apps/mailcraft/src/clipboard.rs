@@ -20,9 +20,8 @@
 //! data-control protocol (GNOME): `arboard` would put it on XWayland's clipboard and call that
 //! done, though not every Wayland program gets it from there (#2838). Elsewhere it is written
 //! so when `arboard` cannot open a clipboard. That device's writer takes text alone, so an
-//! in-process HTML copy is retained for a matching text paste (#1217). A successful
-//! native HTML read invalidates that copy, since another application has replaced the clipboard's
-//! HTML offer.
+//! in-process HTML copy is retained for a matching text paste (#1217), for as long as the
+//! clipboard is this window's: HTML or text another program offers there invalidates it.
 //!
 //! One clipboard is opened at the first copy or paste and kept: on X11 and Wayland what was
 //! copied is served from this program for as long as it holds the clipboard.
@@ -36,7 +35,7 @@ use mailcraft_ui_egui::{RichClipboard, clipboard_picture_png as png};
 use winit::platform::wayland::Clipboard as WaylandBoard;
 
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
-use crate::clipboard_mime::{HTML_MIMES, IMAGE_MIMES, MAX_HTML_BYTES, MAX_PICTURE_BYTES, decode_html, png_fits};
+use crate::clipboard_mime::{HTML_MIMES, IMAGE_MIMES, MAX_HTML_BYTES, MAX_PICTURE_BYTES, TEXT_MIMES, decode_html, png_fits};
 
 /// The most HTML one paste takes, in bytes (the engine's own limit).
 const MAX_HTML: usize = 4 << 20;
@@ -78,7 +77,12 @@ impl FallbackHtml {
         *self.0.borrow_mut() = Some((text.to_string(), html.to_string()));
     }
 
-    fn matching(&self, text: &str) -> Option<String> {
+    /// The HTML copied with `text`, unless another program has copied since (`another`), the same
+    /// words too.
+    fn matching(&self, text: &str, another: bool) -> Option<String> {
+        if another {
+            self.clear();
+        }
         let cached = self.0.borrow().clone();
         match cached {
             Some((cached_text, html)) if cached_text == text => Some(html),
@@ -202,7 +206,9 @@ impl RichClipboard for Board {
             }
             match wayland.load_text() {
                 Ok(text) => {
-                    if let Some(html) = self.fallback_html.matching(&text) {
+                    // (Never so for this window's own selection: the device knows it by a mark.)
+                    let another = wayland.offers(&TEXT_MIMES);
+                    if let Some(html) = self.fallback_html.matching(&text, another) {
                         return html_of(&html);
                     }
                 }

@@ -64,9 +64,18 @@ fn rows_handed_over_without_their_table_are_put_in_one() {
 fn fallback_html_is_reused_only_for_matching_text_and_cleared_on_mismatch() {
     let cached = FallbackHtml::default();
     cached.remember("A", "<b>A</b>");
-    assert_eq!(cached.matching("A").as_deref(), Some("<b>A</b>"));
-    assert_eq!(cached.matching("B"), None);
-    assert_eq!(cached.matching("A"), None);
+    assert_eq!(cached.matching("A", false).as_deref(), Some("<b>A</b>"));
+    assert_eq!(cached.matching("B", false), None);
+    assert_eq!(cached.matching("A", false), None);
+}
+
+/// The same words copied in another program are that program's: the old formatting is not theirs.
+#[test]
+fn text_another_program_copied_since_is_pasted_as_it_is() {
+    let cached = FallbackHtml::default();
+    cached.remember("hello", "<b>hello</b>");
+    assert_eq!(cached.matching("hello", true), None);
+    assert_eq!(cached.matching("hello", false), None, "gone for good");
 }
 
 #[test]
@@ -77,7 +86,7 @@ fn native_html_offer_clears_cached_fallback_before_the_next_plain_text_match() {
     // Model observing a native HTML offer: it must invalidate the fallback, not merely
     // return the newly read HTML while leaving the old fallback available afterward.
     cached.clear();
-    assert_eq!(cached.matching("A"), None);
+    assert_eq!(cached.matching("A", false), None);
 }
 
 #[test]
@@ -85,8 +94,8 @@ fn replacing_cached_fallback_html_replaces_the_old_offer() {
     let cached = FallbackHtml::default();
     cached.remember("A", "<b>A</b>");
     cached.remember("B", "<i>B</i>");
-    assert_eq!(cached.matching("B").as_deref(), Some("<i>B</i>"));
-    assert_eq!(cached.matching("A"), None);
+    assert_eq!(cached.matching("B", false).as_deref(), Some("<i>B</i>"));
+    assert_eq!(cached.matching("A", false), None);
 }
 
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
