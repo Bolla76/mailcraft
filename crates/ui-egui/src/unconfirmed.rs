@@ -49,8 +49,9 @@ fn categories_go_to(a: &Account) -> Option<String> {
 /// contacts.
 fn dav_goes_to(a: &Account) -> [Option<String>; 2] {
     let to = |what: &str, yes: Option<bool>| {
-        // (By the account, as two may sign in to one server alike, the name that signs in, which is the account's address where the server has none of its
-        // own, the pinned certificate and every home.)
+        // (By the account, as two may sign in to one server alike, the name that signs in, which is
+        // the account's address where the server has none of its own, the pinned certificate and
+        // every home.)
         a.dav.as_ref().filter(|_| yes == Some(true)).map(|d| digest(format!("{what}\u{1}{}\u{1}{}", a.id, d.asked_about(&a.email)).as_bytes()))
     };
     let said = a.dav.as_ref().map(|d| (d.send_calendars, d.send_contacts)).unwrap_or_default();
