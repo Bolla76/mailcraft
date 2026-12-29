@@ -7067,7 +7067,9 @@ impl MailApp {
                 self.note_sync_problems(account, std::slice::from_ref(&e), false);
                 self.sign_in_came_to_nothing(account, &e, asked_for);
                 // (What waited for the run that was to follow doesn't ask the provider again at
-                // every look, as after a run that failed.)
+                // every look, as after a run that failed: all of it, whatever a run that never
+                // went had noted.)
+                self.session.driver.round.run_had.remove(&account);
                 self.note_pushed(account);
             }
         }
@@ -7397,6 +7399,7 @@ impl MailApp {
                         self.forget_refused_sign_in(whose, false);
                     }
                     self.sync_sign_in_over();
+                    self.note_pushed(whose);
                     self.session.sync_status = tl!("Send/Receive stopped unexpectedly").to_string();
                     return;
                 }

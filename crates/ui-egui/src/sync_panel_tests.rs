@@ -883,3 +883,32 @@ fn a_message_sent_just_before_a_run_ends_goes_at_the_next_look() {
         assert_eq!(a.syncing(), follows, "{run}");
     }
 }
+
+/// A run that breaks off without its last piece is over as any other (#3543 review): what it was
+/// to take isn't tried again at every look, and what was done during it goes at the next.
+#[test]
+fn a_run_that_breaks_off_isnt_followed_by_one_at_every_look() {
+    let (mut a, ids, pipe) = app();
+    a.session.prefs.sync_minutes = 0;
+    a.session.driver.set_auto_sync(true);
+    a.execute("ui.sync", json!({"account": ids[0]})).unwrap();
+    let piece = mail(&a, ids[0], &[1], false);
+    send(&pipe, piece);
+    a.poll_sync();
+    let inbox = a.session.mailbox.folder_of_kind(ids[0], FolderKind::Inbox).unwrap();
+    let message = a.session.mailbox.messages_in(inbox).next().unwrap().id;
+    a.execute("ui.sync", json!({"account": ids[0]})).unwrap();
+    a.execute("mail.flag", json!({"ids": [message]})).unwrap();
+    for (run, follows) in [("the run it was done during", true), ("the run that was to take it", false)] {
+        *pipe.lock().unwrap() = None;
+        a.poll_sync();
+        assert!(!a.syncing(), "{run}");
+        assert_eq!((a.session.sync_status.as_str(), a.waiting_to_go(ids[0])), ("Send/Receive stopped unexpectedly", 1), "{run}");
+        for _ in 0..2 {
+            a.session.driver.round.push_checked = 0.0;
+            a.auto_sync();
+            a.auto_sync();
+        }
+        assert_eq!(a.syncing(), follows, "{run}");
+    }
+}

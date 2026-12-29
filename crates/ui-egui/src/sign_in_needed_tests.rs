@@ -377,6 +377,10 @@ fn a_renewal_that_fails_with_something_waiting_isnt_tried_at_every_look() {
         }
         a.execute("mail.new", json!({"account": id, "to": "bo@example.org", "subject": "Plan"})).unwrap();
         a.execute("compose.send", json!({})).unwrap();
+        if !during {
+            // (A run that never went, for want of a save, had noted that nothing waited.)
+            a.session.driver.round.run_had.insert(id, Default::default());
+        }
         for _ in 0..5 {
             settle(&mut a);
             a.session.driver.round.push_checked = 0.0;

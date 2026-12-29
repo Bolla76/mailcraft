@@ -390,3 +390,26 @@ fn what_is_done_just_before_a_run_ends_goes_at_the_next_look() {
         }
     }
 }
+
+/// The same for a run whose task ended early (#3543 review).
+#[test]
+fn a_run_that_breaks_off_isnt_followed_by_one_at_every_look() {
+    let (mut app, accounts, jobs) = window(&["ada@example.org"]);
+    let ada = accounts[0];
+    let one = with_mail(&mut app, ada, &jobs);
+    app.session.driver.set_auto_sync(true);
+    app.session.prefs.sync_minutes = 0;
+    app.execute("ui.sync", json!({"account": ada})).unwrap();
+    app.execute("mail.flag", json!({"ids": [one]})).unwrap();
+    for follows in [1, 0] {
+        drop(taken(&jobs));
+        app.poll_sync();
+        assert!(!app.syncing());
+        assert_eq!(app.waiting_to_go(ada), 1);
+        for _ in 0..3 {
+            app.session.driver.round.push_checked = 0.0;
+            app.auto_sync();
+        }
+        assert_eq!(jobs.lock().unwrap().len(), follows);
+    }
+}

@@ -2106,9 +2106,10 @@ pub fn waiting_changes(s: &Session, account: Id) -> HashSet<String> {
             c => format!("{c:?}"),
         }));
         for mut change in super::graph_up::message_changes(s, account, MOST).0 {
-            // (The time a flag is completed is the time of asking: no change of its own.)
+            // (The day a flag starts and the time it is completed are those of asking: no change of
+            // their own.)
             if let mailcraft_model::sync::MessageChange::Update { flag: Some(flag), .. } = &mut change {
-                flag.completed = None;
+                (flag.start, flag.completed) = (None, None);
             }
             out.insert(format!("{change:?}"));
         }

@@ -548,6 +548,7 @@ impl MailApp {
                         self.ews_password_refused(account, used.as_deref());
                     }
                     self.sync_sign_in_over();
+                    self.note_pushed(account);
                     if quiet_look {
                         self.folder_look_quiet_end();
                     } else {

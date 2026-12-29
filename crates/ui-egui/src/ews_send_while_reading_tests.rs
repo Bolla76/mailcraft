@@ -363,3 +363,23 @@ fn what_is_done_during_a_run_the_owner_stops_starts_none_after_it() {
     }
     assert_eq!((jobs.lock().unwrap().len(), app.waiting_to_go(account)), (1, 1));
 }
+
+/// A run whose thread ended early is over as any other (#3543 review): what it was to take isn't
+/// tried again at every look, and what was done during it goes at the next.
+#[test]
+fn a_run_that_breaks_off_isnt_followed_by_one_at_every_look() {
+    let (mut app, account, message, jobs) = window();
+    assert_eq!(app.execute("ui.sync", json!({"account": account})).unwrap()["started"], true);
+    app.execute("mail.markRead", json!({"ids": [message]})).unwrap();
+    for follows in [1, 0] {
+        jobs.lock().unwrap().clear();
+        app.poll_sync();
+        assert!(!app.syncing());
+        assert_eq!(app.waiting_to_go(account), 1);
+        for _ in 0..3 {
+            look(&mut app);
+            app.auto_sync();
+        }
+        assert_eq!(jobs.lock().unwrap().len(), follows);
+    }
+}
