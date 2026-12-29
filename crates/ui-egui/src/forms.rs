@@ -4489,8 +4489,8 @@ mod task {
 
     use super::event::{Left, RecurrenceDialog, Repeat, rule_json};
     use super::kit::{
-        Pass, body, category_chips, changes, date_note, date_ok, date_value, error, footer, multiline, object, row, segmented, shown, stamp,
-        tall_row, time_ok,
+        Pass, body, category_chips, changes, date_note, date_ok, date_typing, date_value, error, footer, multiline, object, row, segmented, shown,
+        stamp, tall_row, time_ok,
     };
     use crate::MailApp;
 
@@ -4681,6 +4681,7 @@ mod task {
             if !self.can_repeat() || self.recurrence.is_some() {
                 return;
             }
+            self.due_changed();
             let due = Date::parse_iso(&self.due);
             let opened_due = self.baseline.get("due").and_then(Value::as_str).and_then(Date::parse_iso);
             // (With another due date the series starts there, so the dialog does too.)
@@ -4861,7 +4862,10 @@ mod task {
                     date_note(ui, &self.due, false);
                     quick_dates(ui, &mut self.due, today);
                 });
-                self.due_changed();
+                // (Not for a day on the way to the one that is typed: the rule would be another.)
+                if !date_typing(ui.ctx(), "due", &self.due) {
+                    self.due_changed();
+                }
                 row(ui, tl!("Start date"), |ui| {
                     pass.date(ui, "start", &mut self.start, false);
                     date_note(ui, &self.start, false);
@@ -4937,6 +4941,7 @@ mod task {
             if !(clicked.ok || (pass.submit && ready && !modal)) {
                 return false;
             }
+            self.due_changed();
             let (command, params) = self.command();
             let done = app.execute(command, params).and_then(|_| match self.completion() {
                 Some((command, params)) => app.execute(command, params),

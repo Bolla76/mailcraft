@@ -101,11 +101,18 @@ fn apply(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError> {
             && given.map(clock) == was.map(clock)
             && days(was.map(|at| at.date), given.map(|at| at.date)) == days(was_due, t.due);
         t.reminder = given.map(|at| s.instant_of(at));
-        if let Some(series) = t.repeat.as_mut().filter(|_| !goes_along) {
-            series.remind_at = None;
+        let skipped = given.and_then(|at| skipped_time(s, at));
+        if let Some(series) = t.repeat.as_mut().filter(|_| skipped.is_some() || !goes_along) {
+            series.remind_at = skipped;
         }
     }
     Ok(())
+}
+
+/// The time of day of `wall`, in minutes, when the clocks skip it on its day: a task that repeats
+/// has its next reminder at it ([`TaskRepeat::remind_at`]).
+fn skipped_time(s: &Session, wall: DateTime) -> Option<u16> {
+    (s.local(s.instant_of(wall)) != wall).then(|| u16::from(wall.hour) * 60 + u16::from(wall.minute))
 }
 
 /// How the to-do repeats, once `v` has been applied to the rest of it.
@@ -124,9 +131,14 @@ fn apply_recurrence(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError
             if going_on.is_some() {
                 t.repeat = going_on;
             } else {
-                let repeat = TaskRepeat::starting(rule, t.due.unwrap_or_else(|| s.today())).ok_or_else(|| bad("`recurrence` gives no day"))?;
+                // (Without a due date it is due today, and moves from there.)
+                let due = *t.due.get_or_insert_with(|| s.today());
+                let repeat = TaskRepeat::starting(rule, due).ok_or_else(|| bad("`recurrence` gives no day"))?;
                 let days = t.move_due(repeat.day);
-                let remind_at = t.repeat.as_ref().and_then(|series| series.remind_at);
+                let remind_at = match &t.repeat {
+                    Some(series) => series.remind_at,
+                    None => p::datetime(v, "reminder")?.and_then(|at| skipped_time(s, at)),
+                };
                 t.repeat = Some(TaskRepeat { remind_at, ..repeat });
                 // (On the same day it stays as it was said.)
                 if days != 0 {
@@ -154,7 +166,7 @@ fn move_reminder(s: &Session, t: &mut Task, days: i64) {
     let at = s.instant_of(wall);
     t.reminder = Some(at);
     if let Some(series) = &mut t.repeat {
-        series.remind_at = (s.local(at) != wall).then(|| u16::from(wall.hour) * 60 + u16::from(wall.minute));
+        series.remind_at = skipped_time(s, wall);
     }
 }
 

@@ -281,6 +281,48 @@ fn a_due_date_typed_before_the_dialog_opens_stays() {
     assert_eq!(f.recurrence_line().as_deref(), Some("Every week on Tuesday, 5 times, from Oct 20, 2026"));
 }
 
+/// A day on the way to the one that is typed (2 October before 28 October) leaves the rule alone:
+/// it follows once the field is left, or the task is saved from it.
+#[test]
+fn a_due_date_half_typed_leaves_the_rule_as_it_was_set() {
+    use crate::people_view::testing::{self, Window};
+    use egui_kittest::kittest::Queryable as _;
+    fn form(h: &mut Window) -> &mut TaskForm {
+        match &mut h.state_mut().dialog {
+            Some(crate::dialogs::Dialog::Form(crate::forms::Form::Task(f))) => f,
+            _ => panic!("no task form"),
+        }
+    }
+    let shown = |day| crate::dates::numeric(Date::new(2026, 10, day).unwrap());
+    let rule = |h: &mut Window| form(h).command().1["recurrence"]["nth"].clone();
+    // (28 October 2026 is the fourth Wednesday and the last: which of the two was said is kept.)
+    for (days, leave, nth) in [(vec![2, 28], true, 4), (vec![2], true, 1), (vec![2, 28], false, 4), (vec![2], false, 1)] {
+        let mut h = testing::window("view.tasks");
+        let _ = h.state_mut().execute("ui.dismissReminder", json!({"all": true}));
+        h.state_mut().execute("ui.dialog", json!({"name": "task", "title": "Typed", "due": "2026-10-28"})).unwrap();
+        h.run_steps(3);
+        form(&mut h).repeat = Repeat { freq: Some(mailcraft_model::Freq::Monthly), nth: Some(4), ..Default::default() };
+        h.run_steps(2);
+        h.get_all_by_value(&shown(28)).next().unwrap().click();
+        h.run_steps(2);
+        for day in &days {
+            h.key_press_modifiers(egui::Modifiers::COMMAND, egui::Key::A);
+            h.event(egui::Event::Text(shown(*day)));
+            h.run_steps(2);
+        }
+        if leave {
+            h.key_press(egui::Key::Tab);
+            h.run_steps(3);
+            assert_eq!(rule(&mut h), json!(nth), "{days:?}");
+        } else {
+            h.key_press(egui::Key::Enter);
+            h.run_steps(3);
+            let made = h.state().session.mailbox.tasks.values().find(|t| t.title == "Typed").expect("Enter saves it");
+            assert_eq!(made.repeat.as_ref().unwrap().rule.nth, Some(nth), "{days:?}");
+        }
+    }
+}
+
 /// The start and the reminder stay as far before the due date, whatever is changed first.
 #[test]
 fn a_moved_due_date_and_then_another_pattern_bring_start_and_reminder_along() {
