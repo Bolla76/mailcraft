@@ -104,3 +104,160 @@ fn a_snoozed_message_says_when_it_returns_and_the_folder_has_a_returns_column() 
     w.run_steps(3);
     assert!(w.state().hit.rect("messageSnoozed", id).is_some());
 }
+
+/// The mail window 800 by 600, the smallest there is, with its first Inbox message selected.
+fn small() -> (Window, Id) {
+    let session = mailcraft_engine::Session::at(mailcraft_engine::sample::mailbox(testing::now(), 0), testing::now(), 0);
+    let mut w = crate::testing::TestWindow::new(800.0, 600.0).frame_time(1.0 / 60.0).open(session, crate::Services::default(), |app| {
+        app.execute("view.mail", json!({})).unwrap();
+    });
+    w.run_steps(5);
+    w.state_mut().execute("ui.dismissReminder", json!({"all": true})).unwrap();
+    let id = w.state_mut().session.rows().first().unwrap().id;
+    w.state_mut().execute("mail.select", json!({"id": id})).unwrap();
+    w.run_steps(3);
+    (w, id)
+}
+
+fn item(w: &Window, name: &str) -> egui::Rect {
+    w.query_all_by_label_contains(name).last().unwrap_or_else(|| panic!("no {name}")).rect()
+}
+
+#[test]
+fn the_mark_says_both_times_of_a_message_that_came_back_early_or_late() {
+    let (mut w, id) = window();
+    let until = testing::now() + 3 * 3600;
+    let due = super::when(w.state(), until);
+    for (came, both) in [(until - 7200, true), (until - 1, true), (until, false), (until + 60, false), (until + super::LATE, true)] {
+        let m = w.state_mut().session.mailbox.message_mut(id).unwrap();
+        (m.read, m.snooze) = (false, Some(Snooze { until, returned: Some(came), ..Default::default() }));
+        let m = w.state().session.mailbox.message(id).unwrap().clone();
+        let back = super::when(w.state(), came);
+        let want = if both { format!("Came back {back}, due {due}") } else { format!("Snoozed until {due}") };
+        assert_eq!(super::mark(w.state(), &m, &[]), Some(want));
+    }
+}
+
+#[test]
+fn the_dialog_refuses_a_time_past_or_too_far_in_words_and_promises_none() {
+    let (mut w, id) = window();
+    w.state_mut().run("ui.dialog", json!({"name": "snooze"})).unwrap();
+    w.run_steps(3);
+    let set = |w: &mut Window, f: &dyn Fn(&mut super::Ask)| {
+        let Some(crate::dialogs::Dialog::Snooze(ask)) = w.state_mut().dialog.as_mut() else { panic!("no dialog") };
+        f(ask);
+        w.run_steps(3);
+    };
+    const PAST: &str = "that time has passed: choose a time in the future";
+    const FAR: &str = "choose a time within five years";
+    for (date, said) in [("2026-10-13", PAST), ("2035-01-05", FAR)] {
+        set(&mut w, &|ask| ask.date = date.into());
+        assert!(w.query_by_label(said).is_some(), "{date}");
+        assert!(w.query_by_label_contains("Returns ").is_none(), "{date}: no time is promised");
+        testing::key(&mut w, Key::Enter);
+        w.run_steps(3);
+        assert_eq!((testing::dialog(&w), snooze_of(&w, id)), (Some("snooze"), None), "{date}");
+        assert!(w.query_by_label(said).is_some(), "{date}");
+    }
+    set(&mut w, &|ask| (ask.from_now, ask.days) = (true, "9999".into()));
+    assert!(w.query_by_label(FAR).is_some());
+    set(&mut w, &|ask| ask.days = "0".into());
+    testing::key(&mut w, Key::Enter);
+    w.run_steps(3);
+    assert!(w.query_by_label("Enter a time from now.").is_some());
+    // Put right, nothing is said, and it is the time the dialog shows.
+    set(&mut w, &|ask| ask.days = "2".into());
+    assert!(w.query_by_label("Enter a time from now.").is_none() && w.query_by_label(FAR).is_none());
+    testing::key(&mut w, Key::Enter);
+    w.run_steps(3);
+    assert_eq!(snooze_of(&w, id).map(|z| z.until), Some(testing::now() + 2 * 86_400));
+}
+
+#[test]
+fn the_menu_says_why_a_message_cant_be_snoozed() {
+    let (mut w, _) = window();
+    let mb = &mut w.state_mut().session.mailbox;
+    let account = mb.accounts[0].id;
+    let drafts = mb.folder_of_kind(account, mailcraft_model::FolderKind::Drafts).unwrap();
+    let draft = mailcraft_model::Message { account, folder: drafts, draft: true, subject: "Plan".into(), ..Default::default() };
+    let draft = mb.add_message(draft).unwrap();
+    w.state_mut().session.mailbox_changed();
+    w.state_mut().run("folder.select", json!({"id": drafts})).unwrap();
+    w.run_steps(3);
+    let row = w.state().hit.rect("message", draft).unwrap().center();
+    testing::click(&mut w, row, PointerButton::Secondary, 1);
+    w.run_steps(2);
+    let at = item(&w, "Snooze").center();
+    testing::click(&mut w, at, PointerButton::Primary, 1);
+    w.run_steps(5);
+    assert!(w.query_by_label("a message being written or waiting to be sent can't be snoozed").is_some());
+    assert!(w.query_by_label_contains("Tomorrow, ").is_none());
+}
+
+#[test]
+fn the_returns_heading_has_no_handle_to_drag() {
+    let (mut w, id) = window();
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 3600})).unwrap();
+    let few = json!([{"column": "from", "width": 120}, {"column": "subject", "width": 200}, {"column": "date", "width": 120}]);
+    w.state_mut().run("view.columns", json!({"enabled": true, "items": few})).unwrap();
+    let folder = snoozed_folder(&w, id);
+    w.state_mut().run("folder.select", json!({"id": folder})).unwrap();
+    w.run_steps(3);
+    assert!(w.state().hit.rect("columnHeader", Column::Returns as u64).is_some());
+    assert!(w.state().hit.rect("columnResize", Column::Returns as u64).is_none());
+    assert!(w.state().hit.rect("columnResize", Column::Date as u64).is_some());
+}
+
+#[test]
+fn a_mark_cut_short_is_whole_under_the_pointer() {
+    let (mut w, id) = small();
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 86_400})).unwrap();
+    w.state_mut().run("mail.unsnooze", json!({"ids": [id]})).unwrap();
+    w.run_steps(3);
+    let m = w.state().session.mailbox.message(id).unwrap().clone();
+    let whole = super::mark(w.state(), &m, &[]).unwrap();
+    assert!(w.query_by_label(&whole).is_none());
+    let at = w.state().hit.rect("messageSnoozed", id).unwrap().center();
+    w.hover_at(at);
+    w.run_steps(60);
+    assert!(w.query_by_label(&whole).is_some(), "{whole}");
+}
+
+#[test]
+fn the_right_click_menu_scrolls_to_its_last_item_in_a_small_window() {
+    let (mut w, id) = small();
+    let row = w.state().hit.rect("message", id).unwrap().center();
+    testing::click(&mut w, row, PointerButton::Secondary, 1);
+    w.run_steps(5);
+    let screen = w.ctx.content_rect();
+    assert!(!screen.contains_rect(item(&w, "Details")), "out of sight to begin with");
+    // By the keyboard: up from the first item is the last, and down from the last the first. (The
+    // pointer is off the menu: resting on it, it would open the submenus that pass under it.)
+    w.event(egui::Event::PointerMoved(egui::pos2(5.0, 5.0)));
+    w.query_all_by_label_contains("Open in a Window").last().unwrap().focus();
+    w.run_steps(5);
+    for (press, name) in [(Key::ArrowUp, "Details"), (Key::ArrowUp, "View Source"), (Key::ArrowDown, "Details"), (Key::ArrowDown, "Open in a Window")]
+    {
+        testing::key(&mut w, press);
+        w.run_steps(30);
+        assert!(w.query_all_by_label_contains(name).last().unwrap().is_focused(), "{name}");
+        assert!(screen.contains_rect(item(&w, name)), "{name}: {:?}", item(&w, name));
+    }
+    // And by the wheel.
+    assert!(!screen.contains_rect(item(&w, "Details")));
+    w.event(egui::Event::PointerMoved(egui::pos2(item(&w, "Details").center().x, 300.0)));
+    w.run_steps(2);
+    for _ in 0..10 {
+        w.event(egui::Event::MouseWheel {
+            unit: egui::MouseWheelUnit::Point,
+            delta: egui::vec2(0.0, -200.0),
+            phase: egui::TouchPhase::Move,
+            modifiers: Default::default(),
+            source: egui::MouseWheelSource::Unknown,
+        });
+        w.run_steps(2);
+    }
+    w.run_steps(10);
+    let menu = (item(&w, "Open in a Window"), item(&w, "Details"));
+    assert!(screen.contains_rect(menu.1), "{menu:?}");
+}

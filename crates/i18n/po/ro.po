@@ -29177,6 +29177,12 @@ msgstr "modificările contactelor de pe un server de contacte nu sunt trimise î
 msgid "choose a time within a year"
 msgstr "alegeți o oră în decurs de un an"
 
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "choose a time within five years"
+msgstr "alegeți o oră în decurs de cinci ani"
+
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
 #, fuzzy
@@ -31124,8 +31130,8 @@ msgstr "seria aceea nu are nicio zi de selectat"
 msgid "that step changes a message that is open for writing: close it first"
 msgstr "acest pas schimbă un mesaj deschis pentru scriere: închideți-l mai întâi"
 
-#. what a command says
-#: crates/engine/src/cmd/send_later.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "that time has passed: choose a time in the future"
 msgstr "acea oră a trecut: alegeți o oră viitoare"

@@ -29037,6 +29037,12 @@ msgstr "このバージョンでは、連絡先サーバー上の連絡先への
 msgid "choose a time within a year"
 msgstr "1 年以内の時刻を選んでください"
 
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "choose a time within five years"
+msgstr "5 年以内の時刻を選んでください"
+
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
 #, fuzzy
@@ -30979,8 +30985,8 @@ msgstr "その定期的なアイテムには、選択できる日がありませ
 msgid "that step changes a message that is open for writing: close it first"
 msgstr "その操作は、作成のために開いているメッセージを変更します。先に閉じてください"
 
-#. what a command says
-#: crates/engine/src/cmd/send_later.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "that time has passed: choose a time in the future"
 msgstr "その時刻は過ぎています。未来の時刻を選んでください"

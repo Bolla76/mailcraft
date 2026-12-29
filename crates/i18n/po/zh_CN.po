@@ -29032,6 +29032,12 @@ msgstr "此版本不发送对联系人服务器上联系人的更改"
 msgid "choose a time within a year"
 msgstr "请选择一年以内的时间"
 
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "choose a time within five years"
+msgstr "请选择五年以内的时间"
+
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
 #, fuzzy
@@ -30974,8 +30980,8 @@ msgstr "该系列没有可选择的日期"
 msgid "that step changes a message that is open for writing: close it first"
 msgstr "此步骤会更改一封打开用于写作的邮件：请先关闭它"
 
-#. what a command says
-#: crates/engine/src/cmd/send_later.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "that time has passed: choose a time in the future"
 msgstr "该时间已过：请选择未来的时间"

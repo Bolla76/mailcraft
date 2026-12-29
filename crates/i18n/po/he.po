@@ -29112,6 +29112,12 @@ msgstr "שינויים באנשי קשר בשרת אנשי קשר אינם נש�
 msgid "choose a time within a year"
 msgstr "יש לבחור מועד בטווח של שנה"
 
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "choose a time within five years"
+msgstr "יש לבחור מועד בטווח של חמש שנים"
+
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
 #, fuzzy
@@ -31057,8 +31063,8 @@ msgstr "לסדרה זו אין יום לבחירה"
 msgid "that step changes a message that is open for writing: close it first"
 msgstr "שלב זה משנה הודעה הפתוחה לכתיבה: יש לסגור אותה תחילה"
 
-#. what a command says
-#: crates/engine/src/cmd/send_later.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "that time has passed: choose a time in the future"
 msgstr "מועד זה כבר חלף: יש לבחור מועד בעתיד"

@@ -7,7 +7,7 @@
 
 use egui::Ui;
 use mailcraft_engine::cmd::snooze::{Choice, choices, time_from_now};
-use mailcraft_model::{Id, Message};
+use mailcraft_model::{Id, MAX_SNOOZE_AHEAD, Message};
 use mailcraft_time::DateTime;
 use serde_json::json;
 
@@ -16,7 +16,7 @@ use crate::forms::kit;
 use crate::theme::Tokens;
 
 /// A message that came back this much after its Return time (MailCraft was closed, say) is marked
-/// with both times.
+/// with both times, as is one that came back before it (a reply arrived, or Return Now).
 const LATE: i64 = 5 * 60;
 
 /// A time as the marks and the menu write it, in the zone the calendar is shown in: `Oct 12 9:00
@@ -54,7 +54,7 @@ pub(crate) fn mark(app: &MailApp, head: &Message, members: &[Id]) -> Option<Stri
     let back = std::iter::once(head).chain(members.iter().filter_map(|id| app.session.mailbox.message(*id))).find(|m| m.came_back());
     if let Some(z) = back.and_then(|m| m.snooze) {
         let came = z.returned.unwrap_or(z.until);
-        return Some(if came.saturating_sub(z.until) >= LATE {
+        return Some(if came < z.until || came.saturating_sub(z.until) >= LATE {
             crate::i18n::fmt(tl!("Came back {back}, due {due}"), &[("back", &when(app, came)), ("due", &when(app, z.until))])
         } else {
             crate::i18n::fmt(tl!("Snoozed until {when}"), &[("when", &when(app, z.until))])
@@ -82,7 +82,7 @@ pub(crate) fn any_waiting(app: &mut MailApp) -> bool {
 
 /// The items of the Snooze menu (ribbon and right-click), acting on the selection.
 pub(crate) fn items(ui: &mut Ui, app: &mut MailApp) {
-    // (A JMAP account's server mail: why, instead.)
+    // (Mail that can't be snoozed: why, instead.)
     if let Some(why) = app.session.registry.get("mail.snooze").and_then(|c| (c.enabled)(&app.session)) {
         ui.label(tl!(why));
         return;
@@ -104,6 +104,11 @@ pub(crate) fn items(ui: &mut Ui, app: &mut MailApp) {
     }
 }
 
+/// The whole mark, for the pointer over one that a narrow row cut short.
+pub(crate) fn whole(ui: &Ui, at: egui::Rect, key: impl egui::AsIdSalt, mark: &str) {
+    crate::widgets::tip(ui.interact(at, ui.scope_id().with(("snooze_mark", key)), egui::Sense::hover()), mark);
+}
+
 /// What the dialog did in a frame.
 pub enum Outcome {
     Open,
@@ -122,7 +127,19 @@ pub struct Ask {
     hours: String,
     minutes: String,
     error: String,
+    /// Whether the time was one when `error` was last looked at: it goes once that changes.
+    said_of: Result<(), No>,
     focus: bool,
+}
+
+/// Why what is typed is no Return time: a field isn't filled in, or the time is none that
+/// `mail.snooze` takes as it is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum No {
+    Typed,
+    Past,
+    /// Past what a snooze takes ([`MAX_SNOOZE_AHEAD`]).
+    Far,
 }
 
 /// A number typed into a days, hours or minutes box: empty is none.
@@ -150,6 +167,7 @@ impl Ask {
             hours: "0".into(),
             minutes: "0".into(),
             error: String::new(),
+            said_of: Err(No::Typed),
             focus: true,
         })
     }
@@ -159,14 +177,34 @@ impl Ask {
         "snooze"
     }
 
-    /// The Return time typed; `None` when it isn't one.
-    fn at(&self, app: &MailApp) -> Option<i64> {
+    /// The Return time typed, or why it isn't one.
+    fn at(&self, app: &MailApp) -> Result<i64, No> {
         if self.from_now {
-            return time_from_now(&app.session, number(&self.days)?, number(&self.hours)?, number(&self.minutes)?);
+            let typed = (number(&self.days), number(&self.hours), number(&self.minutes));
+            let (Some(days), Some(hours), Some(minutes)) = typed else { return Err(No::Typed) };
+            if (days, hours, minutes) == (0, 0, 0) {
+                return Err(No::Typed);
+            }
+            return time_from_now(&app.session, days, hours, minutes).ok_or(No::Far);
         }
-        let date = mailcraft_time::Date::parse_iso(self.date.trim())?;
-        let (hour, minute) = kit::parse_clock(&self.time)?;
-        Some(app.session.instant_of(DateTime::new(date, hour, minute, 0)?))
+        let date = mailcraft_time::Date::parse_iso(self.date.trim()).ok_or(No::Typed)?;
+        let (hour, minute) = kit::parse_clock(&self.time).ok_or(No::Typed)?;
+        let at = app.session.instant_of(DateTime::new(date, hour, minute, 0).ok_or(No::Typed)?);
+        let now = app.session.now();
+        match at {
+            _ if at <= now => Err(No::Past),
+            _ if at > now.saturating_add(MAX_SNOOZE_AHEAD) => Err(No::Far),
+            _ => Ok(at),
+        }
+    }
+
+    fn why(&self, no: No) -> &'static str {
+        match no {
+            No::Typed if self.from_now => tl!("Enter a time from now."),
+            No::Typed => tl!("Enter a date and a time."),
+            No::Past => tl!("that time has passed: choose a time in the future"),
+            No::Far => tl!("choose a time within five years"),
+        }
     }
 
     pub fn ui(&mut self, ui: &mut Ui, app: &mut MailApp, t: &Tokens, enter: bool) -> Outcome {
@@ -193,8 +231,17 @@ impl Ask {
             });
         }
         let at = self.at(app);
-        if let Some(at) = at {
-            ui.label(egui::RichText::new(crate::i18n::fmt(tl!("Returns {when}"), &[("when", &when(app, at))])).color(t.text_dim));
+        // A time that can't be is said at once; a field half typed only when it is sent off.
+        match at {
+            Ok(at) => {
+                ui.label(egui::RichText::new(crate::i18n::fmt(tl!("Returns {when}"), &[("when", &when(app, at))])).color(t.text_dim));
+            }
+            Err(no @ (No::Past | No::Far)) => self.error = self.why(no).to_string(),
+            Err(No::Typed) => {}
+        }
+        let is = at.map(|_| ());
+        if std::mem::replace(&mut self.said_of, is) != is && !matches!(at, Err(No::Past | No::Far)) {
+            self.error.clear();
         }
         if !self.error.is_empty() {
             ui.label(egui::RichText::new(self.error.as_str()).color(t.red));
@@ -206,9 +253,12 @@ impl Ask {
         if !(ok || pass.submit) {
             return Outcome::Open;
         }
-        let Some(at) = at else {
-            self.error = if self.from_now { tl!("Enter a time from now.") } else { tl!("Enter a date and a time.") }.to_string();
-            return Outcome::Open;
+        let at = match at {
+            Ok(at) => at,
+            Err(no) => {
+                self.error = self.why(no).to_string();
+                return Outcome::Open;
+            }
         };
         match app.run("mail.snooze", json!({"ids": self.ids, "until": at})) {
             Ok(_) => Outcome::Close,

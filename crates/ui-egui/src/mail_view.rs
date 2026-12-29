@@ -1949,7 +1949,11 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         // (At most half of the line: the subject keeps the rest.)
         let room = ((subject_end - subject_x) / 2.0).max(0.0);
         let w = paint_clipped(p, pos2(subject_x, line2), room, mark, regular(LIST_TEXT), ink(t.accent_text));
-        app.hit.add("messageSnoozed", row.id, Rect::from_min_max(pos2(subject_x, line2 - 7.0), pos2(subject_x + w, line2 + 7.0)));
+        let at = Rect::from_min_max(pos2(subject_x, line2 - 7.0), pos2(subject_x + w, line2 + 7.0));
+        app.hit.add("messageSnoozed", row.id, at);
+        if p.layout_no_wrap(mark.clone(), regular(LIST_TEXT), t.text).size().x > room {
+            crate::snooze::whole(ui, at, (row.id, row.copy), mark);
+        }
         subject_x += w + 8.0;
     }
     // The words of the search in view, tinted in the subject and the preview (#2086).
@@ -1994,7 +1998,11 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         // ease up after a body arrives it would run past the row's line.
         let clip = Rect::from_min_max(pos2(left, rect.min.y), pos2(preview_end, row_bottom)).intersect(p.clip_rect());
         if *marked {
-            app.hit.add("messageSnoozed", row.id, Rect::from_min_size(pos2(left, rect.min.y + PREVIEW_TOP), galley.size()));
+            let at = Rect::from_min_size(pos2(left, rect.min.y + PREVIEW_TOP), galley.size());
+            app.hit.add("messageSnoozed", row.id, at);
+            if galley.elided {
+                crate::snooze::whole(ui, at, (row.id, row.copy), said);
+            }
         }
         p.with_clip_rect(clip).galley(pos2(left, rect.min.y + PREVIEW_TOP), galley, t.text_dim);
     }
@@ -2020,7 +2028,7 @@ fn clicks(app: &mut MailApp, ui: &Ui, resp: &egui::Response, row: &Row, m: &Mess
     }
     let (read, flagged, pinned) = (m.read, m.flag == FlagStatus::Flagged, m.pinned);
     let sent = app.session.mailbox.folder(m.folder).is_some_and(|f| f.kind == mailcraft_model::FolderKind::Sent);
-    resp.context_menu(|ui| {
+    let items = |ui: &mut Ui| {
         ui.set_min_width(200.0);
         use crate::widgets::mi;
         if m.draft {
@@ -2120,7 +2128,8 @@ fn clicks(app: &mut MailApp, ui: &Ui, resp: &egui::Response, row: &Row, m: &Mess
         mi(ui, app, "Save as PDF…", "file.saveAsPdf", json!({}));
         mi(ui, app, "View Source", "mail.viewSource", json!({}));
         mi(ui, app, "Details", "mail.details", json!({"id": id}));
-    });
+    };
+    resp.context_menu(|ui| crate::widgets::tall_menu(ui, items));
 }
 
 #[cfg(test)]

@@ -24148,6 +24148,11 @@ msgstr ""
 msgid "choose a time within a year"
 msgstr ""
 
+#. interface
+#: crates/ui-egui/src/snooze.rs
+msgid "choose a time within five years"
+msgstr ""
+
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
 msgid "choose the certificate or key to sign with before turning Always on"
@@ -25772,8 +25777,8 @@ msgstr ""
 msgid "that step changes a message that is open for writing: close it first"
 msgstr ""
 
-#. what a command says
-#: crates/engine/src/cmd/send_later.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/snooze.rs
 msgid "that time has passed: choose a time in the future"
 msgstr ""
 

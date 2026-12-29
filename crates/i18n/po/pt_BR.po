@@ -29109,6 +29109,12 @@ msgstr "nesta versão, as alterações em contatos de um servidor de contatos n�
 msgid "choose a time within a year"
 msgstr "escolha um horário dentro de um ano"
 
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "choose a time within five years"
+msgstr "escolha um horário dentro de cinco anos"
+
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
 #, fuzzy
@@ -31054,8 +31060,8 @@ msgstr "essa série não tem dia para selecionar"
 msgid "that step changes a message that is open for writing: close it first"
 msgstr "esse passo altera uma mensagem aberta para escrita: feche-a primeiro"
 
-#. what a command says
-#: crates/engine/src/cmd/send_later.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "that time has passed: choose a time in the future"
 msgstr "esse horário já passou: escolha um horário no futuro"

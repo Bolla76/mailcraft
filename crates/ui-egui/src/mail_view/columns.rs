@@ -93,30 +93,33 @@ pub(super) fn header(app: &mut MailApp, ui: &mut Ui, room: f32, lane: f32) {
     let outgoing = outgoing(app);
     let cells = cells(&shown, rect);
     for &(column, cell) in &cells {
-        // The resize handle gets its own non-overlapping hit area; dragging it never sorts.
-        let handle = Rect::from_min_max(pos2(cell.max.x - 4.0, cell.min.y), pos2(cell.max.x + 4.0, cell.max.y));
-        let resize =
-            ui.interact(handle, ui.scope_id().with(("column_resize", column)), Sense::drag()).on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
-        app.hit.add("columnResize", column as u64, handle);
-        if resize.dragged() {
-            let mut next = config.clone();
-            if let Some(spec) = next.items.iter_mut().find(|c| c.column == column) {
-                // From the width the drag started at, so that a slow drag adds up instead of
-                // rounding back to where it was every frame.
-                let from = resize.id.with("from");
-                if resize.drag_started() {
-                    ui.data_mut(|d| d.insert_temp(from, spec.width));
-                }
-                let start = ui.data(|d| d.get_temp::<u16>(from)).unwrap_or(spec.width);
-                let moved = resize.total_drag_delta().unwrap_or_default().x;
-                // No wider than the list has room for: past that the columns would give way to
-                // rows under the pointer. In whole points, rounded down, so that it still fits.
-                let most = (room - width(&shown, lane) + f32::from(spec.width.clamp(36, 800))).floor().clamp(36.0, 800.0);
-                let width = (f32::from(start) + moved).round().clamp(36.0, most) as u16;
-                // Only when the width changes: a held, still pointer changes nothing.
-                if width != spec.width {
-                    spec.width = width;
-                    let _ = app.run("view.columns", json!(next));
+        // (Not for Returns, whose width isn't one of the saved ones.)
+        if column != Column::Returns {
+            // The resize handle gets its own non-overlapping hit area; dragging it never sorts.
+            let handle = Rect::from_min_max(pos2(cell.max.x - 4.0, cell.min.y), pos2(cell.max.x + 4.0, cell.max.y));
+            let resize =
+                ui.interact(handle, ui.scope_id().with(("column_resize", column)), Sense::drag()).on_hover_cursor(egui::CursorIcon::ResizeHorizontal);
+            app.hit.add("columnResize", column as u64, handle);
+            if resize.dragged() {
+                let mut next = config.clone();
+                if let Some(spec) = next.items.iter_mut().find(|c| c.column == column) {
+                    // From the width the drag started at, so that a slow drag adds up instead of
+                    // rounding back to where it was every frame.
+                    let from = resize.id.with("from");
+                    if resize.drag_started() {
+                        ui.data_mut(|d| d.insert_temp(from, spec.width));
+                    }
+                    let start = ui.data(|d| d.get_temp::<u16>(from)).unwrap_or(spec.width);
+                    let moved = resize.total_drag_delta().unwrap_or_default().x;
+                    // No wider than the list has room for: past that the columns would give way to
+                    // rows under the pointer. In whole points, rounded down, so that it still fits.
+                    let most = (room - width(&shown, lane) + f32::from(spec.width.clamp(36, 800))).floor().clamp(36.0, 800.0);
+                    let width = (f32::from(start) + moved).round().clamp(36.0, most) as u16;
+                    // Only when the width changes: a held, still pointer changes nothing.
+                    if width != spec.width {
+                        spec.width = width;
+                        let _ = app.run("view.columns", json!(next));
+                    }
                 }
             }
         }
@@ -305,6 +308,12 @@ pub(super) fn paint(
             &marks,
             t.find_highlight,
         );
+        if column == Column::Subject
+            && let Some(mark) = snoozed
+            && left + ui.painter().layout_no_wrap(format!("[{mark}]"), font.clone(), ink).size().x > cell.max.x - 7.0
+        {
+            crate::snooze::whole(ui, cell, (m.id, under), mark);
+        }
         // Cell bounds for deterministic UI tests; row interactions retain (id, copy).
         if !server {
             app.hit.add("messageColumn", (m.id.saturating_mul(16)).saturating_add(column as u64), cell);

@@ -29072,6 +29072,12 @@ msgstr "a névjegykiszolgálón lévő névjegyek módosításait ez a verzió n
 msgid "choose a time within a year"
 msgstr "válasszon egy évnyi időn belüli időpontot"
 
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "choose a time within five years"
+msgstr "válasszon egy öt éven belüli időpontot"
+
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
 #, fuzzy
@@ -31017,8 +31023,8 @@ msgstr "annak a sorozatnak nincs kijelölhető napja"
 msgid "that step changes a message that is open for writing: close it first"
 msgstr "ez a lépés egy írásra megnyitott üzenetet módosít: előbb zárja be"
 
-#. what a command says
-#: crates/engine/src/cmd/send_later.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "that time has passed: choose a time in the future"
 msgstr "ez az időpont elmúlt: válasszon jövőbeli időpontot"

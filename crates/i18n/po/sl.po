@@ -29253,6 +29253,12 @@ msgstr "spremembe stikov na strežniku stikov se v tej različici ne pošiljajo"
 msgid "choose a time within a year"
 msgstr "izberite čas v enem letu"
 
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "choose a time within five years"
+msgstr "izberite čas v petih letih"
+
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
 #, fuzzy
@@ -31204,8 +31210,8 @@ msgstr "ta serija nima dneva za izbiro"
 msgid "that step changes a message that is open for writing: close it first"
 msgstr "ta korak spremeni sporočilo, ki je odprto za pisanje: najprej ga zaprite"
 
-#. what a command says
-#: crates/engine/src/cmd/send_later.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "that time has passed: choose a time in the future"
 msgstr "ta čas je minil: izberite čas v prihodnosti"

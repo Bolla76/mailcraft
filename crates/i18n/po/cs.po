@@ -29181,6 +29181,12 @@ msgstr "změny kontaktů na serveru kontaktů se v této verzi neodesílají"
 msgid "choose a time within a year"
 msgstr "zvolte čas do jednoho roku"
 
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "choose a time within five years"
+msgstr "zvolte čas do pěti let"
+
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
 #, fuzzy
@@ -31129,8 +31135,8 @@ msgstr "tato řada nemá žádný den k výběru"
 msgid "that step changes a message that is open for writing: close it first"
 msgstr "ten krok mění zprávu, která je otevřená k psaní: nejprve ji zavřete"
 
-#. what a command says
-#: crates/engine/src/cmd/send_later.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "that time has passed: choose a time in the future"
 msgstr "ten čas už uplynul: zvolte čas v budoucnosti"

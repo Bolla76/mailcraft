@@ -29114,6 +29114,12 @@ msgstr "kişi sunucusundaki kişilerde yapılan değişiklikler bu sürümde gö
 msgid "choose a time within a year"
 msgstr "bir yıl içinde bir zaman seçin"
 
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "choose a time within five years"
+msgstr "beş yıl içinde bir zaman seçin"
+
 #. what a command says
 #: crates/engine/src/cmd/signing.rs
 #, fuzzy
@@ -31059,8 +31065,8 @@ msgstr "bu serinin seçilecek bir günü yok"
 msgid "that step changes a message that is open for writing: close it first"
 msgstr "bu adım yazılmak üzere açık olan bir iletiyi değiştirir: önce iletiyi kapatın"
 
-#. what a command says
-#: crates/engine/src/cmd/send_later.rs
+#. interface, what a command says
+#: crates/engine/src/cmd/send_later.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "that time has passed: choose a time in the future"
 msgstr "bu zaman geçti: gelecekte bir zaman seçin"
