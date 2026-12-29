@@ -156,7 +156,7 @@ fn nothing_goes_up_without_the_accounts_own_yes_and_what_waits_stays() {
     let mut d = desk("unticked");
     let before = d.server.writes();
     d.edit("Mine");
-    d.s.run("account.davSend", &json!({"id": d.id, "calendars": false})).unwrap();
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut d.s, d.id, Some(false), None).unwrap();
     d.sync();
     assert_eq!((d.server.writes(), d.named("Mine").len()), (before, 1));
     assert_eq!(mailcraft_engine::cmd::dav_sync::waiting(&d.s, d.id, None), (1, 0));
@@ -164,7 +164,7 @@ fn nothing_goes_up_without_the_accounts_own_yes_and_what_waits_stays() {
     let why = d.s.run("calendar.edit", &json!({"id": mine, "title": "Again"})).unwrap_err().to_string();
     assert!(why.contains("File › Info"), "{why}");
     // Read only, whatever the account says; and off.
-    d.s.run("account.davSend", &json!({"id": d.id, "calendars": true})).unwrap();
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut d.s, d.id, Some(true), None).unwrap();
     for said in ["read", "0"] {
         d.s.switch_dav(Some(said));
         assert!(!d.s.sends_calendar_changes(d.id));

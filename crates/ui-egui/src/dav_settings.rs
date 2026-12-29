@@ -847,8 +847,9 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
     let open = window(ctx, tl!("Calendars and Contacts"), 480.0, |ui| {
         // The fields scroll, so that the questions and the buttons under them are in sight in the
         // smallest window; and what the keyboard comes to is brought into view.
-        let room = ui.ctx().content_rect().height() - AROUND - d.below;
-        egui::ScrollArea::vertical().id_salt("dav_fields").max_height(room.max(LEAST_FIELDS)).auto_shrink([false, true]).show(ui, |ui| {
+        // (All of that room when they need it: the window by itself would stay as low as it first was.)
+        let room = (ui.ctx().content_rect().height() - AROUND - d.below).max(LEAST_FIELDS);
+        egui::ScrollArea::vertical().id_salt("dav_fields").min_scrolled_height(room).max_height(room).auto_shrink([false, true]).show(ui, |ui| {
             ui.label(crate::i18n::fmt(tl!("Where the calendars and contacts of {account} are kept"), &[("account", &who)]));
             hint(ui, t, preview(app.session.dav_may_send()));
             let elsewhere = own_calendars_elsewhere(&account);
@@ -1011,7 +1012,6 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
             if !unread {
                 hint(ui, t, tl!("Saving sends nothing itself. MailCraft then reads the servers on its own."));
             }
-            hint(ui, t, tl!("Giving an account other servers can't be undone, and nor can anything done before it."));
             let focused = ui.memory(|m| m.focused());
             if focused != d.focused {
                 d.focused = focused;
@@ -1044,6 +1044,7 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
                 }
             });
         }
+        hint(ui, t, tl!("Giving an account other servers can't be undone, and nor can anything done before it."));
         let ready = !(d.calendars.trim().is_empty() && d.contacts.trim().is_empty());
         let (ok, cancel) = buttons(ui, tl!("Save"), ready);
         submit = ok || (enter && ready);

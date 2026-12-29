@@ -33,8 +33,8 @@ fn window(emails: &[&str]) -> (Window, Vec<Id>) {
         let id = app.execute("account.add", json!({"email": email, "incoming": {"host": "imap.example.org"}})).unwrap()["id"].as_u64().unwrap();
         app.execute("account.davSet", json!({"id": id, "calendarHomes": [CAL], "contactHomes": [CARD]})).unwrap();
         let dav = app.session.mailbox.account_mut(id).unwrap().dav.as_mut().unwrap();
-        dav.collections.push(DavCollectionState { href: format!("{CAL}work/"), ..Default::default() });
-        dav.collections.push(DavCollectionState { href: format!("{CARD}book/"), contacts: true, ..Default::default() });
+        dav.collections.push(DavCollectionState { href: format!("{CAL}work/"), read_only: false, ..Default::default() });
+        dav.collections.push(DavCollectionState { href: format!("{CARD}book/"), contacts: true, read_only: false, ..Default::default() });
         ids.push(id);
     }
     app.session.mailbox_changed();
@@ -128,7 +128,7 @@ fn an_answer_about_another_server_or_sign_in_is_none() {
         // Asked again, about what is there now. (A server just named is read first.)
         w.state_mut().set_dialog(None);
         let dav = w.state_mut().session.mailbox.account_mut(ids[0]).unwrap().dav.as_mut().unwrap();
-        dav.collections = vec![DavCollectionState { href: format!("{CAL}work/"), ..Default::default() }];
+        dav.collections = vec![DavCollectionState { href: format!("{CAL}work/"), read_only: false, ..Default::default() }];
         w.state_mut().session.mailbox_changed();
         w.run_steps(4);
         assert!(asked(&w).is_some(), "{command}");
@@ -197,6 +197,9 @@ fn the_settings_fit_the_smallest_window_and_the_keyboard_reaches_all_of_it() {
     w.run_steps(4);
     let Some(Dialog::DavSettings(d)) = w.state_mut().dialog.as_mut() else { panic!("not open") };
     d.separate = true;
+    d.contacts = "https://dav.example.org/card/".into();
+    *d.password.text_mut() = "invented".into();
+    d.password_typed();
     d.waits = Some(12);
     d.error = tl!("MailCraft is still removing the old password for this server. Try Save again in a moment.").to_string();
     w.run_steps(8);

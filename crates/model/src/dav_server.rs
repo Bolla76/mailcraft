@@ -368,6 +368,13 @@ impl DavServer {
         homes(self) != homes(other) || !self.signs_in_as(other)
     }
 
+    /// Whether what the owner said of this server goes for `other` too: it is signed in to in the same
+    /// way, and none of its homes is at a place this one has none.
+    pub fn answers_for(&self, other: &DavServer) -> bool {
+        let had = self.home_origins();
+        self.signs_in_as(other) && other.home_origins().iter().all(|origin| had.contains(origin))
+    }
+
     /// The name that signs in to this server, for the account at `email`.
     fn user(&self, email: &str) -> String {
         if self.username.trim().is_empty() { email.trim().to_lowercase() } else { self.username.trim().to_string() }

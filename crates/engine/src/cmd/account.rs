@@ -1393,7 +1393,7 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
     let unsent = super::dav_contacts::unsent(&s.mailbox, id, &books_dropped);
     // The owner's yes to changing what is on its calendar and contacts servers was for the name it
     // signed in with: another is asked about (#209).
-    let elsewhere = a.dav.as_ref().zip(before.dav.as_ref()).is_some_and(|(now, was)| was.is_another_place(&before.email, now, &a.email));
+    let elsewhere = a.dav.as_ref().zip(before.dav.as_ref()).is_some_and(|(now, was)| was.is_another_place(&was_address, now, &a.email));
     if let Some(dav) = a.dav.as_mut().filter(|_| elsewhere) {
         (dav.send_calendars, dav.send_contacts) = (None, None);
     }

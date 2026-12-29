@@ -2027,6 +2027,10 @@ fn what_was_settled_with_the_server_is_not_undone_here_alone() {
         s.run("calendar.edit", &json!({"id": e, "title": "Meins"})).unwrap();
         assert_eq!(updates(&mut s, id).len(), 1);
         update_answer(&mut s, id, outcome);
+        if outcome == DavPutOver::Conflict {
+            // (What the server has says whether it is the change itself.)
+            apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"9\"", &self::event("a", 22, "Am Telefon"))], true, true, "t2")]);
+        }
         assert!(!s.can_undo() && !s.can_redo(), "{outcome:?}");
         let _ = std::fs::remove_dir_all(dir);
     }
@@ -3525,7 +3529,7 @@ fn what_waited_for_a_server_that_is_put_away_is_named_and_goes_nowhere() {
         params["id"] = json!(id);
         params["discard"] = json!(true);
         let said = s.run(command, &params).unwrap();
-        assert_eq!(said["lost"], json!(["Meins", "Weg"]), "{command}");
+        assert_eq!((&said["lost"], &said["notDeleted"]), (&json!(["Meins"]), &json!(["Weg"])), "{command}");
         assert_eq!(s.mailbox.event_changes.iter().map(|c| c.account).collect::<Vec<_>>(), [77], "{command}");
         // Nothing waited: nothing is said.
         assert_eq!(s.run(command, &params).unwrap()["lost"], json!([]), "{command}");

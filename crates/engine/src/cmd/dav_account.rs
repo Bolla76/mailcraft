@@ -143,8 +143,7 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     }
     // What the owner said of sending changes was for the servers there were: one in their place, or
     // one more beside them, gets nothing until the owner says so ([`answer_sending`]).
-    let had = before.as_ref().map(DavServer::home_origins).unwrap_or_default();
-    if changed || server.home_origins().iter().any(|o| !had.contains(o)) {
+    if !before.as_ref().is_some_and(|was| was.answers_for(&server)) {
         (server.send_calendars, server.send_contacts) = (None, None);
     }
     server.no_answer_without_a_home();

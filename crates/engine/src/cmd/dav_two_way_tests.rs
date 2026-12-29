@@ -55,7 +55,7 @@ fn no_command_turns_sending_on() {
     assert_eq!(said(&s, id), (Some(true), None), "it has no contacts server to say yes to");
     assert!(s.sends_calendar_changes(id) && !s.sends_contact_changes(id));
     // As an earlier version's file has it, or one with something else there.
-    for file in [json!({"calendar_homes": [HOME]}), json!({"calendar_homes": [HOME], "send_calendars": "yes", "send_contacts": 1})] {
+    for file in [json!({"calendarHomes": [HOME]}), json!({"calendarHomes": [HOME], "sendCalendars": "yes", "sendContacts": 1})] {
         let d: mailcraft_model::DavServer = serde_json::from_value(file).unwrap();
         assert_eq!(d.sending_unasked(), (true, false));
     }

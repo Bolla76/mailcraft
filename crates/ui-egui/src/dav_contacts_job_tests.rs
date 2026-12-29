@@ -511,6 +511,7 @@ fn a_changed_contact_goes_up_between_what_still_arrives() {
     let second =
         a.execute("account.add", json!({"email": "bo@example.org", "incoming": {"host": "imap.example.org"}})).unwrap()["id"].as_u64().unwrap();
     a.execute("account.davSet", json!({"id": second, "contactHomes": [format!("{CONTACTS}/bo/")]})).unwrap();
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, second, None, Some(true)).unwrap();
     a.passwords.insert(second, "mail".into());
     let asked: Arc<Mutex<Vec<(Id, bool)>>> = Arc::default();
     let seen = asked.clone();

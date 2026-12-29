@@ -594,24 +594,19 @@ pub(crate) fn untagged(s: &Session, e: &Event) -> bool {
     if key.is_empty() { read_without() || came_without() } else { !strong_entity_tag(key) }
 }
 
-/// The most times a change the server says no longer fits what it has is asked about by a read
-/// ([`ask_the_read`]), when it isn't known to have gone before: a server that refuses its own
-/// version over and over isn't asked for good.
-const MOST_ASKED: u32 = 3;
-
 /// The server has another version than the one the waiting change (or deletion) at `at` was made
 /// on, and that may be the change itself: it went before, and no answer came. (Of a change that
 /// isn't known here either: the program may have stopped after the server took it and before that
 /// it went was saved.) It waits, without an ETag, for its collection to be read whole, which shows
-/// what the server has. Not (`false`) for a deletion that went for the first time.
+/// what the server has. Not (`false`) for a deletion that went for the first time, nor for a change
+/// a server failed before or that was asked about already: one that refuses its own version over and
+/// over isn't asked for good.
 fn ask_the_read(s: &mut Session, at: usize, took: &mut Took) -> bool {
     let Some(c) = s.mailbox.event_changes.get_mut(at) else { return false };
-    if !s.dav_again.contains(&c.event) {
-        if c.kind != EventChangeKind::Update || c.failures >= MOST_ASKED {
-            return false;
-        }
-        c.failures = c.failures.saturating_add(1);
+    if !s.dav_again.contains(&c.event) && (c.kind != EventChangeKind::Update || c.failures > 0) {
+        return false;
     }
+    c.failures = c.failures.max(1);
     let Some(base) = c.base.as_deref_mut() else { return false };
     base.origin.change_key.clear();
     let (id, remote) = (c.event, c.remote.clone());
@@ -1125,7 +1120,7 @@ pub(super) fn forget_account(s: &mut Session, account: Id, collections: &[String
     if some_stay {
         s.let_dav_go(LetGo::Events(account));
     }
-    if !followed.is_empty() || books || !lost.is_empty() {
+    if !followed.is_empty() || books || !(lost.kept.is_empty() && lost.dropped.is_empty()) {
         s.dirty = true;
         s.mailbox_changed();
     }
@@ -2475,7 +2470,7 @@ pub(crate) fn text_size(e: &Event) -> usize {
 /// The kept documents, where there is a place to keep them.
 #[cfg(not(target_arch = "wasm32"))]
 pub(super) mod raw {
-    pub(super) use crate::dav_raw::{Store, name_of, sweep};
+    pub(super) use crate::dav_raw::{Store, has_untagged, name_of, sweep};
     pub(in crate::cmd) use crate::dav_raw::{has, read};
 }
 
@@ -2496,6 +2491,9 @@ pub(super) mod raw {
         pub(super) fn keep(&mut self, _: &str, _: &str, _: &str, _: i64, _: &dyn Fn() -> HashMap<String, i64>) -> bool {
             false
         }
+    }
+    pub(super) fn has_untagged(_: &Path, _: mailcraft_model::Id, _: &str) -> bool {
+        false
     }
     pub(super) fn sweep(_: &Path, _: u64, _: &HashSet<String>) {}
     pub(in crate::cmd) fn read(_: &Path, _: mailcraft_model::Id, _: &str, _: &str) -> Option<String> {

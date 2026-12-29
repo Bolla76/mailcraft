@@ -1177,6 +1177,13 @@ fn whatever_is_lost_nothing_of_the_owners_is_and_both_sides_end_the_same() {
                 let Some(now) = d.s.mailbox.contact(*id) else {
                     let wanted = note
                         .is_some_and(|n| !n.fields.is_empty() || n.kind == ContactChangeKind::Create || n.unsure.as_ref().is_some_and(|u| u.deleted));
+                    // (Deleted there after it was changed here: it is said, and kept on this computer.)
+                    let copy = |c: &std::sync::Arc<mailcraft_model::Contact>| {
+                        c.folder == 0 && (c.name(), &c.title, &c.nickname) == (was.name(), &was.title, &was.nickname)
+                    };
+                    if said && d.server.removed.contains(&was.origin.id) && d.s.mailbox.contacts.values().any(copy) {
+                        continue;
+                    }
                     assert!(!wanted && was.folder != 0 && d.server.removed.contains(&was.origin.id), "{at}: {} went: {note:?}", was.name());
                     continue;
                 };
@@ -1523,7 +1530,8 @@ fn changes_that_waited_for_a_server_no_longer_used_are_told_of() {
     }
 }
 
-/// A new home beside the one in use ends nothing: what waits still goes up.
+/// A new home beside the one in use ends nothing: what waits still goes up, once the owner said yes to
+/// that one too.
 #[test]
 fn a_change_of_another_home_leaves_what_waits() {
     let mut d = desk("beside");
@@ -1532,6 +1540,8 @@ fn a_change_of_another_home_leaves_what_waits() {
     assert_eq!(d.s.run("account.davSet", &homes).unwrap()["messages"], json!([]));
     d.note();
     d.read();
+    assert!(d.send(Wire::Fine).is_empty(), "the yes wasn't for the new one");
+    crate::cmd::dav_account::answer_sending(&mut d.s, d.id, Some(true), Some(true)).unwrap();
     assert_eq!(d.send(Wire::Fine), [DavWriteKind::Change]);
     assert!(d.server.one().contains("TITLE:Analyst") && d.server.one().contains(ODD));
 }
@@ -2113,7 +2123,7 @@ fn a_move_whose_card_went_stays_on_this_computer_after_a_restart_too() {
 }
 
 /// A server put away with both a contact's and an appointment's change still waiting tells of both:
-/// the contacts in `messages`, the events by name in `lost`.
+/// the contacts in `messages`, the events by name, a deleted one in `notDeleted`.
 #[test]
 fn a_server_put_away_tells_of_contacts_and_events_that_waited() {
     let mut d = desk("put-away-both");
@@ -2131,6 +2141,6 @@ fn a_server_put_away_tells_of_contacts_and_events_that_waited() {
         ..Default::default()
     });
     let answer = d.s.run("account.davOff", &json!({"id": d.id, "discard": true})).unwrap();
-    assert_eq!(answer["lost"], json!(["Termin"]));
+    assert_eq!((&answer["lost"], &answer["notDeleted"]), (&json!([]), &json!(["Termin"])));
     assert_eq!(answer["messages"].as_array().map(Vec::len), Some(1), "{answer}");
 }
