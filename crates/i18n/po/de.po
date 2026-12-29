@@ -5617,7 +5617,7 @@ msgid "Delayed until {when}"
 msgstr "Verzögert bis {when}"
 
 #. android, command label, interface, name, ribbon, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeButtons.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeButtons.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
 msgid "Delete"
 msgstr "Löschen"
 
@@ -6047,7 +6047,7 @@ msgid "Don't Delete"
 msgstr "Nicht löschen"
 
 #. interface
-#: crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/dialogs.rs
+#: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "Don't Save"
 msgstr "Nicht speichern"
@@ -6383,7 +6383,7 @@ msgid "Downloading {done} of {all} · {large} large messages download when opene
 msgstr "{done} von {all} werden heruntergeladen · {large} große Nachrichten werden beim Öffnen heruntergeladen"
 
 #. interface, ribbon
-#: crates/ui-egui/src/compose.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Draft"
 msgstr "Entwurf"
@@ -7926,7 +7926,7 @@ msgid "From {sender}"
 msgstr "Von {sender}"
 
 #. interface, what a command says
-#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/reading.rs
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/printing.rs
 #, fuzzy
 msgid "From:"
 msgstr "Von:"
@@ -13455,7 +13455,7 @@ msgid "Not Junk"
 msgstr "Keine Junk-E-Mail"
 
 #. interface
-#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/server_sync.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/server_sync.rs
 #, fuzzy
 msgid "Not Now"
 msgstr "Jetzt nicht"
@@ -15321,7 +15321,7 @@ msgid "Pick the last day"
 msgstr "Wählen Sie den letzten Tag aus"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/reading/layout.rs
+#: crates/ui-egui/src/reading/layout.rs
 msgid "Picture"
 msgstr "Bild"
 
@@ -19796,6 +19796,12 @@ msgid "Something did not go through, or did not arrive as it was sent. The steps
 msgstr "Etwas ist nicht durchgegangen oder nicht so angekommen, wie es gesendet wurde. Die Schritte unten zeigen, was."
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "Something was shared, but the message you are writing couldn't be saved first: {why}"
+msgstr "Es wurde etwas geteilt, aber die gerade verfasste Nachricht konnte zuvor nicht gespeichert werden: {why}"
+
+#. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Something you deleted here wasn't deleted on the previous calendar server, and is still there: {titles}."
@@ -21032,7 +21038,7 @@ msgid "The browser keeps no mailbox file to encrypt"
 msgstr "Im Browser gibt es keine Postfachdatei, die verschlüsselt werden könnte"
 
 #. interface
-#: crates/ui-egui/src/opened_message.rs
+#: crates/ui-egui/src/opened_message.rs crates/ui-egui/src/shared_in.rs
 msgid "The browser opens no files from the system"
 msgstr "Der Browser öffnet keine Dateien vom System"
 
@@ -22182,6 +22188,12 @@ msgstr "Die Nachricht, die Sie schreiben, enthält nicht gespeicherte Änderunge
 #: crates/ui-egui/src/files.rs
 msgid "The message you were writing was saved to Drafts; a link opened a new one"
 msgstr "Die Nachricht, die Sie verfasst haben, wurde in den Entwürfen gespeichert. Der Link hat eine neue Nachricht geöffnet"
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "The message you were writing was saved to Drafts; what was shared is in a new one"
+msgstr "Die Nachricht, die Sie verfasst haben, wurde in den Entwürfen gespeichert. Das Geteilte steht in einer neuen Nachricht"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -26224,6 +26236,12 @@ msgid "What was remembered may still be in the system's credential store, in ent
 msgstr "Was gespeichert wurde, ist möglicherweise noch im Anmeldeinformationsspeicher des Systems, in Einträgen mit dem Namen MailCraft."
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "What was shared couldn't be opened: {why}"
+msgstr "Das Geteilte konnte nicht geöffnet werden: {why}"
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "What was waiting for the form to be closed was called off: another download took its place."
@@ -27222,7 +27240,7 @@ msgid "[Draft]"
 msgstr "[Entwurf]"
 
 #. interface
-#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "`account` is required"
 msgstr "`account` ist erforderlich"
@@ -27426,6 +27444,12 @@ msgstr "ein Favorit kann nicht vor sich selbst gesetzt werden"
 #, fuzzy
 msgid "a file is being imported into this mailbox: wait for it to finish, then save to another place"
 msgstr "in dieses Postfach wird gerade eine Datei importiert: Warten Sie, bis das fertig ist, und speichern Sie dann an einem anderen Ort"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "a file is larger than {mb} MB"
+msgstr "eine Datei ist größer als {mb} MB"
 
 #. what a command says
 #: crates/model/src/mailbox.rs
@@ -28496,6 +28520,12 @@ msgstr "es ist ein Bildtyp, der hier nicht angezeigt werden kann"
 msgid "it is a kind of picture that can't be shown here (AVIF or HEIC)"
 msgstr "es ist ein Bildtyp, der hier nicht angezeigt werden kann (AVIF oder HEIC)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it is damaged"
+msgstr "es ist beschädigt"
+
 #. interface
 #: crates/ui-egui/src/reading/images.rs
 #, fuzzy
@@ -28512,6 +28542,12 @@ msgstr "es ist zu groß für die Anzeige"
 #: crates/mobile/src/error.rs
 msgid "it is too long for the platform"
 msgstr "es ist zu lang für die Plattform"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it isn't something this version of MailCraft can take"
+msgstr "diese Version von MailCraft kann es nicht übernehmen"
 
 #. name
 #: crates/engine/src/cmd/rules.rs
@@ -28691,6 +28727,12 @@ msgstr "mehr Flags, als eine Auflistung speichern kann"
 #: crates/engine/src/import_pst.rs
 msgid "more than {max} folders"
 msgstr "mehr als {max} Ordner"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "more than {n} files were shared at once"
+msgstr "es wurden mehr als {n} Dateien auf einmal geteilt"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -30222,6 +30264,12 @@ msgstr "die Datei ist leer"
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "die Datei ist größer als eine Datei mit öffentlichen Schlüsseln sein darf (1 MB)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "the files are larger than {mb} MB together"
+msgstr "die Dateien sind zusammen größer als {mb} MB"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -31446,6 +31494,12 @@ msgstr "es gibt keinen freien Namen für die Kopie des Postfachs daneben"
 #, fuzzy
 msgid "there is no search"
 msgstr "es gibt keine Suche"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "there is nothing in it"
+msgstr "es ist leer"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -32760,6 +32814,12 @@ msgstr "{name} ist kein Exchange-Server-Konto"
 #: crates/engine/src/cmd/graph_mail.rs
 msgid "{name} isn't an address a shared mailbox can be opened at"
 msgstr "{name} ist keine Adresse, unter der ein freigegebenes Postfach geöffnet werden kann"
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{name} isn't attached: {why}"
+msgstr "{name} ist nicht angefügt: {why}"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -34098,6 +34158,14 @@ msgstr[0] "{n} Element darin passte nicht zum Rest und wurde korrigiert."
 msgstr[1] "{n} Elemente darin passten nicht zum Rest und wurden korrigiert."
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{n} thing you shared can't be attached"
+msgid_plural "{n} things you shared can't be attached"
+msgstr[0] "{n} geteiltes Element kann nicht angefügt werden"
+msgstr[1] "{n} geteilte Elemente können nicht angefügt werden"
+
+#. interface
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/gmail_tabs.rs crates/ui-egui/src/nav.rs
 #, fuzzy
 msgid "{n} unread"
@@ -34599,4 +34667,3 @@ msgstr "−Zeilen"
 #, fuzzy
 #~ msgid "details is true or false"
 #~ msgstr "details ist true oder false"
-

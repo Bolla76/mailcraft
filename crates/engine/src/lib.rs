@@ -91,6 +91,9 @@ mod saved_search_unread_tests;
 pub mod send_warnings;
 pub mod sender_warnings;
 mod session;
+pub mod shared;
+#[cfg(test)]
+mod shared_tests;
 #[cfg(test)]
 mod signed_as_shown_tests;
 #[cfg(test)]
