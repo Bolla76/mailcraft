@@ -1084,8 +1084,7 @@ fn details(app: &MailApp, ui: &mut Ui, t: &Tokens, info: &Info, when: Option<&Wh
     let taking: Vec<&Slot> = info.conflicts.iter().filter(|slot| slot.show_as != ShowAs::Free).collect();
     let beside: Vec<&Slot> = info.adjacent.iter().filter(|slot| slot.show_as != ShowAs::Free).collect();
     ui.add_space(2.0);
-    // (The last time left, said above by name, isn't counted as well.)
-    let series = info.series.filter(|series| series.taken > 0 && (series.times > 1 || taking.is_empty()));
+    let series = info.series.filter(|series| series.taken > 0);
     if taking.is_empty() && beside.is_empty() && series.is_none() {
         row(ui, t, tl!("Calendar"), tl!("Nothing else is on your calendar at that time."), 1, width);
     }

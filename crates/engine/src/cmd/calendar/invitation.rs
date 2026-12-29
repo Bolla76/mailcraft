@@ -874,7 +874,8 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
         event.exceptions.extend(kept.iter().flat_map(|kept| kept.exceptions.iter().copied()));
         let own_day = |other: &Event| {
             let of_uid = |uid: &str| !event.uid.is_empty() && uid.trim().eq_ignore_ascii_case(&event.uid);
-            other.uid.rsplit_once('#').is_some_and(|(uid, _)| of_uid(uid))
+            // (Any other `#` is the `UID`'s own: `uid-1#dentist` is another meeting.)
+            other.uid.rsplit_once('#').is_some_and(|(uid, written)| of_uid(uid) && instance_day(written, &remote::offset_of(s)).is_some())
                 || kept.is_some_and(|kept| {
                     !kept.origin.id.is_empty() && kept.origin.account == other.origin.account && kept.origin.id == other.origin.series
                 })
@@ -1501,6 +1502,10 @@ mod dav_tests;
 mod jmap_tests;
 
 #[cfg(test)]
+#[path = "invitation_series_tests.rs"]
+mod series_tests;
+
+#[cfg(test)]
 mod tests {
     use mailcraft_model::remote::{EventChangeKind, EventsDownload, RemoteEvent, RemoteEventKind};
     use mailcraft_model::{Freq, Recurrence};
@@ -1518,7 +1523,7 @@ mod tests {
     }
 
     /// The sample mailbox with an account on a mail server, `ada@example.org`.
-    fn session() -> (Session, Id) {
+    pub(super) fn session() -> (Session, Id) {
         let mut s = Session::at(crate::sample::mailbox(now(), 0), now(), 0);
         let added = s.run("account.add", &json!({"email": "ada@example.org", "name": "Ada", "incoming": {"host": "imap.example.org"}})).unwrap();
         (s, added["id"].as_u64().unwrap())
@@ -1717,48 +1722,6 @@ mod tests {
         assert_eq!(ids(&said["conflicts"]), [during]);
         let itself: Vec<_> = said["day"].as_array().unwrap().iter().filter(|slot| slot["self"] == true).map(|slot| slot["id"].as_u64()).collect();
         assert_eq!(itself, [event]);
-    }
-
-    #[test]
-    fn a_series_says_how_many_of_its_times_are_taken() {
-        let (mut s, account) = session();
-        // (The sample's own calendar has something on the first day.)
-        s.mailbox.events.clear();
-        let new = |s: &mut Session, title: &str, start: &str, end: &str| {
-            run(s, "calendar.new", json!({"title": title, "start": start, "end": end}))["id"].as_u64().unwrap()
-        };
-        // Four Thursdays from the 15th, two to three.
-        let request = mail(&mut s, account, "REQUEST", "uid-1", "RRULE:FREQ=WEEKLY;COUNT=4\r\n");
-        let series = |s: &mut Session| run(s, "calendar.invitation", json!({"message": request}))["series"].clone();
-        assert_eq!(series(&mut s), json!({"times": 4, "taken": 0}));
-        // Two things at one of its times are one time; what is only beside it, or free, takes none.
-        new(&mut s, "Dentist", "2026-10-22T14:30", "2026-10-22T14:45");
-        new(&mut s, "Call", "2026-10-22T14:00", "2026-10-22T14:30");
-        new(&mut s, "Lunch", "2026-10-29T15:00", "2026-10-29T16:00");
-        let free = new(&mut s, "Fair", "2026-10-29T14:00", "2026-10-29T15:00");
-        s.mailbox.event_mut(free).unwrap().show_as = ShowAs::Free;
-        assert_eq!(series(&mut s), json!({"times": 4, "taken": 1}));
-        // One that began before today is still on.
-        let trip = new(&mut s, "Trip", "2026-10-13T09:00", "2026-10-15T18:00");
-        assert_eq!(series(&mut s), json!({"times": 4, "taken": 2}));
-        run(&mut s, "calendar.delete", json!({"id": trip}));
-        new(&mut s, "Trip", "2026-11-04T09:00", "2026-11-05T18:00");
-        assert_eq!(series(&mut s), json!({"times": 4, "taken": 2}));
-        // On the calendar it is not in its own way.
-        run(&mut s, "calendar.respond", json!({"message": request, "response": "accept"}));
-        assert_eq!(series(&mut s), json!({"times": 4, "taken": 2}));
-        // One of its days moved by the organizer, onto another of its days, is an event of its own
-        // here, and still the meeting itself.
-        let moved = "RECURRENCE-ID:20261029T140000Z\r\nDTSTART:20261015T143000Z\r\nDTEND:20261015T153000Z\r\n";
-        let update = mail(&mut s, account, "REQUEST", "uid-1", moved);
-        run(&mut s, "calendar.respond", json!({"message": update, "response": "accept"}));
-        assert!(s.mailbox.events.iter().any(|(_, e)| e.uid.starts_with("uid-1#")), "a day of its own");
-        assert_eq!(series(&mut s), json!({"times": 3, "taken": 2}));
-        // Called off, it has none to look at; neither has a single meeting.
-        let off = mail(&mut s, account, "CANCEL", "uid-1", "RRULE:FREQ=WEEKLY;COUNT=4\r\n");
-        assert_eq!(run(&mut s, "calendar.invitation", json!({"message": off}))["series"], Value::Null);
-        let single = mail(&mut s, account, "REQUEST", "uid-2", "");
-        assert_eq!(run(&mut s, "calendar.invitation", json!({"message": single}))["series"], Value::Null);
     }
 
     #[test]
