@@ -251,6 +251,7 @@ impl MailApp {
                     }
                     forget_dav_yes(a, &confirmed.categories);
                 }
+                self.dav_rights_follow();
                 return;
             }
         }
@@ -263,6 +264,17 @@ impl MailApp {
             a.keep_categories = None;
             // (Nor one to changing what is on its calendar and contacts servers.)
             forget_dav_yes(a, &[]);
+        }
+        self.dav_rights_follow();
+    }
+
+    /// The contacts of an account without a yes can't be changed here, and show it.
+    fn dav_rights_follow(&mut self) {
+        let no_yes = |a: &Account| a.dav.as_ref().is_some_and(|d| d.send_contacts != Some(true));
+        let accounts: Vec<mailcraft_model::Id> =
+            self.session.mailbox.account_rows().iter().map(|r| r.account()).filter(|a| no_yes(a)).map(|a| a.id).collect();
+        for account in accounts {
+            mailcraft_engine::cmd::dav_contacts::rights_follow(&mut self.session, account);
         }
     }
 

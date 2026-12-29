@@ -178,6 +178,37 @@ fn a_yes_to_calendar_changes_in_a_file_put_in_the_place_of_a_confirmed_one_is_no
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Without the yes its contacts can't be changed here, and their folder shows it at once.
+#[test]
+fn contacts_of_a_file_from_elsewhere_are_shown_as_read_only() {
+    let (dir, path) = crafted_dav("read-only", "https://dav.example.org/calendars/owner/");
+    let book = "https://dav.example.org/card/owner/book/";
+    let mut s = Session::empty();
+    s.run("file.open", &json!({"path": path.to_string_lossy()})).unwrap();
+    let account = &mut s.mailbox.accounts[0];
+    let id = account.id;
+    let dav = account.dav.as_mut().unwrap();
+    dav.contact_homes = vec!["https://dav.example.org/card/owner/".into()];
+    dav.collections = vec![mailcraft_model::DavCollectionState { href: book.into(), contacts: true, read_only: false, ..Default::default() }];
+    dav.send_contacts = Some(true);
+    let folder = mailcraft_model::contact_sync::ContactFolder {
+        id: 9_001,
+        account: id,
+        name: "Book".into(),
+        remote: book.into(),
+        writable: true,
+        ..Default::default()
+    };
+    s.mailbox.contact_folders.push(folder);
+    s.mailbox_changed();
+    s.run("file.save", &json!({})).unwrap();
+    let mut a = app(&Arc::new(AtomicUsize::new(0)));
+    open(&mut a, &path);
+    let folders: Vec<_> = a.session.mailbox.contact_folders.iter().filter(|f| f.remote == book).map(|f| f.writable).collect();
+    assert_eq!((a.is_unconfirmed(), folders), (true, vec![false]));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// What a yes was given for is told apart by the account's address, where that is what signs in, by
 /// the certificate and by every home.
 #[test]

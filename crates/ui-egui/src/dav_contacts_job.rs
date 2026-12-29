@@ -22,8 +22,8 @@ fn said_of(account: Id) -> Id {
     Id::MAX - account.min(SAID)
 }
 
-/// The most accounts told apart so: far more than there can be.
-const SAID: Id = 1 << 32;
+/// The highest id an account has.
+const SAID: Id = 1 << 53;
 
 fn is_said(account: Id) -> bool {
     account >= Id::MAX - SAID
@@ -120,6 +120,8 @@ impl MailApp {
         if lines.is_empty() {
             return;
         }
+        // (After what was said before this start, which "Clear" would take away unread.)
+        self.dav_said_tick();
         self.show_dav_said(account, &lines);
         mailcraft_engine::cmd::dav_account::keep_said(&mut self.session, account, &lines);
         self.status(lines.join(" "));
@@ -143,9 +145,8 @@ impl MailApp {
             return;
         }
         self.dav.said_for = Some(opening);
-        if self.has_dav_said() {
-            return;
-        }
+        // (All that is said is kept, what was said before this too.)
+        self.forget_dav_said();
         for (account, lines) in mailcraft_engine::cmd::dav_account::said_before(&self.session) {
             self.show_dav_said(account, &lines);
         }

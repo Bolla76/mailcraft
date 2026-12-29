@@ -137,6 +137,54 @@ fn an_answer_about_another_server_or_sign_in_is_none() {
     }
 }
 
+/// Answered or put off, another server or address of the account is asked about in the same session,
+/// and the same one isn't.
+#[test]
+fn another_place_is_asked_about_in_the_same_session() {
+    for label in [YES, "Not Now"] {
+        for (command, mut params) in
+            [("account.edit", json!({"email": "eve@example.org"})), ("account.davSet", json!({"calendarHomes": ["https://other.example/cal/"]}))]
+        {
+            let (mut w, ids) = window(&["ada@example.org"]);
+            click(&mut w, label);
+            w.state_mut().session.mailbox_changed();
+            w.run_steps(4);
+            assert!(asked(&w).is_none(), "{label}: not twice");
+            params["id"] = json!(ids[0]);
+            w.state_mut().execute(command, params).unwrap();
+            let dav = w.state_mut().session.mailbox.account_mut(ids[0]).unwrap().dav.as_mut().unwrap();
+            dav.collections = vec![DavCollectionState { href: format!("{CAL}work/"), read_only: false, ..Default::default() }];
+            w.state_mut().session.mailbox_changed();
+            w.run_steps(4);
+            assert!(asked(&w).is_some(), "{label} {command}");
+        }
+    }
+}
+
+/// The address books may be read after the question about the calendars was put: they are asked about
+/// then, and the calendars not again.
+#[test]
+fn a_kind_read_later_is_asked_about_by_itself() {
+    let (mut w, ids) = window(&["ada@example.org"]);
+    w.state_mut().set_dialog(None);
+    w.state_mut().dav.put_off.clear();
+    let books = |w: &mut Window, read_only: bool| {
+        let app = w.state_mut();
+        app.session.mailbox.account_mut(ids[0]).unwrap().dav.as_mut().unwrap().collections[1].read_only = read_only;
+        app.session.mailbox_changed();
+        w.run_steps(5);
+    };
+    books(&mut w, true);
+    assert!(asked(&w).unwrap().1.contains("in the calendars of"));
+    click(&mut w, "Not Now");
+    assert!(asked(&w).is_none());
+    books(&mut w, false);
+    assert!(asked(&w).unwrap().1.contains("in the contacts of"));
+    click(&mut w, YES);
+    assert_eq!(answer(&w, ids[0]), (None, Some(true)));
+    assert!(asked(&w).is_none(), "the calendars were put off");
+}
+
 /// An agent, whatever it was allowed, and a script on the control channel can't answer, by the
 /// command or by the window's buttons.
 #[test]

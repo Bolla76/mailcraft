@@ -89,9 +89,10 @@ pub(crate) struct DavSync {
     /// While an account has more to come (of its calendars, or of its contacts), jobs for that come
     /// before the next that any account may have: when that one is due. (`next` at 0, for what the owner just set, is for any.)
     pub(crate) turn: f64,
-    /// The accounts whose owner was asked in this session whether changes go to their servers, and
+    /// What the owner was asked about in this session, of changes going to servers (`dav_asked_about`,
+    /// and whether of contacts: another server, sign-in or kind of the same account is asked about), and
     /// the mailbox as it was when nobody was left to ask (`dav_settings.rs`).
-    pub(crate) put_off: HashSet<Id>,
+    pub(crate) put_off: HashSet<(String, bool)>,
     pub(crate) looked: Option<(u64, u64)>,
     /// The mailbox whose kept words are among the problems (`dav_contacts_job.rs`).
     pub(crate) said_for: Option<u64>,

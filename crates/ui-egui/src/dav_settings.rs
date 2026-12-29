@@ -468,7 +468,10 @@ impl DavSettings {
         }
         // (A tick left empty that was never asked about is no answer: it is still to be asked.)
         let answer = |on: bool, unsaid: bool| (on || !unsaid).then_some(on);
-        app.answer_from_settings(self.account, answer(self.send_calendars, self.unsaid.0), answer(self.send_contacts, self.unsaid.1));
+        // (Nor is one of contacts that aren't read there.)
+        let reads_contacts = app.session.mailbox.account(self.account).is_some_and(Account::may_have_contacts_in_dav);
+        let contacts = answer(self.send_contacts, self.unsaid.1).filter(|_| reads_contacts);
+        let refused = app.answer_from_settings(self.account, answer(self.send_calendars, self.unsaid.0), contacts).err();
         // (A change of the rule drops what was held under the old one now, not at the next tick,
         // which would take the password typed with it for an old one.)
         app.note_dav_own_password(self.account);
@@ -489,7 +492,10 @@ impl DavSettings {
         app.dav.trouble.remove(&self.account);
         app.dav_contacts_afresh(self.account);
         app.dav.next = 0.0;
-        true
+        // (The servers are kept, the ticks not: the window stays, and says so, for another Save.)
+        let Some(refused) = refused else { return true };
+        self.error = refused;
+        false
     }
 }
 
@@ -610,8 +616,16 @@ impl MailApp {
         (calendars && writable(false), contacts && a.contacts_in_dav() && writable(true))
     }
 
+    /// Of [`MailApp::dav_unasked`], what wasn't asked about in this session yet.
+    fn dav_to_ask(&self, a: &Account) -> (bool, bool) {
+        let (calendars, contacts) = self.dav_unasked(a);
+        let Some(about) = self.dav_asked_about(a.id).filter(|_| calendars || contacts) else { return (false, false) };
+        let new = |contacts: bool| !self.dav.put_off.contains(&(about.clone(), contacts));
+        (calendars && new(false), contacts && new(true))
+    }
+
     /// Each frame: puts the question of whether changes made here go to an account's servers, once
-    /// in a session for each account, and never again once it is answered. (Looked for once after
+    /// in a session for each account's calendars and contacts, and never again once it is answered. (Looked for once after
     /// each change, not in each frame.)
     pub(crate) fn dav_question_tick(&mut self) {
         if !self.session.dav_may_send() || self.services.dav.is_none() || self.unconfirmed || !self.ask_window().is_free() {
@@ -621,7 +635,7 @@ impl MailApp {
         if self.dav.looked == Some(now) {
             return;
         }
-        let asks = |a: &Account| !self.dav.put_off.contains(&a.id) && self.dav_unasked(a) != (false, false);
+        let asks = |a: &Account| self.dav_to_ask(a) != (false, false);
         match self.session.mailbox.account_rows().iter().map(|r| r.account()).find(|a| asks(a)).map(|a| a.id) {
             Some(account) => self.ask_dav_sending(account),
             None => self.dav.looked = Some(now),
@@ -646,7 +660,10 @@ impl MailApp {
     /// session. It names every server the answer is for.
     pub(crate) fn ask_dav_sending(&mut self, account: Id) {
         let Some(a) = self.session.mailbox.account(account) else { return };
-        let (calendars, contacts) = self.dav_unasked(a);
+        let (calendars, contacts) = match self.dav_to_ask(a) {
+            (false, false) => self.dav_unasked(a),
+            new => new,
+        };
         let Some(d) = a.dav.as_ref().filter(|_| calendars || contacts) else { return };
         let mut servers: Vec<String> = Vec::new();
         for (homes, asked) in [(&d.calendar_homes, calendars), (&d.contact_homes, contacts)] {
@@ -687,8 +704,10 @@ impl MailApp {
             cancel: Some(tl!("Not Now").to_string()),
             ..Question::new(tl!("Send Your Changes to the Server?"), text, tl!("Send My Changes"), said(true))
         };
-        let params = json!({"account": account, "about": self.dav_asked_about(account)});
-        self.dav.put_off.insert(account);
+        let about = self.dav_asked_about(account);
+        let params = json!({"account": account, "about": about});
+        let asked = [(calendars, false), (contacts, true)].into_iter().filter(|(asked, _)| *asked);
+        self.dav.put_off.extend(about.into_iter().flat_map(|about| asked.clone().map(move |(_, kind)| (about.clone(), kind))));
         self.set_dialog(Some(Dialog::Confirm { command: COMMAND.to_string(), params, ask: Box::new(ask) }));
     }
 
@@ -702,7 +721,9 @@ impl MailApp {
 
     /// The question for `account` is still to be answered.
     fn ask_dav_again(&mut self, account: Id) {
-        self.dav.put_off.remove(&account);
+        if let Some(about) = self.dav_asked_about(account) {
+            self.dav.put_off.retain(|(put_off, _)| *put_off != about);
+        }
         self.dav.looked = None;
     }
 
@@ -713,19 +734,23 @@ impl MailApp {
             return Err(only_you().to_string());
         }
         answer_sending(&mut self.session, account, calendars, contacts).map_err(|e| e.to_string())?;
+        // (Should the answer be taken away again, by another server and back, it is asked again.)
+        if let Some(about) = self.dav_asked_about(account) {
+            let said = |kind: bool| if kind { contacts.is_some() } else { calendars.is_some() };
+            self.dav.put_off.retain(|(put_off, kind)| *put_off != about || !said(*kind));
+        }
+        self.dav.looked = None;
         self.note_categories_answers();
         Ok(())
     }
 
     /// The ticks of the settings window, saved. Where they say what was said before there is nothing
-    /// to do, whoever saved it; else only the owner's hand counts, and the owner is told.
-    fn answer_from_settings(&mut self, account: Id, calendars: Option<bool>, contacts: Option<bool>) {
-        let Some(d) = self.session.mailbox.account(account).and_then(|a| a.dav.as_ref()) else { return };
+    /// to do, whoever saved it; else only the owner's hand counts.
+    fn answer_from_settings(&mut self, account: Id, calendars: Option<bool>, contacts: Option<bool>) -> Result<(), String> {
+        let Some(d) = self.session.mailbox.account(account).and_then(|a| a.dav.as_ref()) else { return Ok(()) };
         let news = |home: bool, now: Option<bool>, said: Option<bool>| home && said.is_some() && now != said;
         let new = news(!d.calendar_homes.is_empty(), d.send_calendars, calendars) || news(!d.contact_homes.is_empty(), d.send_contacts, contacts);
-        if new && let Err(e) = self.answer_dav(account, calendars, contacts) {
-            self.status(e);
-        }
+        if new { self.answer_dav(account, calendars, contacts) } else { Ok(()) }
     }
 }
 

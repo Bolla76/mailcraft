@@ -1179,6 +1179,12 @@ fn dav_server(app: &mut MailApp, refuses: bool) {
         app.autosave = false;
     }
     let Some(id) = app.session.mailbox.accounts.first().map(|a| a.id) else { return };
+    // (The sample's own account is on this computer only, and has no such server.)
+    if let Ok(a) = app.session.mailbox.account_mut(id)
+        && !a.may_have_dav()
+    {
+        a.kind = mailcraft_model::AccountKind::Imap;
+    }
     if app.session.mailbox.account(id).is_some_and(|a| a.dav.is_none()) {
         let _ = app.run("account.davSet", serde_json::json!({"id": id, "calendarHomes": [HOME]}));
         app.stand_in_dav_answer(Some(true));

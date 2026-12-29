@@ -1422,17 +1422,63 @@ fn ticks_saved_by_a_script_turn_nothing_on() {
     let mut d = DavSettings::open(&a, id).unwrap();
     d.calendars = format!("{CAL}/calendars/ada/");
     a.touch_control();
-    assert!(d.save(&mut a, false), "{}", d.error);
+    assert!(!d.save(&mut a, false) && d.error.contains("Only you"), "the window stays and says so: {}", d.error);
     let said = |a: &MailApp| a.session.mailbox.account(id).unwrap().dav.as_ref().map(|d| (d.send_calendars, d.send_contacts)).unwrap();
     assert_eq!(said(&a), (None, None));
-    assert!(a.status_msg.clone().is_some_and(|(said, _)| said.contains("Only you")));
     // Nor is a no of the owner's turned into a yes.
     mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(false), None).unwrap();
     let mut d = DavSettings::open(&a, id).unwrap();
     d.send_calendars = true;
     a.touch_control();
-    assert!(d.save(&mut a, false));
+    assert!(!d.save(&mut a, false));
     assert_eq!(said(&a), (Some(false), None));
+}
+
+/// The owner takes a tick off just as a script is at work: the no isn't taken, and the window doesn't
+/// close as if it were. Saved again, it is.
+#[test]
+fn a_no_that_is_not_taken_keeps_the_window_open() {
+    let (mut a, id) = waiting(0);
+    let sends = |a: &MailApp| a.session.mailbox.account(id).unwrap().dav.as_ref().unwrap().send_calendars;
+    let mut d = DavSettings::open(&a, id).unwrap();
+    d.send_calendars = false;
+    a.touch_control();
+    assert!(!d.save(&mut a, false) && d.error.contains("Only you"), "{}", d.error);
+    assert_eq!(sends(&a), Some(true));
+    a.control_epoch = None;
+    assert!(d.save(&mut a, false), "{}", d.error);
+    assert_eq!(sends(&a), Some(false));
+}
+
+/// A contacts address of an account whose contacts aren't read there: the tick is shown empty, and
+/// no answer is kept.
+#[test]
+fn a_greyed_contacts_tick_is_no_answer() {
+    let (mut a, id) = app();
+    a.session.mailbox.account_mut(id).unwrap().kind = mailcraft_model::AccountKind::Exchange;
+    let mut d = DavSettings::open(&a, id).unwrap();
+    d.calendars = format!("{CAL}/calendars/ada/");
+    d.contacts = format!("{CAL}/addressbooks/ada/");
+    assert!(d.save(&mut a, false), "{}", d.error);
+    let dav = a.session.mailbox.account(id).unwrap().dav.clone().unwrap();
+    assert_eq!((dav.send_calendars, dav.send_contacts), (Some(true), None));
+}
+
+/// What is said right after a start comes after what was kept before it, which isn't cleared unread.
+#[test]
+fn what_was_kept_before_is_shown_with_what_is_said_first() {
+    let (mut a, id) = app();
+    mailcraft_engine::cmd::dav_account::keep_said(&mut a.session, id, &["Before the start".to_string()]);
+    a.say_dav(id, vec!["After it".to_string()]);
+    a.dav_said_tick();
+    let lines = a.sync_problem_lines();
+    for line in ["Before the start", "After it"] {
+        assert_eq!(lines.iter().filter(|l| l.contains(line)).count(), 1, "{lines:?}");
+    }
+    // Accounts with high ids are told apart.
+    a.say_dav(1 << 33, vec!["One".to_string()]);
+    a.say_dav((1 << 33) + 1, vec!["Two".to_string()]);
+    assert_eq!(a.sync_problems.len(), 3);
 }
 
 /// Another server in the window is asked about while something waits for the old one, and nothing
