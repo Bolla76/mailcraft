@@ -28522,7 +28522,7 @@ msgstr "{host} kon niet worden bereikt: {reason}"
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
-msgstr "d, dd: dag · ddd, dddd: naam van de dag · M, MM: maand · MMM, MMMM: naam van de maand · yy, yyyy: jaar · h, hh: uur (1–12) · H, HH: uur (0–23) · mm: minuten · tt: AM of PM"
+msgstr "d, dd: dag · ddd, dddd: naam van de dag · M, MM: maand · MMM, MMMM: naam van de maand · yy, yyyy: jaar · h, hh: uur (1–12) · H, HH: uur (0–23) · mm: minuten · tt: a.m. of p.m."
 
 #. name
 #: crates/model/src/calendar.rs

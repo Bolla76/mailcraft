@@ -29245,7 +29245,7 @@ msgstr "nepodařilo se spojit s {host}: {reason}"
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
-msgstr "d, dd: den · ddd, dddd: název dne · M, MM: měsíc · MMM, MMMM: název měsíce · yy, yyyy: rok · h, hh: hodina (1–12) · H, HH: hodina (0–23) · mm: minuty · tt: dopoledne/odpoledne"
+msgstr "d, dd: den · ddd, dddd: název dne · M, MM: měsíc · MMM, MMMM: název měsíce · yy, yyyy: rok · h, hh: hodina (1–12) · H, HH: hodina (0–23) · mm: minuty · tt: dop. nebo odp."
 
 #. name
 #: crates/model/src/calendar.rs
