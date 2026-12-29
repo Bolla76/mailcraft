@@ -25,10 +25,20 @@ pub(crate) const HANDED_OVER: bool = cfg!(any(windows, test));
 
 /// An attachment being dragged: attachment `index` of message `id`. Let go outside the window, it
 /// is the file Save As writes ([`MailApp::take_drag_out`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq)]
 pub(crate) struct AttachmentDrag {
     pub id: Id,
     pub index: usize,
+    /// `mail.saveAttachment`'s parameters with what they were chosen from, so that a file that
+    /// takes this one's place while it is held never goes out for it ([`crate::attachment_open::bind`]).
+    chosen: serde_json::Value,
+}
+
+impl AttachmentDrag {
+    /// The attachment as it is now, picked up.
+    pub(crate) fn new(app: &MailApp, id: Id, index: usize) -> AttachmentDrag {
+        AttachmentDrag { id, index, chosen: crate::attachment_open::bind(app, &json!({"id": id, "index": index})) }
+    }
 }
 
 /// What is being dragged out of the window.
@@ -188,7 +198,7 @@ impl MailApp {
     pub fn take_drag_out(&mut self, ctx: &egui::Context) -> Option<Outgoing> {
         let dragged = match egui::DragAndDrop::payload::<MessageDrag>(ctx) {
             Some(messages) => Dragged::Messages(messages.0.clone()),
-            None => Dragged::Attachment(*egui::DragAndDrop::payload::<AttachmentDrag>(ctx)?),
+            None => Dragged::Attachment(egui::DragAndDrop::payload::<AttachmentDrag>(ctx)?.as_ref().clone()),
         };
         if !pointer_left(ctx) {
             return None;
@@ -252,14 +262,18 @@ impl MailApp {
 
     /// The attachment as the file it is in `folder`, as `mail.saveAttachment` writes it: under the
     /// name Save As offers, made safe, and marked as from the Internet. Written at once from what is
-    /// kept here: one whose content hasn't come from its server yet isn't, and the status bar says so.
-    fn write_attachment(&mut self, folder: &std::path::Path, AttachmentDrag { id, index }: AttachmentDrag) -> Vec<PathBuf> {
+    /// kept here: one whose content hasn't come from its server yet isn't, nor one that was removed or
+    /// replaced while it was held, and the status bar says so.
+    fn write_attachment(&mut self, folder: &std::path::Path, AttachmentDrag { id, index, chosen: mut params }: AttachmentDrag) -> Vec<PathBuf> {
+        let same = crate::attachment_open::still_asked(self, &mut params).is_ok();
         let name = self.session.mailbox.message(id).and_then(|m| m.attachments.get(index)).map(|a| self.session.attachment_save_name(id, index, a));
         if let Some(name) = name
+            && same
             && std::fs::create_dir_all(folder).is_ok()
         {
             let path = folder.join(name);
-            if self.session.run("mail.saveAttachment", &json!({"id": id, "index": index, "path": path.to_string_lossy()})).is_ok() {
+            params["path"] = json!(path.to_string_lossy());
+            if self.session.run("mail.saveAttachment", &params).is_ok() {
                 return vec![path];
             }
         }

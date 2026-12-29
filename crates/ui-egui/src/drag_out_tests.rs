@@ -302,7 +302,7 @@ fn invoice(a: &MailApp) -> AttachmentDrag {
     let found =
         a.session.mailbox.messages.values().find_map(|m| m.attachments.iter().position(|f| f.name == "invoice-october.csv").map(|i| (m.id, i)));
     let (id, index) = found.expect("the sample's invoice");
-    AttachmentDrag { id, index }
+    AttachmentDrag::new(a, id, index)
 }
 
 /// Drags `attachment` out of the window and takes what is written.
@@ -335,10 +335,11 @@ fn an_attachment_dragged_out_of_the_window_is_written_as_the_file_it_is() {
 fn an_attachments_hostile_name_never_leads_out_of_the_drags_folder() {
     let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let (mut a, ctx) = (app(), egui::Context::default());
-    let invoice = invoice(&a);
+    let AttachmentDrag { id, index, .. } = invoice(&a);
     for name in ["../../outside.csv", "..\\..\\outside.csv", "C:\\outside.csv", "/outside.csv", "..", ""] {
-        a.session.mailbox.message_mut(invoice.id).unwrap().attachments[invoice.index].name = name.into();
-        let out = attachment_dragged_out(&mut a, &ctx, invoice).expect("written");
+        a.session.mailbox.message_mut(id).unwrap().attachments[index].name = name.into();
+        let held = AttachmentDrag::new(&a, id, index);
+        let out = attachment_dragged_out(&mut a, &ctx, held).expect("written");
         assert_eq!(out.files[0].parent(), Some(out.folder.as_path()), "{name}");
         assert!(out.files[0].is_file(), "{name}");
         out.remove().unwrap();
@@ -360,7 +361,21 @@ fn an_attachment_that_cannot_be_written_is_not_handed_over_and_the_status_bar_sa
     let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
     let (mut a, ctx) = (app(), egui::Context::default());
     let id = invoice(&a).id;
-    assert!(attachment_dragged_out(&mut a, &ctx, AttachmentDrag { id, index: 999 }).is_none());
+    let gone = AttachmentDrag::new(&a, id, 999);
+    assert!(attachment_dragged_out(&mut a, &ctx, gone).is_none());
+    let said = a.status_msg.as_ref().map(|(text, _)| text.as_str()).unwrap_or_default();
+    assert!(said.contains("couldn't be dragged out"), "{said}");
+}
+
+#[test]
+fn a_file_that_takes_the_held_attachments_place_never_goes_out_for_it() {
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let (mut a, ctx) = (app(), egui::Context::default());
+    let held = invoice(&a);
+    // Another file at the same place, of the same name even: removed and replaced while it is held.
+    let other = mailcraft_model::Attachment::new("invoice-october.csv", "text/csv", b"another file".to_vec());
+    a.session.mailbox.message_mut(held.id).unwrap().attachments[held.index] = other;
+    assert!(attachment_dragged_out(&mut a, &ctx, held).is_none());
     let said = a.status_msg.as_ref().map(|(text, _)| text.as_str()).unwrap_or_default();
     assert!(said.contains("couldn't be dragged out"), "{said}");
 }

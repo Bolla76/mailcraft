@@ -843,7 +843,7 @@ fn a_chip_dragged_is_the_attachment_held_and_opens_or_selects_nothing() {
     h.event(egui::Event::PointerMoved(to));
     h.run_steps(2);
     let held = egui::DragAndDrop::payload::<crate::drag_out::AttachmentDrag>(&h.ctx).expect("the attachment is held");
-    assert_eq!(*held, crate::drag_out::AttachmentDrag { id: A, index: 1 });
+    assert_eq!((held.id, held.index), (A, 1));
     h.event(egui::Event::PointerButton { pos: to, button: PointerButton::Primary, pressed: false, modifiers: Default::default() });
     h.run_steps(3);
     assert!(!egui::DragAndDrop::has_payload_of_type::<crate::drag_out::AttachmentDrag>(&h.ctx), "let go inside the window, it is over");

@@ -1185,7 +1185,9 @@ fn file_item(
         }
         resp.context_menu(|ui| held_menu(ui, app, window, index));
     } else {
-        resp.dnd_set_drag_payload(crate::drag_out::AttachmentDrag { id: m.id, index });
+        if resp.drag_started() {
+            egui::DragAndDrop::set_payload(ui.ctx(), crate::drag_out::AttachmentDrag::new(app, m.id, index));
+        }
         let hint = tl!("Click to select {name}; double-click to open it");
         let resp = resp.on_hover_text(crate::i18n::fmt(hint, &[("name", shown)]));
         if resp.double_clicked() {
