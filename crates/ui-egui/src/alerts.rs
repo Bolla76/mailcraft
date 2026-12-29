@@ -365,6 +365,13 @@ pub fn reminders_due(app: &mut MailApp, due: &[Reminder]) {
     show(app, planned);
 }
 
+/// Snoozed mail that came back at its time (#949, [`crate::snooze_tick`]): told of as new mail is.
+pub(crate) fn snoozed_back(app: &mut MailApp, ctx: &egui::Context, ids: &[Id]) {
+    let found = arrivals::returned(&app.session.mailbox, ids);
+    let opening = app.session.openings();
+    tell(app, ctx, found, opening);
+}
+
 /// Follow-up reminders that have just been raised ([`crate::reminders::tick`]).
 pub(crate) fn follow_ups_due(app: &mut MailApp, due: &[crate::reminders::MailRow]) {
     let planned = plan_follow_ups(due, app.ui.alert_reminders);

@@ -1774,6 +1774,12 @@ msgid "After Send, a message waits in the Outbox for this long and shows Undo. O
 msgstr "Po wysłaniu wiadomość czeka przez ten czas w Skrzynce nadawczej i pokazuje Cofnij. Przy wyłączonej opcji jest wysyłana przy następnym Wyślij/Odbierz."
 
 #. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "After a time from now"
+msgstr "Po upływie czasu od teraz"
+
+#. interface
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "After moving or deleting"
@@ -3448,6 +3454,12 @@ msgid "Bring in"
 msgstr "Zaimportuj"
 
 #. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "Bring it back:"
+msgstr "Przywróć:"
+
+#. interface
 #: crates/ui-egui/src/gnome_accounts.rs
 #, fuzzy
 msgid "Bring mail from your GNOME accounts into MailCraft."
@@ -3722,6 +3734,12 @@ msgstr "Calibri"
 #, fuzzy
 msgid "Call"
 msgstr "Zadzwoń"
+
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "Came back {back}, due {due}"
+msgstr "Wróciło {back}, termin {due}"
 
 #. interface
 #: crates/ui-egui/src/address_book.rs
@@ -4411,6 +4429,12 @@ msgstr "Wybierz plik podpisu"
 #, fuzzy
 msgid "Choose a category"
 msgstr "Wybierz kategorię"
+
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "Choose a date and time…"
+msgstr "Wybierz datę i godzinę…"
 
 #. interface
 #: crates/ui-egui/src/ribbon.rs
@@ -5649,7 +5673,7 @@ msgid "Data on this computer"
 msgstr "Dane na tym komputerze"
 
 #. interface, name
-#: crates/engine/src/session.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/reminder_dialog.rs crates/ui-egui/src/send_later.rs
+#: crates/engine/src/session.rs crates/ui-egui/src/mail_view/columns.rs crates/ui-egui/src/reminder_dialog.rs crates/ui-egui/src/send_later.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "Date"
 msgstr "Data"
@@ -5705,6 +5729,12 @@ msgstr "Dzień"
 #, fuzzy
 msgid "Day by day"
 msgstr "Dzień po dniu"
+
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "Days"
+msgstr "Dni"
 
 #. date and time
 #: crates/i18n/src/date.rs
@@ -7077,10 +7107,16 @@ msgid "Enter Password…"
 msgstr "Wpisz hasło…"
 
 #. interface
-#: crates/ui-egui/src/send_later.rs
+#: crates/ui-egui/src/send_later.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "Enter a date and a time."
 msgstr "Wpisz datę i godzinę."
+
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "Enter a time from now."
+msgstr "Podaj czas od teraz."
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -9109,6 +9145,12 @@ msgid "Horizontal Line"
 msgstr "Linia pozioma"
 
 #. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "Hours"
+msgstr "Godziny"
+
+#. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "How do I make an app password?"
@@ -10690,6 +10732,12 @@ msgstr "Później"
 #, fuzzy
 msgid "Later keeps this account on IMAP for now. You can switch whenever you like: search the commands for \"Switch to Microsoft Graph\"."
 msgstr "Później pozostawia na razie to konto na IMAP. Możesz przełączyć je w dowolnej chwili: wyszukaj w poleceniach „Przełącz na Microsoft Graph”."
+
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "Later today"
+msgstr "Później dzisiaj"
 
 #. interface
 #: crates/ui-egui/src/reading/react.rs
@@ -12454,6 +12502,12 @@ msgid "Minimize"
 msgstr "Minimalizuj"
 
 #. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "Minutes"
+msgstr "Minuty"
+
+#. interface
 #: crates/ui-egui/src/address_book.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/signatures.rs
 #, fuzzy
 msgid "Mobile"
@@ -13395,7 +13449,7 @@ msgid "Next message"
 msgstr "Następna wiadomość"
 
 #. interface
-#: crates/ui-egui/src/forms.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "Next week"
 msgstr "Następny tydzień"
@@ -14701,6 +14755,12 @@ msgstr "W środowisku Wayland uruchom MailCraft ponownie po włączeniu tej opcj
 #, fuzzy
 msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories, privacy and repetition can be changed from here yet: change the rest on the server."
 msgstr "Na serwerze kalendarza można stąd na razie zmienić tylko tytuł, godzinę, miejsce, opis, przypomnienie, kategorie, prywatność i powtarzanie spotkania: resztę zmień na serwerze."
+
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "On a date and time"
+msgstr "W wybranym dniu i o godzinie"
 
 #. interface
 #: crates/ui-egui/src/senders.rs
@@ -17705,8 +17765,8 @@ msgstr "Ponów próbę"
 msgid "Retry Skipped Messages"
 msgstr "Ponów pobieranie pominiętych wiadomości"
 
-#. command label
-#: crates/engine/src/cmd/snooze.rs
+#. command label, interface
+#: crates/engine/src/cmd/snooze.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Return Now"
 msgstr "Przywróć teraz"
@@ -17722,6 +17782,18 @@ msgstr "Przywróć odłożone wiadomości"
 #, fuzzy
 msgid "Return path"
 msgstr "Ścieżka zwrotna"
+
+#. interface
+#: crates/ui-egui/src/mail_view/columns.rs
+#, fuzzy
+msgid "Returns"
+msgstr "Powrót"
+
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "Returns {when}"
+msgstr "Wróci {when}"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -20502,8 +20574,8 @@ msgstr "PIN karty inteligentnej"
 msgid "Smartcard {label}"
 msgstr "Karta inteligentna {label}"
 
-#. android, command label
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/snooze.rs
+#. android, command label, interface, ribbon
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/snooze.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "Snooze"
 msgstr "Odłóż"
@@ -20537,6 +20609,12 @@ msgstr "Odłóż przypomnienia"
 #, fuzzy
 msgid "Snoozed"
 msgstr "Odłożono"
+
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "Snoozed until {when}"
+msgstr "Odłożone do {when}"
 
 #. interface
 #: crates/ui-egui/src/nav.rs
@@ -25926,6 +26004,12 @@ msgstr "Ta wersja MailCraft nie może przeszukiwać listy adresów"
 msgid "This was copied from another mailbox than the one open now"
 msgstr "To zostało skopiowane z innej skrzynki pocztowej niż ta, która jest teraz otwarta"
 
+#. interface
+#: crates/ui-egui/src/snooze.rs
+#, fuzzy
+msgid "This weekend"
+msgstr "W ten weekend"
+
 #. what a command says
 #: crates/engine/src/cmd/remote.rs
 #, fuzzy
@@ -26003,7 +26087,7 @@ msgid "Tighter Spacing"
 msgstr "Mniejsze odstępy"
 
 #. interface
-#: crates/ui-egui/src/forms.rs crates/ui-egui/src/reminder_dialog.rs crates/ui-egui/src/send_later.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/reminder_dialog.rs crates/ui-egui/src/send_later.rs crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "Time"
 msgstr "Godzina"
@@ -26247,7 +26331,7 @@ msgid "Token address"
 msgstr "Adres tokenów"
 
 #. android, interface, name, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DueDates.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DueDates.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/ui-egui/src/forms.rs crates/ui-egui/src/reminders.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/snooze.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Tomorrow"
 msgstr "Jutro"

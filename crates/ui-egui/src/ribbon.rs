@@ -160,6 +160,8 @@ pub(crate) enum Menu {
     Rules,
     CategorizeMail,
     FollowUp,
+    /// Home › Tags › Snooze (#949).
+    Snooze,
     /// Follow Up in the message being written (#948).
     ComposeFollowUp,
     FilterMail,
@@ -204,6 +206,7 @@ impl Menu {
             Menu::FontColor => Some("format.color"),
             Menu::Highlight => Some("format.highlight"),
             Menu::RecentAttachments => Some("ui.attach"),
+            Menu::Snooze => Some("mail.snooze"),
             _ => None,
         }
     }
@@ -259,6 +262,7 @@ pub(crate) fn holds_a_field(menu: Menu) -> bool {
         | Menu::Highlight
         | Menu::CategorizeMail
         | Menu::FollowUp
+        | Menu::Snooze
         | Menu::ComposeFollowUp
         | Menu::FilterMail
         | Menu::ShowAs
@@ -649,6 +653,7 @@ fn home_mail(app: &MailApp) -> Tab {
                 Item::big("toggleRead", "Unread/\nRead", "mail.toggleRead", no()).at(3, 3),
                 Item::big_menu("categorize", "categorize", "Categorize", "Categorize", Menu::CategorizeMail).at(3, 3).plain(),
                 Item::big_menu("followUp", "flag", "Follow\nUp", "Follow Up", Menu::FollowUp).at(3, 3).plain(),
+                Item::big_menu("snooze", "snooze", "Snooze", "Snooze", Menu::Snooze).at(3, 4).plain(),
                 Item::small("pin", "Pin", "Pin to the top of the list", "mail.pin", no()).checked(pinned).at(5, 5),
             ],
         ),
@@ -2044,6 +2049,12 @@ pub(crate) fn menu_contents(ui: &mut Ui, app: &mut MailApp, menu: Menu) {
                 |app, name| !ids.is_empty() && ids.iter().all(|id| app.session.mailbox.message(*id).is_some_and(|m| m.has_category(name))),
                 Some("mail.clearCategories"),
             );
+        }
+        Menu::Snooze => {
+            crate::snooze::items(ui, app);
+            if crate::snooze::any_waiting(app) {
+                mi(ui, app, "Return Now", "mail.unsnooze", json!({}));
+            }
         }
         Menu::FollowUp => {
             let today = app.session.today();

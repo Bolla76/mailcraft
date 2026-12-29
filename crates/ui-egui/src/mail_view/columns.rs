@@ -4,7 +4,7 @@
 //! results found on the server.
 
 use egui::{Color32, Rect, Sense, Stroke, Ui, pos2, vec2};
-use mailcraft_engine::columns::{Column, Columns};
+use mailcraft_engine::columns::{Column, ColumnSpec, Columns};
 use mailcraft_model::{FlagStatus, Importance, Message};
 use serde_json::json;
 
@@ -29,6 +29,7 @@ fn label(column: Column, outgoing: bool) -> &'static str {
         Column::Flag => tl!("Flag"),
         Column::Categories => tl!("Categories"),
         Column::Folder => tl!("Folder"),
+        Column::Returns => tl!("Returns"),
         Column::Unknown => "",
     }
 }
@@ -40,7 +41,18 @@ fn outgoing(app: &MailApp) -> bool {
 
 /// The width the columns take with what goes round them, `lane` being the scroll bar's.
 fn width(columns: &Columns, lane: f32) -> f32 {
-    LEFT + columns.items.iter().take(Column::ALL.len()).map(|c| f32::from(c.width.clamp(36, 800))).sum::<f32>() + ACTIONS + lane
+    LEFT + columns.items.iter().take(Column::ALL.len() + 1).map(|c| f32::from(c.width.clamp(36, 800))).sum::<f32>() + ACTIONS + lane
+}
+
+/// The columns in view: those saved, and in a Snoozed folder a Returns column after the date
+/// (#949), which isn't one of the saved ones.
+pub(super) fn shown(app: &MailApp) -> Columns {
+    let mut columns = app.session.prefs.columns.clone();
+    if crate::snooze::in_snoozed_folder(app) {
+        let at = columns.items.iter().position(|c| c.column == Column::Date).map_or(columns.items.len(), |i| i + 1);
+        columns.items.insert(at, ColumnSpec::new(Column::Returns));
+    }
+    columns
 }
 
 /// Whether all the columns fit in a list `room` wide.
@@ -54,7 +66,7 @@ fn cells(columns: &Columns, rect: Rect) -> Vec<(Column, Rect)> {
     columns
         .items
         .iter()
-        .take(Column::ALL.len())
+        .take(Column::ALL.len() + 1)
         .map(|spec| {
             let cell = Rect::from_min_size(pos2(x, rect.min.y), vec2(f32::from(spec.width.clamp(36, 800)), rect.height()));
             x = cell.max.x;
@@ -77,9 +89,10 @@ pub(super) fn header(app: &mut MailApp, ui: &mut Ui, room: f32, lane: f32) {
     ui.painter().rect_filled(rect, 0.0, t.panel);
     response.context_menu(|ui| heading_menu(app, ui));
     let config = app.session.prefs.columns.clone();
+    let shown = shown(app);
     let outgoing = outgoing(app);
-    let cells = cells(&config, rect);
-    for (i, &(column, cell)) in cells.iter().enumerate() {
+    let cells = cells(&shown, rect);
+    for &(column, cell) in &cells {
         // The resize handle gets its own non-overlapping hit area; dragging it never sorts.
         let handle = Rect::from_min_max(pos2(cell.max.x - 4.0, cell.min.y), pos2(cell.max.x + 4.0, cell.max.y));
         let resize =
@@ -87,7 +100,7 @@ pub(super) fn header(app: &mut MailApp, ui: &mut Ui, room: f32, lane: f32) {
         app.hit.add("columnResize", column as u64, handle);
         if resize.dragged() {
             let mut next = config.clone();
-            if let Some(spec) = next.items.get_mut(i) {
+            if let Some(spec) = next.items.iter_mut().find(|c| c.column == column) {
                 // From the width the drag started at, so that a slow drag adds up instead of
                 // rounding back to where it was every frame.
                 let from = resize.id.with("from");
@@ -98,7 +111,7 @@ pub(super) fn header(app: &mut MailApp, ui: &mut Ui, room: f32, lane: f32) {
                 let moved = resize.total_drag_delta().unwrap_or_default().x;
                 // No wider than the list has room for: past that the columns would give way to
                 // rows under the pointer. In whole points, rounded down, so that it still fits.
-                let most = (room - width(&config, lane) + f32::from(spec.width.clamp(36, 800))).floor().clamp(36.0, 800.0);
+                let most = (room - width(&shown, lane) + f32::from(spec.width.clamp(36, 800))).floor().clamp(36.0, 800.0);
                 let width = (f32::from(start) + moved).round().clamp(36.0, most) as u16;
                 // Only when the width changes: a held, still pointer changes nothing.
                 if width != spec.width {
@@ -161,6 +174,7 @@ pub(super) fn paint(
     under: bool,
     server: bool,
     background: Color32,
+    snoozed: Option<&str>,
 ) {
     let t = Tokens::get(ui.ctx());
     let font = if unread { semibold(12.0) } else { regular(12.0) };
@@ -174,7 +188,7 @@ pub(super) fn paint(
     let mut indent = if under { super::UNDER_INDENT } else { 0.0 };
     // The words of the search in view, tinted in the subject (#2086).
     let found = crate::search_marks::Found::in_view(app, ui.ctx(), mailcraft_model::words::SUBJECT);
-    for (i, (column, cell)) in cells(&app.session.prefs.columns, rect).into_iter().enumerate() {
+    for (i, (column, cell)) in cells(&shown(app), rect).into_iter().enumerate() {
         let p = ui.painter().with_clip_rect(cell.intersect(ui.clip_rect()));
         let arrow_end = if i == 0 && members > 1 { rect.min.x + super::TEXT_LEFT } else { cell.min.x };
         let mut left = (cell.min.x + 7.0).max(arrow_end);
@@ -192,11 +206,14 @@ pub(super) fn paint(
                 let subject = crate::people_view::one_line(subject, 512);
                 let draft = if m.draft { tl!("[Draft]") } else { "" };
                 let count = if members > 1 { format!(" ({members})") } else { String::new() };
-                let text = format!("{draft} {subject}{count}").trim_start().to_string();
+                let snoozed = snoozed.map(|s| format!("[{s}]")).unwrap_or_default();
+                let text = format!("{subject}{count}");
+                let text = [draft, &snoozed, &text].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
                 let start = text.len().saturating_sub(subject.len().saturating_add(count.len()));
                 subject_at = own.then(|| start..start.saturating_add(subject.len()));
                 text
             }
+            Column::Returns => crate::snooze::returns(app, m),
             Column::Date => crate::dates::list_date(&app.session, m.account, mailcraft_engine::list::when(m)),
             // As the row says it (#273): the server's size for what isn't here, nothing when not known.
             Column::Size => m.list_size().map(|bytes| mailcraft_model::size_label_in(crate::i18n::current(), bytes.max(1024))).unwrap_or_default(),

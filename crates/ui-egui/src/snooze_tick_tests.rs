@@ -22,14 +22,14 @@ fn snoozed_mail_that_is_due_comes_back_at_start_and_then_once_a_minute() {
     app.execute("mail.snooze", json!({"ids": [b], "until": NOW + 100})).unwrap();
     // Closed past the Return time of the first: it comes back at the first look.
     app.session.clock.now = Some(NOW + 40);
-    app.snooze_tick();
+    app.snooze_tick(&egui::Context::default());
     assert_eq!(app.session.mailbox.message(a).unwrap().folder, inbox);
     assert_ne!(app.session.mailbox.message(b).unwrap().folder, inbox);
     // Not looked at again within the minute, even when the second is due.
     app.session.clock.now = Some(NOW + 40 + EVERY - 1);
-    app.snooze_tick();
+    app.snooze_tick(&egui::Context::default());
     assert_ne!(app.session.mailbox.message(b).unwrap().folder, inbox);
     app.session.clock.now = Some(NOW + 40 + EVERY);
-    app.snooze_tick();
+    app.snooze_tick(&egui::Context::default());
     assert_eq!(app.session.mailbox.message(b).unwrap().folder, inbox);
 }

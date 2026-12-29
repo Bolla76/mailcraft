@@ -886,3 +886,22 @@ fn names_and_subjects_can_be_left_out_of_alerts_and_titles() {
     assert_eq!(app.execute("ui.privateTitles", json!({"value": false})).unwrap(), json!({"value": false}));
     assert_eq!(app.title_stem(), title);
 }
+
+#[test]
+fn snoozed_mail_that_comes_back_is_told_of_once() {
+    let (mut app, recorder, account, inbox) = window();
+    let ctx = egui::Context::default();
+    let now = app.session.now();
+    app.session.clock.now = Some(now);
+    let id =
+        app.session.mailbox.add_message(Message { account, folder: inbox, subject: "Kickoff".into(), read: true, ..Default::default() }).unwrap();
+    app.execute("mail.snooze", json!({"ids": [id], "until": now + 60})).unwrap();
+    frame(&mut app, &ctx, false);
+    app.session.clock.now = Some(now + 61);
+    app.snooze_tick(&ctx);
+    app.session.clock.now = Some(now + 200);
+    app.snooze_tick(&ctx);
+    frame(&mut app, &ctx, false);
+    let shown = recorder.shown.lock().unwrap();
+    assert_eq!(shown.iter().map(|a| a.body.as_str()).collect::<Vec<_>>(), ["Kickoff"]);
+}
