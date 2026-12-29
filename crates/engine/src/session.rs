@@ -161,10 +161,10 @@ impl SortBy {
 #[serde(rename_all = "camelCase")]
 pub enum PeopleSort {
     /// A to Z by the name each is filed as, favourites first, under their first letters.
-    #[default]
     Name,
     /// A to Z by first name, as the names are shown ("Aisha Rahman" under A), favourites first,
     /// under their first letters (#1702).
+    #[default]
     FirstName,
     /// A to Z by the categories each carries, those with none first, then by name.
     Categories,
@@ -528,7 +528,7 @@ impl Default for ViewState {
             overlay: Vec::new(),
             overlay_front: 0,
             people_search: String::new(),
-            people_sort: PeopleSort::Name,
+            people_sort: PeopleSort::default(),
             task_filter: TaskFilter::Active,
             task_sort: TaskSort::DueDate,
             task_account: AccountChoice::All,
