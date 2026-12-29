@@ -92,14 +92,11 @@ fn apply(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError> {
     }
     if v.get("reminder").is_some() {
         let given = p::datetime(v, "reminder")?;
-        // (One that only goes along with the due date, by as many days, says nothing about the time
-        // of the later ones.)
-        let clock = |at: DateTime| (at.hour, at.minute);
-        let was = t.reminder.map(|at| s.local(at));
-        let days = |was: Option<Date>, now: Option<Date>| was.zip(now).map(|(was, now)| was.days_until(now));
-        let goes_along = v.get("due").is_some()
-            && given.map(clock) == was.map(clock)
-            && days(was.map(|at| at.date), given.map(|at| at.date)) == days(was_due, t.due);
+        // (One that only goes along with the due date, as many days and at the same time, says
+        // nothing about the time of the later ones.)
+        let moved = was_due.zip(t.due).map_or(0, |(was, due)| was.days_until(due));
+        let along = t.reminder.map(|at| s.local(at)).map(|at| (at.date.add_days(moved), at.hour, at.minute));
+        let goes_along = v.get("due").is_some() && given.map(|at| (at.date, at.hour, at.minute)) == along;
         t.reminder = given.map(|at| s.instant_of(at));
         let skipped = given.and_then(|at| skipped_time(s, at));
         if let Some(series) = t.repeat.as_mut().filter(|_| skipped.is_some() || !goes_along) {
@@ -311,7 +308,8 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
         if v.get("start").is_none() {
             t.start = t.start.map(|start| start.add_days(days));
         }
-        if days != 0 && v.get("reminder").is_none() {
+        // (Due the same day, it stays as it was said.)
+        if v.get("reminder").is_none() && days != 0 {
             move_reminder(s, &mut t, days);
         }
     }
