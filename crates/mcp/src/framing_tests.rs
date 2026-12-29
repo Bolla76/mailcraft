@@ -449,7 +449,14 @@ fn a_signers_certificate_is_framed() {
 #[test]
 fn the_meetings_a_server_change_leaves_unanswered_are_framed() {
     use mailcraft_engine::model::{self, remote};
-    for (command, homes) in [("account.davOff", None), ("account.davSet", Some("https://other.example.org/cal/"))] {
+    let elsewhere = Some("https://other.example.org/cal/");
+    // (One that waits here never went; one that is out may be on the server.)
+    for (command, homes, out, key) in [
+        ("account.davOff", None, None, "unsent"),
+        ("account.davSet", elsewhere, None, "unsent"),
+        ("account.davOff", None, Some(model::DavPutOver::NotNow), "unanswered"),
+        ("account.davSet", elsewhere, Some(model::DavPutOver::NotNow), "unanswered"),
+    ] {
         let mut f = fixture();
         let home = "https://dav.example.org/cal/ada/";
         f.session.switch_dav(Some("1"));
@@ -465,6 +472,7 @@ fn the_meetings_a_server_change_leaves_unanswered_are_framed() {
             kind: remote::EventChangeKind::Respond,
             remote: format!("{home}work/m.ics"),
             base: Some(Box::new(model::Event { title: marked("title"), ..Default::default() })),
+            out,
             ..Default::default()
         });
         let mut params = json!({"id": f.account});
@@ -476,7 +484,7 @@ fn the_meetings_a_server_change_leaves_unanswered_are_framed() {
         let text = r.content[0]["text"].as_str().unwrap();
         assert!(!r.is_error, "{command}: {text}");
         let said: Value = serde_json::from_str(text).unwrap();
-        let title = said["unanswered"][0].as_str().unwrap();
+        let title = said[key][0].as_str().unwrap();
         assert!(title.starts_with(UNTRUSTED_OPEN) && title.ends_with(UNTRUSTED_CLOSE), "{command}: {title}");
         let mut bare = Vec::new();
         bare_marks(&said, "", &mut bare);
