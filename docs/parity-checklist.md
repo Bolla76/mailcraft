@@ -14,7 +14,7 @@
 | Home | 56 | 0 | 63 |
 | Send / Receive | 4 | 0 | 6 |
 | Folder | 11 | 0 | 16 |
-| View | 14 | 0 | 20 |
+| View | 15 | 0 | 20 |
 | Navigation | 5 | 0 | 6 |
 | Message | 32 | 0 | 32 |
 | Insert | 7 | 0 | 13 |
@@ -55,7 +55,6 @@
 | View | Messages | Conversation Settings | `view.conversationSettings` |
 | View | Layout | To-Do Bar | `view.todoBar` |
 | View | People Pane | People Pane | `view.peoplePane` |
-| View | Window | Open in New Window | `view.newWindow` |
 | View | Window | Focus Reading | `view.immersiveReader` |
 | Navigation | Modules | Notes | `view.notes` |
 | Insert | Tables | Table | `insert.table` |
