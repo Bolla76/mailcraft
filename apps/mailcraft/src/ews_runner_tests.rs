@@ -246,3 +246,6 @@ fn a_calendar_read_full_of_problems_stays_within_the_cap() {
     assert_eq!(signed.errors.len(), mailcraft_model::sync::MAX_EWS_ERRORS);
     assert_eq!(signed.check(), Ok(()));
 }
+
+#[path = "ews_called_off_tests.rs"]
+mod called_off;
