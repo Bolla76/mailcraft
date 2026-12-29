@@ -874,10 +874,14 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
         let kept = on_calendar.filter(|kept| kept.recurrence.is_some());
         let mut event = event.clone();
         event.exceptions.extend(kept.iter().flat_map(|kept| kept.exceptions.iter().copied()));
-        let own_day = |other: &Event| {
+        // The day of the series that `other` is, an event of its own. (Any other `#` is the `UID`'s
+        // own: `uid-1#dentist` is another meeting.)
+        let day_of = |other: &Event| {
             let of_uid = |uid: &str| !event.uid.is_empty() && uid.trim().eq_ignore_ascii_case(&event.uid);
-            // (Any other `#` is the `UID`'s own: `uid-1#dentist` is another meeting.)
-            other.uid.rsplit_once('#').is_some_and(|(uid, written)| of_uid(uid) && instance_day(written, &remote::offset_of(s)).is_some())
+            other.uid.rsplit_once('#').filter(|(uid, _)| of_uid(uid)).and_then(|(_, written)| instance_day(written, &remote::offset_of(s)))
+        };
+        let own_day = |other: &Event| {
+            day_of(other).is_some()
                 || kept.is_some_and(|kept| {
                     !kept.origin.id.is_empty() && kept.origin.account == other.origin.account && kept.origin.id == other.origin.series
                 })
@@ -885,7 +889,10 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
         let now = s.local_now();
         let last = DateTime { date: now.date.add_months(SERIES_MONTHS), ..now };
         let times = event.occurrences_in(now.date, last.date, &remote::offset_of(s));
-        let times: Vec<Occurrence> = times.into_iter().filter(|o| o.end > now && o.start <= last).collect();
+        // (A day moved while the series itself isn't on the calendar is taken out here.)
+        let moved: Vec<(Date, DateTime)> = s.mailbox.events.values().filter_map(|other| Some((day_of(other)?, other.start))).collect();
+        let is_moved = |o: &Occurrence| moved.iter().any(|(day, start)| *day == o.day && *start != o.start);
+        let times: Vec<Occurrence> = times.into_iter().filter(|o| o.end > now && o.start <= last && !is_moved(o)).collect();
         // (The last of them can end on a later day.)
         let ends = times.iter().map(|o| o.end.date).max().unwrap_or(last.date).min(last.date.add_days(SERIES_REACH_DAYS));
         let taking: Vec<Occurrence> = super::occurrences(s, now.date, ends)
