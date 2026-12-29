@@ -549,7 +549,7 @@ fn the_panes_line_is_drawn_over_the_headings() {
         .enumerate()
         .filter(|(_, s)| {
             matches!(&s.shape, egui::Shape::Rect(r) if r.fill.a() > 0
-                && (r.rect.left() - pane.left()).abs() < 1.0
+                && (r.rect.left() - pane.left()).abs() < 0.5
                 && r.rect.right() <= pane.right() + 0.5
                 && r.rect.height() < 60.0
                 && pane.y_range().contains(r.rect.center().y))
