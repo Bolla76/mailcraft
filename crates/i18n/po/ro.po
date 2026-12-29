@@ -5113,11 +5113,17 @@ msgstr "Copiere elemente"
 msgid "Copy Link"
 msgstr "Copiere link"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
 #, fuzzy
 msgid "Copy Link Address"
 msgstr "Copiere adresă link"
+
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Copy Original Link"
+msgstr "Copiază linkul original"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -15198,6 +15204,12 @@ msgstr "Deschidere fișier cutie poștală"
 msgid "Open Microsoft's page"
 msgstr "Deschide pagina Microsoft"
 
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Open Original Link"
+msgstr "Deschide linkul original"
+
 #. command label, interface
 #: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -15654,8 +15666,8 @@ msgstr "Altfel, pornesc în panoul de citire, de unde Fereastră separată le mu
 msgid "Out of Office"
 msgstr "Absent de la birou"
 
-#. name
-#: crates/model/src/mailbox.rs
+#. interface, name
+#: crates/model/src/mailbox.rs crates/ui-egui/src/alerts.rs
 #, fuzzy
 msgid "Outbox"
 msgstr "Mesaje de trimis"
@@ -17194,6 +17206,12 @@ msgstr "Elimină"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Remove Tracking Codes from Links"
+msgstr "Elimină codurile de urmărire din linkuri"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Remove Your Imported Key"
 msgstr "Eliminare cheie importată"
 
@@ -17332,6 +17350,12 @@ msgstr "Eliminați această condiție"
 #, fuzzy
 msgid "Remove this exception"
 msgstr "Eliminați această excepție"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Remove tracking codes from links I open or copy"
+msgstr "Elimină codurile de urmărire din linkurile pe care le deschid sau le copiez"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -21267,6 +21291,12 @@ msgstr "Scoateți din calendar întâlnirea anulată. Nu i se scrie nimănui."
 #, fuzzy
 msgid "Take this key off the card"
 msgstr "Scoateți această cheie de pe card"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, still tells them of your click."
+msgstr "Scoate dintr-un link codurile cunoscute, precum utm_source, fbclid și gclid. Un link de urmărire care trece prin serverul expeditorului sau al unui serviciu de securitate tot îi anunță despre clicul dvs."
 
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
@@ -26321,6 +26351,12 @@ msgstr "Dimensiune totală"
 #, fuzzy
 msgid "Tracking"
 msgstr "Urmărire"
+
+#. interface
+#: crates/ui-egui/src/links.rs
+#, fuzzy
+msgid "Tracking codes removed"
+msgstr "Codurile de urmărire au fost eliminate"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -36054,14 +36090,6 @@ msgstr "−Linii"
 #~ msgstr "+ excepție"
 
 #, fuzzy
-#~ msgid ", stopped at a limit"
-#~ msgstr ", oprit la o limită"
-
-#, fuzzy
-#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
-#~ msgstr "O serie sau o ședință de pe un server de calendare nu poate fi încă modificată de aici: modificați-o pe server."
-
-#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "Toate condițiile trebuie îndeplinite"
 
@@ -36078,14 +36106,6 @@ msgstr "−Linii"
 #~ msgstr "Editează această regulă"
 
 #, fuzzy
-#~ msgid "Everything in \"{folder}\" will be permanently deleted."
-#~ msgstr "Tot conținutul din „{folder}” va fi șters definitiv."
-
-#, fuzzy
-#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-#~ msgstr "S-a importat {what}; oprit după {count}: fișierul are mai mult decât poate prelua un import"
-
-#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "Păstrați această regulă pe serverul unui cont: alegeți care. Va rula acolo indiferent dacă MailCraft e deschis sau nu, pentru e-mailurile acelui cont"
 
@@ -36094,36 +36114,8 @@ msgstr "−Linii"
 #~ msgstr "E-mailurile pentru care se aplică oricare dintre excepții sunt lăsate neatinse"
 
 #, fuzzy
-#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
-#~ msgstr "Pe un server de calendare, deocamdată se pot modifica de aici doar titlul, ora, locul, descrierea, mementoul, categoriile și confidențialitatea unei programări: modificați restul pe server."
-
-#, fuzzy
-#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
-#~ msgstr "O zi dintr-o serie de pe un server de calendare nu poate fi încă ștearsă de aici: ștergeți toată seria sau acea zi pe server."
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Conturile Zimbra nu pot încă trimite și primi: acea parte nu este încă făcută"
-
-#, fuzzy
-#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-#~ msgstr "se importă un fișier .pst în această cutie poștală: așteptați să se termine, apoi salvați în alt loc"
-
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "rezultatul este pentru alt server Zimbra"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "rezultatul este pentru alt cont"
-
-#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "serverul nu permite mutarea regulii de lângă ea"
-
-#, fuzzy
-#~ msgid "{said}; {left}{more}"
-#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"

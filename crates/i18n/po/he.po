@@ -5107,11 +5107,17 @@ msgstr "העתקת פריטים"
 msgid "Copy Link"
 msgstr "העתקת קישור"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
 #, fuzzy
 msgid "Copy Link Address"
 msgstr "העתקת כתובת קישור"
+
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Copy Original Link"
+msgstr "העתקת הקישור המקורי"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -15174,6 +15180,12 @@ msgstr "פתיחת קובץ תיבת דואר"
 msgid "Open Microsoft's page"
 msgstr "פתיחת הדף של Microsoft"
 
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Open Original Link"
+msgstr "פתיחת הקישור המקורי"
+
 #. command label, interface
 #: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -15630,8 +15642,8 @@ msgstr "אחרת הן נפתחות תחילה בחלונית הקריאה, וש�
 msgid "Out of Office"
 msgstr "מחוץ למשרד"
 
-#. name
-#: crates/model/src/mailbox.rs
+#. interface, name
+#: crates/model/src/mailbox.rs crates/ui-egui/src/alerts.rs
 #, fuzzy
 msgid "Outbox"
 msgstr "דואר יוצא"
@@ -17169,6 +17181,12 @@ msgstr "הסרה"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Remove Tracking Codes from Links"
+msgstr "הסרת קודי מעקב מקישורים"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Remove Your Imported Key"
 msgstr "הסרת המפתח המיובא"
 
@@ -17307,6 +17325,12 @@ msgstr "הסרת תנאי זה"
 #, fuzzy
 msgid "Remove this exception"
 msgstr "הסרת חריגה זו"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Remove tracking codes from links I open or copy"
+msgstr "להסיר קודי מעקב מקישורים שאני פותח או מעתיק"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -21237,6 +21261,12 @@ msgstr "הסרת הפגישה שבוטלה מלוח השנה. לא תישלח ה
 #, fuzzy
 msgid "Take this key off the card"
 msgstr "הסרת מפתח זה מכרטיס איש הקשר"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, still tells them of your click."
+msgstr "מסיר מקישור את הקודים המוכרים, כגון utm_source, ‏fbclid ו־gclid. קישור מעקב שעובר דרך השרת של השולח או של שירות אבטחה עדיין מודיע להם על הלחיצה שלך."
 
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
@@ -26263,6 +26293,12 @@ msgstr "גודל כולל"
 #, fuzzy
 msgid "Tracking"
 msgstr "מעקב"
+
+#. interface
+#: crates/ui-egui/src/links.rs
+#, fuzzy
+msgid "Tracking codes removed"
+msgstr "קודי המעקב הוסרו"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -35828,14 +35864,6 @@ msgstr "−שורות"
 #~ msgstr "+ חריגה"
 
 #, fuzzy
-#~ msgid ", stopped at a limit"
-#~ msgstr ", נעצר במגבלה"
-
-#, fuzzy
-#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
-#~ msgstr "עדיין לא ניתן לשנות מכאן סדרה או פגישה בשרת לוח שנה: יש לשנות אותה בשרת."
-
-#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "כל התנאים חייבים להתקיים"
 
@@ -35852,14 +35880,6 @@ msgstr "−שורות"
 #~ msgstr "עריכת כלל זה"
 
 #, fuzzy
-#~ msgid "Everything in \"{folder}\" will be permanently deleted."
-#~ msgstr "כל התוכן בתיקייה \"{folder}\" יימחק לצמיתות."
-
-#, fuzzy
-#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-#~ msgstr "בוצע ייבוא של {what}; התהליך נעצר לאחר {count}: הקובץ מכיל יותר מכפי שייבוא יחיד מטפל בו"
-
-#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "שמירת כלל זה בשרת של חשבון (יש לבחור חשבון). הכלל יפעל שם בין ש־MailCraft פתוח ובין שלא, עבור הדואר של אותו חשבון"
 
@@ -35868,36 +35888,8 @@ msgstr "−שורות"
 #~ msgstr "דואר שאחת מהחריגות חלה עליו נשאר ללא שינוי"
 
 #, fuzzy
-#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
-#~ msgstr "בשרת לוח שנה ניתן בינתיים לשנות מכאן רק את הכותרת, השעה, המיקום, התיאור, התזכורת, הקטגוריות והפרטיות של פעילות: את השאר יש לשנות בשרת."
-
-#, fuzzy
-#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
-#~ msgstr "עדיין לא ניתן למחוק מכאן יום אחד מסדרה בשרת לוח שנה: יש למחוק את הסדרה כולה, או את אותו יום בשרת."
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "עדיין לא ניתן לשלוח ולקבל בחשבונות Zimbra: חלק זה עדיין לא נבנה"
-
-#, fuzzy
-#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-#~ msgstr "קובץ .pst מיובא כעת אל תיבת דואר זו: יש להמתין לסיום התהליך, ולאחר מכן לשמור למיקום אחר"
-
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "התוצאה היא עבור שרת Zimbra אחר"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "התוצאה היא עבור חשבון אחר"
-
-#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "השרת אינו מאפשר להזיז את הכלל שלצדו"
-
-#, fuzzy
-#~ msgid "{said}; {left}{more}"
-#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"

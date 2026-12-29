@@ -5114,11 +5114,17 @@ msgstr "Kopiuj elementy"
 msgid "Copy Link"
 msgstr "Kopiuj łącze"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
 #, fuzzy
 msgid "Copy Link Address"
 msgstr "Kopiuj adres łącza"
+
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Copy Original Link"
+msgstr "Kopiuj oryginalne łącze"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -15201,6 +15207,12 @@ msgstr "Otwórz plik skrzynki pocztowej"
 msgid "Open Microsoft's page"
 msgstr "Otwórz stronę Microsoftu"
 
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Open Original Link"
+msgstr "Otwórz oryginalne łącze"
+
 #. command label, interface
 #: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -15657,8 +15669,8 @@ msgstr "W przeciwnym razie otwierają się w okienku czytania, gdzie Otwórz w o
 msgid "Out of Office"
 msgstr "Poza biurem"
 
-#. name
-#: crates/model/src/mailbox.rs
+#. interface, name
+#: crates/model/src/mailbox.rs crates/ui-egui/src/alerts.rs
 #, fuzzy
 msgid "Outbox"
 msgstr "Skrzynka nadawcza"
@@ -17197,6 +17209,12 @@ msgstr "Usuń je"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Remove Tracking Codes from Links"
+msgstr "Usuwaj kody śledzące z łączy"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Remove Your Imported Key"
 msgstr "Usuń zaimportowany klucz"
 
@@ -17335,6 +17353,12 @@ msgstr "Usuń ten warunek"
 #, fuzzy
 msgid "Remove this exception"
 msgstr "Usuń ten wyjątek"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Remove tracking codes from links I open or copy"
+msgstr "Usuwaj kody śledzące z łączy, które otwieram lub kopiuję"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -21269,6 +21293,12 @@ msgstr "Usuń odwołane spotkanie z kalendarza. Nikt nie otrzyma wiadomości."
 #, fuzzy
 msgid "Take this key off the card"
 msgstr "Usuń ten klucz z karty"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, still tells them of your click."
+msgstr "Usuwa z łącza znane kody, takie jak utm_source, fbclid i gclid. Łącze śledzące prowadzące przez serwer nadawcy lub usługi zabezpieczającej nadal informuje ich o Twoim kliknięciu."
 
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
@@ -26323,6 +26353,12 @@ msgstr "Rozmiar całkowity"
 #, fuzzy
 msgid "Tracking"
 msgstr "Śledzenie"
+
+#. interface
+#: crates/ui-egui/src/links.rs
+#, fuzzy
+msgid "Tracking codes removed"
+msgstr "Usunięto kody śledzące"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -36060,14 +36096,6 @@ msgstr "−Wiersze"
 #~ msgstr "+ wyjątek"
 
 #, fuzzy
-#~ msgid ", stopped at a limit"
-#~ msgstr ", zatrzymano na limicie"
-
-#, fuzzy
-#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
-#~ msgstr "Serii ani spotkania na serwerze kalendarzy nie można jeszcze stąd zmienić: zmień je na serwerze."
-
-#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "Wszystkie warunki muszą być spełnione"
 
@@ -36084,14 +36112,6 @@ msgstr "−Wiersze"
 #~ msgstr "Edytuj tę regułę"
 
 #, fuzzy
-#~ msgid "Everything in \"{folder}\" will be permanently deleted."
-#~ msgstr "Wszystko w folderze „{folder}” zostanie trwale usunięte."
-
-#, fuzzy
-#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-#~ msgstr "Zaimportowano: {what}; zatrzymano po {count}: plik zawiera więcej, niż mieści jeden import"
-
-#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "Zachowaj tę regułę na serwerze konta: wybierz którego. Działa ona wtedy tam, niezależnie od tego, czy MailCraft jest otwarty, dla poczty tego konta"
 
@@ -36100,36 +36120,8 @@ msgstr "−Wiersze"
 #~ msgstr "Poczta, do której pasuje którykolwiek wyjątek, pozostaje nietknięta"
 
 #, fuzzy
-#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
-#~ msgstr "Na serwerze kalendarzy można na razie stąd zmienić tylko tytuł, czas, miejsce, opis, przypomnienie, kategorie i prywatność terminu: resztę zmień na serwerze."
-
-#, fuzzy
-#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
-#~ msgstr "Jednego dnia serii na serwerze kalendarzy nie można jeszcze stąd usunąć: usuń całą serię albo ten dzień na serwerze."
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Dla kont Zimbra nie można jeszcze wysyłać ani odbierać poczty: ta część nie jest jeszcze gotowa"
-
-#, fuzzy
-#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-#~ msgstr "plik .pst jest właśnie importowany do tej skrzynki pocztowej: poczekaj na zakończenie, a potem zapisz w innym miejscu"
-
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "wynik dotyczy innego serwera Zimbra"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "wynik dotyczy innego konta"
-
-#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "serwer nie pozwala przenieść sąsiedniej reguły"
-
-#, fuzzy
-#~ msgid "{said}; {left}{more}"
-#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"

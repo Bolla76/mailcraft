@@ -4966,10 +4966,16 @@ msgstr "Items kopiëren"
 msgid "Copy Link"
 msgstr "Koppeling kopiëren"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
 msgid "Copy Link Address"
 msgstr "Koppelingsadres kopiëren"
+
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Copy Original Link"
+msgstr "Oorspronkelijke koppeling kopiëren"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -14762,6 +14768,12 @@ msgstr "Postvakbestand openen"
 msgid "Open Microsoft's page"
 msgstr "Pagina van Microsoft openen"
 
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Open Original Link"
+msgstr "Oorspronkelijke koppeling openen"
+
 #. command label, interface
 #: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -15212,8 +15224,8 @@ msgstr "Anders beginnen ze in het leesvenster, waar Loskoppelen ze naar een eige
 msgid "Out of Office"
 msgstr "Niet aanwezig"
 
-#. name
-#: crates/model/src/mailbox.rs
+#. interface, name
+#: crates/model/src/mailbox.rs crates/ui-egui/src/alerts.rs
 #, fuzzy
 msgid "Outbox"
 msgstr "Postvak UIT"
@@ -16703,6 +16715,12 @@ msgstr "Verwijderen"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Remove Tracking Codes from Links"
+msgstr "Trackingcodes uit koppelingen verwijderen"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Remove Your Imported Key"
 msgstr "Uw geïmporteerde sleutel verwijderen"
 
@@ -16838,6 +16856,12 @@ msgstr "Deze voorwaarde verwijderen"
 #, fuzzy
 msgid "Remove this exception"
 msgstr "Deze uitzondering verwijderen"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Remove tracking codes from links I open or copy"
+msgstr "Trackingcodes verwijderen uit koppelingen die ik open of kopieer"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -20652,6 +20676,12 @@ msgstr "Haal de vergadering die is afgezegd uit uw agenda. Niemand wordt aangesc
 #, fuzzy
 msgid "Take this key off the card"
 msgstr "Deze sleutel van de kaart halen"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, still tells them of your click."
+msgstr "Haalt bekende codes, zoals utm_source, fbclid en gclid, uit een koppeling. Een trackingkoppeling die via de server van de afzender of van een beveiligingsdienst loopt, meldt hun uw klik nog steeds."
 
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
@@ -25648,6 +25678,12 @@ msgstr "Totale grootte"
 #: crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/compose.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/ribbon.rs
 msgid "Tracking"
 msgstr "Bijhouden"
+
+#. interface
+#: crates/ui-egui/src/links.rs
+#, fuzzy
+msgid "Tracking codes removed"
+msgstr "Trackingcodes verwijderd"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -35160,14 +35196,6 @@ msgstr "−Regels"
 #~ msgstr "+ uitzondering"
 
 #, fuzzy
-#~ msgid ", stopped at a limit"
-#~ msgstr ", gestopt bij een limiet"
-
-#, fuzzy
-#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
-#~ msgstr "Een reeks of vergadering op een agendaserver kan hier nog niet worden gewijzigd: wijzig deze op de server."
-
-#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "Aan alle voorwaarden moet worden voldaan"
 
@@ -35184,14 +35212,6 @@ msgstr "−Regels"
 #~ msgstr "Deze regel bewerken"
 
 #, fuzzy
-#~ msgid "Everything in \"{folder}\" will be permanently deleted."
-#~ msgstr "Alles in „{folder}” wordt definitief verwijderd."
-
-#, fuzzy
-#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-#~ msgstr "{what} geïmporteerd; gestopt na {count}: het bestand vergt meer dan één import"
-
-#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "Deze regel op de server van een account bewaren: kies welk. Hij wordt dan daar uitgevoerd, of MailCraft nu open is of niet, voor de e-mail van dat account"
 
@@ -35200,36 +35220,8 @@ msgstr "−Regels"
 #~ msgstr "E-mail waarop een van de uitzonderingen van toepassing is, blijft ongemoeid"
 
 #, fuzzy
-#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
-#~ msgstr "Op een agendaserver kunnen hier voorlopig alleen de titel, tijd, locatie, beschrijving, herinnering, categorieën en privacy van een afspraak worden gewijzigd: wijzig de rest op de server."
-
-#, fuzzy
-#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
-#~ msgstr "Eén dag van een reeks op een agendaserver kan hier nog niet worden verwijderd: verwijder de hele reeks, of die dag op de server."
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Zimbra-accounts kunnen nog niet verzenden en ontvangen: dat deel is nog niet gebouwd"
-
-#, fuzzy
-#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-#~ msgstr "er wordt een .pst-bestand in dit postvak geïmporteerd: wacht tot het klaar is, en sla het daarna op een andere plaats op"
-
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "het resultaat is voor een andere Zimbra-server"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "het resultaat is voor een ander account"
-
-#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "de server staat niet toe dat de regel ernaast wordt verplaatst"
-
-#, fuzzy
-#~ msgid "{said}; {left}{more}"
-#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"

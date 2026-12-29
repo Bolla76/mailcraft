@@ -5111,11 +5111,17 @@ msgstr "Öğeleri Kopyala"
 msgid "Copy Link"
 msgstr "Bağlantıyı Kopyala"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
 #, fuzzy
 msgid "Copy Link Address"
 msgstr "Bağlantı Adresini Kopyala"
+
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Copy Original Link"
+msgstr "Özgün Bağlantıyı Kopyala"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -15178,6 +15184,12 @@ msgstr "Posta Kutusu Dosyasını Aç"
 msgid "Open Microsoft's page"
 msgstr "Microsoft'un sayfasını aç"
 
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Open Original Link"
+msgstr "Özgün Bağlantıyı Aç"
+
 #. command label, interface
 #: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -15634,8 +15646,8 @@ msgstr "Aksi hâlde okuma bölmesinde açılırlar; burada Yeni Pencerede Aç se
 msgid "Out of Office"
 msgstr "İş Yeri Dışında"
 
-#. name
-#: crates/model/src/mailbox.rs
+#. interface, name
+#: crates/model/src/mailbox.rs crates/ui-egui/src/alerts.rs
 #, fuzzy
 msgid "Outbox"
 msgstr "Giden Kutusu"
@@ -17173,6 +17185,12 @@ msgstr "Kaldır"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Remove Tracking Codes from Links"
+msgstr "Bağlantılardan İzleme Kodlarını Kaldır"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Remove Your Imported Key"
 msgstr "İçe Aktarılan Anahtarınızı Kaldır"
 
@@ -17311,6 +17329,12 @@ msgstr "Bu koşulu kaldır"
 #, fuzzy
 msgid "Remove this exception"
 msgstr "Bu istisnayı kaldır"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Remove tracking codes from links I open or copy"
+msgstr "Açtığım veya kopyaladığım bağlantılardan izleme kodlarını kaldır"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -21241,6 +21265,12 @@ msgstr "İptal edilen toplantıyı takviminizden kaldırın. Kimseye ileti gönd
 #, fuzzy
 msgid "Take this key off the card"
 msgstr "Bu anahtarı karttan kaldır"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, still tells them of your click."
+msgstr "utm_source, fbclid ve gclid gibi bilinen kodları bağlantıdan çıkarır. Gönderenin ya da bir güvenlik hizmetinin sunucusundan geçen izleme bağlantısı tıklamanızı onlara yine bildirir."
 
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
@@ -26267,6 +26297,12 @@ msgstr "Toplam boyut"
 #, fuzzy
 msgid "Tracking"
 msgstr "İzleme"
+
+#. interface
+#: crates/ui-egui/src/links.rs
+#, fuzzy
+msgid "Tracking codes removed"
+msgstr "İzleme kodları kaldırıldı"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -35830,14 +35866,6 @@ msgstr "−Satır"
 #~ msgstr "+ istisna"
 
 #, fuzzy
-#~ msgid ", stopped at a limit"
-#~ msgstr ", bir sınırda durduruldu"
-
-#, fuzzy
-#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
-#~ msgstr "Takvim sunucusundaki bir seri veya toplantı henüz buradan değiştirilemez: sunucuda değiştirin."
-
-#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "Tüm koşullar sağlanmalıdır"
 
@@ -35854,14 +35882,6 @@ msgstr "−Satır"
 #~ msgstr "Bu kuralı düzenle"
 
 #, fuzzy
-#~ msgid "Everything in \"{folder}\" will be permanently deleted."
-#~ msgstr "\"{folder}\" klasöründeki her şey kalıcı olarak silinecek."
-
-#, fuzzy
-#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-#~ msgstr "{what} içe aktarıldı; {count} sonrasında durduruldu: dosyada tek seferde içe aktarılabilecekten fazlası var"
-
-#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "Bu kuralı bir hesabın sunucusunda tutun: hangisi olduğunu seçin. Böylece o hesabın postaları için MailCraft açık olsa da olmasa da orada çalışır"
 
@@ -35870,36 +35890,8 @@ msgstr "−Satır"
 #~ msgstr "Herhangi bir istisnanın geçerli olduğu postalar dokunulmadan bırakılır"
 
 #, fuzzy
-#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
-#~ msgstr "Takvim sunucusunda bir randevunun buradan şimdilik yalnızca başlığı, zamanı, konumu, açıklaması, anımsatıcısı, kategorileri ve gizliliği değiştirilebilir: geri kalanını sunucuda değiştirin."
-
-#, fuzzy
-#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
-#~ msgstr "Takvim sunucusundaki bir serinin tek bir günü henüz buradan silinemez: tüm seriyi silin veya o günü sunucuda silin."
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Zimbra hesaplarında henüz gönderme ve alma yapılamıyor: bu bölüm henüz geliştirilmedi"
-
-#, fuzzy
-#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-#~ msgstr "bu posta kutusuna bir .pst dosyası içe aktarılıyor: bitmesini bekleyin, ardından başka bir yere kaydedin"
-
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "sonuç başka bir Zimbra sunucusuna ait"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "sonuç başka bir hesaba ait"
-
-#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "sunucu yanındaki kuralın taşınmasına izin vermiyor"
-
-#, fuzzy
-#~ msgid "{said}; {left}{more}"
-#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"

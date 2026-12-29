@@ -5108,11 +5108,17 @@ msgstr "ელემენტების კოპირება"
 msgid "Copy Link"
 msgstr "ბმულის კოპირება"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
 #, fuzzy
 msgid "Copy Link Address"
 msgstr "ბმულის მისამართის კოპირება"
+
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Copy Original Link"
+msgstr "თავდაპირველი ბმულის კოპირება"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -15175,6 +15181,12 @@ msgstr "საფოსტო ყუთის ფაილის გახსნ
 msgid "Open Microsoft's page"
 msgstr "Microsoft-ის გვერდის გახსნა"
 
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Open Original Link"
+msgstr "თავდაპირველი ბმულის გახსნა"
+
 #. command label, interface
 #: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -15631,8 +15643,8 @@ msgstr "სხვა შემთხვევაში ისინი კით
 msgid "Out of Office"
 msgstr "ოფისში არ ვარ"
 
-#. name
-#: crates/model/src/mailbox.rs
+#. interface, name
+#: crates/model/src/mailbox.rs crates/ui-egui/src/alerts.rs
 #, fuzzy
 msgid "Outbox"
 msgstr "გასაგზავნები"
@@ -17170,6 +17182,12 @@ msgstr "წაშლა"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Remove Tracking Codes from Links"
+msgstr "სათვალთვალო კოდების მოცილება ბმულებიდან"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Remove Your Imported Key"
 msgstr "თქვენი იმპორტირებული გასაღების წაშლა"
 
@@ -17308,6 +17326,12 @@ msgstr "ამ პირობის წაშლა"
 #, fuzzy
 msgid "Remove this exception"
 msgstr "ამ გამონაკლისის წაშლა"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Remove tracking codes from links I open or copy"
+msgstr "სათვალთვალო კოდების მოცილება ბმულებიდან, რომლებსაც ვხსნი ან ვაკოპირებ"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -21238,6 +21262,12 @@ msgstr "გაუქმებული შეხვედრის ამოღ�
 #, fuzzy
 msgid "Take this key off the card"
 msgstr "ამ გასაღების ამოღება ბარათიდან"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, still tells them of your click."
+msgstr "ბმულს აცილებს ცნობილ კოდებს, როგორებიცაა utm_source, fbclid და gclid. სათვალთვალო ბმული, რომელიც გამგზავნის ან უსაფრთხოების სერვისის სერვერზე გადის, თქვენი დაწკაპუნების შესახებ მათ მაინც ატყობინებს."
 
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
@@ -26263,6 +26293,12 @@ msgstr "სულ ზომა"
 #, fuzzy
 msgid "Tracking"
 msgstr "თვალის დევნება"
+
+#. interface
+#: crates/ui-egui/src/links.rs
+#, fuzzy
+msgid "Tracking codes removed"
+msgstr "სათვალთვალო კოდები მოცილებულია"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -35828,14 +35864,6 @@ msgstr "−სტრ."
 #~ msgstr "+ გამონაკლისი"
 
 #, fuzzy
-#~ msgid ", stopped at a limit"
-#~ msgstr ", შეჩერდა ზღვარზე"
-
-#, fuzzy
-#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
-#~ msgstr "კალენდრის სერვერზე არსებული სერიის ან თათბირის შეცვლა აქედან ჯერ შეუძლებელია: შეცვალეთ სერვერზე."
-
-#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "ყველა პირობა უნდა სრულდებოდეს"
 
@@ -35852,14 +35880,6 @@ msgstr "−სტრ."
 #~ msgstr "ამ წესის რედაქტირება"
 
 #, fuzzy
-#~ msgid "Everything in \"{folder}\" will be permanently deleted."
-#~ msgstr "საქაღალდეში „{folder}“ ყველაფერი სამუდამოდ წაიშლება."
-
-#, fuzzy
-#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-#~ msgstr "იმპორტირებულია: {what}; შეჩერდა {count}-ის შემდეგ: ფაილში იმაზე მეტია, ვიდრე ერთი იმპორტი იტევს"
-
-#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "ეს წესი შეინახეთ ანგარიშის სერვერზე: აირჩიეთ, რომლის. ამის შემდეგ ის იქ იმუშავებს, ღიაა MailCraft თუ არა, იმ ანგარიშის ფოსტისთვის"
 
@@ -35868,36 +35888,8 @@ msgstr "−სტრ."
 #~ msgstr "ფოსტა, რომელზეც რომელიმე გამონაკლისი ვრცელდება, ხელუხლებელი რჩება"
 
 #, fuzzy
-#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
-#~ msgstr "კალენდრის სერვერზე აქედან ჯერჯერობით მხოლოდ შეხვედრის სათაური, დრო, ადგილი, აღწერა, შეხსენება, კატეგორიები და კონფიდენციალურობა იცვლება: დანარჩენი შეცვალეთ სერვერზე."
-
-#, fuzzy
-#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
-#~ msgstr "კალენდრის სერვერზე არსებული სერიის ერთი დღის წაშლა აქედან ჯერ შეუძლებელია: წაშალეთ მთელი სერია, ან ეს დღე სერვერზე."
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Zimbra-ის ანგარიშებით ჯერ ვერ იგზავნება და ვერ მიიღება: ეს ნაწილი ჯერ არ არის შექმნილი"
-
-#, fuzzy
-#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-#~ msgstr "ამ საფოსტო ყუთში .pst ფაილი შემოდის: დაელოდეთ დასრულებას, შემდეგ სხვა ადგილას შეინახეთ"
-
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "შედეგი სხვა Zimbra სერვერს ეკუთვნის"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "შედეგი სხვა ანგარიშისთვისაა"
-
-#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "სერვერი არ იძლევა მის გვერდით მდგომი წესის გადაადგილების ნებას"
-
-#, fuzzy
-#~ msgid "{said}; {left}{more}"
-#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"

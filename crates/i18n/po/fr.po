@@ -4762,11 +4762,17 @@ msgstr "Copier les éléments"
 msgid "Copy Link"
 msgstr "Copier le lien"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
 #, fuzzy
 msgid "Copy Link Address"
 msgstr "Copier l'adresse du lien"
+
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Copy Original Link"
+msgstr "Copier le lien d’origine"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -14669,6 +14675,12 @@ msgstr "Ouvrir un fichier de boîte aux lettres"
 msgid "Open Microsoft's page"
 msgstr "Ouvrir la page de Microsoft"
 
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Open Original Link"
+msgstr "Ouvrir le lien d’origine"
+
 #. command label, interface
 #: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -15124,8 +15136,8 @@ msgstr "Sinon, ils s'ouvrent dans le volet de lecture, d'où Détacher les dépl
 msgid "Out of Office"
 msgstr "Absent du bureau"
 
-#. name
-#: crates/model/src/mailbox.rs
+#. interface, name
+#: crates/model/src/mailbox.rs crates/ui-egui/src/alerts.rs
 #, fuzzy
 msgid "Outbox"
 msgstr "Boîte d'envoi"
@@ -16636,6 +16648,12 @@ msgstr "Les supprimer"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Remove Tracking Codes from Links"
+msgstr "Retirer les codes de suivi des liens"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Remove Your Imported Key"
 msgstr "Supprimer votre clé importée"
 
@@ -16773,6 +16791,12 @@ msgstr "Supprimer cette condition"
 #, fuzzy
 msgid "Remove this exception"
 msgstr "Supprimer cette exception"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Remove tracking codes from links I open or copy"
+msgstr "Retirer les codes de suivi des liens que j’ouvre ou copie"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -20643,6 +20667,12 @@ msgstr "Retirer de votre calendrier la réunion annulée. Personne n'est contact
 #, fuzzy
 msgid "Take this key off the card"
 msgstr "Retirer cette clé de la carte"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, still tells them of your click."
+msgstr "Retire d’un lien les codes connus, comme utm_source, fbclid et gclid. Un lien de suivi qui passe par le serveur de l’expéditeur ou d’un service de sécurité les informe toujours de votre clic."
 
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
@@ -25652,6 +25682,12 @@ msgstr "Taille totale"
 #: crates/engine/src/cmd/calendar/share.rs crates/engine/src/cmd/compose.rs crates/ui-egui/src/meeting_dialogs.rs crates/ui-egui/src/ribbon.rs
 msgid "Tracking"
 msgstr "Suivi"
+
+#. interface
+#: crates/ui-egui/src/links.rs
+#, fuzzy
+msgid "Tracking codes removed"
+msgstr "Codes de suivi retirés"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -35149,13 +35185,6 @@ msgstr "−Lignes"
 #~ msgid "+ exception"
 #~ msgstr "+ exception"
 
-#~ msgid ", stopped at a limit"
-#~ msgstr ", arrêté à une limite"
-
-#, fuzzy
-#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
-#~ msgstr "Une série ou une réunion sur un serveur de calendriers ne peut pas encore être modifiée depuis ici : modifiez-la sur le serveur."
-
 #~ msgid "All the conditions must hold"
 #~ msgstr "Toutes les conditions doivent être remplies"
 
@@ -35172,14 +35201,6 @@ msgstr "−Lignes"
 #~ msgstr "Modifier cette règle"
 
 #, fuzzy
-#~ msgid "Everything in \"{folder}\" will be permanently deleted."
-#~ msgstr "Tout le contenu de « {folder} » sera supprimé définitivement."
-
-#, fuzzy
-#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-#~ msgstr "{what} importé(s) ; arrêt après {count} : le fichier contient plus qu'une importation n'en prend"
-
-#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "Conserver cette règle sur le serveur d'un compte : choisissez lequel. Elle s'y exécute alors, que MailCraft soit ouvert ou non, pour le courrier de ce compte"
 
@@ -35188,36 +35209,8 @@ msgstr "−Lignes"
 #~ msgstr "Le courrier auquel une des exceptions s'applique n'est pas touché"
 
 #, fuzzy
-#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
-#~ msgstr "Sur un serveur de calendriers, seuls le titre, l'heure, le lieu, la description, le rappel, les catégories et la confidentialité d'un rendez-vous peuvent être modifiés depuis ici pour l'instant : modifiez le reste sur le serveur."
-
-#, fuzzy
-#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
-#~ msgstr "Un jour d'une série sur un serveur de calendriers ne peut pas encore être supprimé depuis ici : supprimez toute la série, ou ce jour sur le serveur."
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Les comptes Zimbra ne peuvent pas encore envoyer ni recevoir : cette partie n'est pas encore faite"
-
-#, fuzzy
-#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-#~ msgstr "un fichier .pst est en cours d'import dans cette boîte aux lettres : attendez la fin, puis enregistrez ailleurs"
-
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "le résultat concerne un autre serveur Zimbra"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "le résultat est pour un autre compte"
-
-#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "le serveur ne permet pas de déplacer la règle voisine"
-
-#, fuzzy
-#~ msgid "{said}; {left}{more}"
-#~ msgstr "{said} ; {left}{more}"
 
 #~ msgid "YYYY-MM-DD"
 #~ msgstr "AAAA-MM-JJ"

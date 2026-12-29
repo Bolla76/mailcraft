@@ -5104,11 +5104,17 @@ msgstr "Copiar elementos"
 msgid "Copy Link"
 msgstr "Copiar vínculo"
 
-#. command label
-#: crates/ui-egui/src/lib.rs
+#. command label, interface
+#: crates/ui-egui/src/lib.rs crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
 #, fuzzy
 msgid "Copy Link Address"
 msgstr "Copiar dirección del vínculo"
+
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Copy Original Link"
+msgstr "Copiar enlace original"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -15160,6 +15166,12 @@ msgstr "Abrir archivo de buzón"
 msgid "Open Microsoft's page"
 msgstr "Abrir la página de Microsoft"
 
+#. interface
+#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#, fuzzy
+msgid "Open Original Link"
+msgstr "Abrir enlace original"
+
 #. command label, interface
 #: crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/lib.rs
 #, fuzzy
@@ -15616,8 +15628,8 @@ msgstr "De lo contrario, empiezan en el panel de lectura, donde Abrir en ventana
 msgid "Out of Office"
 msgstr "Fuera de la oficina"
 
-#. name
-#: crates/model/src/mailbox.rs
+#. interface, name
+#: crates/model/src/mailbox.rs crates/ui-egui/src/alerts.rs
 #, fuzzy
 msgid "Outbox"
 msgstr "Bandeja de salida"
@@ -17152,6 +17164,12 @@ msgstr "Quitarlos"
 #. command label
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
+msgid "Remove Tracking Codes from Links"
+msgstr "Quitar códigos de seguimiento de los enlaces"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
 msgid "Remove Your Imported Key"
 msgstr "Quitar su clave importada"
 
@@ -17290,6 +17308,12 @@ msgstr "Quitar esta condición"
 #, fuzzy
 msgid "Remove this exception"
 msgstr "Quitar esta excepción"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Remove tracking codes from links I open or copy"
+msgstr "Quitar códigos de seguimiento de los enlaces que abro o copio"
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -21212,6 +21236,12 @@ msgstr "Quitar de su calendario la reunión cancelada. No se escribe a nadie."
 #, fuzzy
 msgid "Take this key off the card"
 msgstr "Quitar esta clave de la tarjeta"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, still tells them of your click."
+msgstr "Quita de un enlace los códigos conocidos, como utm_source, fbclid y gclid. Un enlace de seguimiento que pasa por el servidor del remitente o de un servicio de seguridad sigue informándoles del clic."
 
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
@@ -26237,6 +26267,12 @@ msgstr "Tamaño total"
 #, fuzzy
 msgid "Tracking"
 msgstr "Seguimiento"
+
+#. interface
+#: crates/ui-egui/src/links.rs
+#, fuzzy
+msgid "Tracking codes removed"
+msgstr "Códigos de seguimiento quitados"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -35788,14 +35824,6 @@ msgstr "−Líneas"
 #~ msgstr "+ excepción"
 
 #, fuzzy
-#~ msgid ", stopped at a limit"
-#~ msgstr ", detenido en un límite"
-
-#, fuzzy
-#~ msgid "A series or a meeting on a calendar server can't be changed from here yet: change it on the server."
-#~ msgstr "Una serie o una reunión en un servidor de calendarios todavía no se puede cambiar desde aquí: cámbiela en el servidor."
-
-#, fuzzy
 #~ msgid "All the conditions must hold"
 #~ msgstr "Deben cumplirse todas las condiciones"
 
@@ -35812,14 +35840,6 @@ msgstr "−Líneas"
 #~ msgstr "Editar esta regla"
 
 #, fuzzy
-#~ msgid "Everything in \"{folder}\" will be permanently deleted."
-#~ msgstr "Todo lo que hay en «{folder}» se eliminará de forma definitiva."
-
-#, fuzzy
-#~ msgid "Imported {what}; stopped after {count}: the file has more than one import takes"
-#~ msgstr "Se importó {what}; se detuvo tras {count}: el archivo tiene más de lo que admite una importación"
-
-#, fuzzy
 #~ msgid "Keep this rule on an account's server: choose which. It then runs there whether MailCraft is open or not, for that account's mail"
 #~ msgstr "Guardar esta regla en el servidor de una cuenta: elija cuál. Entonces se ejecuta allí, esté MailCraft abierto o no, para el correo de esa cuenta"
 
@@ -35828,36 +35848,8 @@ msgstr "−Líneas"
 #~ msgstr "El correo al que se aplique cualquiera de las excepciones no se toca"
 
 #, fuzzy
-#~ msgid "On a calendar server only an appointment's title, time, location, description, reminder, categories and privacy can be changed from here yet: change the rest on the server."
-#~ msgstr "En un servidor de calendarios, por ahora solo se pueden cambiar desde aquí el título, la hora, el lugar, la descripción, el aviso, las categorías y la privacidad de una cita: cambie el resto en el servidor."
-
-#, fuzzy
-#~ msgid "One day of a series on a calendar server can't be deleted from here yet: delete the whole series, or that day on the server."
-#~ msgstr "Un día de una serie en un servidor de calendarios todavía no se puede eliminar desde aquí: elimine toda la serie, o ese día en el servidor."
-
-#, fuzzy
-#~ msgid "Zimbra accounts can't be sent and received yet: that part is not built"
-#~ msgstr "Las cuentas de Zimbra aún no pueden enviar ni recibir: esa parte aún no está hecha"
-
-#, fuzzy
-#~ msgid "a .pst file is being imported into this mailbox: wait for it to finish, then save to another place"
-#~ msgstr "se está importando un archivo .pst en este buzón: espere a que termine y luego guarde en otro lugar"
-
-#, fuzzy
-#~ msgid "the result is for another Zimbra server"
-#~ msgstr "el resultado es de otro servidor Zimbra"
-
-#, fuzzy
-#~ msgid "the result is for another account"
-#~ msgstr "el resultado es para otra cuenta"
-
-#, fuzzy
 #~ msgid "the server doesn't let the rule next to it be moved"
 #~ msgstr "el servidor no permite mover la regla contigua"
-
-#, fuzzy
-#~ msgid "{said}; {left}{more}"
-#~ msgstr "{said}; {left}{more}"
 
 #, fuzzy
 #~ msgid "Marked as read"
