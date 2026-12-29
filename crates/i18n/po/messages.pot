@@ -4235,8 +4235,8 @@ msgstr ""
 msgid "Copy Link Address"
 msgstr ""
 
-#. interface
-#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/LinkChoice.kt crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
 msgid "Copy Original Link"
 msgstr ""
 
@@ -12496,7 +12496,7 @@ msgid "Only you choose how this account signs, in the window"
 msgstr ""
 
 #. android, command label, interface, ribbon
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attached_files.rs crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/reading/select.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/AttachmentsView.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/LinkChoice.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/attached_files.rs crates/ui-egui/src/attachment_open.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/compose.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/lib.rs crates/ui-egui/src/mailbox_encryption.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/reading/encrypted.rs crates/ui-egui/src/reading/select.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 msgid "Open"
 msgstr ""
 
@@ -12577,8 +12577,8 @@ msgstr ""
 msgid "Open Microsoft's page"
 msgstr ""
 
-#. interface
-#: crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/LinkChoice.kt crates/ui-egui/src/links.rs crates/ui-egui/src/reading/select.rs
 msgid "Open Original Link"
 msgstr ""
 
@@ -14350,8 +14350,8 @@ msgstr ""
 msgid "Remove this exception"
 msgstr ""
 
-#. interface
-#: crates/ui-egui/src/backstage.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt crates/ui-egui/src/backstage.rs
 msgid "Remove tracking codes from links I open or copy"
 msgstr ""
 
@@ -17605,8 +17605,8 @@ msgstr ""
 msgid "Take this key off the card"
 msgstr ""
 
-#. interface
-#: crates/ui-egui/src/backstage.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsScreen.kt crates/ui-egui/src/backstage.rs
 msgid "Takes the known codes, such as utm_source, fbclid and gclid, off a link. A tracking link that goes through the sender's own server, or a security service's, still tells them of your click."
 msgstr ""
 
@@ -21787,8 +21787,8 @@ msgstr ""
 msgid "Tracking"
 msgstr ""
 
-#. interface
-#: crates/ui-egui/src/links.rs
+#. android, interface
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingScreen.kt crates/ui-egui/src/links.rs
 msgid "Tracking codes removed"
 msgstr ""
 

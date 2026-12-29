@@ -187,7 +187,12 @@ internal fun styled(
 
 /** What a screen reader says for each link of a text: where it really goes. */
 internal fun linkActionLabels(texts: Texts, links: List<LinkRange>): List<String> =
-    links.map { it.link }.distinctBy { it.shown }.map { "${texts.t("Open link")}: ${it.shown}" }
+    linkActions(links).map { (choice, link) ->
+        when (choice) {
+            LinkChoice.Open -> "${texts.t("Open link")}: ${link.shown}"
+            else -> "${choice.label(texts)}: ${link.asWritten().shown}"
+        }
+    }
 
 /**
  * Text that has links in it. A tap on a link follows it (the owner's phone opens it in the
@@ -206,7 +211,7 @@ internal fun LinkedText(
     var base = modifier
     if (links.isNotEmpty()) {
         val labels = linkActionLabels(env.texts, links)
-        val distinct = links.map { it.link }.distinctBy { it.shown }
+        val actions = linkActions(links)
         base = base
             .pointerInput(styledText) {
                 detectTapGestures(
@@ -215,9 +220,13 @@ internal fun LinkedText(
                 )
             }
             .semantics {
-                customActions = distinct.mapIndexed { n, link ->
+                customActions = actions.mapIndexed { n, (choice, link) ->
                     CustomAccessibilityAction(labels[n]) {
-                        env.onLink(link)
+                        when (choice) {
+                            LinkChoice.Open -> env.onLink(link)
+                            LinkChoice.OpenOriginal -> env.onLink(link.asWritten())
+                            LinkChoice.CopyOriginal -> env.onCopy(link.asWritten().shown)
+                        }
                         true
                     }
                 }
