@@ -20634,6 +20634,12 @@ msgstr "To spotkanie organizuje ktoś inny: pozostaje w kalendarzu, do którego 
 msgid "Something did not go through, or did not arrive as it was sent. The steps below say what."
 msgstr "Coś nie zostało przesłane lub dotarło inaczej, niż wysłano. Poniższe kroki wyjaśniają, co dokładnie."
 
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "Something was shared, but the message you are writing couldn't be saved first: {why}"
+msgstr "Coś udostępniono, ale pisanej wiadomości nie udało się wcześniej zapisać: {why}"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt
 #, fuzzy
@@ -21913,7 +21919,7 @@ msgid "The browser keeps no mailbox file to encrypt"
 msgstr "Przeglądarka nie przechowuje pliku skrzynki pocztowej, który można by zaszyfrować"
 
 #. interface
-#: crates/ui-egui/src/opened_message.rs
+#: crates/ui-egui/src/opened_message.rs crates/ui-egui/src/shared_in.rs
 #, fuzzy
 msgid "The browser opens no files from the system"
 msgstr "Przeglądarka nie otwiera plików z systemu"
@@ -23102,6 +23108,12 @@ msgstr "Pisana wiadomość ma niezapisane zmiany."
 #, fuzzy
 msgid "The message you were writing was saved to Drafts; a link opened a new one"
 msgstr "Pisana wiadomość została zapisana w Wersjach roboczych; łącze otworzyło nową"
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "The message you were writing was saved to Drafts; what was shared is in a new one"
+msgstr "Pisana wiadomość została zapisana w Wersjach roboczych; udostępniona treść jest w nowej"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -27322,6 +27334,12 @@ msgid "What was remembered may still be in the system's credential store, in ent
 msgstr "To, co zapamiętano, może nadal znajdować się w magazynie poświadczeń systemu, we wpisach o nazwie MailCraft."
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "What was shared couldn't be opened: {why}"
+msgstr "Nie udało się otworzyć udostępnionej treści: {why}"
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "What was waiting for the form to be closed was called off: another download took its place."
@@ -28563,6 +28581,12 @@ msgid "a file is being imported into this mailbox: wait for it to finish, then s
 msgstr "do tej skrzynki jest importowany plik: poczekaj, aż się skończy, a potem zapisz w innym miejscu"
 
 #. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "a file is larger than {mb} MB"
+msgstr "plik jest większy niż {mb} MB"
+
+#. what a command says
 #: crates/model/src/mailbox.rs
 #, fuzzy
 msgid "a folder can't be put before itself"
@@ -29660,6 +29684,12 @@ msgstr "to rodzaj obrazu, którego nie można tu wyświetlić"
 msgid "it is a kind of picture that can't be shown here (AVIF or HEIC)"
 msgstr "to rodzaj obrazu, którego nie można tu wyświetlić (AVIF lub HEIC)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it is damaged"
+msgstr "jest uszkodzona"
+
 #. interface
 #: crates/ui-egui/src/reading/images.rs
 #, fuzzy
@@ -29677,6 +29707,12 @@ msgstr "jest zbyt duży, by go wyświetlić"
 #, fuzzy
 msgid "it is too long for the platform"
 msgstr "jest zbyt długi dla tej platformy"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it isn't something this version of MailCraft can take"
+msgstr "ta wersja MailCraft nie może jej przyjąć"
 
 #. name
 #: crates/engine/src/cmd/rules.rs
@@ -29863,6 +29899,12 @@ msgstr "więcej flag, niż mieści jedna lista"
 #, fuzzy
 msgid "more than {max} folders"
 msgstr "więcej niż {max} folderów"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "more than {n} files were shared at once"
+msgstr "udostępniono naraz więcej niż {n} plików"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31447,6 +31489,12 @@ msgstr "plik jest pusty"
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "plik jest większy, niż może być plik kluczy publicznych (1 MB)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "the files are larger than {mb} MB together"
+msgstr "pliki są razem większe niż {mb} MB"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -32700,6 +32748,12 @@ msgstr "nie ma wolnej nazwy dla kopii skrzynki pocztowej obok niej"
 #, fuzzy
 msgid "there is no search"
 msgstr "nie ma wyszukiwania"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "there is nothing in it"
+msgstr "nic w niej nie ma"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -34066,6 +34120,12 @@ msgstr "{name} nie jest kontem serwera Exchange"
 #, fuzzy
 msgid "{name} isn't an address a shared mailbox can be opened at"
 msgstr "{name} nie jest adresem, pod którym można otworzyć udostępnioną skrzynkę pocztową"
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{name} isn't attached: {why}"
+msgstr "Nie załączono {name}: {why}"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -35560,6 +35620,15 @@ msgid_plural "{n} things in it didn't fit with the rest and were put right."
 msgstr[0] "{n} rzecz w nim nie pasowała do reszty i została poprawiona."
 msgstr[1] "{n} rzeczy w nim nie pasowały do reszty i zostały poprawione."
 msgstr[2] "{n} rzeczy w nim nie pasowało do reszty i zostało poprawionych."
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{n} thing you shared can't be attached"
+msgid_plural "{n} things you shared can't be attached"
+msgstr[0] "Nie można załączyć {n} udostępnionego elementu"
+msgstr[1] "Nie można załączyć {n} udostępnionych elementów"
+msgstr[2] "Nie można załączyć {n} udostępnionych elementów"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/gmail_tabs.rs crates/ui-egui/src/nav.rs

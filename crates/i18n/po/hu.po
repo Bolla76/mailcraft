@@ -20570,6 +20570,12 @@ msgstr "Valaki más szervezi ezt a találkozót: a naptárban marad, és meghív
 msgid "Something did not go through, or did not arrive as it was sent. The steps below say what."
 msgstr "Valami nem ment át, vagy nem érkezett meg, ahogy elküldték. Az alábbi lépések azt mondják, hogy mit."
 
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "Something was shared, but the message you are writing couldn't be saved first: {why}"
+msgstr "Megosztottak valamit, de az éppen írt üzenetet előbb nem sikerült menteni: {why}"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt
 #, fuzzy
@@ -21849,7 +21855,7 @@ msgid "The browser keeps no mailbox file to encrypt"
 msgstr "A böngésző nem tárol titkosítható postafiókfájlt"
 
 #. interface
-#: crates/ui-egui/src/opened_message.rs
+#: crates/ui-egui/src/opened_message.rs crates/ui-egui/src/shared_in.rs
 #, fuzzy
 msgid "The browser opens no files from the system"
 msgstr "A böngésző nem nyit fájlokat a rendszerből"
@@ -23031,6 +23037,12 @@ msgstr "A készülő üzenet mentetlen módosításokat tartalmaz."
 #, fuzzy
 msgid "The message you were writing was saved to Drafts; a link opened a new one"
 msgstr "Az üzenet, amit írtál, a Drafts-re mentett; egy link újat nyitott."
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "The message you were writing was saved to Drafts; what was shared is in a new one"
+msgstr "Az üzenet, amelyet írtál, a Piszkozatokba került; a megosztott tartalom egy újban van"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -27223,6 +27235,12 @@ msgid "What was remembered may still be in the system's credential store, in ent
 msgstr "Amit a program megjegyzett, még a rendszer hitelesítőadat-tárolójában lehet, MailCraft nevű bejegyzésekben."
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "What was shared couldn't be opened: {why}"
+msgstr "A megosztott tartalmat nem sikerült megnyitni: {why}"
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "What was waiting for the form to be closed was called off: another download took its place."
@@ -28458,6 +28476,12 @@ msgid "a file is being imported into this mailbox: wait for it to finish, then s
 msgstr "egy fájl importálása folyik ebbe a postaládába: várja meg, amíg befejeződik, majd mentsen máshová"
 
 #. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "a file is larger than {mb} MB"
+msgstr "egy fájl nagyobb, mint {mb} MB"
+
+#. what a command says
 #: crates/model/src/mailbox.rs
 #, fuzzy
 msgid "a folder can't be put before itself"
@@ -29550,6 +29574,12 @@ msgstr "Ez egy olyan kép, amit nem lehet itt megmutatni."
 msgid "it is a kind of picture that can't be shown here (AVIF or HEIC)"
 msgstr "Ez egy olyan kép, amit nem lehet itt megmutatni (AVIF vagy HEIC)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it is damaged"
+msgstr "megsérült"
+
 #. interface
 #: crates/ui-egui/src/reading/images.rs
 #, fuzzy
@@ -29567,6 +29597,12 @@ msgstr "Túl nagy ahhoz, hogy megmutassam"
 #, fuzzy
 msgid "it is too long for the platform"
 msgstr "túl hosszú a platformnak"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it isn't something this version of MailCraft can take"
+msgstr "a MailCraft ezen verziója nem tudja fogadni"
 
 #. name
 #: crates/engine/src/cmd/rules.rs
@@ -29753,6 +29789,12 @@ msgstr "több zászlót tart, mint egy lista"
 #, fuzzy
 msgid "more than {max} folders"
 msgstr "több mint {max} mappák"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "more than {n} files were shared at once"
+msgstr "egyszerre több mint {n} fájlt osztottak meg"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31335,6 +31377,12 @@ msgstr "a fájl üres"
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "a fájl nagyobb, mint egy fájl nyilvános billentyűk lehet (1 MB)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "the files are larger than {mb} MB together"
+msgstr "a fájlok együtt nagyobbak, mint {mb} MB"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -32588,6 +32636,12 @@ msgstr "nincs szabad fájlnév a postafiók mellett létrehozandó másolathoz"
 #, fuzzy
 msgid "there is no search"
 msgstr "Nincs keresés"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "there is nothing in it"
+msgstr "nincs benne semmi"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -33951,6 +34005,12 @@ msgstr "A(z) {name} nem Exchange-fiók."
 msgid "{name} isn't an address a shared mailbox can be opened at"
 msgstr "A(z) {name} címen nem nyitható meg megosztott postafiók."
 
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{name} isn't attached: {why}"
+msgstr "{name} nincs csatolva: {why}"
+
 #. what a command says
 #: crates/engine/src/cmd/account.rs
 #, fuzzy
@@ -35300,6 +35360,14 @@ msgid "{n} thing in it didn't fit with the rest and was put right."
 msgid_plural "{n} things in it didn't fit with the rest and were put right."
 msgstr[0] "{n} ellentmondásos elem javítva."
 msgstr[1] "{n} ellentmondásos elem javítva."
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{n} thing you shared can't be attached"
+msgid_plural "{n} things you shared can't be attached"
+msgstr[0] "{n} megosztott elem nem csatolható"
+msgstr[1] "{n} megosztott elem nem csatolható"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/gmail_tabs.rs crates/ui-egui/src/nav.rs

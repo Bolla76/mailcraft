@@ -20603,6 +20603,12 @@ msgstr "ამ შეხვედრას სხვა ვინმე აწ�
 msgid "Something did not go through, or did not arrive as it was sent. The steps below say what."
 msgstr "რაღაც ვერ გავიდა ან ისე არ მივიდა, როგორც გაიგზავნა. ქვემოთ მოცემული ნაბიჯები გეტყვით, რა."
 
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "Something was shared, but the message you are writing couldn't be saved first: {why}"
+msgstr "რაღაც გაზიარდა, მაგრამ წერილი, რომელსაც წერთ, ჯერ ვერ შეინახა: {why}"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt
 #, fuzzy
@@ -21882,7 +21888,7 @@ msgid "The browser keeps no mailbox file to encrypt"
 msgstr "ბრაუზერი არ ინახავს საფოსტო ყუთის ფაილს, რომლის დაშიფვრაც შეიძლებოდა"
 
 #. interface
-#: crates/ui-egui/src/opened_message.rs
+#: crates/ui-egui/src/opened_message.rs crates/ui-egui/src/shared_in.rs
 #, fuzzy
 msgid "The browser opens no files from the system"
 msgstr "ბრაუზერი სისტემიდან ფაილებს არ ხსნის"
@@ -23064,6 +23070,12 @@ msgstr "თქვენ მიერ დაწერილ წერილს �
 #, fuzzy
 msgid "The message you were writing was saved to Drafts; a link opened a new one"
 msgstr "წერილი, რომელსაც წერდით, მონახაზებში შეინახა; ბმულმა ახალი გახსნა"
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "The message you were writing was saved to Drafts; what was shared is in a new one"
+msgstr "წერილი, რომელსაც წერდით, მონახაზებში შეინახა; გაზიარებული ახალ წერილშია"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -27257,6 +27269,12 @@ msgid "What was remembered may still be in the system's credential store, in ent
 msgstr "დამახსოვრებული მონაცემები შესაძლოა კვლავ სისტემის ავტორიზაციის მონაცემების საცავში იყოს, ჩანაწერებში სახელით MailCraft."
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "What was shared couldn't be opened: {why}"
+msgstr "გაზიარებულის გახსნა ვერ მოხერხდა: {why}"
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "What was waiting for the form to be closed was called off: another download took its place."
@@ -28498,6 +28516,12 @@ msgid "a file is being imported into this mailbox: wait for it to finish, then s
 msgstr "ამ საფოსტო ყუთში ფაილი იმპორტირდება: დაელოდეთ დასრულებას, შემდეგ შეინახეთ სხვა ადგილას"
 
 #. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "a file is larger than {mb} MB"
+msgstr "ფაილი {mb} მბ-ზე დიდია"
+
+#. what a command says
 #: crates/model/src/mailbox.rs
 #, fuzzy
 msgid "a folder can't be put before itself"
@@ -29590,6 +29614,12 @@ msgstr "ეს ისეთი სახის სურათია, რომ�
 msgid "it is a kind of picture that can't be shown here (AVIF or HEIC)"
 msgstr "ეს ისეთი სახის სურათია, რომლის ჩვენებაც აქ შეუძლებელია (AVIF ან HEIC)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it is damaged"
+msgstr "დაზიანებულია"
+
 #. interface
 #: crates/ui-egui/src/reading/images.rs
 #, fuzzy
@@ -29607,6 +29637,12 @@ msgstr "საჩვენებლად ზედმეტად დიდი�
 #, fuzzy
 msgid "it is too long for the platform"
 msgstr "ის პლატფორმისთვის ზედმეტად გრძელია"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it isn't something this version of MailCraft can take"
+msgstr "MailCraft-ის ამ ვერსიას მისი მიღება არ შეუძლია"
 
 #. name
 #: crates/engine/src/cmd/rules.rs
@@ -29793,6 +29829,12 @@ msgstr "იმაზე მეტი დროშა, ვიდრე ერთ 
 #, fuzzy
 msgid "more than {max} folders"
 msgstr "{max}-ზე მეტი საქაღალდე"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "more than {n} files were shared at once"
+msgstr "ერთდროულად {n}-ზე მეტი ფაილი გაზიარდა"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31375,6 +31417,12 @@ msgstr "ფაილი ცარიელია"
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "ფაილი იმაზე დიდია, რისი ზომაც საჯარო გასაღებების ფაილს შეიძლება ჰქონდეს (1 მბ)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "the files are larger than {mb} MB together"
+msgstr "ფაილები ერთად {mb} მბ-ზე დიდია"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -32628,6 +32676,12 @@ msgstr "საფოსტო ყუთის გვერდით მდებ
 #, fuzzy
 msgid "there is no search"
 msgstr "ძიება არ არის"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "there is nothing in it"
+msgstr "შიგნით არაფერია"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -33991,6 +34045,12 @@ msgstr "{name} არ არის Exchange სერვერის ანგ�
 msgid "{name} isn't an address a shared mailbox can be opened at"
 msgstr "{name} არ არის მისამართი, რომლითაც საერთო საფოსტო ყუთის გახსნა შეიძლება"
 
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{name} isn't attached: {why}"
+msgstr "{name} არ არის მიმაგრებული: {why}"
+
 #. what a command says
 #: crates/engine/src/cmd/account.rs
 #, fuzzy
@@ -35340,6 +35400,14 @@ msgid "{n} thing in it didn't fit with the rest and was put right."
 msgid_plural "{n} things in it didn't fit with the rest and were put right."
 msgstr[0] "მასში {n} რამ დანარჩენს არ შეესაბამებოდა და გასწორდა."
 msgstr[1] "მასში {n} რამ დანარჩენს არ შეესაბამებოდა და გასწორდა."
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{n} thing you shared can't be attached"
+msgid_plural "{n} things you shared can't be attached"
+msgstr[0] "{n} გაზიარებული ელემენტის მიმაგრება შეუძლებელია"
+msgstr[1] "{n} გაზიარებული ელემენტის მიმაგრება შეუძლებელია"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/gmail_tabs.rs crates/ui-egui/src/nav.rs

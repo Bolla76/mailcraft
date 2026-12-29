@@ -20632,6 +20632,12 @@ msgstr "Altcineva organizează această întâlnire: rămâne în calendarul în
 msgid "Something did not go through, or did not arrive as it was sent. The steps below say what."
 msgstr "Ceva nu a trecut sau nu a ajuns așa cum a fost trimis. Pașii de mai jos arată ce anume."
 
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "Something was shared, but the message you are writing couldn't be saved first: {why}"
+msgstr "S-a partajat ceva, dar mesajul pe care îl scrieți nu a putut fi salvat înainte: {why}"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt
 #, fuzzy
@@ -21911,7 +21917,7 @@ msgid "The browser keeps no mailbox file to encrypt"
 msgstr "Browserul nu păstrează niciun fișier al cutiei poștale care să poată fi criptat"
 
 #. interface
-#: crates/ui-egui/src/opened_message.rs
+#: crates/ui-egui/src/opened_message.rs crates/ui-egui/src/shared_in.rs
 #, fuzzy
 msgid "The browser opens no files from the system"
 msgstr "Browserul nu deschide fișiere din sistem"
@@ -23100,6 +23106,12 @@ msgstr "Mesajul pe care îl scrieți are modificări nesalvate."
 #, fuzzy
 msgid "The message you were writing was saved to Drafts; a link opened a new one"
 msgstr "Mesajul pe care îl scriați a fost salvat în Ciorne; un link a deschis unul nou"
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "The message you were writing was saved to Drafts; what was shared is in a new one"
+msgstr "Mesajul pe care îl scriați a fost salvat în Ciorne; conținutul partajat este într-unul nou"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -27320,6 +27332,12 @@ msgid "What was remembered may still be in the system's credential store, in ent
 msgstr "Ceea ce a fost memorat poate fi încă în depozitul de acreditări al sistemului, în intrări cu numele MailCraft."
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "What was shared couldn't be opened: {why}"
+msgstr "Conținutul partajat nu a putut fi deschis: {why}"
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "What was waiting for the form to be closed was called off: another download took its place."
@@ -28559,6 +28577,12 @@ msgid "a file is being imported into this mailbox: wait for it to finish, then s
 msgstr "se importă un fișier în această cutie poștală: așteptați să se termine, apoi salvați în alt loc"
 
 #. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "a file is larger than {mb} MB"
+msgstr "un fișier este mai mare de {mb} MB"
+
+#. what a command says
 #: crates/model/src/mailbox.rs
 #, fuzzy
 msgid "a folder can't be put before itself"
@@ -29655,6 +29679,12 @@ msgstr "este un tip de imagine care nu poate fi afișat aici"
 msgid "it is a kind of picture that can't be shown here (AVIF or HEIC)"
 msgstr "este un tip de imagine care nu poate fi afișat aici (AVIF sau HEIC)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it is damaged"
+msgstr "este deteriorat"
+
 #. interface
 #: crates/ui-egui/src/reading/images.rs
 #, fuzzy
@@ -29672,6 +29702,12 @@ msgstr "este prea mare pentru afișare"
 #, fuzzy
 msgid "it is too long for the platform"
 msgstr "este prea lung pentru platformă"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it isn't something this version of MailCraft can take"
+msgstr "această versiune de MailCraft nu îl poate primi"
 
 #. name
 #: crates/engine/src/cmd/rules.rs
@@ -29858,6 +29894,12 @@ msgstr "mai multe indicatoare decât păstrează o listare"
 #, fuzzy
 msgid "more than {max} folders"
 msgstr "mai mult de {max} dosare"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "more than {n} files were shared at once"
+msgstr "s-au partajat mai mult de {n} fișiere deodată"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31442,6 +31484,12 @@ msgstr "fișierul este gol"
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "fișierul este mai mare decât poate fi un fișier de chei publice (1 MB)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "the files are larger than {mb} MB together"
+msgstr "fișierele depășesc împreună {mb} MB"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -32694,6 +32742,12 @@ msgstr "nu există un nume liber pentru copia cutiei poștale de lângă ea"
 #, fuzzy
 msgid "there is no search"
 msgstr "nu există nicio căutare"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "there is nothing in it"
+msgstr "nu este nimic în el"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -34060,6 +34114,12 @@ msgstr "{name} nu este un cont de server Exchange"
 #, fuzzy
 msgid "{name} isn't an address a shared mailbox can be opened at"
 msgstr "{name} nu este o adresă la care se poate deschide o cutie poștală partajată"
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{name} isn't attached: {why}"
+msgstr "{name} nu este atașat: {why}"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -35554,6 +35614,15 @@ msgid_plural "{n} things in it didn't fit with the rest and were put right."
 msgstr[0] "{n} element din ea nu se potrivea cu restul și a fost corectat."
 msgstr[1] "{n} elemente din ea nu se potriveau cu restul și au fost corectate."
 msgstr[2] "{n} de elemente din ea nu se potriveau cu restul și au fost corectate."
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{n} thing you shared can't be attached"
+msgid_plural "{n} things you shared can't be attached"
+msgstr[0] "{n} element partajat nu poate fi atașat"
+msgstr[1] "{n} elemente partajate nu pot fi atașate"
+msgstr[2] "{n} de elemente partajate nu pot fi atașate"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/gmail_tabs.rs crates/ui-egui/src/nav.rs

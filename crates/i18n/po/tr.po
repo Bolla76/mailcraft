@@ -20606,6 +20606,12 @@ msgstr "Bu toplantıyı başka biri düzenliyor: toplantı, davetinin geldiği t
 msgid "Something did not go through, or did not arrive as it was sent. The steps below say what."
 msgstr "Bir şey iletilmedi ya da gönderildiği gibi ulaşmadı. Aşağıdaki adımlar ne olduğunu açıklar."
 
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "Something was shared, but the message you are writing couldn't be saved first: {why}"
+msgstr "Bir şey paylaşıldı ancak yazmakta olduğunuz ileti önce kaydedilemedi: {why}"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt
 #, fuzzy
@@ -21885,7 +21891,7 @@ msgid "The browser keeps no mailbox file to encrypt"
 msgstr "Tarayıcıda şifrelenecek bir posta kutusu dosyası tutulmaz"
 
 #. interface
-#: crates/ui-egui/src/opened_message.rs
+#: crates/ui-egui/src/opened_message.rs crates/ui-egui/src/shared_in.rs
 #, fuzzy
 msgid "The browser opens no files from the system"
 msgstr "Tarayıcı sistemden dosya açamıyor"
@@ -23067,6 +23073,12 @@ msgstr "Yazmakta olduğunuz iletide kaydedilmemiş değişiklikler var."
 #, fuzzy
 msgid "The message you were writing was saved to Drafts; a link opened a new one"
 msgstr "Yazmakta olduğunuz ileti Taslaklar'a kaydedildi; bir bağlantı yeni bir ileti açtı"
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "The message you were writing was saved to Drafts; what was shared is in a new one"
+msgstr "Yazmakta olduğunuz ileti Taslaklar'a kaydedildi; paylaşılan içerik yeni bir iletide"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs
@@ -27261,6 +27273,12 @@ msgid "What was remembered may still be in the system's credential store, in ent
 msgstr "Hatırlananlar hâlâ sistemin kimlik bilgisi deposunda, MailCraft adlı girdilerde olabilir."
 
 #. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "What was shared couldn't be opened: {why}"
+msgstr "Paylaşılan içerik açılamadı: {why}"
+
+#. interface
 #: crates/ui-egui/src/graph_fetch.rs
 #, fuzzy
 msgid "What was waiting for the form to be closed was called off: another download took its place."
@@ -28500,6 +28518,12 @@ msgid "a file is being imported into this mailbox: wait for it to finish, then s
 msgstr "bu posta kutusuna bir dosya içe aktarılıyor: bitmesini bekleyin, sonra başka bir yere kaydedin"
 
 #. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "a file is larger than {mb} MB"
+msgstr "bir dosya {mb} MB'den büyük"
+
+#. what a command says
 #: crates/model/src/mailbox.rs
 #, fuzzy
 msgid "a folder can't be put before itself"
@@ -29592,6 +29616,12 @@ msgstr "burada gösterilemeyen türde bir resimdir"
 msgid "it is a kind of picture that can't be shown here (AVIF or HEIC)"
 msgstr "burada gösterilemeyen türde bir resimdir (AVIF veya HEIC)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it is damaged"
+msgstr "bozuk"
+
 #. interface
 #: crates/ui-egui/src/reading/images.rs
 #, fuzzy
@@ -29609,6 +29639,12 @@ msgstr "gösterilemeyecek kadar büyük"
 #, fuzzy
 msgid "it is too long for the platform"
 msgstr "platform için çok uzun"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "it isn't something this version of MailCraft can take"
+msgstr "MailCraft'ın bu sürümü bunu alamıyor"
 
 #. name
 #: crates/engine/src/cmd/rules.rs
@@ -29795,6 +29831,12 @@ msgstr "tek bir listelemenin tutabileceğinden daha fazla bayrak"
 #, fuzzy
 msgid "more than {max} folders"
 msgstr "{max} klasörden fazla"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "more than {n} files were shared at once"
+msgstr "aynı anda {n} dosyadan fazlası paylaşıldı"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -31377,6 +31419,12 @@ msgstr "dosya boş"
 msgid "the file is larger than a file of Public keys can be (1 MB)"
 msgstr "dosya, bir ortak anahtar dosyasının olabileceğinden büyük (1 MB)"
 
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "the files are larger than {mb} MB together"
+msgstr "dosyaların toplamı {mb} MB'den büyük"
+
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
 #, fuzzy
@@ -32630,6 +32678,12 @@ msgstr "posta kutusunun yanındaki kopyası için kullanılabilir bir ad yok"
 #, fuzzy
 msgid "there is no search"
 msgstr "arama yok"
+
+#. what a command says
+#: crates/engine/src/shared.rs
+#, fuzzy
+msgid "there is nothing in it"
+msgstr "içinde hiçbir şey yok"
 
 #. what a command says
 #: crates/engine/src/cmd/account.rs
@@ -33993,6 +34047,12 @@ msgstr "{name} bir Exchange sunucu hesabı değil"
 msgid "{name} isn't an address a shared mailbox can be opened at"
 msgstr "{name}, paylaşılan posta kutusu açılabilecek bir adres değil"
 
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{name} isn't attached: {why}"
+msgstr "{name} eklenmedi: {why}"
+
 #. what a command says
 #: crates/engine/src/cmd/account.rs
 #, fuzzy
@@ -35342,6 +35402,14 @@ msgid "{n} thing in it didn't fit with the rest and was put right."
 msgid_plural "{n} things in it didn't fit with the rest and were put right."
 msgstr[0] "İçindeki {n} öğe diğerleriyle uyuşmadı ve düzeltildi."
 msgstr[1] "İçindeki {n} öğe diğerleriyle uyuşmadı ve düzeltildi."
+
+#. interface
+#: crates/ui-egui/src/shared_in.rs
+#, fuzzy
+msgid "{n} thing you shared can't be attached"
+msgid_plural "{n} things you shared can't be attached"
+msgstr[0] "Paylaştığınız {n} öğe eklenemiyor"
+msgstr[1] "Paylaştığınız {n} öğe eklenemiyor"
 
 #. interface
 #: crates/ui-egui/src/backstage.rs crates/ui-egui/src/folder_properties.rs crates/ui-egui/src/gmail_tabs.rs crates/ui-egui/src/nav.rs
