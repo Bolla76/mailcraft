@@ -87,16 +87,22 @@ impl Address {
         {
             let email = s.get(open + 1..close)?.trim();
             let name = s.get(..open)?.trim();
-            let name = name.strip_prefix('"').unwrap_or(name);
-            let name = name.strip_suffix('"').unwrap_or(name).replace("\\\"", "\"");
+            // (Between quotes `\"` and `\\` stand for what they escape, as [`Address::full`] writes
+            // them; any other `\` is the name's own, `DOMAIN\ada`.)
+            let name = match name.strip_prefix('"').and_then(|rest| rest.strip_suffix('"')) {
+                Some(inner) => unescape(inner, |c| matches!(c, '"' | '\\')),
+                None => name.trim_matches('"').replace("\\\"", "\""),
+            };
             return Some(Address::new(name.trim(), email));
         }
         // Wholly quoted (a name written back as it was typed): `\"` and `\\` stand for what they
         // escape.
         if let Some(inner) = s.strip_prefix('"').and_then(|rest| rest.strip_suffix('"')) {
-            return Some(Address::new("", unescape(inner)));
+            return Some(Address::new("", unescape(inner, |_| true)));
         }
-        Some(Address::new("", s.trim_matches('"')))
+        // (The quotes of a quoted local part are the address's own: `"last,first"@example.org`.)
+        let local_quoted = s.starts_with('"') && s.contains("\"@");
+        Some(Address::new("", if local_quoted { s } else { s.trim_matches('"') }))
     }
 
     /// The address part quoted for a recipient line, `"` and `\` escaped, so that a comma, a
@@ -125,7 +131,8 @@ impl Address {
                 _ => {}
             }
             part.push(c);
-            prev = c;
+            // (The second of `\\` escapes nothing.)
+            prev = if c == '\\' && prev == '\\' { '\0' } else { c };
         }
         out.extend(Address::parse(&part));
         out
@@ -151,7 +158,11 @@ impl Address {
             return self.email.clone();
         }
         let plain = self.name.chars().all(|c| c.is_alphanumeric() || " .'-_".contains(c));
-        if plain { format!("{} <{}>", self.name, self.email) } else { format!("\"{}\" <{}>", self.name.replace('"', "\\\""), self.email) }
+        if plain {
+            format!("{} <{}>", self.name, self.email)
+        } else {
+            format!("\"{}\" <{}>", self.name.replace('\\', "\\\\").replace('"', "\\\""), self.email)
+        }
     }
 
     /// [`Address::full`] as a name is shown (#454): the name through [`mailcraft_names::shown`]
@@ -243,13 +254,13 @@ pub fn shown_list_capped(list: &[Address], max: usize, name_chars: usize) -> (St
     (line, rest.len())
 }
 
-/// Text between quotes with each `\x` read as `x`.
-fn unescape(inner: &str) -> String {
+/// Text between quotes with each `\x` read as `x`, for each `x` that is `escaped`.
+fn unescape(inner: &str, escaped: fn(char) -> bool) -> String {
     let mut out = String::with_capacity(inner.len());
-    let mut chars = inner.chars();
+    let mut chars = inner.chars().peekable();
     while let Some(c) = chars.next() {
         match c {
-            '\\' => out.extend(chars.next()),
+            '\\' if chars.peek().is_some_and(|x| escaped(*x)) => out.extend(chars.next()),
             c => out.push(c),
         }
     }
@@ -278,6 +289,22 @@ mod tests {
         assert_eq!(format_list(&l), "\"Lovelace, Ada\" <ada@example.org>; bob@example.org; Carol <carol@example.org>");
         assert_eq!(Address::parse_list(&format_list(&l)), l);
         assert!(Address::parse_list("").is_empty());
+    }
+
+    #[test]
+    fn a_written_list_reads_back_as_it_was() {
+        let l = vec![
+            Address::new("Team\\", "a@example.org"),
+            Address::new("DOMAIN\\ada", "ada@example.org"),
+            Address::new("Ada \"the\\\" L", "l@example.org"),
+            Address::new("", "\"last,first\"@example.org"),
+            Address::new("Last", "\"last;first\"@example.org"),
+            Address::new("", "bob@example.org"),
+        ];
+        assert_eq!(Address::parse_list(&format_list(&l)), l, "{}", format_list(&l));
+        // Typed by hand, a `\` in a name is the name's own.
+        assert_eq!(Address::parse("\"DOMAIN\\ada\" <ada@example.org>"), Some(Address::new("DOMAIN\\ada", "ada@example.org")));
+        assert_eq!(Address::parse("\"ada@example.org"), Some(Address::new("", "ada@example.org")));
     }
 
     #[test]

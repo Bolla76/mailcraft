@@ -23,7 +23,7 @@ msgid "\"{address}\" isn't an address mail can be sent to"
 msgstr "“{address}”不是可接收邮件的地址"
 
 #. interface, what a command says
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
 msgid "\"{address}\" isn't an e-mail address"
 msgstr "“{address}”不是电子邮件地址"
@@ -2039,6 +2039,18 @@ msgstr "另外"
 #, fuzzy
 msgid "Also Hotmail, Live and MSN"
 msgstr "也适用于 Hotmail、Live 和 MSN"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Always Cc"
+msgstr "始终抄送"
+
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "Always Cc takes at most {n} addresses"
+msgstr "“始终抄送”最多可填 {n} 个地址"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -16589,6 +16601,12 @@ msgstr "紫色"
 #, fuzzy
 msgid "Purple category"
 msgstr "紫色类别"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Put on the Cc line of each new message, reply and forward from this account. You can take them out before sending."
+msgstr "会添加到此账户的每封新邮件、答复和转发的抄送行。发送前可以将其移除。"
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs

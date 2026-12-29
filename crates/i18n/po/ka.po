@@ -23,7 +23,7 @@ msgid "\"{address}\" isn't an address mail can be sent to"
 msgstr "„{address}“ ისეთი მისამართი არ არის, რომელზეც ფოსტის გაგზავნა შეიძლება"
 
 #. interface, what a command says
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
 msgid "\"{address}\" isn't an e-mail address"
 msgstr "„{address}“ ელფოსტის მისამართი არ არის"
@@ -2045,6 +2045,18 @@ msgstr "ასევე"
 #, fuzzy
 msgid "Also Hotmail, Live and MSN"
 msgstr "ასევე Hotmail, Live და MSN"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Always Cc"
+msgstr "ყოველთვის ასლი"
+
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "Always Cc takes at most {n} addresses"
+msgstr "„ყოველთვის ასლი“ იტევს არაუმეტეს {n} მისამართს"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -16624,6 +16636,12 @@ msgstr "იისფერი"
 #, fuzzy
 msgid "Purple category"
 msgstr "იისფერი კატეგორია"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Put on the Cc line of each new message, reply and forward from this account. You can take them out before sending."
+msgstr "ემატება ამ ანგარიშიდან ყოველი ახალი წერილის, პასუხისა და გადაგზავნის ასლის ველს. გაგზავნამდე შეგიძლიათ ამოიღოთ."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs

@@ -417,6 +417,10 @@ Writes any bytes into a message: crafted MIME, HTML, headers, attachments, pictu
   never reacted to, and the question an agent's ask puts says so, and that other addresses at its
   domain are the organisation's unless the domain is a public mail provider's
   (`crates/engine/src/agent.rs`). Mail from a send-as address is checked as anyone else's.
+- **Who gets a copy (#1996).** An account's Always Cc addresses, at most 20 and each checked, are
+  put on the Cc line when a message is started, where the owner sees them and can take them out;
+  none is added at Send. Those a mailbox file brings are checked again. An agent changes them only
+  on the owner's yes (class accounts), shown every address.
 - **Whose a sender address is (#1313).** Each sender address is an alias (another address of the
   owner's own mailbox) or a send-as address (a distribution list, a group, another person's
   mailbox), as the owner names it; older lists read as aliases, and a kind a file names that

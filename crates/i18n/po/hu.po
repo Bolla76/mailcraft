@@ -26,7 +26,7 @@ msgid "\"{address}\" isn't an address mail can be sent to"
 msgstr "A(z) „{address}” címre nem lehet levelet küldeni."
 
 #. interface, what a command says
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
 msgid "\"{address}\" isn't an e-mail address"
 msgstr "A(z) „{address}” érvénytelen e-mail-cím."
@@ -2046,6 +2046,18 @@ msgstr "Továbbá"
 #, fuzzy
 msgid "Also Hotmail, Live and MSN"
 msgstr "Szintén Hotmail, Élő és MSN"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Always Cc"
+msgstr "Mindig másolatot kap"
+
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "Always Cc takes at most {n} addresses"
+msgstr "A „Mindig másolatot kap” mezőben legfeljebb {n} cím lehet"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -16601,6 +16613,12 @@ msgstr "Lila"
 #, fuzzy
 msgid "Purple category"
 msgstr "Lila kategória"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Put on the Cc line of each new message, reply and forward from this account. You can take them out before sending."
+msgstr "A fiókból küldött minden új üzenet, válasz és továbbítás Másolat sorába kerülnek. Küldés előtt kiveheti őket."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs

@@ -747,6 +747,10 @@ pub struct Account {
     /// before there were two, which has [`Account::signature`] for both ([`Account::reply_signature`]).
     #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
     pub reply_signature: Option<String>,
+    /// **Always Cc** (#1996): who is put on the Cc line of each new message, reply and forward from
+    /// this account. Empty in a file from before there was one.
+    #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::sync::lenient_list")]
+    pub always_cc: Vec<crate::Address>,
     /// Set when the owner signs in on the provider's own page (OAuth 2.0) instead of with a
     /// password. No token is ever stored here.
     #[serde(skip_serializing_if = "Option::is_none")]

@@ -23,7 +23,7 @@ msgid "\"{address}\" isn't an address mail can be sent to"
 msgstr "„{address}“ ni naslov, na katerega je mogoče poslati pošto"
 
 #. interface, what a command says
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
 msgid "\"{address}\" isn't an e-mail address"
 msgstr "„{address}“ ni e-poštni naslov"
@@ -2053,6 +2053,18 @@ msgstr "Tudi"
 #, fuzzy
 msgid "Also Hotmail, Live and MSN"
 msgstr "Tudi Hotmail, Live in MSN"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Always Cc"
+msgstr "Vedno v Kp"
+
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "Always Cc takes at most {n} addresses"
+msgstr "»Vedno v Kp« sprejme največ {n} naslovov"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -16680,6 +16692,12 @@ msgstr "Vijolična"
 #, fuzzy
 msgid "Purple category"
 msgstr "Vijolična kategorija"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Put on the Cc line of each new message, reply and forward from this account. You can take them out before sending."
+msgstr "Dodajo se v vrstico Kp vsakega novega sporočila, odgovora in posredovanja iz tega računa. Pred pošiljanjem jih lahko odstranite."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs

@@ -26,7 +26,7 @@ msgid "\"{address}\" isn't an address mail can be sent to"
 msgstr "\"{address}\" n'est pas une adresse à laquelle on peut envoyer du courrier"
 
 #. interface, what a command says
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
 msgid "\"{address}\" isn't an e-mail address"
 msgstr "\"{address}\" n'est pas une adresse e-mail"
 
@@ -1805,6 +1805,18 @@ msgstr "Aussi"
 #: crates/ui-egui/src/account_setup.rs
 msgid "Also Hotmail, Live and MSN"
 msgstr "Ainsi que Hotmail, Live et MSN"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Always Cc"
+msgstr "Toujours en Cc"
+
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "Always Cc takes at most {n} addresses"
+msgstr "« Toujours en Cc » accepte au plus {n} adresses"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -16100,6 +16112,12 @@ msgstr "Violet"
 #, fuzzy
 msgid "Purple category"
 msgstr "Catégorie violette"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Put on the Cc line of each new message, reply and forward from this account. You can take them out before sending."
+msgstr "Ajoutées à la ligne Cc de chaque nouveau message, réponse et transfert de ce compte. Vous pouvez les retirer avant l’envoi."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs

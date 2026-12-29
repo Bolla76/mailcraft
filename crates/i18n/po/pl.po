@@ -23,7 +23,7 @@ msgid "\"{address}\" isn't an address mail can be sent to"
 msgstr "„{address}” nie jest adresem, na który można wysłać pocztę"
 
 #. interface, what a command says
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
 msgid "\"{address}\" isn't an e-mail address"
 msgstr "„{address}” nie jest adresem e-mail"
@@ -2049,6 +2049,18 @@ msgstr "Ponadto"
 #, fuzzy
 msgid "Also Hotmail, Live and MSN"
 msgstr "Także Hotmail, Live i MSN"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Always Cc"
+msgstr "Zawsze DW"
+
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "Always Cc takes at most {n} addresses"
+msgstr "Pole „Zawsze DW” mieści najwyżej {n} adresów"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -16651,6 +16663,12 @@ msgstr "Fioletowy"
 #, fuzzy
 msgid "Purple category"
 msgstr "Kategoria fioletowa"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Put on the Cc line of each new message, reply and forward from this account. You can take them out before sending."
+msgstr "Dodawane w wierszu DW każdej nowej wiadomości, odpowiedzi i przekazania z tego konta. Można je usunąć przed wysłaniem."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs

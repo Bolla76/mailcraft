@@ -23,7 +23,7 @@ msgid "\"{address}\" isn't an address mail can be sent to"
 msgstr "„{address}” nu este o adresă la care se poate trimite e-mail"
 
 #. interface, what a command says
-#: crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
+#: crates/engine/src/cmd/account.rs crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/compose.rs crates/engine/src/cmd/senders.rs crates/ui-egui/src/account_setup.rs crates/ui-egui/src/account_setup/senders.rs
 #, fuzzy
 msgid "\"{address}\" isn't an e-mail address"
 msgstr "„{address}” nu este o adresă de e-mail"
@@ -2047,6 +2047,18 @@ msgstr "De asemenea"
 #, fuzzy
 msgid "Also Hotmail, Live and MSN"
 msgstr "Și Hotmail, Live și MSN"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Always Cc"
+msgstr "Întotdeauna în Cc"
+
+#. what a command says
+#: crates/engine/src/cmd/account.rs
+#, fuzzy
+msgid "Always Cc takes at most {n} addresses"
+msgstr "„Întotdeauna în Cc” acceptă cel mult {n} adrese"
 
 #. command label
 #: crates/ui-egui/src/lib.rs
@@ -16648,6 +16660,12 @@ msgstr "Violet"
 #, fuzzy
 msgid "Purple category"
 msgstr "Categoria violet"
+
+#. interface
+#: crates/ui-egui/src/account_setup.rs
+#, fuzzy
+msgid "Put on the Cc line of each new message, reply and forward from this account. You can take them out before sending."
+msgstr "Se adaugă în linia Cc a fiecărui mesaj nou, răspuns și redirecționare din acest cont. Le puteți scoate înainte de trimitere."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
