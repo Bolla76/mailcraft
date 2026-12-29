@@ -618,11 +618,14 @@ fn categories_answer_stays(accounts: &mut [mailcraft_model::Account], now: &Mail
 }
 
 /// Whether changes go to an account's calendar and contacts servers (#209) is the owner's word, and
-/// no step: an undo never turns sending on again, nor off.
-fn dav_sending_stays(accounts: &mut [mailcraft_model::Account], now: &Mailbox) {
+/// no step: an undo never turns sending on again, nor off. Where it brings back another server, or
+/// another name that signs in, the answer there is now was not for it: the owner is asked.
+pub(crate) fn dav_sending_stays(accounts: &mut [mailcraft_model::Account], now: &Mailbox) {
     for a in accounts {
-        if let (Some(was), Some(is)) = (a.dav.as_mut(), now.account(a.id).and_then(|is| is.dav.as_ref())) {
-            (was.send_calendars, was.send_contacts) = (is.send_calendars, is.send_contacts);
+        let Some(account) = now.account(a.id) else { continue };
+        if let (Some(was), Some(is)) = (a.dav.as_mut(), account.dav.as_ref()) {
+            let same = !is.is_another_place(&account.email, was, &a.email);
+            (was.send_calendars, was.send_contacts) = if same { (is.send_calendars, is.send_contacts) } else { (None, None) };
             was.no_answer_without_a_home();
         }
     }

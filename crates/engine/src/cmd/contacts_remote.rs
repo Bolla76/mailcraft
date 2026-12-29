@@ -302,6 +302,13 @@ pub(crate) fn after_undo(mailbox: &mut Mailbox, now: &Mailbox, touched: &crate::
                 (c.origin, c.folder, c.moved_from, c.unlisted) = (cur.origin.clone(), cur.folder, cur.moved_from, cur.unlisted);
             }
         }
+        // One the step only changed, which its contacts server deleted since (outside any step), stays
+        // deleted: it isn't made there again for an undo. What the owner had written is kept apart.
+        let in_dav = |c: &Contact| mailbox.account(c.origin.account).is_some_and(mailcraft_model::Account::contacts_in_dav);
+        if touched.contact_fields(*id).is_some() && now.contact(*id).is_none() && mailbox.contact(*id).is_some_and(in_dav) {
+            keep(mailbox, *id);
+            continue;
+        }
         // In a folder that may only be read now, with nothing waiting for it (which would be
         // held, as any change there is): its server can't be told, so it stays as it is now.
         let shut = |m: &Mailbox| m.contact(*id).is_some_and(|c| read_only(m, c));

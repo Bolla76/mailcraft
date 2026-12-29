@@ -143,9 +143,11 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     }
     // What the owner said of sending changes was for the servers there were: one in their place, or
     // one more beside them, gets nothing until the owner says so ([`answer_sending`]).
-    if !before.as_ref().is_some_and(|was| was.answers_for(&server)) {
-        (server.send_calendars, server.send_contacts) = (None, None);
-    }
+    // Nor does an answer about calendars go for contacts, or the other way round.
+    let answers = |contacts: bool| before.as_ref().is_some_and(|was| was.answers_for(&server, contacts));
+    let (calendars, contacts) = (answers(false), answers(true));
+    server.send_calendars = server.send_calendars.filter(|_| calendars);
+    server.send_contacts = server.send_contacts.filter(|_| contacts);
     server.no_answer_without_a_home();
     let origins = server.origins().len();
     let unsent = super::dav_contacts::unsent(&s.mailbox, id, &old_collections);
@@ -206,7 +208,7 @@ pub fn keep_said(s: &mut Session, account: Id, lines: &[String]) {
         said.lines.drain(..said.lines.len().saturating_sub(SAID.1));
     }
     kept.drain(..kept.len().saturating_sub(SAID.0));
-    s.dirty = true;
+    s.mailbox_changed();
 }
 
 /// What is kept of each account, bounded whatever the file holds.
@@ -220,7 +222,7 @@ pub fn said_before(s: &Session) -> Vec<(Id, Vec<String>)> {
 pub fn forget_said(s: &mut Session) {
     if !s.mailbox.dav_said.is_empty() {
         s.mailbox.dav_said.clear();
-        s.dirty = true;
+        s.mailbox_changed();
     }
 }
 

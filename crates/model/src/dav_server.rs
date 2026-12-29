@@ -369,10 +369,15 @@ impl DavServer {
     }
 
     /// Whether what the owner said of this server goes for `other` too: it is signed in to in the same
-    /// way, and none of its homes is at a place this one has none.
-    pub fn answers_for(&self, other: &DavServer) -> bool {
-        let had = self.home_origins();
-        self.signs_in_as(other) && other.home_origins().iter().all(|origin| had.contains(origin))
+    /// way, none of its homes is at a place this one has none, and none of that kind (`contacts`, or
+    /// calendars) at one this has only the other kind at.
+    pub fn answers_for(&self, other: &DavServer, contacts: bool) -> bool {
+        let homes = |s: &DavServer| if contacts { s.contact_homes.clone() } else { s.calendar_homes.clone() };
+        let (had, had_all) = (homes(self), self.home_origins());
+        let had: Vec<String> = had.iter().filter_map(|home| origin_of(home)).collect();
+        self.signs_in_as(other)
+            && other.home_origins().iter().all(|origin| had_all.contains(origin))
+            && homes(other).iter().filter_map(|home| origin_of(home)).all(|origin| had.contains(&origin))
     }
 
     /// The name that signs in to this server, for the account at `email`.

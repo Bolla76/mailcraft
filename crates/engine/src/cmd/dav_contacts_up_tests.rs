@@ -632,6 +632,11 @@ fn a_contact_deleted_there_and_changed_here_stays_deleted_and_the_owners_version
         assert!(d.server.cards.is_empty(), "{read_first}: not put there again");
         assert_eq!((d.s.mailbox.contacts.len(), d.here().folder, d.here().title.as_str()), (1, 0, "Analyst"), "{read_first}");
         assert!(d.said.len() == 1 && d.said[0].contains("\"Ada\" was deleted on the server"), "{read_first}: {:?}", d.said);
+        // Nor by an undo of what was changed.
+        d.s.run("edit.undo", &json!({})).unwrap();
+        d.settle();
+        assert!(d.server.cards.is_empty() && d.s.mailbox.contact_changes.is_empty(), "{read_first}: an undo makes it there again");
+        assert_eq!((d.s.mailbox.contacts.len(), d.here().title.as_str()), (1, "Analyst"), "{read_first}");
     }
 }
 

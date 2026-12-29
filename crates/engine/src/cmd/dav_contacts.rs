@@ -404,7 +404,7 @@ pub(super) fn download_of(account: Id, state: &DavCollectionState, writes: bool)
 
 /// The owner said whether changes to the account's contacts go to its server: its address books
 /// may be changed here, or not, from now on, not from the next read.
-pub(super) fn rights_follow(s: &mut Session, account: Id) {
+pub fn rights_follow(s: &mut Session, account: Id) {
     let on = s.sends_contact_changes(account);
     let Some(dav) = s.mailbox.account(account).and_then(|a| a.dav.as_ref()) else { return };
     let may: HashMap<String, bool> = dav.collections.iter().filter(|c| c.contacts).map(|c| (c.href.clone(), may_write(c, on))).collect();

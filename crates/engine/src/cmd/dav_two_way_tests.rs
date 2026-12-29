@@ -91,6 +91,30 @@ fn a_yes_goes_with_its_server_and_its_sign_in() {
     s.run("account.davSet", &json!({"id": id, "contactHomes": []})).unwrap();
     s.run("account.davSet", &json!({"id": id, "contactHomes": [CARDS]})).unwrap();
     assert_eq!(said(&s, id), (Some(true), None), "and again once they went and came back");
+    // One said of calendars isn't one of contacts, though both servers were named before.
+    let (mut s, id) = session(false);
+    s.run("account.davSet", &json!({"id": id, "contactHomes": ["https://other.example.org/card/"]})).unwrap();
+    crate::cmd::dav_account::answer_sending(&mut s, id, Some(true), Some(false)).unwrap();
+    s.run("account.davSet", &json!({"id": id, "calendarHomes": ["https://other.example.org/cal/"]})).unwrap();
+    assert_eq!(said(&s, id), (None, Some(false)));
+}
+
+/// An undo to another address, user name or server brings no yes there; to the same it keeps the answer.
+#[test]
+fn an_undo_brings_no_yes_to_another_place() {
+    let (mut s, id) = session(false);
+    yes(&mut s, id);
+    let now = s.mailbox.clone();
+    let undone = |change: &dyn Fn(&mut mailcraft_model::Account)| {
+        let mut accounts = vec![now.account(id).unwrap().clone()];
+        change(&mut accounts[0]);
+        crate::undo::dav_sending_stays(&mut accounts, &now);
+        accounts[0].dav.as_ref().unwrap().send_calendars
+    };
+    assert_eq!(undone(&|a| a.name = "Ada's".into()), Some(true));
+    assert_eq!(undone(&|a| a.email = "eve@example.org".into()), None);
+    assert_eq!(undone(&|a| a.dav.as_mut().unwrap().username = "grace".into()), None);
+    assert_eq!(undone(&|a| a.dav.as_mut().unwrap().calendar_homes = vec!["https://other.example.org/cal/".into()]), None);
 }
 
 #[test]
@@ -349,4 +373,51 @@ fn what_was_said_is_kept_with_the_mailbox() {
     assert!(without.remove_account(id).is_ok() && without.dav_said.is_empty());
     forget_said(&mut s);
     assert!(said_before(&s).is_empty());
+}
+
+/// The server's event can't be read any more, which is known from a read before: a change of it that
+/// is refused has it read again all the same, and ends.
+#[test]
+fn a_change_of_an_event_known_to_be_unreadable_is_settled_by_the_next_read() {
+    let (_dir, mut s, id, e) = filed("known-unreadable", "\"1\"");
+    // (An answer without new tokens, so that nothing else says the mailbox changed.)
+    let broken = || vec![read(vec![change("a.ics", "\"2\"", "no calendar")], false, false, "")];
+    apply(&mut s, id, None, broken());
+    assert_eq!(asked(&mut s, id).1, [format!("{COLLECTION}a.ics")], "not read again for nothing");
+    s.run("calendar.edit", &json!({"id": e, "title": "Mine"})).unwrap();
+    asked(&mut s, id);
+    answered(&mut s, id, json!({"updated": [{"href": format!("{COLLECTION}a.ics"), "outcome": "conflict"}]}));
+    assert_eq!(asked(&mut s, id), (String::new(), Vec::new()), "read, whatever is known of it");
+    s.dirty = false;
+    let answer = apply(&mut s, id, None, broken());
+    assert!(s.dirty, "there is something to save");
+    assert_eq!(answer["kept"], json!(["Theirs"]));
+    copied(&s, "Mine", "Theirs");
+}
+
+/// A deletion given up because what the server has can't be read: the event is here again, as the
+/// owner is told.
+#[test]
+fn a_deletion_given_up_brings_the_event_back() {
+    let (_dir, mut s, id, e) = filed("deleted-unreadable", "");
+    s.dav_seen.clear();
+    crate::dav_raw::drop_all(&s.path.clone().unwrap(), id);
+    crate::dav_raw::settle();
+    s.run("calendar.delete", &json!({"id": e})).unwrap();
+    asked(&mut s, id);
+    let answer = apply(&mut s, id, None, vec![read(vec![change("a.ics", "\"2\"", "no calendar")], true, true, "t2")]);
+    assert_eq!((answer["kept"].clone(), answer["copies"].clone()), (json!(["Theirs"]), json!([null])));
+    let back: Vec<_> = s.mailbox.events.values().filter(|e| e.title == "Theirs").map(|e| e.origin.id.clone()).collect();
+    assert_eq!((back, s.mailbox.event_changes.len()), (vec![format!("{COLLECTION}a.ics")], 0));
+}
+
+/// What the owner clears is saved by the next save, which looks at the mailbox's revision.
+#[test]
+fn clearing_what_was_said_is_a_change_of_the_mailbox() {
+    let (mut s, id) = session(false);
+    let before = s.rev();
+    crate::cmd::dav_account::keep_said(&mut s, id, &["A line".to_string()]);
+    let kept = s.rev();
+    crate::cmd::dav_account::forget_said(&mut s);
+    assert!(before < kept && kept < s.rev());
 }

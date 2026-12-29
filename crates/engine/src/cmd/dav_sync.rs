@@ -855,8 +855,9 @@ fn waits_for_a_read(s: &Session, account: Id, id: Id) -> bool {
 }
 
 /// What waits for a read of the resource `href` waits in vain: the server has something there now
-/// that can't be read. It is given up, and the event is as it was read last.
-fn unreadable(s: &mut Session, account: Id, href: &str, offset_at: &dyn Fn(i64) -> i32, took: &mut Took) {
+/// that can't be read. It is given up, and the event is as it was read last; one deleted here is back.
+/// Whether anything was given up.
+fn unreadable(s: &mut Session, account: Id, href: &str, offset_at: &dyn Fn(i64) -> i32, took: &mut Took) -> bool {
     let in_vain = |c: &EventChange| {
         c.account == account
             && resource_of(&c.remote) == href
@@ -865,14 +866,21 @@ fn unreadable(s: &mut Session, account: Id, href: &str, offset_at: &dyn Fn(i64) 
     };
     let ended: Vec<EventChange> = s.mailbox.event_changes.iter().filter(|c| in_vain(c)).cloned().collect();
     s.mailbox.event_changes.retain(|c| !in_vain(c));
+    let any = !ended.is_empty();
     for change in ended {
         give_up(s, &change, offset_at, took);
         let Some(base) = change.base else { continue };
-        match s.mailbox.event_mut(change.event) {
-            Ok(e) if e.origin.id == change.remote => *e = Event { id: e.id, calendar: e.calendar, ..*base },
-            _ => {}
+        if s.mailbox.event(change.event).is_none() {
+            if change.kind == EventChangeKind::Delete && s.mailbox.calendar(base.calendar).is_some() {
+                let _ = s.mailbox.add_event(*base);
+            }
+        } else if let Ok(e) = s.mailbox.event_mut(change.event)
+            && e.origin.id == change.remote
+        {
+            *e = Event { id: e.id, calendar: e.calendar, ..*base };
         }
     }
+    any
 }
 
 /// The server says the resource of the event `id` is gone: a change waiting to go up for it never
@@ -1288,7 +1296,8 @@ fn request(s: &mut Session, v: &Value) -> CmdResult {
     for (href, r) in read_in.into_iter().flatten().filter(|(_, r)| r.bare) {
         let Some(&at) = by_href.get(r.collection.as_str()) else { continue };
         let (Some(ask), Some(seen)) = (collections.get_mut(at), seen.get_mut(at)) else { continue };
-        if ask.known.len() < MAX_KNOWN && seen.insert(href.as_str()) && !due(href, &r.etag) {
+        // (Nor when a change waits for it to be read.)
+        if ask.known.len() < MAX_KNOWN && !wanted.contains(href) && seen.insert(href.as_str()) && !due(href, &r.etag) {
             ask.known.push(DavKnown { href: href.clone(), etag: r.etag.clone() });
         }
     }
@@ -2092,6 +2101,7 @@ fn take_read(
     let before = (took.added, took.updated, took.removed);
     let mut all = read.changes.len() <= MAX_CHANGES;
     let mut named: HashSet<&str> = HashSet::new();
+    let mut gave_up = false;
     // Resources deleted here whose deletion waits: not brought back while it does.
     let deleting: HashSet<String> = s
         .mailbox
@@ -2116,7 +2126,7 @@ fn take_read(
                 // fetched again until it changes.)
                 took.skipped += 1;
                 remember(s, account, collection, change, now, true);
-                unreadable(s, account, &change.href, offset_at, took);
+                gave_up |= unreadable(s, account, &change.href, offset_at, took);
                 continue;
             };
             let file = mailcraft_ical::parse(raw, offset_at);
@@ -2290,7 +2300,7 @@ fn take_read(
             read_in.retain(|href, r| r.collection != collection || present.contains(href.as_str()));
         }
     }
-    ReadIn { changed: (took.added, took.updated, took.removed) != before, all }
+    ReadIn { changed: gave_up || (took.added, took.updated, took.removed) != before, all }
 }
 
 /// Remembers a resource read in that no event here can be told by: one without an ETag (so that
