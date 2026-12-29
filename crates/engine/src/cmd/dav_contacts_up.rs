@@ -133,7 +133,7 @@ const STILL_SENT: &str = "what was changed of this contact is still being sent t
 const NOT_WHOLE: &str = "this can't be written into the contact's card on its server without losing something of it";
 const OTHER_VERSION: &str = "the address book doesn't take cards of the version this contact's is in, and changing that could lose something of it";
 const MORE: &str = "its card has a photo, or something else that can't be moved to another kind of server and would be lost";
-const NOT_HERE: &str = "contacts on a contacts server can only be changed in the desktop app, and not when it is started with those servers off";
+const DESKTOP_ONLY: &str = "contacts on a contacts server can only be changed in the desktop app, and not when it is started with those servers off";
 const READ_ONLY: &str = "contacts on a contacts server can only be read: MailCraft was started so that nothing is sent to contacts servers";
 const OFF: &str = "changes to contacts are not sent to this account's server: File › Info › Calendars and Contacts turns that on";
 /// Why a change waits.
@@ -245,13 +245,11 @@ pub(crate) fn check(s: &Session, before: &Mailbox) -> Result<(), CmdError> {
             continue;
         }
         if !s.sends_contact_changes(note.account) {
-            return Err(fail(if !s.dav_enabled {
-                NOT_HERE
-            } else if !s.dav_may_send() {
-                READ_ONLY
-            } else {
-                OFF
-            }));
+            return Err(match (s.dav_enabled, s.dav_may_send()) {
+                (false, _) => fail(DESKTOP_ONLY),
+                (_, false) => fail(READ_ONLY),
+                _ => fail(OFF),
+            });
         }
         // Moved to a server of another kind, which gets what is shown here alone.
         let goes = |c: &&std::sync::Arc<Contact>| {

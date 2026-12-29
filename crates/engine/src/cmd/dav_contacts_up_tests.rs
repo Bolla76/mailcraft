@@ -657,8 +657,7 @@ fn a_deletion_that_found_no_card_has_the_address_book_read_whole() {
     d.delete();
     let w = d.ask().writes[0].clone();
     let card = Some(DavChange { href: w.href.clone(), gone: true, ..Default::default() });
-    let written =
-        DavWritten { contact: w.contact, kind: w.kind, href: w.href, result: DavWriteResult::Written, status: 404, card, ..Default::default() };
+    let written = DavWritten { contact: w.contact, kind: w.kind, href: w.href, result: DavWriteResult::Written, status: 404, card };
     d.take_in(DavDownload { written: vec![written], ..Default::default() });
     assert!(d.s.mailbox.contact_changes.is_empty() && token(&d).is_empty());
 }

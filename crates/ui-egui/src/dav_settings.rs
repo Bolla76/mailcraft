@@ -677,9 +677,10 @@ impl MailApp {
             text.push_str(&tln!(waits, "{n} change you made here before is sent too.", "{n} changes you made here before are sent too."));
         }
         // (The answer is of the kinds asked about, and says nothing of the other.)
-        let said = |yes: bool| {
-            let kinds = [("calendars", calendars), ("contacts", contacts)];
-            Value::Object(kinds.into_iter().filter(|(_, asked)| *asked).map(|(kind, _)| (kind.to_string(), json!(yes))).collect())
+        let said = |yes: bool| match (calendars, contacts) {
+            (true, true) => json!({"calendars": yes, "contacts": yes}),
+            (true, false) => json!({"calendars": yes}),
+            _ => json!({"contacts": yes}),
         };
         let ask = Question {
             more: vec![(tl!("Keep Read-Only").to_string(), said(false))],
@@ -738,8 +739,8 @@ pub(crate) fn ui_command(app: &mut MailApp, id: &str, p: &Value) -> Option<Resul
         return None;
     }
     let Some(account) = p.get("account").and_then(Value::as_u64) else { return Some(Err(tl!("`account` is required").to_string())) };
-    let said = |kind: &str| p.get(kind).and_then(Value::as_bool);
-    let (calendars, contacts) = (said("calendars"), said("contacts"));
+    let given = |kind: &str| p.get(kind).and_then(Value::as_bool);
+    let (calendars, contacts) = (given("calendars"), given("contacts"));
     // The answer is about the servers and the sign-in the question was about, and no others.
     let about = app.dav_asked_about(account);
     if by_owner(app) && (about.is_none() || about.as_deref() != p.get("about").and_then(Value::as_str)) {

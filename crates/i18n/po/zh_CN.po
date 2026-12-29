@@ -3605,8 +3605,8 @@ msgstr "日历和联系人需要您的许可：文件 › 信息 › 连接日�
 msgid "Calendars"
 msgstr "日历"
 
-#. interface
-#: crates/ui-egui/src/dav_settings.rs
+#. interface, ribbon location
+#: crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "Calendars and Contacts"
 msgstr "日历和联系人"
@@ -11327,6 +11327,18 @@ msgstr "MailCraft 现在可以像 Outlook 网页版一样，通过 Microsoft Gra
 msgid "MailCraft can now send what you change in the calendars and contacts of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
 msgstr "MailCraft 现在可以将您在 {account} 的日历和联系人中所做的更改发送到 {server}，让您的其他设备也能看到。在您同意之前，此处只能读取。您可以在 文件 › 信息 中更改此设置。"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "MailCraft can now send what you change in the calendars of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
+msgstr "MailCraft 现在可以将您在 {account} 的日历中所做的更改发送到 {server}，让您的其他设备也能看到。在您同意之前，此处只能读取。您可以在 文件 › 信息 中更改此设置。"
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "MailCraft can now send what you change in the contacts of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
+msgstr "MailCraft 现在可以将您在 {account} 的联系人中所做的更改发送到 {server}，让您的其他设备也能看到。在您同意之前，此处只能读取。您可以在 文件 › 信息 中更改此设置。"
+
 #. what a command says
 #: crates/engine/src/sync_driver/free_busy.rs
 #, fuzzy
@@ -14268,6 +14280,12 @@ msgstr "未保存"
 msgid "Not saved: some of the mailbox can't be read, so this copy would not be complete, and “{name}” is already there. Save it under another name"
 msgstr "未保存：邮箱有一部分无法读取，因此此副本将不完整，而“{name}”已存在。请用其他名称保存"
 
+#. interface
+#: crates/ui-egui/src/calendar_view.rs
+#, fuzzy
+msgid "Not sent to the calendar server: sending your calendar changes is off"
+msgstr "未发送到日历服务器：日历更改的发送已关闭"
+
 #. android, interface
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/PersonPlaces.kt crates/ui-egui/src/people_view.rs
 #, fuzzy
@@ -15066,6 +15084,12 @@ msgstr "仅在 MailCraft 不是前台窗口时通知，且只适用于您自己�
 #, fuzzy
 msgid "Only you can choose where categories are kept: it is never done for a script or an agent"
 msgstr "只有您可以选择类别的保存位置：脚本或代理绝不会执行此操作"
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "Only you can choose whether your changes are sent to a calendar or contacts server: it is never done for a script or an agent"
+msgstr "只有您可以选择是否将更改发送到日历或联系人服务器：脚本或代理绝不会执行此操作"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -18735,12 +18759,6 @@ msgstr "再次发送"
 msgid "Send Anyway"
 msgstr "仍然发送"
 
-#. command label
-#: crates/engine/src/cmd/dav_account.rs
-#, fuzzy
-msgid "Send Calendar and Contact Changes"
-msgstr "发送日历和联系人更改"
-
 #. interface
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
@@ -18782,6 +18800,12 @@ msgstr "发送邮件"
 #, fuzzy
 msgid "Send My Changes"
 msgstr "发送我的更改"
+
+#. command label
+#: crates/ui-egui/src/lib.rs
+#, fuzzy
+msgid "Send My Changes to the Calendar and Contacts Server"
+msgstr "将我的更改发送到日历和联系人服务器"
 
 #. ribbon
 #: crates/ui-egui/src/ribbon.rs
@@ -20649,6 +20673,13 @@ msgstr "此会议由其他人组织，会保留在收到邀请的日历中。"
 msgid "Something did not go through, or did not arrive as it was sent. The steps below say what."
 msgstr "某些操作未完成，或者收到的内容与发送的不一致。下方步骤说明了具体情况。"
 
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "Something you deleted here wasn't deleted on the previous calendar server, and is still there: {titles}."
+msgid_plural "{n} things you deleted here weren't deleted on the previous calendar server, and are still there: {titles}."
+msgstr[0] "您在此处删除的 {n} 项内容未在之前的日历服务器上删除，仍在那里：{titles}。"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt
 #, fuzzy
@@ -21954,6 +21985,12 @@ msgstr "日历“{name}”只能读取：MailCraft 以不向日历服务器发�
 #. what a command says
 #: crates/engine/src/cmd/remote.rs
 #, fuzzy
+msgid "The calendar \"{name}\" can only be read: calendar servers are only used in the desktop app, and not when it is started with them off."
+msgstr "日历“{name}”只能读取：日历服务器仅在桌面应用中使用，并且在关闭它们启动时不使用。"
+
+#. what a command says
+#: crates/engine/src/cmd/remote.rs
+#, fuzzy
 msgid "The calendar \"{name}\" can only be read: its owner hasn't let this account change it."
 msgstr "日历“{name}”为只读：其所有者尚未允许此账户修改。"
 
@@ -22190,6 +22227,12 @@ msgstr "{account} 的日历服务器未接受登录。MailCraft 稍后会重试�
 #, fuzzy
 msgid "The calendar wasn't brought up to date: the account's sign-in changed while it was being asked. The next Send/Receive asks again."
 msgstr "日历未更新：查询期间账户的登录已更改。下次发送/接收时将再次查询。"
+
+#. what a command says
+#: crates/engine/src/cmd/dav_sync.rs
+#, fuzzy
+msgid "The calendar {calendar} is no longer at its address on the server, so what you deleted in it wasn't deleted there: {titles}."
+msgstr "日历 {calendar} 已不在服务器上的原地址，因此您在其中删除的内容在那里并未删除：{titles}。"
 
 #. interface
 #: crates/ui-egui/src/dialogs.rs
@@ -27519,16 +27562,16 @@ msgid "With this off, nothing about pictures from the web is written to this com
 msgstr "关闭后，来自网络的图片不会写入此电脑的磁盘。它们只在 MailCraft 运行期间保存在内存中，窗口隐藏或清除图片时丢弃。之后图片在下次需要时重新下载，因此其服务器可能看到更多次打开。已保存的图片会保留，直到您清除它们。"
 
 #. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+msgstr "不勾选时，此处只能读取。目前还不能在 MailCraft 中更改与他人的会议：请在您的提供商自己的日历中更改。"
+
+#. interface
 #: crates/ui-egui/src/opening.rs
 #, fuzzy
 msgid "Without it MailCraft starts with an empty mailbox that is kept nowhere, and leaves the encrypted one as it is."
 msgstr "如果没有密钥，MailCraft 将以一个不会保存到任何地方的空邮箱启动，并让已加密的邮箱保持原样。"
-
-#. interface
-#: crates/ui-egui/src/dav_settings.rs
-#, fuzzy
-msgid "Without the tick they can only be read here. Meetings are always changed on the server."
-msgstr "不勾选时，此处只能读取。会议始终在服务器上更改。"
 
 #. interface
 #: crates/ui-egui/src/calendar_view.rs
@@ -28352,7 +28395,7 @@ msgid "[Draft]"
 msgstr "[草稿]"
 
 #. interface
-#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
+#: crates/ui-egui/src/categories_on_server.rs crates/ui-egui/src/dav_settings.rs crates/ui-egui/src/keep_offline.rs crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "`account` is required"
 msgstr "必须提供 `account`"
@@ -29137,6 +29180,18 @@ msgstr "机密"
 #, fuzzy
 msgid "connection problem: {reason}"
 msgstr "连接问题：{reason}"
+
+#. what a command says
+#: crates/engine/src/cmd/dav_contacts_up.rs
+#, fuzzy
+msgid "contacts on a contacts server can only be changed in the desktop app, and not when it is started with those servers off"
+msgstr "联系人服务器上的联系人只能在桌面应用中更改，并且在关闭这些服务器启动时不能更改"
+
+#. what a command says
+#: crates/engine/src/cmd/dav_contacts_up.rs
+#, fuzzy
+msgid "contacts on a contacts server can only be read: MailCraft was started so that nothing is sent to contacts servers"
+msgstr "联系人服务器上的联系人只能读取：MailCraft 以不向联系人服务器发送任何内容的方式启动"
 
 #. interface
 #: crates/ui-egui/src/forms.rs
@@ -34160,6 +34215,12 @@ msgstr "{name} 在服务器和此处均被更改，现以服务器上的内容�
 msgid "{name} was changed on the server before it could be deleted there: it is in {folder} too."
 msgstr "{name} 在服务器上被删除之前已在服务器上被更改：它也在 {folder} 中。"
 
+#. what a command says
+#: crates/engine/src/cmd/contacts_remote.rs
+#, fuzzy
+msgid "{name} was deleted on the server after it was changed here: your version is kept as a contact on this computer."
+msgstr "{name} 在此处更改后在服务器上被删除：您的版本作为联系人保留在此计算机上。"
+
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ShareLoad.kt
 #, fuzzy
@@ -34402,6 +34463,13 @@ msgstr[0] "等待发送到 IMAP 服务器的 {n} 项更改不会送达；它们�
 msgid "{n} change waits, and is only sent once sending is on."
 msgid_plural "{n} changes wait, and are only sent once sending is on."
 msgstr[0] "{n} 项更改正在等待，开启发送后才会发送。"
+
+#. interface
+#: crates/ui-egui/src/dav_settings.rs
+#, fuzzy
+msgid "{n} change you made here before is sent too."
+msgid_plural "{n} changes you made here before are sent too."
+msgstr[0] "您之前在此处所做的 {n} 项更改也会发送。"
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
