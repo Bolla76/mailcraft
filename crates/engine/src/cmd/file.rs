@@ -39,7 +39,7 @@ pub fn specs() -> Vec<CommandSpec> {
         ),
         CommandSpec::new("file.exportFolder", "Export Folder", "File › Open & Export", export_folder).pure().params(r#"{"id"?: number, "path"?: string} — a folder's messages as .mbox"#),
         CommandSpec::new("file.exportCalendar", "Save Calendar", "File › Save Calendar", export_calendar).pure().params(r#"{"calendar"?: number, "id"?: number (one event), "path"?: string} — .ics"#),
-        CommandSpec::new("file.exportContacts", "Export Contacts", "File › Open & Export", export_contacts).pure().params(r#"{"ids"?: [number], "path"?: string} — .vcf"#),
+        CommandSpec::new("file.exportContacts", "Export Contacts", "File › Open & Export", export_contacts).pure().params(r#"{"ids"?: [number], "path"?: string} — .vcf. An agent's has no pictures of the contacts"#),
         CommandSpec::new("file.info", "Info", "File › Info", info).pure(),
         CommandSpec::new("file.encryption", "Mailbox Encryption", "File › Info", encryption).pure().params(
             r#"{} — whether the mailbox file is encrypted (`encrypted`), how many files in the clear MailCraft kept beside it, older copies of it and reports of imports (`plainCopies`), and whether something of before its encryption changed is still there (`unfinished`), and doesn't fit the mailbox file (`leftAlone`), the paths of what isn't encrypted beside an encrypted one (`inTheClear`), and of what a change of its encryption left (`left`), which stays until the owner removes it or moves it aside, and the folders that were moved aside (`aside`), which may hold mail that is missing. Doing that, turning it on or off, and seeing the recovery key, are the owner's own clicks in the window (File › Info)"#,
@@ -689,7 +689,7 @@ fn export_contacts(s: &mut Session, v: &Value) -> CmdResult {
         [one] => export_name(&one.name(), "vcf"),
         _ => "contacts.vcf".to_string(),
     };
-    let r = deliver(v, &name, mailcraft_vcard::write(&contacts).into_bytes())?;
+    let r = deliver(v, &name, crate::cmd::people::cards(s, &contacts).into_bytes())?;
     Ok(with(r, "contacts", json!(contacts.len())))
 }
 

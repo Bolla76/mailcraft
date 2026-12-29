@@ -196,7 +196,7 @@ pub fn on_mail(app: &mut MailApp, ctx: &egui::Context, m: &Message, who: &Addres
         return None;
     }
     let trusted = match role {
-        Role::Sender => crate::reading::remote::vouched(app.session.mailbox.account(m.account), m),
+        Role::Sender => crate::reading::remote::vouched(app.session.mailbox.receiver(m.account), m),
         Role::Recipient => sent_by_owner(app, m),
     };
     if !trusted {
@@ -210,8 +210,8 @@ pub fn on_mail(app: &mut MailApp, ctx: &egui::Context, m: &Message, who: &Addres
 /// sender failed the checks (a forged `From:` of the owner's own address). The folder isn't
 /// asked: anything can be moved to Sent Items.
 fn sent_by_owner(app: &MailApp, m: &Message) -> bool {
-    let account = app.session.mailbox.account(m.account);
-    mailcraft_engine::cmd::compose::is_from_owner(&app.session, m) && mailcraft_model::auth_results::failed_check(account, m).is_none()
+    let receiver = app.session.mailbox.receiver(m.account);
+    mailcraft_engine::cmd::compose::is_from_owner(&app.session, m) && mailcraft_model::auth_results::failed_check(receiver, m).is_none()
 }
 
 /// A picture, round, in place of the initials avatar of `radius` at `center`: on the avatars'

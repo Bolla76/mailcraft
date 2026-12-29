@@ -470,3 +470,33 @@ fn a_picture_of_each_kind_at_the_largest_size_decoded_is_still_shown() {
     let got = frames(&mut app, &ctx, ids.len() + 1, |app, ctx| ids.iter().map(|id| of_contact(app, ctx, *id).is_some()).collect::<Vec<_>>());
     assert_eq!(got, Some(vec![true; ids.len()]));
 }
+
+/// A failed check that Exchange puts down to the route says nothing of a stranger, and all of mail
+/// at the owner's own domains: also at that of another account than the one it came to.
+#[test]
+fn a_forgery_of_the_owners_other_domain_shows_no_recipients_picture() {
+    const RESULTS: &str = "mx.microsoft.com 1; spf=fail (sender IP is 198.51.100.30) smtp.mailfrom=corvid.example; dkim=fail (body hash did not verify) \
+                           header.d=corvid.example;dmarc=fail action=none header.from=corvid.example;compauth=none reason=905";
+    const EDGE: &str = "from mx1.gateway.example.net (198.51.100.30) by AM3PEPF0000A001.mail.protection.outlook.com (10.167.16.1) \
+                        with Microsoft SMTP Server; Tue, 3 Nov 2026 10:00:01 +0000";
+    let (mut mailbox, inbox, _) = mailbox();
+    mailbox.accounts[0].incoming = Some(Server { host: "outlook.office365.com".into(), port: 993, security: Security::Tls });
+    let account = mailbox.accounts[0].id;
+    mailbox.add_contact(pictured("Ada", "ada@example.org", png(4, 4)));
+    let forged = Message {
+        account,
+        to: vec![Address::new("Ada", "ada@example.org")],
+        headers: vec![("Authentication-Results".into(), RESULTS.into()), ("Received".into(), EDGE.into())],
+        fresh_stamps: true,
+        ..mail(inbox, "avery@corvid.example", false)
+    };
+    let mut app = app(mailbox);
+    app.session.run("account.add", &json!({"email": "avery@corvid.example", "name": "Avery"})).unwrap();
+    let id = app.session.mailbox.add_message(forged).unwrap();
+    let m = (**app.session.mailbox.messages.get(&id).unwrap()).clone();
+    assert!(mailcraft_engine::cmd::compose::is_from_owner(&app.session, &m), "it says it is the owner's");
+    let alone = mailcraft_model::auth_results::failed_check(app.session.mailbox.account(account), &m);
+    assert_eq!(alone, None, "the account it came to doesn't know the other one's domain");
+    let ctx = egui::Context::default();
+    assert_eq!(frames(&mut app, &ctx, 3, |app, ctx| on_mail(app, ctx, &m, &m.to[0], Role::Recipient).is_some()), Some(false));
+}

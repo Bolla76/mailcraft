@@ -101,3 +101,37 @@ fn a_servers_download_keeps_the_picture_here_and_sends_nothing() {
     assert_eq!((c.title.as_str(), c.picture.is_some()), ("Archivist", true));
     assert!(s.mailbox.contact_changes.is_empty(), "{:?}", s.mailbox.contact_changes);
 }
+
+/// The owner's cards carry the picture; an agent's never do, whichever way it has one written: it
+/// could read the bytes out of the file or the attachment.
+#[test]
+fn an_agents_cards_are_without_the_picture() {
+    let mut s = session();
+    let id = s.mailbox.add_contact(pictured("Ines"));
+    let png64 = base64_encode(PNG);
+    for agent in [false, true] {
+        let mut cards = Vec::new();
+        for (command, params) in [("file.exportContacts", json!({"ids": [id]})), ("file.exportContacts", json!({}))] {
+            s.agent = agent.then(Vec::new);
+            let answer = run(&mut s, command, params);
+            s.agent = None;
+            cards.push(crate::cmd::base64_decode(answer["data"].as_str().unwrap()).unwrap());
+        }
+        for command in ["people.forward", "insert.businessCard"] {
+            if command == "insert.businessCard" {
+                run(&mut s, "mail.new", json!({}));
+            }
+            s.agent = agent.then(Vec::new);
+            run(&mut s, command, json!({"id": id}));
+            s.agent = None;
+            cards.push(s.compose.as_ref().unwrap().attachments[0].data.to_vec());
+            run(&mut s, "compose.discard", json!({}));
+        }
+        for card in cards {
+            let card = String::from_utf8(card).unwrap().replace("\r\n ", "");
+            assert!(card.contains("ines@example.org"), "{card}");
+            assert_eq!((card.contains("PHOTO"), card.contains(&png64)), (!agent, !agent), "{card}");
+        }
+    }
+    assert!(s.mailbox.contact(id).unwrap().picture.is_some(), "the contact keeps it");
+}

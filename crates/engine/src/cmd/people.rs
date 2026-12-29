@@ -661,12 +661,22 @@ fn card_name(c: &Contact) -> String {
     if name.is_empty() { "contact.vcf".to_string() } else { format!("{name}.vcf") }
 }
 
+/// `contacts` as vCards. Without their pictures while an agent asks: it is told that there is one,
+/// never given it (#2996).
+pub(crate) fn cards(s: &Session, contacts: &[&Contact]) -> String {
+    if s.agent.is_none() {
+        return mailcraft_vcard::write(contacts);
+    }
+    let bare: Vec<Contact> = contacts.iter().map(|c| Contact { picture: None, ..(*c).clone() }).collect();
+    mailcraft_vcard::write(&bare.iter().collect::<Vec<_>>())
+}
+
 /// Forward Contact: a new message with the contact's card attached, for the owner to send.
 fn forward(s: &mut Session, v: &Value) -> CmdResult {
     p::only(v, &["id", "discard"])?;
     let id = named(s, v)?;
     let c = s.mailbox.contact(id).cloned().ok_or_else(|| fail("the contact is gone"))?;
-    let card = mailcraft_vcard::write(&[&c]);
+    let card = cards(s, &[&c]);
     let subject = mailcraft_names::shown(&c.name(), 200);
     let compose = s.run("mail.new", &json!({"subject": subject}))?["compose"].clone();
     s.run(
