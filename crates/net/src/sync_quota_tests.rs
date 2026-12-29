@@ -1,7 +1,7 @@
 // SPDX-FileCopyrightText: MailCraft contributors
 // SPDX-License-Identifier: MIT OR Apache-2.0
-//! How full the mailbox is on its server (QUOTA, RFC 9208, #2089): asked with the list of
-//! folders where the server offers it; one that refuses it still has its mail read.
+//! How full the mailbox is on its server (QUOTA, RFC 9208, #2089): asked after the folders are
+//! read where the server offers it; one that refuses it still has its mail read.
 
 use mailcraft_model::{AccountKind, Quota, Server};
 
@@ -15,10 +15,12 @@ fn run(quota: &str) -> SyncResult {
 fn run_with(quota: &str, quota_after: &str, ops: Vec<RemoteOp>) -> SyncResult {
     let messages = vec![crate::fake::FakeMessage::new(1, "", "Subject: Offer\r\n\r\nHello\r\n")];
     let inbox = FakeMailbox { raw: "INBOX".into(), flags: String::new(), uid_validity: 7, messages, refuse_open: false, next_uid: 0 };
+    let filed = vec![crate::fake::FakeMessage::new(1, "", "Subject: Filed\r\n\r\nHello\r\n")];
+    let archive = FakeMailbox { raw: "Archive".into(), flags: String::new(), uid_validity: 7, messages: filed, refuse_open: false, next_uid: 0 };
     let imap = Fake::imap(ImapWorld {
         user: "ada".into(),
         password: "hunter2".into(),
-        mailboxes: vec![inbox],
+        mailboxes: vec![inbox, archive],
         uidplus: true,
         quota: quota.into(),
         quota_after: quota_after.into(),
@@ -43,17 +45,26 @@ fn a_run_says_how_full_the_mailbox_is() {
     // Not offered, offered and refused, or without a limit: nothing is said, and the run goes on.
     for quota in ["", "NO", "5 0"] {
         let result = run(quota);
-        assert_eq!((result.quota, result.errors.len(), result.listed.len()), (None, 0, 1), "{quota}: {:?}", result.errors);
+        assert_eq!((result.quota, result.errors.len(), result.listed.len()), (None, 0, 2), "{quota}: {:?}", result.errors);
     }
 }
 
-/// Messages deleted for good make room, and the run says so; refused then, the figure from before
-/// stands and nothing has failed.
+/// Messages deleted for good make room, and the run says so: it is asked once, after them. A
+/// server that refuses then doesn't say, and nothing has failed.
 #[test]
 fn a_run_that_deletes_says_how_full_it_is_afterwards() {
-    for (after, used) in [("100 1000", 100), ("NO", 950)] {
+    for (after, used) in [("100 1000", Some(100)), ("NO", None)] {
         let result = run_with("950 1000", after, vec![RemoteOp::Delete { from: "INBOX".into(), uid: 1 }]);
         assert_eq!((result.deleted.len(), result.errors.len()), (1, 0), "{after}: {:?}", result.errors);
-        assert_eq!(result.quota, Some(Quota { used: used * 1024, limit: 1000 * 1024 }), "{after}");
+        assert_eq!(result.quota, used.map(|used| Quota { used: used * 1024, limit: 1000 * 1024 }), "{after}");
     }
+}
+
+/// An answer that can't be had at all (the connection goes) costs no mail: the figure is asked
+/// after the folders are read.
+#[test]
+fn a_quota_answer_that_breaks_the_connection_leaves_the_folders_read() {
+    let result = run("DROP");
+    assert_eq!(result.folders.iter().map(|f| f.new.len()).sum::<usize>(), 2, "{:?}", result.errors);
+    assert_eq!((result.errors.len(), result.quota), (1, None), "{:?}", result.errors);
 }

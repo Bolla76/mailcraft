@@ -1336,21 +1336,9 @@ fn exchange<'a>(run: &mut Run<'a>, sent: &[Message], host: Host) -> Option<Imap<
             return alive.then_some(imap);
         }
     };
-    // How full the mailbox is there (#2089). A server that offers this and then refuses it doesn't say.
-    let bytes = |quota: Option<mailcraft_proto::imap::StorageQuota>| quota.map(|q| mailcraft_model::Quota { used: q.used, limit: q.limit });
-    let mut limited = false;
-    match imap.inbox_quota() {
-        Ok(quota) => {
-            run.out.quota = bytes(quota);
-            limited = quota.is_some();
-        }
-        Err(ProtoError::Rejected(_)) => {}
-        Err(e) => {
-            let alive = run.failed(said!("Couldn't ask the server how full the mailbox is"), &e.into());
-            run.out.unfiled.extend(lost);
-            return alive.then_some(imap);
-        }
-    }
+    // How full the mailbox is there (#2089) is asked once the folders are read, so that an extra
+    // figure can't cost mail. The list carries the one known, or taking it in would drop that.
+    run.out.quota = request.account.quota;
     // Folders that already follow a server mailbox keep their job. A grouping folder that only
     // holds others is left out: it stands in for a mailbox that takes no mail (a view such as
     // Gmail's All Mail), so it must not tie that mailbox into a job or make a view look followed
@@ -1424,20 +1412,12 @@ fn exchange<'a>(run: &mut Run<'a>, sent: &[Message], host: Host) -> Option<Imap<
         return Some(imap);
     }
     let arrived = push(run, &mut imap, &mailboxes, made)?;
-    // Messages deleted for good have made room: asked again, and only a new figure counts. (A
-    // connection lost here is said by what is asked next.)
-    if limited
-        && request.ops.iter().any(|op| matches!(op, RemoteOp::Delete { .. }))
-        && let Ok(quota @ Some(_)) = imap.inbox_quota()
-    {
-        run.out.quota = bytes(quota);
-    }
     // Moves between Gmail's categories made here (#911), through Gmail's API: before anything is
     // read, so that what the Inbox's reading says of them agrees.
     gmail_moves(run, host);
     // Asked only to tell, not to read: done.
     if request.push_only {
-        return Some(imap);
+        return ask_quota(run, &mut imap).then_some(imap);
     }
     // From here on the server is only read: the run can be called off in the middle of a command.
     imap.get_mut().watch(Some(run.cancel));
@@ -1526,7 +1506,21 @@ fn exchange<'a>(run: &mut Run<'a>, sent: &[Message], host: Host) -> Option<Imap<
         run.unread = run.unread.saturating_sub(u64::from(first));
     }
     run.out.read_through = !run.cancelled() && !left_for_later;
-    Some(imap)
+    (run.cancelled() || ask_quota(run, &mut imap)).then_some(imap)
+}
+
+/// Ask how full the mailbox is (QUOTA, RFC 9208). `false` when the connection is gone (said in
+/// the run). A server that no longer says is told by a limit of nothing, which takes the old
+/// figure away.
+fn ask_quota<'r>(run: &mut Run<'r>, imap: &mut Imap<Stream<'r>>) -> bool {
+    let gone = run.request.account.quota.map(|_| mailcraft_model::Quota { used: 0, limit: 0 });
+    match imap.inbox_quota() {
+        Ok(quota) => run.out.quota = quota.map(|q| mailcraft_model::Quota { used: q.used, limit: q.limit }).or(gone),
+        // A server that offers this and then refuses it doesn't say.
+        Err(ProtoError::Rejected(_)) => run.out.quota = gone,
+        Err(e) => return run.failed(said!("Couldn't ask the server how full the mailbox is"), &e.into()),
+    }
+    true
 }
 
 /// The Inbox, read before the folders are listed (#276): `Ok(Some(id))` with the local folder
