@@ -184,6 +184,19 @@ fn the_rows_show_the_names_in_the_order_they_are_in() {
     assert_eq!(rows(&w), want([("B", "Ben Zane"), ("D", "Dot"), ("T", "Tess (Harbour Lamps)"), ("Z", "Zoe Marie Adler")]));
 }
 
+/// A part of a name that shows nothing leaves no comma behind, nor hides the name there is.
+#[test]
+fn a_name_whose_parts_show_nothing_is_the_name_there_is() {
+    let row = |first: &str, last: &str| {
+        let c = Contact { first: first.into(), last: last.into(), display_name: "Ada".into(), ..Contact::default() };
+        row_name(&c, PeopleSort::Name)
+    };
+    assert_eq!(row("\u{202e}", "\u{202e}"), "Ada");
+    assert_eq!(row("Tess", "\u{200b}"), "Ada");
+    assert_eq!(row("\u{202e}", "Lamb"), "Lamb");
+    assert_eq!(row("Tess", "Lamb"), "Lamb, Tess");
+}
+
 /// The rows run down to the line at the pane's foot, so that a row is there to click beside its
 /// rounded corner; and scrolled to its end, the list leaves the last one above it.
 #[test]
