@@ -5,6 +5,7 @@
 //! The message list is laid out to the pixel from classic Outlook's at 100 %: every number below
 //! is a distance measured there, in points (pixels at 100 %).
 
+use std::borrow::Cow;
 use std::sync::Arc;
 
 use egui::{Align2, Color32, Rect, Sense, Stroke, Ui, pos2, vec2};
@@ -317,15 +318,31 @@ fn row_tightening(tight: bool, dense: bool, one_line: bool) -> f32 {
 /// A group heading of the list in the interface language: the engine's dates (`Today`) are
 /// names the catalogue has, and so is the heading of what is pinned.
 /// The owner's category names are drawn as they are spelt, never through the catalogue.
-fn group_name(group: &str, category: bool) -> &str {
+fn group_name(group: &str, category: bool) -> Cow<'_, str> {
     if category {
-        group
+        group.into()
     } else if group == "Pinned" {
-        tl!("Pinned")
+        tl!("Pinned").into()
     } else if group == mailcraft_engine::list::NO_CATEGORY {
-        tl!("No category")
+        tl!("No category").into()
     } else {
-        tl!(group)
+        let said = tl!(group);
+        // A heading stands alone, and begins with a capital where the catalogue's word, a day
+        // or a month as a sentence has it, doesn't. (What the catalogue doesn't have is a
+        // sender's or a subject's own words.)
+        if said == group { said.into() } else { capitalised(said) }
+    }
+}
+
+/// `text` with its first letter large. Georgian is left as it is: what Unicode calls the upper
+/// case of its letters is for words written so whole.
+fn capitalised(text: &str) -> Cow<'_, str> {
+    let mut rest = text.chars();
+    match rest.next() {
+        Some(first) if first.is_lowercase() && !('\u{10D0}'..='\u{10FF}').contains(&first) => {
+            first.to_uppercase().chain(rest).collect::<String>().into()
+        }
+        _ => text.into(),
     }
 }
 
@@ -336,7 +353,7 @@ fn group_name(group: &str, category: bool) -> &str {
 /// keyboard is on it, which is what Right expands.
 #[allow(clippy::too_many_arguments)]
 fn group_heading(app: &mut MailApp, ui: &mut Ui, row: &Row, group: &str, gr: Rect, drawn: &Drawn, focus: Option<(Id, u16)>, t: &Tokens) {
-    let name = group_name(group, row.category);
+    let name = &*group_name(group, row.category);
     // A heading is a switch only where the groups collapse (#929): with them turned off, under
     // categories (a message is listed under each of its own) and during a search, a click would
     // send a command the engine refuses, so the heading is drawn and left alone. Pinned and
@@ -2256,6 +2273,8 @@ mod focus_stays_tests;
 mod forward_attachment_tests;
 #[cfg(test)]
 mod from_sender_menu_tests;
+#[cfg(test)]
+mod group_capital_tests;
 #[cfg(test)]
 mod hidden_selection_tests;
 #[cfg(test)]
