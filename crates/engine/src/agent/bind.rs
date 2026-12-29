@@ -124,6 +124,7 @@ pub fn object(id: &str) -> Option<Object> {
         | "account.oauthRestoreDefaults"
         | "account.davSet"
         | "account.davOff"
+        | "account.davSend"
         | "account.graphSwitch"
         | "account.addSharedMailbox"
         | "account.archive.hide"
@@ -837,6 +838,9 @@ fn routing(out: &mut Digest, account: &mailcraft_model::Account) -> Option<()> {
         written(out, &dav.username)?;
         written(out, &dav.trusted)?;
         written(out, &dav.separate_password)?;
+        // (Whether the change goes there at all.)
+        written(out, &dav.send_calendars)?;
+        written(out, &dav.send_contacts)?;
     }
     Some(())
 }
@@ -849,7 +853,7 @@ fn written<T: serde::Serialize>(out: &mut Digest, value: &T) -> Option<()> {
 /// `account.davOff` acts on, as one number keyed by `keys`: its homes, user name, pinned
 /// certificate and password flag. Zero for any other command.
 fn dav_identity(keys: &RandomState, s: &Session, id: &str, params: &Value) -> u64 {
-    if !matches!(id, "account.davSet" | "account.davOff") {
+    if !matches!(id, "account.davSet" | "account.davOff" | "account.davSend") {
         return 0;
     }
     let mut out = keys.build_hasher();
@@ -882,6 +886,8 @@ fn dav_identity(keys: &RandomState, s: &Session, id: &str, params: &Value) -> u6
                 out.write_u8(0xff);
             }
             out.write_u8(u8::from(dav.separate_password));
+            out.write_u8(u8::from(dav.send_calendars == Some(true)));
+            out.write_u8(u8::from(dav.send_contacts == Some(true)));
         }
     }
     out.finish()

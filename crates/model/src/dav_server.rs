@@ -111,6 +111,13 @@ pub struct DavServer {
     /// Either way it is held, and sent, per origin.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub separate_password: bool,
+    /// Whether what the owner changes here in these servers' calendars is sent to them: the
+    /// owner's own word for this account. None: not asked yet, and nothing is sent.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
+    pub send_calendars: Option<bool>,
+    /// The same of their address books.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
+    pub send_contacts: Option<bool>,
     /// What is known of each collection, at most [`DavServer::MAX_COLLECTIONS`]. Not a setting.
     #[serde(skip_serializing_if = "Vec::is_empty", deserialize_with = "crate::sync::lenient_list")]
     pub collections: Vec<DavCollectionState>,
@@ -138,6 +145,8 @@ impl std::fmt::Debug for DavServer {
             .field("username", &!self.username.is_empty())
             .field("trusted", &!self.trusted.is_empty())
             .field("separate_password", &self.separate_password)
+            .field("send_calendars", &self.send_calendars)
+            .field("send_contacts", &self.send_contacts)
             .field("collections", &self.collections.len())
             .field("other", &!self.other.is_empty())
             .finish()
@@ -289,6 +298,12 @@ impl DavServer {
             self.trusted.clear();
         }
         changed || before != (self.calendar_homes.len(), self.contact_homes.len(), self.collections.len(), self.trusted.clone())
+    }
+
+    /// Whether the owner has still to say if changes made here go to these servers: a server set up
+    /// before that could be said, or one an agent or a file named.
+    pub fn sending_unasked(&self) -> bool {
+        self.send_calendars.is_none() && self.send_contacts.is_none()
     }
 
     /// The name of the server the first home is on (`dav.example.org`), when the address may be

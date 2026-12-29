@@ -577,7 +577,7 @@ fn a_contact_read_before_its_lost_answer_is_settled_is_the_same_one() {
 }
 
 #[test]
-fn changed_on_both_sides_the_owners_fields_win_and_the_servers_stand_elsewhere() {
+fn a_field_changed_on_both_sides_is_the_servers_and_the_owners_version_is_kept_beside_it() {
     let mut d = desk("both");
     d.set("title", "Analyst");
     d.server.edit("NOTE:Old", "NOTE:Theirs");
@@ -585,8 +585,33 @@ fn changed_on_both_sides_the_owners_fields_win_and_the_servers_stand_elsewhere()
     assert_eq!(d.send(Wire::Fine), [DavWriteKind::Change]);
     assert!(d.server.one().contains("TITLE:Judge"), "nothing is written over a version that wasn't seen");
     d.settle();
-    assert!(d.server.one().contains("TITLE:Analyst") && d.server.one().contains("NOTE:Theirs") && d.server.one().contains(ODD));
-    assert_eq!(d.here().notes, "Theirs");
+    assert!(d.server.one().contains("TITLE:Judge") && d.server.one().contains("NOTE:Theirs") && d.server.one().contains(ODD));
+    let of = |d: &Desk, title: &str| d.s.mailbox.contacts.values().filter(|c| c.title == title).map(|c| (**c).clone()).collect::<Vec<_>>();
+    let (theirs, mine) = (of(&d, "Judge"), of(&d, "Analyst"));
+    assert_eq!((theirs.len(), theirs[0].notes.as_str(), mine.len()), (1, "Theirs", 1));
+    assert!(mine[0].folder == 0 && mine[0].origin.id.is_empty(), "{mine:?}");
+    assert!(d.said.iter().any(|l| l.contains("\"Ada\" was changed on the server as well as here") && l.contains("on this computer")), "{:?}", d.said);
+    // Another field than the one changed there goes up beside it.
+    let mut d = desk("both-apart");
+    d.set("title", "Analyst");
+    d.server.edit("NOTE:Old", "NOTE:Theirs");
+    d.settle();
+    assert!(d.server.one().contains("TITLE:Analyst") && d.server.one().contains("NOTE:Theirs"));
+    assert_eq!((d.here().notes.as_str(), d.said.len()), ("Theirs", 0));
+}
+
+/// A change the server refuses for good puts its own values back, and what the owner wrote stays as
+/// a contact of its own.
+#[test]
+fn a_refused_change_is_kept_beside_the_servers_contact() {
+    let mut d = desk("refused-copy");
+    d.set("title", "Analyst");
+    d.send(Wire::Refuses(403));
+    d.settle();
+    assert!(d.server.one().contains("TITLE:Engineer"));
+    let titles: Vec<(String, Id)> = d.s.mailbox.contacts.values().map(|c| (c.title.clone(), c.folder)).collect();
+    assert!(titles.len() == 2 && titles.contains(&("Analyst".into(), 0)), "{titles:?}");
+    assert!(d.said.iter().any(|l| l.contains("Your version of \"Ada\" is kept")), "{:?}", d.said);
 }
 
 #[test]
@@ -693,7 +718,7 @@ fn what_cannot_be_sent_is_refused_before_anything_changes() {
     // Changes are switched off.
     d.server.put(&format!("{BOOK}ada.vcf"), &card("uid-ada", "Ada"));
     d.read();
-    d.s.switch_dav(None);
+    d.s.switch_dav(Some("read"));
     refused(&mut d, "people.edit", json!({"id": id, "title": "X"}));
     let folder = d.book();
     refused(&mut d, "people.new", json!({"displayName": "Cleo", "folder": folder}));
@@ -952,22 +977,18 @@ fn one_request(request: Request, act: Act, first: Wire, next: Wire, others: Othe
         assert!(d.said.len() <= usize::from(refused) + usize::from(changed), "{cell}: {:?}", d.said);
         // (Kept there because somebody changed it, beside the one of this computer.)
         let both = usize::from(changed && wish.is_some() && !there && server == 1);
-        assert_eq!((here, server <= 1), (1 + both, true), "{cell}: {:?}", d.said);
-        assert!(wish.is_none() || here == 1 + both, "{cell}");
+        // (And the owner's version, where the server's stands.)
+        let copies = d.said.iter().map(|l| l.to_lowercase().matches("your version").count()).sum::<usize>();
+        assert_eq!((here, server <= 1), (1 + both + copies, true), "{cell}: {:?}", d.said);
+        let kept = d.s.mailbox.contacts.values().any(|c| wish.as_ref().is_some_and(|w| (&c.title, &c.nickname) == (&w.0, &w.1)));
+        assert!(copies == 0 || kept, "{cell}: what the owner wrote is gone");
     }
     if request == Request::Change && matches!(act, Act::SameField | Act::UndoAndEdit) && others == Others::Nobody {
         // (Whatever was said of the first try, a refusal too.)
         assert!(d.here().title == "Last" && d.server.one().contains("TITLE:Last\r\n"), "{cell}: the later edit is gone");
     }
-    // (Of the same field the owner's wins, unless it is known to have arrived, or may have, and
-    // wasn't changed again here.)
-    let arrived = matches!(first, Wire::Fine | Wire::Unread | Wire::LostAnswer) && matches!(act, Act::Nothing | Act::OtherField);
-    let stands = match others {
-        Others::After("TITLE") => arrived,
-        Others::Before("TITLE") => request == Request::Delete && !matches!(act, Act::SameField | Act::UndoAndEdit),
-        _ => true,
-    };
-    if changed && stands {
+    // (Of the same field too.)
+    if changed {
         assert!(theirs(&d), "{cell}: somebody else's change is gone");
     }
 }
@@ -980,7 +1001,8 @@ fn named(said: &[String], name: &str) -> bool {
 /// Whether the owner was told that a contact deleted or moved away here is on the server still: it
 /// may then be twice.
 fn told(d: &Desk, name: &str) -> bool {
-    let both: Vec<String> = d.said.iter().filter(|m| m.ends_with("it is back.") || m.ends_with(" too.")).cloned().collect();
+    let both: Vec<String> =
+        d.said.iter().filter(|m| m.ends_with("it is back.") || m.ends_with(" too.") || m.to_lowercase().contains("your version")).cloned().collect();
     named(&both, name)
 }
 
@@ -1108,6 +1130,9 @@ fn whatever_is_lost_nothing_of_the_owners_is_and_both_sides_end_the_same() {
                 11 => [Desk::read, Desk::read_all][next(2) as usize](&mut d),
                 _ => drop(d.send(wires[next(7) as usize])),
             }
+            // (A copy kept beside the server's contact is one of this computer.)
+            let mine = d.s.mailbox.contacts.values().filter(|c| c.folder == 0).map(|c| c.name().to_string());
+            d.server.moved_out.extend(mine);
             d.sound();
             each_once(&d, &at);
             let undo = matches!(what, 5 | 6);
@@ -1260,7 +1285,7 @@ fn an_edit_after_a_create_that_came_late_is_not_lost() {
 /// one that is a guess is told of.
 #[test]
 fn an_undo_stands_where_the_server_writes_the_value_another_way() {
-    for (wire, title, said) in [(Wire::Unread, "Engineer", 0), (Wire::Fine, "Engineer", 0), (Wire::LostAnswer, "ANALYST", 1)] {
+    for (wire, title, said) in [(Wire::Unread, "ANALYST", 1), (Wire::Fine, "Engineer", 0), (Wire::LostAnswer, "ANALYST", 1)] {
         let mut d = desk("shouts");
         d.server.rewrites = Some(|raw| Some(raw.replace("TITLE:Analyst", "TITLE:ANALYST")));
         d.set("title", "Analyst");
@@ -1447,6 +1472,10 @@ fn changes_that_waited_for_a_server_no_longer_used_are_told_of() {
         assert_eq!((answer["messages"].clone(), d.s.mailbox.contact_changes.len()), (json!([]), 3));
         let mut with = params.clone();
         with["id"] = json!(d.id);
+        if command != "account.edit" {
+            assert!(d.s.run(command, &with).unwrap_err().to_string().contains("wait to be sent to these servers (3)"));
+            with["discard"] = json!(true);
+        }
         let answer = d.s.run(command, &with).unwrap();
         assert_eq!(
             answer["messages"],
@@ -1488,7 +1517,7 @@ fn a_contact_on_its_way_to_a_server_no_longer_used_stays_where_it_was() {
     (c.folder, c.origin.account, c.origin.id) = (there, other, "m1".into());
     d.s.run("people.moveToFolder", &json!({"ids": [id], "folder": book})).unwrap();
     assert_eq!(d.here().folder, book);
-    let answer = d.s.run("account.davOff", &json!({"id": d.id})).unwrap();
+    let answer = d.s.run("account.davOff", &json!({"id": d.id, "discard": true})).unwrap();
     assert_eq!(answer["messages"], json!(["Contacts that stay where they were, because they weren't moved to the server yet: 1."]));
     assert_eq!(d.here().folder, there);
     assert!(d.s.mailbox.contact_changes.is_empty());
@@ -1728,8 +1757,8 @@ fn an_answer_about_an_address_book_the_settings_lack_waits() {
 fn a_favourite_is_marked_while_a_change_waits() {
     let mut d = desk("favourite");
     d.set("title", "Analyst");
-    d.s.switch_dav(None);
-    assert!(!d.s.dav_writes_on());
+    d.s.switch_dav(Some("read"));
+    assert!(!d.s.dav_may_send());
     let id = d.ada();
     d.s.run("people.favorite", &json!({"id": id, "value": true})).unwrap();
     assert!(d.here().favorite);
@@ -2069,7 +2098,7 @@ fn a_server_put_away_tells_of_contacts_and_events_that_waited() {
         base: Some(Box::new(base)),
         ..Default::default()
     });
-    let answer = d.s.run("account.davOff", &json!({"id": d.id})).unwrap();
+    let answer = d.s.run("account.davOff", &json!({"id": d.id, "discard": true})).unwrap();
     assert_eq!(answer["lost"], json!(["Termin"]));
     assert_eq!(answer["messages"].as_array().map(Vec::len), Some(1), "{answer}");
 }

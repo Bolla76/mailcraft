@@ -501,14 +501,19 @@ fn settled(mailbox: &mut Mailbox, id: Id) {
 }
 
 /// A new contact, here as `here`, turns out to be on the server as `theirs`: what wasn't changed
-/// here since it was sent is the server's.
-fn take_made(mailbox: &mut Mailbox, here: &Contact, theirs: &Contact) {
+/// here since it was sent is the server's, and so is what somebody else changed there since
+/// ([`changed_on_both`]).
+fn take_made(mailbox: &mut Mailbox, merged: &mut Merged, here: &Contact, theirs: &Contact) {
     let note = mailbox.contact_changes.iter().find(|c| c.contact == here.id);
-    if let Some(fields) = note.filter(|c| c.unsure.as_deref().is_some_and(|u| u.sent.is_some())).map(|c| c.stands(here, theirs).0)
-        && let Ok(c) = mailbox.contact_mut(here.id)
-    {
-        let new = ContactField::merged(here, theirs, &fields);
-        *c = new;
+    let note = note.filter(|c| c.unsure.as_deref().is_some_and(|u| u.sent.is_some()));
+    if let Some((mut fields, there)) = note.map(|c| (c.stands(here, theirs).0, changed_on_both(c, here, theirs))) {
+        if !there.is_disjoint(&fields) {
+            kept_beside(mailbox, merged, here);
+            fields.retain(|f| !there.contains(f));
+        }
+        if let Ok(c) = mailbox.contact_mut(here.id) {
+            *c = ContactField::merged(here, theirs, &fields);
+        }
     }
     settled(mailbox, here.id);
 }
@@ -519,6 +524,51 @@ fn changed_there(merged: &mut Merged, c: &Contact) {
     if merged.messages.len() < MAX_MESSAGES {
         merged.messages.push(said!("{name} was changed on the server as well as here: it is as the server has it.", name).to_string());
     }
+}
+
+/// The fields of a contact on a contacts server that the owner changed (`here`) and somebody else
+/// changed there since (`theirs`), another way: neither what the change was made on nor what was
+/// sent of it. (A card's addresses have no key to merge them by: the list is one field.)
+fn changed_on_both(note: &ContactChange, here: &Contact, theirs: &Contact) -> BTreeSet<ContactField> {
+    // (Of a new one, what was sent of it is all the server can have had from here.)
+    let base = note.base.as_deref().filter(|_| note.kind == ContactChangeKind::Change);
+    let sent = note.unsure.as_deref().and_then(|u| u.card.as_deref());
+    if base.is_none() && sent.is_none() {
+        return BTreeSet::new();
+    }
+    let news = |f: &ContactField, known: Option<&Contact>| known.is_none_or(|known| f.differs(known, theirs));
+    let both = |f: &ContactField| news(f, base) && news(f, sent) && f.differs(here, theirs);
+    ContactField::ALL.into_iter().filter(both).collect()
+}
+
+/// The contact `c` as the owner has it stays, as a contact of its own on this computer, as its
+/// server keeps another version of it (#209); and the owner is told.
+fn kept_beside(mailbox: &mut Mailbox, merged: &mut Merged, c: &Contact) {
+    let name = called(Some(c));
+    keep_copy(mailbox, c);
+    if merged.messages.len() < MAX_MESSAGES {
+        merged.messages.push(
+            said!("{name} was changed on the server as well as here: it is as the server has it, and your version is kept as a contact on this computer.", name)
+                .to_string(),
+        );
+    }
+}
+
+/// A contact of its own on this computer that says what `c` does.
+pub(super) fn keep_copy(mailbox: &mut Mailbox, c: &Contact) {
+    mailbox.add_contact(Contact {
+        id: 0,
+        folder: 0,
+        origin: Origin::default(),
+        moved_from: 0,
+        unlisted: 0,
+        waiting: Default::default(),
+        favorite: false,
+        uid: String::new(),
+        imported: String::new(),
+        imported_from: String::new(),
+        ..c.clone()
+    });
 }
 
 /// The server took the card of contact `id` and has none of it: made again it could be there twice
@@ -647,8 +697,16 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
             Some(old) => {
                 let waiting = mailbox.contact_changes.iter().find(|c| c.contact == old.id);
                 // (What was sent of it and may have arrived is settled by this.)
-                let mine = waiting.map(|c| c.stands(&old, &fresh));
-                if mine.as_ref().is_some_and(|(_, told)| *told) {
+                let mut mine = waiting.map(|c| c.stands(&old, &fresh));
+                // (On a contacts server, a field changed there too since the owner saw it is never
+                // written over: it is the server's, and the owner's version stays as a contact of its own.)
+                if owner_in_dav && let (Some((fields, told)), Some(note)) = (mine.as_mut(), waiting) {
+                    let there = changed_on_both(note, &old, &fresh);
+                    *told |= !there.is_disjoint(fields);
+                    fields.retain(|f| !there.contains(f));
+                }
+                let both = mine.as_ref().is_some_and(|(_, told)| *told);
+                if both && !owner_in_dav {
                     changed_there(&mut merged, &old);
                 }
                 let base = waiting.and_then(|c| c.base.as_deref());
@@ -692,6 +750,9 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
                     }
                     None => fresh.clone(),
                 };
+                if both && owner_in_dav {
+                    kept_beside(mailbox, &mut merged, &old);
+                }
                 if new == old {
                     merged.unchanged += 1;
                 } else if let Ok(c) = mailbox.contact_mut(old.id) {
@@ -758,7 +819,7 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
                         Some(here) if ews => mailcraft_model::contact_sync::keep_ews_overflow(&mut fresh, &here, unread),
                         Some(here) if owner_in_dav => {
                             keep_local(&mut fresh, &here, false);
-                            take_made(mailbox, &here, &fresh);
+                            take_made(mailbox, &mut merged, &here, &fresh);
                         }
                         _ => {}
                     }

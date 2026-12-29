@@ -488,6 +488,7 @@ fn every_host_an_account_sends_a_secret_to_is_shown_and_fingerprinted() {
     } = EwsServer::default();
     // (`token`, `resume`: where the server's changes go on from.)
     let ZimbraServer { url: _, username: _, trusted: _, token: _, resume: _ } = ZimbraServer::default();
+    // (`send_calendars`, `send_contacts`: a yes of the file's is forgotten, `forget_dav_yes`.)
     // (`collections`: no password goes to a collection's origin unless a home is on it,
     // `DavServer::home_origins`; `other`: what a later version wrote, never read.)
     let DavServer {
@@ -496,6 +497,8 @@ fn every_host_an_account_sends_a_secret_to_is_shown_and_fingerprinted() {
         username: _,
         trusted: _,
         separate_password: _,
+        send_calendars: _,
+        send_contacts: _,
         collections: _,
         documents_by_etag: _,
         reader: _,

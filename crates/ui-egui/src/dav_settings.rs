@@ -63,6 +63,12 @@ pub struct DavSettings {
     /// with and the hosts the owner said yes to in its questions. A home Find found elsewhere isn't
     /// kept ([`DavSettings::unseen_origins`], #2412).
     seen: Vec<String>,
+    /// What the owner changes in these servers' calendars, and contacts, is sent to them: ticked for
+    /// a server set up now, else as the owner said.
+    pub(crate) send_calendars: bool,
+    pub(crate) send_contacts: bool,
+    /// How many changes still wait for the server Save would put away: the owner is asked first.
+    pub(crate) waits: Option<usize>,
     /// The mailbox it was opened in ([`mailcraft_engine::Session::openings`]): in another, whose
     /// account may have the same id (#503), it does nothing and goes (#2412).
     opening: u64,
@@ -142,6 +148,9 @@ impl DavSettings {
             found: None,
             store_asked: false,
             seen: Vec::new(),
+            send_calendars: server.is_none_or(|s| s.send_calendars == Some(true)),
+            send_contacts: server.is_none_or(|s| s.send_contacts == Some(true)),
+            waits: None,
             opening: app.session.openings(),
         })
     }
@@ -396,23 +405,11 @@ impl DavSettings {
         self.homes(app).1
     }
 
-    /// Stops using the account's servers. Whether it did.
-    pub(crate) fn stop(&mut self, app: &mut MailApp) -> bool {
-        match app.execute("account.davOff", json!({"id": self.account})) {
-            Ok(said) => {
-                say_lost(app, &said);
-                true
-            }
-            Err(e) => {
-                self.error = e;
-                false
-            }
-        }
-    }
-
     /// Keep the settings, and hold the password typed for its origin. False, with the reason in
-    /// [`DavSettings::error`], when the command refused them.
-    pub(crate) fn save(&mut self, app: &mut MailApp) -> bool {
+    /// [`DavSettings::error`], when the command refused them; or with the question of what still
+    /// waits for the old server ([`DavSettings::waits`]), unless the owner said it may stop (`discard`).
+    pub(crate) fn save(&mut self, app: &mut MailApp, discard: bool) -> bool {
+        self.waits = None;
         if self.replaced(app) {
             return false;
         }
@@ -436,19 +433,35 @@ impl DavSettings {
                 return false;
             }
         }
-        let params = json!({
+        let mut params = json!({
             "id": self.account,
             "calendarHomes": calendar_homes,
             "contactHomes": contact_homes,
             "username": self.username.trim(),
             "separatePassword": self.own_password(),
         });
-        match app.execute("account.davSet", params) {
-            Ok(said) => say_lost(app, &said),
-            Err(e) => {
-                self.error = e;
-                return false;
-            }
+        let waits = mailcraft_engine::cmd::dav_account::would_drop(&app.session, &params);
+        if waits > 0 && !discard {
+            self.waits = Some(waits);
+            return false;
+        }
+        if waits > 0
+            && let Some(p) = params.as_object_mut()
+        {
+            p.insert("discard".into(), json!(true));
+        }
+        if let Err(e) = app.execute("account.davSet", params) {
+            self.error = e;
+            return false;
+        }
+        // (Left as it was, with the question not answered yet, it is still to be asked.)
+        let (calendars, contacts) = (self.send_calendars, self.send_contacts);
+        let said = app.session.mailbox.account(self.account).and_then(|a| a.dav.as_ref()).map(|d| (d.send_calendars, d.send_contacts));
+        if said.is_some_and(|(a, b)| (a.unwrap_or(false), b.unwrap_or(false)) != (calendars, contacts))
+            && let Err(e) = app.execute("account.davSend", json!({"id": self.account, "calendars": calendars, "contacts": contacts}))
+        {
+            self.error = e;
+            return false;
         }
         // (A change of the rule drops what was held under the old one now, not at the next tick,
         // which would take the password typed with it for an old one.)
@@ -477,36 +490,152 @@ impl DavSettings {
 /// The most events named in one line of the status bar.
 const LOST_NAMED: usize = 5;
 
-/// The changes that still waited for the server that was put away are lost: the owner is told of which
-/// events, in one line with what became of contact changes (`messages`): the status bar holds one.
-pub(crate) fn say_lost(app: &mut MailApp, said: &serde_json::Value) {
+/// The changes that still waited for the server of `account` that was put away never go there: the owner
+/// is told of which events, with what became of contact changes (`messages`), in a word that stays
+/// ([`MailApp::say_dav`]).
+pub(crate) fn say_lost(app: &mut MailApp, account: Id, said: &serde_json::Value) {
     let lost: Vec<&str> =
         said.get("lost").and_then(serde_json::Value::as_array).map(|l| l.iter().filter_map(serde_json::Value::as_str).collect()).unwrap_or_default();
+    let mut lines = crate::dav_contacts_job::messages(said);
     if lost.is_empty() {
-        return;
+        return app.say_dav(account, lines);
     }
-    let messages: Vec<&str> =
-        said.get("messages").and_then(serde_json::Value::as_array).into_iter().flatten().filter_map(serde_json::Value::as_str).collect();
     let mut titles = lost.iter().take(LOST_NAMED).map(|t| format!("\"{t}\"")).collect::<Vec<_>>().join(", ");
     if lost.len() > LOST_NAMED {
         titles.push_str(", …");
     }
     let text = tln!(
         lost.len(),
-        "A change still waiting to be sent to the previous calendar server is lost: {titles}.",
-        "Changes to {n} events still waiting to be sent to the previous calendar server are lost: {titles}."
+        "A change wasn't sent to the previous calendar server: {titles}. What you wrote is kept in a calendar on this computer.",
+        "Changes to {n} events weren't sent to the previous calendar server: {titles}. What you wrote is kept in a calendar on this computer."
     );
-    let line =
-        std::iter::once(crate::i18n::fmt(&text, &[("titles", &titles)])).chain(messages.iter().map(|m| m.to_string())).collect::<Vec<_>>().join(" ");
-    app.status(line);
+    lines.insert(0, crate::i18n::fmt(&text, &[("titles", &titles)]));
+    app.say_dav(account, lines);
 }
 
-/// What the preview does and doesn't do (#209), with changes to appointments going up (`writes`) or not.
-pub(crate) fn preview(writes: bool) -> &'static str {
-    if writes {
-        tl!("Preview: appointments and contacts can be changed here too where the server allows it.")
+/// What is a preview about calendar and contacts servers (#209), and that nothing goes up in a
+/// session that only reads them.
+pub(crate) fn preview(may_send: bool) -> &'static str {
+    if may_send {
+        tl!("Preview: keep a backup of calendars and contacts you can't lose.")
     } else {
-        tl!("Preview: calendars and contacts are read-only for now.")
+        tl!("Preview: MailCraft was started so that it only reads calendars and contacts from these servers and sends nothing to them.")
+    }
+}
+
+/// What of the owner's changes goes to the account's servers, and how many still wait, in words.
+/// `None` for an account without servers, or while nothing may go to any ([`preview`]).
+pub(crate) fn sending(app: &MailApp, a: &Account) -> Option<String> {
+    let dav = a.dav.as_ref()?;
+    let (events, contacts) = mailcraft_engine::cmd::dav_sync::waiting(&app.session, a.id, None);
+    let n = events.saturating_add(contacts);
+    let (calendars, people) = (dav.send_calendars == Some(true), dav.send_contacts == Some(true));
+    // (Of one kind alone, the other isn't spoken of.)
+    let line = match (calendars, people) {
+        _ if !app.session.dav_may_send() => None,
+        (on, _) if !a.contacts_in_dav() => Some(on),
+        (_, on) if dav.calendar_homes.is_empty() => Some(on),
+        (one, other) if one == other => Some(one),
+        _ => None,
+    };
+    let line = match (line, calendars) {
+        _ if !app.session.dav_may_send() => None,
+        (Some(true), _) => Some(tl!("Your changes are sent to the server.")),
+        (Some(false), _) => Some(tl!("Nothing is sent to the server: Change… lets your changes be sent.")),
+        (None, true) => Some(tl!("Changes to calendars are sent to the server. Contacts can only be read here.")),
+        (None, false) => Some(tl!("Changes to contacts are sent to the server. Calendars can only be read here.")),
+    };
+    let waits = (n > 0).then(|| {
+        // (What waits for one that is off waits until it is on again.)
+        let held = !app.session.dav_may_send() || (events > 0 && !calendars) || (contacts > 0 && !people);
+        if held {
+            tln!(n, "{n} change waits, and is only sent once sending is on.", "{n} changes wait, and are only sent once sending is on.")
+        } else {
+            tln!(n, "{n} change is waiting to be sent.", "{n} changes are waiting to be sent.")
+        }
+    });
+    let said: Vec<String> = line.map(str::to_string).into_iter().chain(waits).collect();
+    (!said.is_empty()).then(|| said.join(" "))
+}
+
+/// The question before the account's servers are put away while `n` changes still wait for them.
+/// `None` when none does.
+pub(crate) fn stop_question(app: &MailApp, a: &Account) -> Option<crate::dialogs::Question> {
+    let (events, contacts) = mailcraft_engine::cmd::dav_sync::waiting(&app.session, a.id, None);
+    let n = events.saturating_add(contacts);
+    (n > 0).then(|| crate::dialogs::Question {
+        cancel: Some(tl!("Keep Using Them").to_string()),
+        ..crate::dialogs::Question::new(tl!("Stop Using These Servers?"), waits_text(n), tl!("Stop Without Sending"), json!({"discard": true}))
+    })
+}
+
+fn waits_text(n: usize) -> String {
+    tln!(
+        n,
+        "{n} change you made here hasn't been sent to the server yet, and won't be. New and changed items stay on this computer, but something you deleted here is still on the server.",
+        "{n} changes you made here haven't been sent to the server yet, and won't be. New and changed items stay on this computer, but anything you deleted here is still on the server."
+    )
+}
+
+/// The one question for an account set up before changes could be sent: whether they are, from now on.
+const ASKED: &str = "account.davSend";
+
+impl MailApp {
+    /// Each frame: puts that question, once in a session for each account, and never again once it
+    /// is answered. (Looked for once after each change, not in each frame.)
+    pub(crate) fn dav_question_tick(&mut self) {
+        if !self.session.dav_may_send() || self.services.dav.is_none() || self.unconfirmed || !self.ask_window().is_free() {
+            return;
+        }
+        let now = (self.session.openings(), self.session.rev());
+        if self.dav.looked == Some(now) {
+            return;
+        }
+        // (One whose server lets nothing be changed, or was never read, has nothing to be asked.)
+        let asks = |a: &Account| {
+            may_have(a)
+                && !self.dav.put_off.contains(&a.id)
+                && a.dav.as_ref().is_some_and(|d| d.sending_unasked() && d.collections.iter().any(|c| !c.read_only))
+        };
+        match self.session.mailbox.account_rows().iter().map(|r| r.account()).find(|a| asks(a)).map(|a| a.id) {
+            Some(account) => self.ask_dav_sending(account),
+            None => self.dav.looked = Some(now),
+        }
+    }
+
+    /// For a stand-in host (the screenshot example): the first account with servers is one set up
+    /// before the question was there, and is asked.
+    #[doc(hidden)]
+    pub fn stand_in_dav_question(&mut self) {
+        let Some(id) = self.session.mailbox.account_rows().iter().map(|r| r.account()).find(|a| a.dav.is_some()).map(|a| a.id) else { return };
+        if let Some(d) = self.session.mailbox.account_mut(id).ok().and_then(|a| a.dav.as_mut()) {
+            (d.send_calendars, d.send_contacts) = (None, None);
+        }
+        self.ask_dav_sending(id);
+    }
+
+    /// Puts the question for `account`; not again by itself in this session.
+    pub(crate) fn ask_dav_sending(&mut self, account: Id) {
+        let Some(a) = self.session.mailbox.account(account) else { return };
+        let server = a.dav.as_ref().and_then(|d| d.home_origins().first().map(|o| host_shown(o))).unwrap_or_default();
+        let ask = crate::dialogs::Question {
+            more: vec![(tl!("Keep Read-Only").to_string(), json!({"calendars": false, "contacts": false}))],
+            cancel: Some(tl!("Not Now").to_string()),
+            ..crate::dialogs::Question::new(
+                tl!("Send Your Changes to the Server?"),
+                crate::i18n::fmt(
+                    tl!(
+                        "MailCraft can now send what you change in the calendars and contacts of {account} to {server}, so your other devices see it too. Until you say so, they can only be read here. You can change this in File › Info."
+                    ),
+                    &[("account", &mailcraft_names::shown(&a.email, 254)), ("server", &server)],
+                ),
+                tl!("Send My Changes"),
+                json!({"calendars": true, "contacts": true}),
+            )
+        };
+        self.dav.put_off.insert(account);
+        let params = json!({"id": account});
+        self.set_dialog(Some(crate::dialogs::Dialog::Confirm { command: ASKED.to_string(), params, ask: Box::new(ask) }));
     }
 }
 
@@ -599,10 +728,10 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
     }
     let can_find =
         app.services.dav_find.is_some() && !d.needs_address(&account) && !app.unconfirmed && d.finding.is_none() && d.find_password(app).is_some();
-    let (mut submit, mut close, mut stop, mut find, mut answer) = (false, false, false, false, None);
+    let (mut submit, mut close, mut stop, mut find, mut discard, mut answer) = (false, false, false, false, false, None);
     let open = window(ctx, tl!("Calendars and Contacts"), 480.0, |ui| {
         ui.label(crate::i18n::fmt(tl!("Where the calendars and contacts of {account} are kept"), &[("account", &who)]));
-        hint(ui, t, preview(app.session.dav_writes_on()));
+        hint(ui, t, preview(app.session.dav_may_send()));
         let elsewhere = own_calendars_elsewhere(&account);
         if let Some(line) = elsewhere {
             hint(ui, t, line);
@@ -668,6 +797,9 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
                 );
             }
         }
+        ui.add_enabled(!d.calendars.trim().is_empty(), egui::Checkbox::new(&mut d.send_calendars, tl!("Send my calendar changes")));
+        ui.add_enabled(reads_contacts && !d.contacts.trim().is_empty(), egui::Checkbox::new(&mut d.send_contacts, tl!("Send my contact changes")));
+        hint(ui, t, tl!("Without the tick they can only be read here. Meetings are always changed on the server."));
         if let Some(line) = icloud_password(&account, d.password_origin().as_deref()) {
             hint(ui, t, line);
         }
@@ -755,6 +887,15 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
         if !d.error.is_empty() {
             ui.label(egui::RichText::new(d.error.as_str()).color(t.red));
         }
+        if let Some(n) = d.waits {
+            ui.label(waits_text(n));
+            ui.horizontal(|ui| {
+                discard = ui.button(tl!("Save Without Sending")).clicked();
+                if ui.button(tl!("Don't Save")).clicked() {
+                    d.waits = None;
+                }
+            });
+        }
         if set_up {
             stop = ui.link(tl!("Stop using these servers")).on_hover_text(stop_tip()).clicked();
         }
@@ -777,9 +918,11 @@ pub fn show(ctx: &egui::Context, d: &mut DavSettings, app: &mut MailApp, t: &Tok
         d.find(app);
     }
     if stop {
-        return if d.stop(app) { Outcome::Close } else { Outcome::Open };
+        // (With its question in this window's place when something still waits.)
+        let _ = app.run("account.davOff", json!({"id": d.account}));
+        return Outcome::Close;
     }
-    if submit && d.save(app) {
+    if (submit || discard) && d.save(app, discard) {
         return Outcome::Close;
     }
     Outcome::Open
@@ -826,10 +969,8 @@ pub(crate) fn info_row(app: &mut MailApp, ui: &mut Ui, t: &Tokens, a: &Account) 
         ui.horizontal(|ui| {
             ui.add_space(36.0);
             ui.label(egui::RichText::new(server_line(a)).font(regular(11.5)).color(t.text_dim));
-            if ui.link(tl!("Stop using these servers")).on_hover_text(stop_tip()).clicked()
-                && let Err(e) = app.execute("account.davOff", json!({"id": a.id}))
-            {
-                app.status(e);
+            if ui.link(tl!("Stop using these servers")).on_hover_text(stop_tip()).clicked() {
+                let _ = app.run("account.davOff", json!({"id": a.id}));
             }
         });
         ui.add_space(4.0);
@@ -858,7 +999,10 @@ pub(crate) fn info_row(app: &mut MailApp, ui: &mut Ui, t: &Tokens, a: &Account) 
             let _ = app.run("ui.dialog", json!({"name": "davSettings", "id": a.id}));
         }
     });
-    for line in [Some(preview(app.session.dav_writes_on()).to_string()), status].into_iter().flatten() {
+    let set_up = a.dav.as_ref();
+    // (What still waits for the owner's answer is asked, and can be answered here.)
+    let preview = (set_up.is_none() || !app.session.dav_may_send()).then(|| preview(app.session.dav_may_send()).to_string());
+    for line in [preview, sending(app, a), status].into_iter().flatten() {
         ui.horizontal(|ui| {
             ui.add_space(36.0);
             ui.label(egui::RichText::new(line).font(regular(11.5)).color(t.text_dim));

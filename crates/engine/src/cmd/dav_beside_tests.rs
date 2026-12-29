@@ -469,12 +469,10 @@ fn given_up_back_over_the_cap(full: bool) {
     assert!(s.mailbox.event(trip).is_none(), "the server's event goes with its calendar");
     let kept = s.mailbox.event(packing).and_then(|e| s.mailbox.calendar(e.calendar)).unwrap();
     assert!(kept.origin.is_local() && !kept.is_subscribed(), "what was made here stays on this computer");
-    if full {
-        assert_eq!(s.mailbox.event(packing).map(|e| e.calendar), Some(back), "it stays, and its calendar with it");
-        assert!(s.mailbox.event(packing).unwrap().origin.is_local(), "and is no server's any more");
-    } else {
-        assert!(s.mailbox.calendar(back).is_none() && s.mailbox.calendar(900).is_some(), "the calendar goes, nothing else");
-    }
+    let longer = s.mailbox.events.values().find(|e| e.title == "Trip, longer").and_then(|e| s.mailbox.calendar(e.calendar)).unwrap();
+    assert!(longer.origin.is_local() && !longer.is_subscribed(), "and so does what was changed here, whatever room there is");
+    assert!(s.mailbox.event(packing).unwrap().origin.is_local(), "and is no server's any more");
+    assert!(s.mailbox.calendar(back).is_none() && (full || s.mailbox.calendar(900).is_some()), "the calendar goes, nothing else");
 }
 
 /// A calendar that came since a step stays through its undo also when the step had as many collections

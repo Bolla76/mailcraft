@@ -606,6 +606,9 @@ const ACCOUNTS: &[&str] = &[
     // outside the owner's domain and trusting a certificate join them when their commands exist.)
     "account.davSet",
     "account.davOff",
+    // Whether what is changed here goes to that server: the owner says so in the window, every
+    // time, whatever `--allow` says (`classify`).
+    "account.davSend",
     "account.graphSwitch",
     "account.addSharedMailbox",
     "account.removeSharedMailbox",
@@ -1030,6 +1033,7 @@ pub fn classify(s: &Session, id: &str, params: &Value) -> Access {
     match id {
         "compose.discard" if writing => return Access::Asked(Class::Delete),
         "ui.closeWindow" if unsaved(params) => return Access::Asked(Class::Delete),
+        "account.davSend" => return Access::Asked(Class::Accounts),
         "file.new" | "file.open" if owner_writing_any(s) || unsaved(params) => return Access::Asked(Class::Mailbox),
         "mail.removeImportedDuplicates" if p::bool(params, "preview") == Some(true) => return Access::Safe,
         _ => {}
@@ -4148,6 +4152,16 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
                 .unwrap_or_else(|| st("address").to_string());
             format!("close the shared mailbox {} and remove its mail from this computer", clip(&a, 80))
         }
+        "account.davSend" => {
+            let account = p::id(params, "id").and_then(|a| s.mailbox.account(a));
+            let a = account.map(|a| clip(&a.email, 80)).unwrap_or_default();
+            let host = account.and_then(|a| a.dav.as_ref()).and_then(|d| d.host()).map(|h| clip(h, 80)).unwrap_or_default();
+            let what = |key: &str, name: &str| {
+                p::bool(params, key).map(|on| if on { format!("send {name} made here to it") } else { format!("stop sending {name} to it") })
+            };
+            let said: Vec<String> = [what("calendars", "calendar changes"), what("contacts", "contact changes")].into_iter().flatten().collect();
+            format!("the calendar and contacts server {host} of the account {a}: {}", said.join(", "))
+        }
         "account.graphSwitch" | "ui.switchToGraph" => {
             let a = p::id(params, "account").and_then(|a| s.mailbox.account(a)).map(|a| clip(&a.email, 80)).unwrap_or_default();
             match st("answer") {
@@ -4208,7 +4222,16 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
             // removed (the command says so), so it isn't said to leave one.
             let only = s.mailbox.placeholder() != Some(account.id)
                 && s.mailbox.accounts.iter().all(|x| x.id == account.id || x.shared_of == Some(account.id));
-            if only { format!("remove the account {a} (the only account: leaves an empty mailbox)") } else { format!("remove the account {a}") }
+            let (events, contacts) = crate::cmd::dav_sync::waiting(s, account.id, None);
+            let waits = match events.saturating_add(contacts) {
+                0 => String::new(),
+                n => format!("; changes that still wait to be sent to its calendar and contacts servers are lost ({n})"),
+            };
+            if only {
+                format!("remove the account {a} (the only account: leaves an empty mailbox){waits}")
+            } else {
+                format!("remove the account {a}{waits}")
+            }
         }
         // The one question for keeping in step with Outlook (#661), which the older ids put too:
         // Microsoft's page, for everything it covers. (`account` read as the window reads it.)

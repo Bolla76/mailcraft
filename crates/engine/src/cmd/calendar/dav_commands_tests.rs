@@ -64,8 +64,8 @@ const KINDS: [&str; 4] = ["IMAP", "Microsoft", "Exchange", "JMAP"];
 
 fn world(which: &str) -> World {
     let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
-    s.switch_dav(None);
-    assert!(s.dav_enabled && !s.dav_writes_on());
+    s.switch_dav(Some("read"));
+    assert!(s.dav_enabled && !s.dav_may_send());
     let incoming = json!({"host": "imap.example.org"});
     let added = s.run("account.add", &json!({"email": "ada@example.org", "name": "Ada", "incoming": incoming})).unwrap();
     let account = added["id"].as_u64().unwrap();
