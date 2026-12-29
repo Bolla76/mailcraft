@@ -35,5 +35,6 @@ fn finnish_plurals_and_dates() {
     );
     assert_eq!(month_year(&lang, 2026, 10), "lokakuu 2026");
     assert_eq!(month_day(&lang, 10, 3), "3. lokakuuta");
+    assert_eq!(lang.t("{month} {first} – {last}, {year}"), "{first}.–{last}. {month}ta {year}");
     assert_eq!(list_label(&lang, SUN, 9, 30, 3, false, false), "su 09:30");
 }

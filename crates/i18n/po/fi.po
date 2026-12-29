@@ -2115,7 +2115,7 @@ msgstr "Täällä säilytettiin salattua postilaatikkoa, ja sen paikalla oleva t
 #: crates/ui-egui/src/dialogs.rs
 #, fuzzy
 msgid "An https:// or webcal:// address. Nothing is read until you press Subscribe. The calendar is listed under Other Calendars, read-only, and brought up to date from the web every hour and when you press Send/Receive; you can choose another time in File › Info. Its address is asked for over an encrypted connection, with nothing that says who you are. A private address holds a secret: it is kept like a password, in your system's credential store when you let MailCraft remember sign-ins, and otherwise until you quit."
-msgstr "https://- tai webcal://-osoite. Mitään ei lueta, ennen kuin painat Tilaa. Kalenteri näkyy kohdassa Muut kalenterit vain luku -muodossa, ja se päivitetään verkosta tunnin välein ja kun painat Lähetä ja vastaanota; voit valita toisen ajan kohdassa Tiedosto › Tiedot. Sen osoitetta pyydetään salatun yhteyden kautta, eikä mitään, mikä kertoisi kuka olet, lähetetä. Yksityinen osoite sisältää salaisuuden: se säilytetään salasanan tavoin järjestelmäsi tunnistetietovarastossa, kun annat MailCraftin muistaa kirjautumiset, ja muuten siihen asti, kunnes lopetat."
+msgstr "https://- tai webcal://-osoite. Mitään ei lueta, ennen kuin painat Tilaa. Kalenteri näkyy kohdassa Muut kalenterit vain luku -muodossa, ja se päivitetään verkosta tunnin välein ja kun painat Lähetä ja vastaanota; voit valita toisen ajan kohdassa Tiedosto › Tiedot. Sen osoitetta pyydetään salatun yhteyden kautta, eikä mitään, mikä kertoisi kuka olet, lähetetä. Yksityinen osoite sisältää salaisuuden: se säilytetään salasanan tavoin järjestelmäsi tunnistetietosäilössä, kun annat MailCraftin muistaa kirjautumiset, ja muuten siihen asti, kunnes lopetat."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -19699,7 +19699,7 @@ msgstr "Kirjautuminen peruutettiin"
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
 msgid "Sign-ins in the system's credential store"
-msgstr "Kirjautumistiedot järjestelmän tunnistetietovarastossa"
+msgstr "Kirjautumistiedot järjestelmän tunnistetietosäilössä"
 
 #. android, command label, interface, ribbon
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/SettingsPages.kt crates/engine/src/cmd/compose.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signature_files.rs
@@ -22033,7 +22033,7 @@ msgstr "Palveluntarjoajasi antamat https://-osoitteet kalentereille (CalDAV) ja 
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "The import gave back something that isn't a key's name in the credential store."
-msgstr "Tuonti palautti jotain, mikä ei ole avaimen nimi tunnistetietovarastossa."
+msgstr "Tuonti palautti jotain, mikä ei ole avaimen nimi tunnistetietosäilössä."
 
 #. interface
 #: crates/ui-egui/src/import_pst.rs
@@ -22081,7 +22081,7 @@ msgstr "Avainta ei voitu tallentaa järjestelmän tunnistetietosäilöön: palau
 #: crates/ui-egui/src/security.rs
 #, fuzzy
 msgid "The key couldn't be removed from the system's credential store."
-msgstr "Avainta ei voitu poistaa järjestelmän tunnistetietovarastosta."
+msgstr "Avainta ei voitu poistaa järjestelmän tunnistetietosäilöstä."
 
 #. interface
 #: crates/ui-egui/src/security.rs
@@ -23559,7 +23559,7 @@ msgstr "Synkronointi odottaa vastaustasi. Lyhyempi aikaikkuna asetuksissa vie v�
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
 msgid "The system's credential store"
-msgstr "Järjestelmän tunnistetietovarasto"
+msgstr "Järjestelmän tunnistetietosäilö"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -23577,19 +23577,19 @@ msgstr "Järjestelmän tunnistetietosäilö ei vastannut (Linuxissa sellaisen ta
 #: crates/ui-egui/src/lib.rs
 #, fuzzy
 msgid "The system's credential store is locked, or unlocking it was refused"
-msgstr "Järjestelmän tunnistetietovarasto on lukittu, tai sen lukituksen avaaminen evättiin"
+msgstr "Järjestelmän tunnistetietosäilö on lukittu, tai sen lukituksen avaaminen evättiin"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
 #, fuzzy
 msgid "The system's credential store keeps it for next time when you let MailCraft remember sign-ins. It is never written to the mailbox."
-msgstr "Järjestelmän tunnistetietovarasto säilyttää sen seuraavaa kertaa varten, kun annat MailCraftin muistaa kirjautumiset. Sitä ei koskaan kirjoiteta postilaatikkoon."
+msgstr "Järjestelmän tunnistetietosäilö säilyttää sen seuraavaa kertaa varten, kun annat MailCraftin muistaa kirjautumiset. Sitä ei koskaan kirjoiteta postilaatikkoon."
 
 #. interface
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
 msgid "The system's credential store: {key}"
-msgstr "Järjestelmän tunnistetietovarasto: {key}"
+msgstr "Järjestelmän tunnistetietosäilö: {key}"
 
 #. android
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/Tasks.kt
@@ -23601,7 +23601,7 @@ msgstr "Tehtäviä ei voitu lukea."
 #: crates/ui-egui/src/calendar_sync.rs
 #, fuzzy
 msgid "The test appointment (\"MailCraft connection check\", a year from today) could not be deleted: please delete it in the calendar. Nothing else was read or changed."
-msgstr "Testitapaamista (\"MailCraft-yhteyden tarkistus\", vuoden päästä tästä päivästä) ei voitu poistaa: poista se kalenterista. Mitään muuta ei luettu eikä muutettu."
+msgstr "Testitapaamista (\"MailCraft connection check\", vuoden päästä tästä päivästä) ei voitu poistaa: poista se kalenterista. Mitään muuta ei luettu eikä muutettu."
 
 #. interface
 #: crates/ui-egui/src/calendar_sync.rs
@@ -25047,7 +25047,7 @@ msgstr "Tämä poistaa kaiken, mitä MailCraft säilyttää tässä selaimessa: 
 #: crates/ui-egui/src/data_removal.rs
 #, fuzzy
 msgid "This removes everything MailCraft keeps on this computer: every account's mail, attachments, contacts, calendar and settings, the sign-ins remembered in the system's credential store, downloaded pictures, opened attachments and logs."
-msgstr "Tämä poistaa kaiken, mitä MailCraft säilyttää tässä tietokoneessa: kaikkien tilien sähköpostin, liitteet, yhteystiedot, kalenterin ja asetukset, järjestelmän tunnistetietovarastoon muistetut kirjautumiset, ladatut kuvat, avatut liitteet ja lokit."
+msgstr "Tämä poistaa kaiken, mitä MailCraft säilyttää tässä tietokoneessa: kaikkien tilien sähköpostin, liitteet, yhteystiedot, kalenterin ja asetukset, järjestelmän tunnistetietosäilöön muistetut kirjautumiset, ladatut kuvat, avatut liitteet ja lokit."
 
 #. what a command says
 #: crates/engine/src/cmd/auto_replies.rs
@@ -32627,7 +32627,7 @@ msgstr "{day}. {month}ta {year}"
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "{month} {first} – {last}, {year}"
-msgstr "{first}.–{last}. {month} {year}"
+msgstr "{first}.–{last}. {month}ta {year}"
 
 #. date and time
 #: crates/i18n/src/date.rs
