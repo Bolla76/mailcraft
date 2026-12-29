@@ -52,6 +52,23 @@ fn a_draft_in_the_reading_pane_is_marked_and_its_button_opens_it() {
     assert!(h.state().session.compose.is_some(), "Continue editing opens the draft in the composer");
 }
 
+/// The button is ringed while it has the keyboard, and only then.
+#[test]
+fn continue_editing_shows_when_it_has_the_keyboard() {
+    let mut h = window(true);
+    let ring = crate::theme::Tokens::get(&h.ctx).focus_ring;
+    let button = h.get_by_label("Continue editing").rect();
+    let ringed = |h: &Harness<'static, MailApp>| {
+        h.output().shapes.iter().any(|s| {
+            matches!(&s.shape, egui::Shape::Rect(r) if r.stroke.color == ring && r.stroke.width > 0.0 && r.rect.contains_rect(button) && r.rect.width() < button.width() + 8.0)
+        })
+    };
+    assert!(!ringed(&h));
+    h.get_by_label("Continue editing").focus();
+    h.run_steps(3);
+    assert!(ringed(&h));
+}
+
 /// One whose last changes were lost with its content file (#3255): said over it in the reading
 /// pane, and over the message being written once it is opened.
 #[test]

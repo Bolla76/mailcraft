@@ -694,8 +694,15 @@ fn header(app: &mut MailApp, ui: &mut Ui, m: &Arc<Message>, place: Place, pictur
             };
             let show_actions = |app: &mut MailApp, ui: &mut Ui| {
                 ui.spacing_mut().item_spacing.x = spacing;
-                if draft && crate::widgets::primary_button(ui, tl!("Continue editing"), true).clicked() {
-                    let _ = app.run("mail.editDraft", json!({"id": m.id}));
+                if draft {
+                    let edit = crate::widgets::primary_button(ui, tl!("Continue editing"), true);
+                    if edit.has_focus() {
+                        // (Round it: on the button's own colour it wouldn't be seen.)
+                        ui.painter().rect_stroke(edit.rect.expand(1.0), 7.0, Stroke::new(2.0, t.focus_ring), egui::StrokeKind::Outside);
+                    }
+                    if edit.clicked() {
+                        let _ = app.run("mail.editDraft", json!({"id": m.id}));
+                    }
                 }
                 for (icon, label, id) in ACTIONS {
                     if draft && id != "mail.delete" {

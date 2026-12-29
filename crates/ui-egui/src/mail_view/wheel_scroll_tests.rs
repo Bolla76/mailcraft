@@ -134,6 +134,36 @@ fn finger_drag(lifted: bool) {
     assert!((moved - 100.0).abs() < 1.0, "a finger that moved 100 points moved the list {moved}");
 }
 
+/// In the browser a second finger that lands presses again where the first one is, before its own
+/// start: the first finger goes on scrolling. A finger that lands anew takes over.
+#[test]
+fn in_the_browser_a_second_finger_leaves_the_list_to_the_first() {
+    use egui::{Event, Modifiers, PointerButton, TouchDeviceId, TouchId, TouchPhase};
+
+    let touch = |id, pos, phase| Event::Touch { device_id: TouchDeviceId(0), id: TouchId(id), phase, pos, force: None };
+    let press = |pos| Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE };
+    let ctx = egui::Context::default();
+    let mut active = None;
+    let mut read = |events: Vec<Event>| {
+        let mut moved = 0.0;
+        let mut output = ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
+            moved = ui.input(|input| super::ListTouch::read_from(input, &mut active, true)).0;
+        });
+        output.textures_delta.clear();
+        moved
+    };
+    let (first, second) = (pos2(50.0, 200.0), pos2(90.0, 300.0));
+    assert_eq!(read(vec![press(first), touch(1, first, TouchPhase::Start)]), 0.0);
+    let first = pos2(50.0, 180.0);
+    assert_eq!(read(vec![touch(1, first, TouchPhase::Move)]), -20.0);
+    assert_eq!(read(vec![press(first), touch(2, second, TouchPhase::Start)]), 0.0);
+    assert_eq!(read(vec![touch(1, pos2(50.0, 150.0), TouchPhase::Move)]), -30.0);
+    assert_eq!(read(vec![touch(2, pos2(90.0, 200.0), TouchPhase::Move)]), 0.0, "the second finger moves nothing");
+    // One whose lifting never came: the next that lands has the list.
+    assert_eq!(read(vec![press(second), touch(3, second, TouchPhase::Start)]), 0.0);
+    assert_eq!(read(vec![touch(3, pos2(90.0, 290.0), TouchPhase::Move)]), -10.0);
+}
+
 #[test]
 fn a_mouse_still_drags_a_message_with_an_unrelated_touch_held_down() {
     use egui::{Event, Modifiers, PointerButton, TouchDeviceId, TouchId, TouchPhase};

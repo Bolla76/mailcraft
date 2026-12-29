@@ -570,6 +570,10 @@ fn a_phone_row_calls_the_stored_number() {
     assert_eq!(call_target("555.555.0123").as_deref(), Some("tel:5555550123"));
     assert_eq!(call_target("911").as_deref(), Some("tel:911"));
     assert_eq!(call_target("030/1234567").as_deref(), Some("tel:0301234567"));
+    // The (0) that isn't called doesn't count: these are one number of 15 digits.
+    for same in ["+49 (0)30 12345678901", "+49 30 12345678901"] {
+        assert_eq!(call_target(same).as_deref(), Some("tel:+493012345678901"), "{same}");
+    }
     // An extension, other words or digits of another script: calling the digits alone would
     // call another number than the row shows.
     for none in [
@@ -590,6 +594,8 @@ fn a_phone_row_calls_the_stored_number() {
         "(555) 555-0123 (555) 555-0124",
         "+1 555 555 0123 +1 555 555 0124",
         "(+44) 20 7946 0018",
+        "+49 (0)30 123456789012",
+        "+49 30 123456789012",
     ] {
         assert_eq!(call_target(none), None, "{none:?}");
     }

@@ -922,11 +922,11 @@ pub(crate) fn call_target(number: &str) -> Option<String> {
     // part there, or white space beside it, is a number of its own. No number has over 15 digits.)
     let digits = |text: &str| text.chars().filter(char::is_ascii_digit).count();
     let one = !number.trim().chars().skip(1).any(|c| c == '+')
-        && digits(number) <= 15
         && number.split_once('/').is_none_or(|(before, after)| {
             digits(before) <= 6 && !before.ends_with(char::is_whitespace) && !after.starts_with(char::is_whitespace) && !after.contains('/')
         });
-    if plain && one { mailcraft_model::signature::tel(number) } else { None }
+    // (Counted as it is called: without the (0) of `+44 (0)20…`.)
+    if plain && one { mailcraft_model::signature::tel(number).filter(|link| digits(link) <= 15) } else { None }
 }
 
 /// One line of a section: an icon, a value and its label. A `link` is a button.

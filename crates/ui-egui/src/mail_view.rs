@@ -775,6 +775,11 @@ impl ListTouch {
     /// egui-winit sends the touch first, and eframe on the web sends the press first.
     /// How far the finger moved, and the row of a drag that ended in this batch.
     fn read(input: &egui::InputState, active: &mut Option<Self>) -> (f32, Option<egui::Id>) {
+        Self::read_from(input, active, cfg!(target_arch = "wasm32"))
+    }
+
+    /// [`ListTouch::read`], by the order the browser sends them in when `web`.
+    fn read_from(input: &egui::InputState, active: &mut Option<Self>, web: bool) -> (f32, Option<egui::Id>) {
         use egui::{Event, PointerButton, TouchPhase};
 
         let mut start = None;
@@ -785,15 +790,20 @@ impl ListTouch {
             match *event {
                 Event::Touch { device_id, id, phase: TouchPhase::Start, pos, .. } => {
                     let touch = Self { device: device_id, finger: id, pos, row: None };
-                    if cfg!(target_arch = "wasm32") {
+                    if web {
                         if press == Some(pos) {
                             *active = Some(touch);
                             press = None;
+                            delta = 0.0;
+                            ended = None;
                         }
                     } else {
                         start = Some(touch);
                     }
                 }
+                // (On the web, with a finger down: most often another finger that lands, for which
+                // the press is where the first one is. The start that follows says whose it is.)
+                Event::PointerButton { button: PointerButton::Primary, pressed: true, pos, .. } if web && active.is_some() => press = Some(pos),
                 Event::PointerButton { button: PointerButton::Primary, pressed: true, pos, .. } => {
                     *active = start.take().filter(|touch| touch.pos == pos);
                     press = Some(pos);
