@@ -27,7 +27,7 @@
 | Appointment | 20 | 0 | 20 |
 | Meeting | 5 | 0 | 5 |
 | People | 12 | 0 | 17 |
-| Tasks | 17 | 0 | 19 |
+| Tasks | 18 | 0 | 19 |
 | Help | 5 | 0 | 5 |
 
 ## Missing
@@ -88,7 +88,6 @@
 | People | Actions | Link Contacts | `people.link` |
 | People | Actions | Mail Merge | `people.mailMerge` |
 | Tasks | Manage Task | Assign Task | `tasks.assign` |
-| Tasks | Manage Task | Recurrence | `tasks.recurrence` |
 
 ## Out of scope
 

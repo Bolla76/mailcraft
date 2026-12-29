@@ -13987,8 +13987,8 @@ msgstr ""
 msgid "Recovery key"
 msgstr ""
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 msgid "Recurrence"
 msgstr ""
 
@@ -17598,6 +17598,11 @@ msgstr ""
 #. android, interface, ribbon location
 #: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReminderScheduler.kt crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs
 msgid "Task"
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/forms.rs
+msgid "Task Recurrence"
 msgstr ""
 
 #. what a command says
@@ -23583,6 +23588,11 @@ msgid "a colour is written #rrggbb"
 msgstr ""
 
 #. what a command says
+#: crates/engine/src/cmd/tasks.rs
+msgid "a completed task can't repeat"
+msgstr ""
+
+#. what a command says
 #: crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs
 msgid "a contact needs a name, a company or an e-mail address"
 msgstr ""
@@ -23877,6 +23887,11 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/cmd/tasks.rs
 msgid "a task needs a title"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+msgid "a task that repeats needs a due date"
 msgstr ""
 
 #. why a mail server couldn't be used
@@ -25218,6 +25233,11 @@ msgstr ""
 #. what a command says
 #: crates/engine/src/cmd/graph_send.rs
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+msgid "only a task on this computer can repeat, not one in Microsoft To Do"
 msgstr ""
 
 #. what a command says

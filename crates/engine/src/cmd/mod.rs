@@ -309,6 +309,8 @@ pub mod tasks_remote;
 #[cfg(test)]
 mod tasks_remote_tests;
 #[cfg(test)]
+mod tasks_repeat_tests;
+#[cfg(test)]
 mod tasks_tests;
 mod thread_ids;
 pub mod todo;
