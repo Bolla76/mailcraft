@@ -16,9 +16,15 @@ Two ticks for each account say what is sent:
 - **Send my calendar changes**
 - **Send my contact changes**
 
-Both are on for a server you set up now. An account that had its server before the ticks were there is
-asked once; until you answer, and after a no, its calendars and contacts can only be read here. Taking a
-tick away loses nothing: what waits stays, and goes when the tick is back.
+Both are on for a server you set up now, in that window. An account that had its server before the ticks
+were there is asked, at each start until you answer. The question names every server it is about. Until
+then, and after a no, the calendars and contacts can only be read here. (An account whose server lets
+you change nothing isn't asked. If you used `MAILCRAFT_DAV=1` before, you are asked too.) Taking a tick
+away loses nothing: what waits stays, and goes when the tick is back.
+
+The answer is for that server and that user name. Give the account another server, user name,
+certificate or mail address, and you are asked again. Only your own hand gives it: no script, command
+or agent can.
 
 Starting MailCraft with `MAILCRAFT_DAV=read` reads from these servers and sends nothing, whatever the
 ticks say. `MAILCRAFT_DAV=0` turns all of it off.
@@ -35,7 +41,10 @@ ticks say. `MAILCRAFT_DAV=0` turns all of it off.
 - A change is written into the document the server sent, so what MailCraft doesn't show stays in it.
 - It goes only over the version you saw. If the server has another by then, the server's stays and **your
   version is kept**, as an appointment or contact of its own on this computer. The Send/Receive problems
-  list says so until you clear it or close MailCraft.
+  list says so until you clear it, also after a restart.
+- A contact somebody deleted on the server while you changed it here stays deleted there, and your version
+  is kept as a contact on this computer. An appointment does the same. Of something you deleted here there
+  is nothing to keep: if the server still has it, it comes back and MailCraft says so.
 - A server that doesn't say which version of an event it has (no `ETag`, or only a weak one) can't be
   changed safely: MailCraft says so before you change anything.
 - An appointment that still waits has a small tray on it in the calendar, and File › Info counts what
@@ -46,6 +55,9 @@ ticks say. `MAILCRAFT_DAV=0` turns all of it off.
 nothing waiting): 0.18 can make a waiting new contact twice.
 
 ## Servers
+
+MailCraft's own tests use a stand-in server. The project has not tried sending on a real server itself, so
+this stays a preview: keep a backup of calendars and contacts you can't lose.
 
 What people have reported in [#209](https://github.com/UCSLabs/mailcraft/issues/209). "Not tried" means nobody has said,
 not that it fails.
@@ -65,21 +77,85 @@ A server has to be reached over `https`; plain `http` works only on this compute
 
 ## Trying a server
 
-Use a **test calendar and a test address book**, never your real ones, and have a second program or a
-phone on the same account to see what arrives. Say in #209 which server and version it is, which of these
-steps worked, and what MailCraft said where one didn't. Leave out addresses, names and passwords.
+A trial takes about an hour and needs no knowledge of programs. You need an account on the server, a
+second program on the same account to compare with (the server's own web page or a phone), and MailCraft.
 
-1. Appointment: make one here, change its title and time, delete it. Each shows on the phone.
-2. On the phone, give an appointment a second alarm. Change its title here. The second alarm is still there.
-3. Make a weekly series on the server. Here, change its title, move it by an hour, and delete one day.
-4. Change the same appointment on the phone and here before MailCraft has read it again. The phone's
-   version stays; yours is on this computer, and the Send/Receive problems say so.
-5. Go offline. Make, change and delete an appointment, and close MailCraft. Go online and start it:
-   each goes up once.
-6. Change an appointment twice within ten seconds. The second change is what stays.
-7. Try to change something in a calendar you may only read, and a meeting. Both are refused, with the reason.
-8. Contacts: add one, change it, delete it. Then one with a photo, one that is in a group, and one moved
-   to another address book. The photo and the group stay.
+**Before you start**
+
+1. On the server, make a **new calendar and a new address book for the trial only**. Never use your real
+   ones: something may go wrong. Delete both when you are done.
+2. Fill them with invented things: two appointments, one weekly series, three contacts. Invite nobody.
+3. In MailCraft: File › Info › Calendars and Contacts. Give the addresses, leave both ticks on, save. Wait
+   until the calendar and the address book show.
+4. Look in both places after each step below. "There" is the server's page or the phone, "here" is
+   MailCraft. MailCraft sends within a few seconds and reads calendars about once a minute and contacts
+   every quarter of an hour; Send/Receive reads at once.
+5. In each part, close and start MailCraft once between two steps, a different place each time.
+
+**A. Appointments**
+
+| Do this | Look for this |
+|---|---|
+| Make an appointment here. Change its title and time, then delete it | Each change shows there, once. No second copy after the next read |
+| Make one there. Give it a second alarm, a long note and an attachment, if the server can. Change its title here | There, the alarm, the note and the attachment are as they were |
+| Change an appointment twice within ten seconds | The second change is what stays, in both places |
+| Change something in a meeting, or in a calendar you may only read | MailCraft refuses and says why |
+| If MailCraft says of every appointment that the server doesn't say which version it has | Stop here and report it. That server can't be written to safely |
+
+**B. The weekly series** (made there)
+
+| Do this | Look for this |
+|---|---|
+| Change its title here. Move it by an hour. Delete one day | There, the whole series has the new title and time and only that day is gone |
+| Look at a week after the clocks change | The time of day is still right |
+| Do the same with a series in another time zone | The same |
+
+**C. Both sides at once** (press nothing in between, so that MailCraft hasn't read the change yet)
+
+| Do this | Look for this |
+|---|---|
+| Change the same appointment there and here | There, that side's version stays. Here you see it too, and yours is a second appointment on this computer. File › Send/Receive problems says so |
+| Delete an appointment there and change it here | It stays deleted there. Yours is kept on this computer, with a line in the problems |
+| Change a contact's phone number there and its company here | The contact has both |
+| Change the same phone number there and here | One contact, not two. Note which number stayed |
+| Delete a contact there and change it here | It stays deleted there. Yours is a contact on this computer, with a line in the problems |
+| Move a contact to another address book there and change it here | It is there once, in the new book. Yours is kept on this computer |
+
+**D. When something is cut off**
+
+| Do this | Look for this |
+|---|---|
+| Go offline. Make, change and delete an appointment. Close MailCraft, go online, start it | Before: a small tray on the ones that wait, and File › Info counts them. After: each went up once |
+| Change an appointment and switch the network off in the same second. Do it a few times. Then go online | One appointment, with your change. No copy on this computer that nobody needs |
+| The same with a new appointment, a deleted one, a new contact and a changed contact | Once each, none twice |
+| Change an appointment and end MailCraft at once (end the task). Start it again | The same |
+
+**E. The calendar itself changes** (make an appointment here while offline first, so that something waits)
+
+| Do this | Look for this |
+|---|---|
+| Rename the calendar there, then go online | The new name shows here and what waited goes up |
+| Make it read-only for you there, if the server can | MailCraft says the server wouldn't take the change, and yours is kept here |
+| Delete the calendar there | It goes here. What waited is kept on this computer, and what you had deleted is named in the problems |
+| If the server is down for maintenance | Nothing disappears here, and it goes on by itself later |
+
+**F. Contacts**
+
+| Do this | Look for this |
+|---|---|
+| Add a contact here, change it, delete it | Each shows there, once |
+| Change the name of a contact that has a photo and is in a group | The photo and the group are still there |
+| Give a contact a phone number with spaces and brackets | It may be written another way after the next read. There is still one contact, and no copy |
+| Move one to another address book here | It is there once |
+
+**What to report** in [#209](https://github.com/UCSLabs/mailcraft/issues/209): the server and its version,
+which steps did what the table says, and for each that didn't: what you did, what you saw there and here,
+and what MailCraft said. **Leave out** your name, addresses, user names, passwords and the server's own
+address, also in pictures. The titles you invented for the trial may stay.
+
+If you know how to ask a server by hand, two answers help most: whether `getetag` (from `PROPFIND`) and
+the `ETag` of a `GET` are the same, quoted, and without `W/` in front, also behind your usual proxy; and
+whether a new appointment is listed under the address it was sent to.
 
 ## Revision history
 

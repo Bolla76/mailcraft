@@ -12,11 +12,10 @@
 //!
 //! A preview ([`Session::dav_enabled`]): on in the desktop app unless it is started with
 //! `MAILCRAFT_DAV=0`, off everywhere else. What the owner changes is sent only where the owner said
-//! so for the account (`account.davSend`; [`Session::sends_calendar_changes`],
-//! [`Session::sends_contact_changes`]): said for a server the owner sets up, not said for one set up
-//! before that could be, nor for one an agent sets up. `MAILCRAFT_DAV=read` sends nothing for any.
+//! so for the account, in the window and by no command ([`answer_sending`];
+//! [`Session::sends_calendar_changes`], [`Session::sends_contact_changes`]). `MAILCRAFT_DAV=read` sends nothing for any.
 
-use mailcraft_model::{Account, DavServer, Id};
+use mailcraft_model::{Account, DavSaid, DavServer, Id};
 use serde_json::{Value, json};
 
 use super::{bad, fail};
@@ -25,14 +24,10 @@ use crate::{CmdError, CmdResult, CommandSpec, Session, p};
 pub fn specs() -> Vec<CommandSpec> {
     vec![
         CommandSpec::new("account.davSet", "Calendar and Contacts Server", "File › Info", set)
-            .params(r#"{"id": number (an account), "calendarHomes"?: [string] (the https:// addresses of its CalDAV homes, at most 8), "contactHomes"?: [string] (its CardDAV homes), "username"?: string (the name that signs in; empty: the account's address), "trusted"?: string (the SHA-256 fingerprint of the one certificate trusted for these servers besides the system's), "separatePassword"?: bool (the password for them is not the account's own)} — keeps where the account's calendars and contacts are. Checked as text only: https, no user name in an address, not Microsoft's or Google's; nothing is sent. The password is never a setting: it is held per origin, and never borrowed from another. Another user name or certificate, or a home taken away, is another server: what was read from the old one is forgotten (of a home taken away, only what was in it). Refused while changes made here wait to be sent to what would be forgotten, unless "discard"?: true says they needn't be: what was changed in an appointment or contact is then kept on this computer. Changes made here are sent to a server the owner gives an account that had none (account.davSend turns that off). Can't be undone, and nothing before it can. Answers {"id", "origins": number, "changedServer": bool, "lost": [title] (events whose change still waited for what is forgotten, kept on this computer), "messages": [string] (what became of contact changes the server had not been told of)}"#)
+            .params(r#"{"id": number (an account), "calendarHomes"?: [string] (the https:// addresses of its CalDAV homes, at most 8), "contactHomes"?: [string] (its CardDAV homes), "username"?: string (the name that signs in; empty: the account's address), "trusted"?: string (the SHA-256 fingerprint of the one certificate trusted for these servers besides the system's), "separatePassword"?: bool (the password for them is not the account's own)} — keeps where the account's calendars and contacts are. Checked as text only: https, no user name in an address, not Microsoft's or Google's; nothing is sent. The password is never a setting: it is held per origin, and never borrowed from another. Another user name or certificate, or a home taken away, is another server: what was read from the old one is forgotten (of a home taken away, only what was in it). Refused while changes made here wait to be sent to what would be forgotten, unless "discard"?: true says they needn't be: what was changed in an appointment or contact is then kept on this computer. Whether changes made here are sent there is the owner's answer in the window, which no command gives: a server named here gets none until then. Can't be undone, and nothing before it can. Answers {"id", "origins": number, "changedServer": bool, "lost": [title] (events whose change still waited for what is forgotten, kept on this computer), "notDeleted": [title] (events deleted here, whole or on a day, that the server had not been told of and still has), "messages": [string] (what became of contact changes the server had not been told of)}"#)
             .when(switched_on),
         CommandSpec::new("account.davOff", "Stop Using Calendar and Contacts Server", "File › Info", off)
-            .params(r#"{"id": number (an account), "discard"?: bool} — forgets where the account's calendars and contacts server is and what was kept of its collections; nothing is sent and nothing is removed from the server. Refused while changes made here wait to be sent there, unless "discard" says they needn't be: what was changed in an appointment or contact is then kept on this computer. Can't be undone, and nothing before it can. Answers {"id", "off": bool (the account had one), "lost": [title] (events whose change still waited for it), "messages": [string] (what became of contact changes the server had not been told of)}"#),
-        CommandSpec::new("account.davSend", "Send Calendar and Contact Changes", "File › Info", send)
-            .pure()
-            .params(r#"{"id": number (an account with a calendar and contacts server), "calendars"?: bool, "contacts"?: bool} — whether what is changed here in that server's calendars, and in its address books, is sent to it from now on. Off, they can only be read here; what waits stays, and goes should it be turned on again. No step to undo. Answers {"id", "calendars": bool, "contacts": bool, "waiting": number}"#)
-            .when(switched_on),
+            .params(r#"{"id": number (an account), "discard"?: bool} — forgets where the account's calendars and contacts server is and what was kept of its collections; nothing is sent and nothing is removed from the server. Refused while changes made here wait to be sent there, unless "discard" says they needn't be: what was changed in an appointment or contact is then kept on this computer. Can't be undone, and nothing before it can. Answers {"id", "off": bool (the account had one), "lost": [title] (events whose change still waited for it, kept on this computer), "notDeleted": [title] (events deleted here, whole or on a day, that it still has), "messages": [string] (what became of contact changes the server had not been told of)}"#),
     ]
 }
 
@@ -146,23 +141,21 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
     if changed {
         refuse_waiting(s, id, Some(&old_collections), v)?;
     }
-    // A server the owner gives gets what the owner changes; one an agent names gets nothing until
-    // the owner says so (one more beside those there are, too).
-    if s.agent.is_some() {
-        let had = before.as_ref().map(DavServer::home_origins).unwrap_or_default();
-        if changed || server.home_origins().iter().any(|o| !had.contains(o)) {
-            (server.send_calendars, server.send_contacts) = (None, None);
-        }
-    } else if before.is_none() {
-        (server.send_calendars, server.send_contacts) = (Some(true), Some(true));
+    // What the owner said of sending changes was for the servers there were: one in their place, or
+    // one more beside them, gets nothing until the owner says so ([`answer_sending`]).
+    let had = before.as_ref().map(DavServer::home_origins).unwrap_or_default();
+    if changed || server.home_origins().iter().any(|o| !had.contains(o)) {
+        (server.send_calendars, server.send_contacts) = (None, None);
     }
+    server.no_answer_without_a_home();
     let origins = server.origins().len();
     let unsent = super::dav_contacts::unsent(&s.mailbox, id, &old_collections);
     s.mailbox.account_mut(id)?.dav = Some(server);
-    let lost = if changed { super::dav_sync::forget_account(s, id, &old_collections) } else { Vec::new() };
+    let ended = if changed { super::dav_sync::forget_account(s, id, &old_collections) } else { Default::default() };
+    super::dav_contacts::rights_follow(s, id);
     s.dirty = true;
     let messages = super::dav_contacts::unsent_lines(&s.mailbox, &unsent);
-    Ok(json!({"id": id, "origins": origins, "changedServer": changed, "lost": lost, "messages": messages}))
+    Ok(json!({"id": id, "origins": origins, "changedServer": changed, "lost": ended.kept, "notDeleted": ended.dropped, "messages": messages}))
 }
 
 /// Refuses to forget what changes made here still wait for (the collections `of`; none: all the
@@ -179,26 +172,57 @@ fn refuse_waiting(s: &Session, id: Id, of: Option<&[String]>, v: &Value) -> Resu
     ))
 }
 
-/// The owner's word on whether changes made here go to the account's servers. (Kept through an
-/// undo: [`crate::undo`].)
-fn send(s: &mut Session, v: &Value) -> CmdResult {
-    let id = p::req_id(v, "id")?;
-    let (calendars, contacts) = (p::opt_bool(v, "calendars")?, p::opt_bool(v, "contacts")?);
-    if calendars.is_none() && contacts.is_none() {
-        return Err(bad("say `calendars`, `contacts` or both: true or false"));
-    }
+/// The owner's answer to whether what is changed here in the account's calendars, and in its
+/// address books, is sent to their servers from now on; `None` leaves that one as it was. No
+/// command gives it: a host takes it from the owner's own hand alone, never from a script or an
+/// agent. Off, they can only be read here; what waits stays, and goes should it be turned on again. (Kept
+/// through an undo: [`crate::undo`].)
+pub fn answer_sending(s: &mut Session, id: Id, calendars: Option<bool>, contacts: Option<bool>) -> Result<(), CmdError> {
     let account = s.mailbox.account_mut(id).map_err(|_| failed!("no account with id {id}", id))?;
     let dav = account.dav.as_mut().ok_or_else(|| fail("this account has no calendar and contacts server"))?;
-    // (Once one is said, the other is too: off, unless it was on.)
-    let said = (Some(calendars.or(dav.send_calendars).unwrap_or(false)), Some(contacts.or(dav.send_contacts).unwrap_or(false)));
-    if (dav.send_calendars, dav.send_contacts) != said {
-        (dav.send_calendars, dav.send_contacts) = said;
+    let was = (dav.send_calendars, dav.send_contacts);
+    (dav.send_calendars, dav.send_contacts) = (calendars.or(was.0), contacts.or(was.1));
+    dav.no_answer_without_a_home();
+    if (dav.send_calendars, dav.send_contacts) != was {
         super::dav_contacts::rights_follow(s, id);
         s.dirty = true;
         s.mailbox_changed();
     }
-    let (events, people) = super::dav_sync::waiting(s, id, None);
-    Ok(json!({"id": id, "calendars": said.0, "contacts": said.1, "waiting": events.saturating_add(people)}))
+    Ok(())
+}
+
+/// The most accounts, lines of each and characters of a line kept of what the owner was told.
+const SAID: (usize, usize, usize) = (50, 60, 1_000);
+
+/// Keeps `lines` with the mailbox, after those kept before for the account (the oldest go first),
+/// until [`forget_said`]: the owner may close MailCraft before reading them.
+pub fn keep_said(s: &mut Session, account: Id, lines: &[String]) {
+    let kept = &mut s.mailbox.dav_said;
+    let at = kept.iter().position(|said| said.account == account).unwrap_or_else(|| {
+        kept.push(DavSaid { account, ..Default::default() });
+        kept.len().saturating_sub(1)
+    });
+    if let Some(said) = kept.get_mut(at) {
+        said.lines.extend(lines.iter().map(|line| line.chars().take(SAID.2).collect::<String>()));
+        said.lines.drain(..said.lines.len().saturating_sub(SAID.1));
+    }
+    kept.drain(..kept.len().saturating_sub(SAID.0));
+    s.dirty = true;
+}
+
+/// What is kept of each account, bounded whatever the file holds.
+pub fn said_before(s: &Session) -> Vec<(Id, Vec<String>)> {
+    let line = |line: &String| line.chars().take(SAID.2).collect::<String>();
+    let of = |said: &DavSaid| (said.account, said.lines.iter().take(SAID.1).map(line).collect());
+    s.mailbox.dav_said.iter().filter(|said| s.mailbox.account(said.account).is_some()).take(SAID.0).map(of).collect()
+}
+
+/// The owner cleared them.
+pub fn forget_said(s: &mut Session) {
+    if !s.mailbox.dav_said.is_empty() {
+        s.mailbox.dav_said.clear();
+        s.dirty = true;
+    }
 }
 
 fn off(s: &mut Session, v: &Value) -> CmdResult {
@@ -209,14 +233,14 @@ fn off(s: &mut Session, v: &Value) -> CmdResult {
     let account = s.mailbox.account_mut(id).map_err(|_| failed!("no account with id {id}", id))?;
     let old = account.dav.take();
     let had = old.is_some();
-    let mut lost = Vec::new();
+    let mut ended = super::dav_sync::Ended::default();
     let mut messages = Vec::new();
     if let Some(old) = old {
         let collections: Vec<String> = old.collections.iter().map(|c| c.href.clone()).chain(books).chain(calendars).collect();
         let unsent = super::dav_contacts::unsent(&s.mailbox, id, &collections);
-        lost = super::dav_sync::forget_account(s, id, &collections);
+        ended = super::dav_sync::forget_account(s, id, &collections);
         messages = super::dav_contacts::unsent_lines(&s.mailbox, &unsent);
         s.dirty = true;
     }
-    Ok(json!({"id": id, "off": had, "lost": lost, "messages": messages}))
+    Ok(json!({"id": id, "off": had, "lost": ended.kept, "notDeleted": ended.dropped, "messages": messages}))
 }

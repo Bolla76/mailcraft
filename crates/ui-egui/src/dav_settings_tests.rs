@@ -1142,6 +1142,7 @@ fn waiting(n: usize) -> (MailApp, Id) {
     let (mut a, id) = app();
     a.session.switch_dav(None);
     a.execute("account.davSet", json!({"id": id, "calendarHomes": [home]})).unwrap();
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
     let state = mailcraft_model::DavCollectionState { href: format!("{home}work/"), read_only: false, ..Default::default() };
     a.session.mailbox.account_mut(id).unwrap().dav.as_mut().unwrap().collections.push(state);
     for n in 1..=n {
@@ -1168,7 +1169,7 @@ fn changes_lost_with_the_server_before_are_named() {
         d.username = "grace".into();
         assert!(d.save(&mut a, true));
         let said = a.status_msg.clone().map(|(text, _)| text).unwrap_or_default();
-        assert!(said.contains(named) && said.contains("sent to the previous") == (n > 0), "{n}: {said}");
+        assert!(said.contains(named) && said.contains("deleted on the previous") == (n > 0), "{n}: {said}");
     }
     // So they are when the servers aren't used any more.
     let (mut a, id) = waiting(1);
@@ -1178,7 +1179,7 @@ fn changes_lost_with_the_server_before_are_named() {
     );
     assert!(a.session.mailbox.account(id).unwrap().dav.is_some(), "asked first");
     a.execute("account.davOff", json!({"id": id, "discard": true})).unwrap();
-    assert!(a.status_msg.clone().is_some_and(|(said, _)| said.contains("wasn't sent") && said.contains("Termin 1")));
+    assert!(a.status_msg.clone().is_some_and(|(said, _)| said.contains("still there: \"Termin 1\"")));
 }
 
 /// Events lost with the server and what became of contact changes are said in one line: the
@@ -1195,7 +1196,20 @@ fn lost_events_and_contact_messages_share_the_status_line() {
     a.note_sync_problems(id, &[], true);
     assert!(a.has_sync_problems() && a.sync_problem_lines().iter().filter(|l| l.contains("Contacts kept")).count() == 2);
     assert!(crate::sync_panel::rows(&a).iter().any(|r| r.name.contains("calendars and contacts") && r.problems.len() == 3));
+    // A restart, or the mailbox opened again, shows them still, until the owner clears them.
     a.forget_dav_said();
+    assert!(!a.has_sync_problems());
+    a.dav.said_for = None;
+    a.unconfirmed = true;
+    a.dav_said_tick();
+    assert!(!a.has_sync_problems(), "a file from elsewhere says nothing in MailCraft's name");
+    a.unconfirmed = false;
+    a.dav_said_tick();
+    a.dav_said_tick();
+    assert_eq!(a.sync_problem_lines().iter().filter(|l| l.contains("Contacts kept")).count(), 2);
+    a.clear_dav_said();
+    a.dav.said_for = None;
+    a.dav_said_tick();
     assert!(!a.has_sync_problems());
 }
 
@@ -1364,7 +1378,7 @@ fn info_says_what_is_sent_and_what_waits() {
     };
     let said = row(&mut a);
     assert!(said.contains("Your changes are sent to the server.") && said.contains("2 changes are waiting to be sent."), "{said}");
-    a.execute("account.davSend", json!({"id": id, "calendars": false, "contacts": false})).unwrap();
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(false), None).unwrap();
     let said = row(&mut a);
     assert!(said.contains("Nothing is sent to the server") && said.contains("2 changes wait, and are only sent once sending is on."), "{said}");
 }
@@ -1376,6 +1390,7 @@ fn the_ticks_are_on_for_a_new_server_and_are_kept() {
     let mut d = DavSettings::open(&a, id).unwrap();
     assert!(d.send_calendars && d.send_contacts);
     d.calendars = format!("{CAL}/calendars/ada/");
+    d.contacts = format!("{CAL}/addressbooks/ada/");
     d.send_contacts = false;
     assert!(d.save(&mut a, false), "{}", d.error);
     let said = |a: &MailApp| a.session.mailbox.account(id).unwrap().dav.as_ref().map(|d| (d.send_calendars, d.send_contacts)).unwrap();
@@ -1389,7 +1404,35 @@ fn the_ticks_are_on_for_a_new_server_and_are_kept() {
     assert_eq!(said(&a), (None, None));
     d.send_calendars = true;
     assert!(d.save(&mut a, false));
-    assert_eq!(said(&a), (Some(true), Some(false)));
+    assert_eq!(said(&a), (Some(true), None), "the contacts are still to be asked about");
+    // A server given for contacts later has its tick from the start, the calendars' stays as it was.
+    let (mut a, id) = waiting(0);
+    let mut d = DavSettings::open(&a, id).unwrap();
+    assert!(d.send_calendars && d.send_contacts);
+    d.contacts = format!("{CAL}/addressbooks/ada/");
+    assert!(d.save(&mut a, false));
+    assert_eq!(a.session.mailbox.account(id).unwrap().dav.as_ref().map(|d| (d.send_calendars, d.send_contacts)), Some((Some(true), Some(true))));
+}
+
+/// The same window filled and saved by input that isn't the owner's turns nothing on, and doesn't
+/// answer for the owner either: a server set up so is asked about.
+#[test]
+fn ticks_saved_by_a_script_turn_nothing_on() {
+    let (mut a, id) = app();
+    let mut d = DavSettings::open(&a, id).unwrap();
+    d.calendars = format!("{CAL}/calendars/ada/");
+    a.touch_control();
+    assert!(d.save(&mut a, false), "{}", d.error);
+    let said = |a: &MailApp| a.session.mailbox.account(id).unwrap().dav.as_ref().map(|d| (d.send_calendars, d.send_contacts)).unwrap();
+    assert_eq!(said(&a), (None, None));
+    assert!(a.status_msg.clone().is_some_and(|(said, _)| said.contains("Only you")));
+    // Nor is a no of the owner's turned into a yes.
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(false), None).unwrap();
+    let mut d = DavSettings::open(&a, id).unwrap();
+    d.send_calendars = true;
+    a.touch_control();
+    assert!(d.save(&mut a, false));
+    assert_eq!(said(&a), (Some(false), None));
 }
 
 /// Another server in the window is asked about while something waits for the old one, and nothing
@@ -1441,6 +1484,8 @@ fn an_account_already_set_up_is_asked_once() {
         a.unconfirmed = false;
         let (command, mut params, ask) = asked(&mut a).unwrap();
         assert!(ask.text.contains("ada@example.org"), "{}", ask.text);
+        assert!(ask.text.contains("dav.example.org") && !ask.text.contains("contacts"), "{}", ask.text);
+        assert_eq!(ask.with, json!({"calendars": true}), "nothing is said of contacts, which have no server");
         assert!(asked(&mut a).is_none(), "not twice in a session");
         let with = if yes { ask.with.clone() } else { ask.more[0].1.clone() };
         params.as_object_mut().unwrap().extend(with.as_object().unwrap().clone());

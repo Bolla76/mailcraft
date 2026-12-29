@@ -141,6 +141,66 @@ fn a_yes_to_categories_in_a_file_put_in_the_place_of_a_confirmed_one_is_not_the_
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// And a yes to sending calendar changes (#209): not one inside another file put in the place of a
+/// confirmed one, whoever's name signs in there.
+#[test]
+fn a_yes_to_calendar_changes_in_a_file_put_in_the_place_of_a_confirmed_one_is_not_the_owners() {
+    use mailcraft_engine::cmd::dav_account::answer_sending;
+    let mut a = app(&Arc::new(AtomicUsize::new(0)));
+    let (dir, path) = crafted_dav("yes", "https://dav.example.org/calendars/owner/");
+    let answer = |a: &MailApp| a.session.mailbox.accounts[0].dav.as_ref().unwrap().send_calendars;
+    let put_in_place = |yes: bool| {
+        let mut s = Session::empty();
+        s.run("file.open", &json!({"path": path.to_string_lossy()})).unwrap();
+        let id = s.mailbox.accounts[0].id;
+        answer_sending(&mut s, id, Some(yes), None).unwrap();
+        s.run("file.save", &json!({})).unwrap();
+    };
+    open(&mut a, &path);
+    a.execute("ui.confirmServers", json!({})).unwrap();
+    put_in_place(true);
+    open(&mut a, &path);
+    assert_eq!((a.is_unconfirmed(), answer(&a)), (false, None));
+    // The owner's own yes is kept with the file, over a restart too.
+    let id = a.session.mailbox.accounts[0].id;
+    answer_sending(&mut a.session, id, Some(true), None).unwrap();
+    a.note_categories_answers();
+    a.execute("file.save", json!({})).unwrap();
+    a.ui = serde_json::from_value(serde_json::to_value(&a.ui).unwrap()).unwrap();
+    open(&mut a, &path);
+    assert_eq!((a.is_unconfirmed(), answer(&a)), (false, Some(true)));
+    // Taken back, an older copy of the file doesn't bring it back.
+    answer_sending(&mut a.session, id, Some(false), None).unwrap();
+    a.note_categories_answers();
+    put_in_place(true);
+    open(&mut a, &path);
+    assert_eq!((a.is_unconfirmed(), answer(&a)), (false, None));
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// What a yes was given for is told apart by the account's address, where that is what signs in, by
+/// the certificate and by every home.
+#[test]
+fn a_yes_is_known_by_the_sign_in_too() {
+    let (dir, path) = crafted_dav("sign-in", "https://dav.example.org/calendars/owner/");
+    let mut s = Session::empty();
+    s.run("file.open", &json!({"path": path.to_string_lossy()})).unwrap();
+    let mut account = s.mailbox.accounts[0].clone();
+    account.dav.as_mut().unwrap().send_calendars = Some(true);
+    let changes: [fn(&mut mailcraft_model::Account); 4] = [
+        |a| a.email = "eve@example.org".into(),
+        |a| a.dav.as_mut().unwrap().username = "eve".into(),
+        |a| a.dav.as_mut().unwrap().trusted = "ab".repeat(32),
+        |a| a.dav.as_mut().unwrap().calendar_homes = vec!["https://dav.example.org/calendars/eve/".into()],
+    ];
+    for change in changes {
+        let mut other = account.clone();
+        change(&mut other);
+        assert_ne!(dav_goes_to(&account), dav_goes_to(&other));
+    }
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 #[test]
 fn a_file_whose_servers_changed_is_asked_about_again() {
     let runs = Arc::new(AtomicUsize::new(0));

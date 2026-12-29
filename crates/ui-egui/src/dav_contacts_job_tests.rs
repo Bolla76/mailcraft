@@ -26,6 +26,7 @@ fn app(contacts: &str, problem: DavProblem) -> (MailApp, Id, Jobs) {
     let id = a.execute("account.add", json!({"email": "ada@example.org", "incoming": {"host": "imap.example.org"}})).unwrap()["id"].as_u64().unwrap();
     a.execute("account.davSet", json!({"id": id, "calendarHomes": [format!("{CALENDARS}/ada/")], "contactHomes": [format!("{contacts}/ada/")]}))
         .unwrap();
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
     a.passwords.insert(id, "mail".into());
     let jobs: Jobs = Arc::default();
     let seen = jobs.clone();
@@ -202,6 +203,7 @@ fn answering(calendars: &[&str], contacts: &[&str], answers: [(DavProblem, &[&st
     let (mut a, id, jobs) = app(CONTACTS, DavProblem::None);
     let homes = |on: &[&str]| on.iter().map(|o| format!("{o}/ada/")).collect::<Vec<_>>();
     a.execute("account.davSet", json!({"id": id, "calendarHomes": homes(calendars), "contactHomes": homes(contacts)})).unwrap();
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), Some(true)).unwrap();
     let answers = answers.map(|(problem, refused)| (problem, refused.iter().map(|o| o.to_string()).collect::<Vec<_>>()));
     let seen = jobs.clone();
     a.services.dav = Some(Box::new(move |job: DavJob| {

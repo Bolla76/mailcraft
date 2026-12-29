@@ -21,6 +21,7 @@ fn session() -> (Session, Id) {
         .as_u64()
         .unwrap();
     s.run("account.davSet", &json!({"id": id, "calendarHomes": ["https://dav.example.org/cal/ada/"]})).unwrap();
+    crate::cmd::dav_account::answer_sending(&mut s, id, Some(true), Some(true)).unwrap();
     (s, id)
 }
 

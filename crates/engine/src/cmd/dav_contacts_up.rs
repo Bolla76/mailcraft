@@ -32,7 +32,8 @@
 //!
 //! And a card there is taken in by the rule of any read ([`ContactChange::stands`]), field by
 //! field. A contact deleted here that is another there by then comes back, and that is said. One
-//! gone there that was changed here, or whose deletion was undone, is made again, from its last
+//! gone there that was changed here stays gone, and the owner's version is kept as a contact of this
+//! computer's; one whose deletion was undone is made again, from its last
 //! card where that is still known, and it is said where it isn't; but not one whose card the
 //! server had taken, which is kept on this computer.
 //!
@@ -132,6 +133,8 @@ const STILL_SENT: &str = "what was changed of this contact is still being sent t
 const NOT_WHOLE: &str = "this can't be written into the contact's card on its server without losing something of it";
 const OTHER_VERSION: &str = "the address book doesn't take cards of the version this contact's is in, and changing that could lose something of it";
 const MORE: &str = "its card has a photo, or something else that can't be moved to another kind of server and would be lost";
+const NOT_HERE: &str = "contacts on a contacts server can only be changed in the desktop app, and not when it is started with those servers off";
+const READ_ONLY: &str = "contacts on a contacts server can only be read: MailCraft was started so that nothing is sent to contacts servers";
 const OFF: &str = "changes to contacts are not sent to this account's server: File › Info › Calendars and Contacts turns that on";
 /// Why a change waits.
 const NO_ANSWER: &str = "the server's answer didn't come: what it has is looked at first";
@@ -242,7 +245,13 @@ pub(crate) fn check(s: &Session, before: &Mailbox) -> Result<(), CmdError> {
             continue;
         }
         if !s.sends_contact_changes(note.account) {
-            return Err(fail(OFF));
+            return Err(fail(if !s.dav_enabled {
+                NOT_HERE
+            } else if !s.dav_may_send() {
+                READ_ONLY
+            } else {
+                OFF
+            }));
         }
         // Moved to a server of another kind, which gets what is shown here alone.
         let goes = |c: &&std::sync::Arc<Contact>| {
@@ -498,6 +507,10 @@ fn take_one(s: &mut Session, account: Id, one: &DavWritten, cards: &mut Option<C
     let there = one.card.as_ref().filter(|c| !c.gone);
     if one.card.as_ref().is_some_and(|c| c.gone) {
         keep_old(s, account, &one.href);
+    }
+    // (Nothing was there to delete: gone already, or a server out of order. A whole read says which.)
+    if one.kind == DavWriteKind::Delete && matches!(one.status, 404 | 410) {
+        super::dav_sync::read_whole(&mut s.mailbox, account, &one.href);
     }
 
     // What isn't known after it.

@@ -49,6 +49,7 @@ fn desk(name: &str) -> Desk {
     let account = json!({"email": USER, "incoming": {"host": "imap.example.org"}, "outgoing": {"host": "smtp.example.org"}});
     let id = s.run("account.add", &account).unwrap()["id"].as_u64().unwrap();
     s.run("account.davSet", &json!({"id": id, "calendarHomes": [format!("{ORIGIN}/dav/cal/owner/")]})).unwrap();
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut s, id, Some(true), Some(true)).unwrap();
     let mut d = Desk { s, id, server, dir };
     d.sync();
     d
@@ -192,4 +193,20 @@ fn stopping_is_refused_while_a_change_waits_and_keeps_what_was_written() {
     assert_eq!(said["lost"], json!(["Mine"]));
     d.copy("Mine");
     assert!(d.body().contains("SUMMARY:Dentist"));
+}
+
+/// The program stopped after the server took the change and before that it went was saved: what is
+/// there is the owner's own change, no conflict.
+#[test]
+fn a_change_taken_before_a_crash_is_no_conflict() {
+    let mut d = desk("crash");
+    d.edit("Mine");
+    let before = d.s.mailbox.event_changes.clone();
+    let answer = d.s.run("sync.davRequest", &json!({"account": d.id})).unwrap();
+    let ask: DavAsk = serde_json::from_value(answer["ask"].clone()).unwrap();
+    run(&ask, &|_| Some(PASSWORD.to_string()), &d.server, d.s.now(), &Limits::default());
+    assert!(d.body().contains("SUMMARY:Mine"));
+    d.s.mailbox.event_changes = before;
+    let said = d.sync();
+    assert_eq!((kept(&said).len(), d.named("Mine").len(), d.s.mailbox.event_changes.len()), (0, 1, 0));
 }

@@ -49,11 +49,9 @@ fn categories_go_to(a: &Account) -> Option<String> {
 /// contacts.
 fn dav_goes_to(a: &Account) -> [Option<String>; 2] {
     let to = |what: &str, yes: Option<bool>| {
-        a.dav.as_ref().filter(|_| yes == Some(true)).map(|d| {
-            let mut origins = d.home_origins();
-            origins.sort();
-            digest(format!("{what}\u{1}{}\u{1}{}", origins.join("\u{2}"), d.username).as_bytes())
-        })
+        // (By the name that signs in, which is the account's address where the server has none of its
+        // own, the pinned certificate and every home.)
+        a.dav.as_ref().filter(|_| yes == Some(true)).map(|d| digest(format!("{what}\u{1}{}", d.asked_about(&a.email)).as_bytes()))
     };
     let said = a.dav.as_ref().map(|d| (d.send_calendars, d.send_contacts)).unwrap_or_default();
     [to("dav calendars", said.0), to("dav contacts", said.1)]
@@ -197,13 +195,13 @@ pub fn fingerprint(mailbox: &Mailbox) -> String {
 
 /// SHA-256 in hex.
 #[cfg(not(target_arch = "wasm32"))]
-fn digest(bytes: &[u8]) -> String {
+pub(crate) fn digest(bytes: &[u8]) -> String {
     mailcraft_engine::store::Digest::of(bytes).hex()
 }
 
 /// The browser build reaches no server, so nothing there is confirmed by a fingerprint: the text itself.
 #[cfg(target_arch = "wasm32")]
-fn digest(bytes: &[u8]) -> String {
+pub(crate) fn digest(bytes: &[u8]) -> String {
     String::from_utf8_lossy(bytes).into_owned()
 }
 

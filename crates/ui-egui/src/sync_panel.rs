@@ -331,7 +331,7 @@ pub(crate) fn show(app: &mut MailApp, ctx: &egui::Context) {
             });
             // (Lines no run takes away: the owner does, once read.)
             if app.has_dav_said() && ui.link(RichText::new(tl!("Clear calendar and contact lines")).font(regular(12.0))).clicked() {
-                app.forget_dav_said();
+                app.clear_dav_said();
             }
             ui.add_space(2.0);
             if rows.is_empty() {

@@ -1067,6 +1067,12 @@ pub(crate) fn writable_for_new(s: &Session, calendar: Id) -> Result<(), CmdError
     if s.sends_calendar_changes(c.origin.account) {
         return Ok(());
     }
+    if !s.dav_enabled {
+        return Err(failed!(
+            "The calendar \"{name}\" can only be read: calendar servers are only used in the desktop app, and not when it is started with them off.",
+            name = c.name
+        ));
+    }
     if !s.dav_may_send() {
         return Err(failed!(
             "The calendar \"{name}\" can only be read: MailCraft was started so that nothing is sent to calendar servers.",

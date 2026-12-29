@@ -54,7 +54,7 @@
 //! one in front), and `{"typePassword": "text"}` types into the password field in front.
 //! `{"host": {"dav": "waits"}}` gives the first account a stand-in calendar server with a calendar and
 //! two events, which leaves what is changed waiting; `"refuses"`, one that takes no change, and
-//! `"question"` puts the question an account set up before gets (nothing is sent anywhere).
+//! `"question"`, after one of these, puts the question an account set up before gets (nothing is sent anywhere).
 //! `{"host": {"ownKeys": true}}` lists two made-up keys of the owner's in File › Options › Security (#30).
 //! `{"host": {"printers": true}}` has two made-up printers for File › Print (#32), the first the
 //! default, as a host lists them; a job sent to one is taken and goes nowhere.
@@ -945,7 +945,7 @@ fn main() {
             // then what a yes finds.
             if let Some(how) = said.get("dav").and_then(|v| v.as_str()) {
                 if how == "question" {
-                    harness.state_mut().stand_in_dav_question();
+                    harness.state_mut().stand_in_dav_answer(None);
                 } else {
                     dav_server(harness.state_mut(), how == "refuses");
                 }
@@ -1181,6 +1181,7 @@ fn dav_server(app: &mut MailApp, refuses: bool) {
     let Some(id) = app.session.mailbox.accounts.first().map(|a| a.id) else { return };
     if app.session.mailbox.account(id).is_some_and(|a| a.dav.is_none()) {
         let _ = app.run("account.davSet", serde_json::json!({"id": id, "calendarHomes": [HOME]}));
+        app.stand_in_dav_answer(Some(true));
     }
     let today = app.session.local_now().date.iso().replace('-', "");
     app.services.dav = Some(Box::new(move |job: mailcraft_ui_egui::DavJob| {

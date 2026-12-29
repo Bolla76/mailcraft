@@ -82,6 +82,7 @@ fn world(which: &str) -> World {
         _ => {}
     }
     s.run("account.davSet", &json!({"id": account, "calendarHomes": ["https://dav.example.org/cal/ada/"]})).unwrap();
+    crate::cmd::dav_account::answer_sending(&mut s, account, Some(true), Some(true)).unwrap();
     s.run("category.set", &json!({"name": "Travel", "color": "#2E8B57"})).unwrap();
     let local = s.run("calendar.new", &json!({"title": "Lunch", "start": "2026-10-20T12:00", "end": "2026-10-20T13:00"})).unwrap()["id"].as_u64();
     let documents = [("m.ics", MEETING), ("o.ics", OWN), ("s.ics", SERIES)];

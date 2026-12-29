@@ -115,23 +115,51 @@ impl MailApp {
 
     /// Says what became of changes of the owner's that a server didn't take, in one go (the status bar
     /// holds one line), and keeps it among the Send/Receive problems, where no later run takes it
-    /// away: until the owner clears it, or another mailbox is opened (#209).
+    /// away, nor a restart: they are saved with the mailbox, until the owner clears them (#209).
     pub(crate) fn say_dav(&mut self, account: Id, lines: Vec<String>) {
         if lines.is_empty() {
             return;
         }
-        let name = self.session.mailbox.account(account).map(crate::nav::account_title).unwrap_or_default();
-        let key = said_of(account);
-        self.keep_sync_problems(key, &lines);
-        if let Some((_, at, ..)) = self.sync_problems.iter_mut().find(|(a, ..)| *a == key) {
-            *at = crate::i18n::fmt(tl!("{account}: calendars and contacts"), &[("account", &name)]);
-        }
+        self.show_dav_said(account, &lines);
+        mailcraft_engine::cmd::dav_account::keep_said(&mut self.session, account, &lines);
         self.status(lines.join(" "));
     }
 
-    /// The owner has read what [`MailApp::say_dav`] kept (or the mailbox is gone).
+    fn show_dav_said(&mut self, account: Id, lines: &[String]) {
+        let name = self.session.mailbox.account(account).map(crate::nav::account_title).unwrap_or_default();
+        let key = said_of(account);
+        self.keep_sync_problems(key, lines);
+        if let Some((_, at, ..)) = self.sync_problems.iter_mut().find(|(a, ..)| *a == key) {
+            *at = crate::i18n::fmt(tl!("{account}: calendars and contacts"), &[("account", &name)]);
+        }
+    }
+
+    /// Once for each mailbox opened, what was kept with it before and not cleared is among the
+    /// problems again. (Not a file's from elsewhere before its owner confirmed it: its words aren't
+    /// MailCraft's.)
+    pub(crate) fn dav_said_tick(&mut self) {
+        let opening = self.session.openings();
+        if self.unconfirmed || self.dav.said_for == Some(opening) {
+            return;
+        }
+        self.dav.said_for = Some(opening);
+        if self.has_dav_said() {
+            return;
+        }
+        for (account, lines) in mailcraft_engine::cmd::dav_account::said_before(&self.session) {
+            self.show_dav_said(account, &lines);
+        }
+    }
+
+    /// Another mailbox is here: what [`MailApp::say_dav`] kept of the last one is no longer shown.
     pub(crate) fn forget_dav_said(&mut self) {
         self.sync_problems.retain(|(a, ..)| !is_said(*a));
+    }
+
+    /// The owner has read what [`MailApp::say_dav`] kept: it is gone from the mailbox too.
+    pub(crate) fn clear_dav_said(&mut self) {
+        self.forget_dav_said();
+        mailcraft_engine::cmd::dav_account::forget_said(&mut self.session);
     }
 
     /// Whether [`MailApp::say_dav`] kept anything.

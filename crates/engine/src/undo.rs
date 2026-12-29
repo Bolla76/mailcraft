@@ -623,6 +623,7 @@ fn dav_sending_stays(accounts: &mut [mailcraft_model::Account], now: &Mailbox) {
     for a in accounts {
         if let (Some(was), Some(is)) = (a.dav.as_mut(), now.account(a.id).and_then(|is| is.dav.as_ref())) {
             (was.send_calendars, was.send_contacts) = (is.send_calendars, is.send_contacts);
+            was.no_answer_without_a_home();
         }
     }
 }
@@ -665,6 +666,8 @@ pub(crate) fn keep_in_step(mut out: Mailbox, touched: &Touched, now: &Mailbox, l
     let mut reminders = now.reminder_actions.clone();
     reminders.retain(|action| out.account(action.account).is_some());
     out.reminder_actions = reminders;
+    // What the owner was told of changes a calendar server didn't take is no step to undo (#209).
+    out.dav_said = now.dav_said.iter().filter(|said| out.account(said.account).is_some()).cloned().collect();
     // Mail set aside with a folder its server deleted waits for the delta that lists it elsewhere
     // (#2400): what the server did, not the owner, so an undo leaves it as it is now; but for the
     // accounts the undo takes away, whose mail goes with them, and the categories the change

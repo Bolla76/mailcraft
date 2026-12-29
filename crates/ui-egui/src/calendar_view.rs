@@ -886,6 +886,8 @@ struct Item {
     free_busy: bool,
     /// It was made or changed here and its calendar server hasn't been told yet (#209).
     waiting: bool,
+    /// It waits, and sending changes to its server is off.
+    held: bool,
 }
 
 impl Item {
@@ -940,7 +942,8 @@ fn gather(app: &MailApp, from: Date, to: Date, t: &Tokens, panes: &[PaneView]) -
             let dim = panes.get(pane).is_some_and(|pane| pane.tabs.len() > 1 && pane.front != ev.calendar);
             let free_busy = mailbox.calendar(ev.calendar).is_some_and(|c| c.rights == mailcraft_model::Rights::FreeBusy);
             let waiting = waiting.contains(&ev.id);
-            Some(Item { occ, ev, color, edge, tags, pane, dim, free_busy, waiting })
+            let held = waiting && !app.session.sends_calendar_changes(ev.origin.account);
+            Some(Item { occ, ev, color, edge, tags, pane, dim, free_busy, waiting, held })
         })
         .collect()
 }
@@ -2564,7 +2567,15 @@ fn tooltip(ui: &mut Ui, item: &Item, twelve: bool, own: Option<&str>) {
         line(ui, &state.join(" · "));
     }
     if item.waiting {
-        line(ui, tl!("Waiting to be sent to the calendar server"));
+        // (While nothing is sent there, it waits for more than its turn.)
+        line(
+            ui,
+            if item.held {
+                tl!("Not sent to the calendar server: sending your calendar changes is off")
+            } else {
+                tl!("Waiting to be sent to the calendar server")
+            },
+        );
     }
 }
 

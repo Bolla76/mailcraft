@@ -179,6 +179,7 @@ fn desk(name: &str) -> Desk {
         .as_u64()
         .unwrap();
     s.run("account.davSet", &json!({"id": id, "contactHomes": [HOME]})).unwrap();
+    crate::cmd::dav_account::answer_sending(&mut s, id, Some(true), Some(true)).unwrap();
     let mut d = Desk { s, id, server: Server::default(), said: Vec::new(), dir };
     d.server.put(&format!("{BOOK}ada.vcf"), &card("uid-ada", "Ada"));
     d.read();
@@ -614,21 +615,52 @@ fn a_refused_change_is_kept_beside_the_servers_contact() {
     assert!(d.said.iter().any(|l| l.contains("Your version of \"Ada\" is kept")), "{:?}", d.said);
 }
 
+/// Somebody deleted the contact there while a change of it waits here: it stays deleted, as an
+/// appointment does, and the owner's version is a contact of this computer's.
 #[test]
-fn a_contact_deleted_there_and_changed_here_is_made_again_from_its_own_card() {
-    let mut d = desk("gone");
+fn a_contact_deleted_there_and_changed_here_stays_deleted_and_the_owners_version_is_kept() {
+    for read_first in [false, true] {
+        let mut d = desk("gone");
+        d.set("title", "Analyst");
+        d.server.cards.clear();
+        if read_first {
+            d.read();
+        } else {
+            assert_eq!(d.send(Wire::Fine), [DavWriteKind::Change]);
+        }
+        d.settle();
+        assert!(d.server.cards.is_empty(), "{read_first}: not put there again");
+        assert_eq!((d.s.mailbox.contacts.len(), d.here().folder, d.here().title.as_str()), (1, 0, "Analyst"), "{read_first}");
+        assert!(d.said.len() == 1 && d.said[0].contains("\"Ada\" was deleted on the server"), "{read_first}: {:?}", d.said);
+    }
+}
+
+/// Moved to another address book on the phone, it is there once: not made again in the old one.
+#[test]
+fn a_contact_moved_there_and_changed_here_is_on_the_server_once() {
+    let mut d = desk("moved-there");
     d.set("title", "Analyst");
     d.server.cards.clear();
-    assert_eq!(d.send(Wire::Fine), [DavWriteKind::Change]);
-    d.settle();
-    let raw = d.server.one();
-    assert!(raw.contains("TITLE:Analyst") && raw.contains(ODD) && raw.contains("UID:uid-ada\r\n"), "{raw}");
-    // Also when a read finds it gone first.
-    d.set("title", "Clerk");
-    d.server.cards.clear();
-    d.read();
-    d.settle();
-    assert!(d.server.one().contains("TITLE:Clerk") && d.server.one().contains(ODD));
+    d.server.put("https://dav.example.org/card/ada/other/ada.vcf", &card("uid-ada", "Ada"));
+    d.send(Wire::Fine);
+    d.send(Wire::Fine);
+    assert_eq!(d.server.cards.len(), 1);
+    assert_eq!(d.here().title, "Analyst");
+}
+
+/// A deletion that found no card may be a server out of order: the address book is read whole.
+#[test]
+fn a_deletion_that_found_no_card_has_the_address_book_read_whole() {
+    let mut d = desk("missing");
+    let token = |d: &Desk| d.s.mailbox.account(d.id).unwrap().dav.as_ref().unwrap().collections[0].sync_token.clone();
+    assert!(!token(&d).is_empty());
+    d.delete();
+    let w = d.ask().writes[0].clone();
+    let card = Some(DavChange { href: w.href.clone(), gone: true, ..Default::default() });
+    let written =
+        DavWritten { contact: w.contact, kind: w.kind, href: w.href, result: DavWriteResult::Written, status: 404, card, ..Default::default() };
+    d.take_in(DavDownload { written: vec![written], ..Default::default() });
+    assert!(d.s.mailbox.contact_changes.is_empty() && token(&d).is_empty());
 }
 
 #[test]

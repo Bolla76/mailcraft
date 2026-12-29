@@ -17,8 +17,9 @@
 //!
 //! **Changed in both places.** A download merges field by field: the fields the owner changed
 //! stay as they are here (and still go up), every other field is the server's. A contact the
-//! server deleted that was changed here is made again; one deleted here and still listed there is
-//! left out until the deletion is through.
+//! server deleted that was changed here is made again (a contacts server's isn't: the owner's
+//! version is kept on this computer, #209); one deleted here and still listed there is left out
+//! until the deletion is through.
 //!
 //! **Kept only here.** What a server has no place for (another mobile number, a fourth address)
 //! stays on this computer. When the server lets a place go, an entry kept here takes it and goes
@@ -609,7 +610,7 @@ fn retry_state(change: &ContactChange) -> (u32, i64, bool, String) {
 ///   by field when a change to it waits); one it doesn't have is added, or is a contact made here
 ///   whose answer was lost.
 /// - A contact the download says is gone (`gone`, or not listed in a complete download of its
-///   folder) goes, unless it was changed here: then it is made again.
+///   folder) goes, unless it was changed here: then it is made again (a contacts server's is not: the owner's version is kept on this computer).
 /// - Contacts of other folders, of other accounts and of this computer are not looked at. Doing
 ///   it twice changes nothing the second time. Nothing is changed when this returns an error.
 pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Result<Merged, CmdError> {
@@ -894,6 +895,31 @@ pub fn merge_contacts(mailbox: &mut Mailbox, download: &ContactsDownload) -> Res
             continue;
         }
         mailbox.contact_changes.retain(|c| !nothing_waits(c));
+        // Deleted there by somebody else, and changed here: it stays deleted, as an appointment
+        // does, and what the owner wrote stays as a contact of this computer's. (One the owner
+        // deleted from here and wants back after all is made again.)
+        let deleted_here = |c: &ContactChange| c.unsure.as_deref().is_some_and(|u| u.deleted);
+        let theirs = |c: &ContactChange| c.contact == id && c.kind == ContactChangeKind::Change && !c.fields.is_empty() && !deleted_here(c);
+        if owner_in_dav && mailbox.contact_changes.iter().any(theirs) {
+            mailbox.contact_changes.retain(|c| c.contact != id);
+            if let Some(here) = mailbox.contact(id).cloned() {
+                let name = called(Some(&here));
+                keep_copy(mailbox, &here);
+                if merged.messages.len() < MAX_MESSAGES {
+                    merged.messages.push(
+                        said!(
+                            "{name} was deleted on the server after it was changed here: your version is kept as a contact on this computer.",
+                            name
+                        )
+                        .to_string(),
+                    );
+                }
+            }
+            if mailbox.remove_contact(id).is_ok() {
+                merged.removed += 1;
+            }
+            continue;
+        }
         settled(mailbox, id);
         if waits(mailbox, id) {
             // Changed here: made again rather than lost.

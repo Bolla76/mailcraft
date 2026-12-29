@@ -124,7 +124,6 @@ pub fn object(id: &str) -> Option<Object> {
         | "account.oauthRestoreDefaults"
         | "account.davSet"
         | "account.davOff"
-        | "account.davSend"
         | "account.graphSwitch"
         | "account.addSharedMailbox"
         | "account.archive.hide"
@@ -853,7 +852,7 @@ fn written<T: serde::Serialize>(out: &mut Digest, value: &T) -> Option<()> {
 /// `account.davOff` acts on, as one number keyed by `keys`: its homes, user name, pinned
 /// certificate and password flag. Zero for any other command.
 fn dav_identity(keys: &RandomState, s: &Session, id: &str, params: &Value) -> u64 {
-    if !matches!(id, "account.davSet" | "account.davOff" | "account.davSend") {
+    if !matches!(id, "account.davSet" | "account.davOff") {
         return 0;
     }
     let mut out = keys.build_hasher();

@@ -34,6 +34,7 @@ fn session(kind: AccountKind) -> (Session, Id) {
     s.mailbox.calendars = vec![Calendar { id: 900, name: "Calendar".into(), visible: true, ..Default::default() }];
     let id = s.mailbox.add_account(account(kind));
     s.run("account.davSet", &json!({"id": id, "calendarHomes": ["https://dav.example.org/cal/ada/"]})).unwrap();
+    crate::cmd::dav_account::answer_sending(&mut s, id, Some(true), Some(true)).unwrap();
     let weekly = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nBEGIN:VEVENT\r\nUID:weekly\r\nDTSTART:20261015T100000Z\r\nDTEND:20261015T110000Z\r\nRRULE:FREQ=WEEKLY\r\nSUMMARY:Swim\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
     apply(&mut s, id, Some(listing()), vec![read(vec![change("a.ics", "\"1\"", weekly)], true, true, "token")]);
     assert_eq!(of_dav(&s), (1, 1));
@@ -420,6 +421,7 @@ fn given_up_back_over_the_cap(full: bool) {
     let (mut s, id) = session(AccountKind::Imap);
     s.mailbox.account_mut(id).unwrap().oauth = None;
     s.run("account.davSet", &json!({"id": id, "contactHomes": [BOOKS]})).unwrap();
+    crate::cmd::dav_account::answer_sending(&mut s, id, Some(true), Some(true)).unwrap();
     second_comes(&mut s, id);
     let most = mailcraft_model::DavServer::MAX_COLLECTIONS;
     books(&mut s, id, most - 2);

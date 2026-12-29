@@ -93,6 +93,8 @@ pub(crate) struct DavSync {
     /// the mailbox as it was when nobody was left to ask (`dav_settings.rs`).
     pub(crate) put_off: HashSet<Id>,
     pub(crate) looked: Option<(u64, u64)>,
+    /// The mailbox whose kept words are among the problems (`dav_contacts_job.rs`).
+    pub(crate) said_for: Option<u64>,
     /// For each account: jobs in a row that came to trouble, and when it may be asked again
     /// (milliseconds). One account's trouble holds up that account alone.
     pub(crate) trouble: HashMap<Id, (u32, f64)>,
