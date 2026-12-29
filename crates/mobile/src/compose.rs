@@ -487,7 +487,7 @@ impl Core {
                     params.insert("body".to_string(), json!(body));
                     let answered = s.run("mail.new", &Value::Object(params))?;
                     if let Some(id) = answered.get("compose").and_then(Value::as_u64).or_else(|| s.compose_id()) {
-                        shared::link_addresses(s, id, &body);
+                        shared::link_addresses(s, id, &body, &[]);
                     }
                     answered
                 }
