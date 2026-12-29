@@ -382,11 +382,15 @@ fn row_name(c: &Contact, sort: PeopleSort) -> String {
     if sort == PeopleSort::FirstName {
         return shown_name(c);
     }
-    // (As [`Contact::file_as`], with the middle name, which takes no part in the order.)
-    let given = mailcraft_model::full_name(&c.first, &c.middle, "");
-    let filed = if c.last.trim().is_empty() || given.is_empty() { c.file_as() } else { format!("{}, {given}", c.last.trim()) };
-    let filed = one_line(&filed, 200);
-    if filed.is_empty() { shown_name(c) } else { filed }
+    // (As [`Contact::file_as`], with the middle name, which takes no part in the order. Each part as
+    // it is shown: one that shows nothing is as good as not there.)
+    let last = one_line(&c.last, 200);
+    let given = one_line(&mailcraft_model::full_name(&c.first, &c.middle, ""), 200);
+    match (last.is_empty(), given.is_empty()) {
+        (true, _) => shown_name(c),
+        (false, true) => last,
+        (false, false) => one_line(&format!("{last}, {given}"), 200),
+    }
 }
 
 /// Whether `text`, shown as the name is, says what the shown `name` already says (#454).
