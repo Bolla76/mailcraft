@@ -723,6 +723,7 @@ fn gmail_delivers_new_mail_before_listing_old_flags_and_still_reconciles_the_inb
     let news = delta(&result, "INBOX");
     assert_eq!((uids(&news.new), downloads(&imap)), (vec![9], 1));
     assert_eq!(news.removed, [1]);
+    assert!(!news.flags.iter().any(|f| f.uid == 9));
     assert!(news.flags.iter().any(|f| f.uid == 2 && f.read && !f.flagged));
     assert!(news.gmail_labels.iter().any(|m| m.uid == 2 && m.labels == ["Work"]));
     assert!(news.complete && news.uid_seen == 9);
@@ -878,4 +879,40 @@ fn gmail_fallback_retracts_early_mail_in_separate_and_combined_pieces() {
     for states in [streamed, applied(&folders, &result)] {
         assert_eq!(states.iter().find(|s| s.remote == "INBOX").unwrap().known_uids, [2, 5, 8]);
     }
+}
+
+#[test]
+fn gmail_fallback_refreshes_flags_and_labels_of_early_mail_in_separate_and_combined_pieces() {
+    let imap = Fake::imap(gmail_world());
+    let first = whole(&request(account(Some(&imap), None), local_folders()), Limits::in_pieces(), gmail());
+    let folders = applied(&local_folders(), &first);
+    inbox(&mut imap.world()).messages.push(message(7, "", "Stays"));
+    imap.world().log.clear();
+    let mut result = SyncResult::default();
+    let mut refreshed = false;
+    sync_as(&request(account(Some(&imap), None), folders), Limits::in_pieces(), gmail(), &AtomicBool::new(false), &mut |piece| {
+        for d in piece.folders.iter().filter(|d| d.remote == "INBOX") {
+            if let Some(m) = d.new.iter().find(|m| m.uid == 7) {
+                assert!(!m.read && m.gmail_labels.is_empty());
+                let mut world = imap.world();
+                let mailbox = inbox(&mut world);
+                mailbox.messages.retain(|m| m.uid != 1);
+                mailbox.messages.iter_mut().find(|m| m.uid == 7).unwrap().flags = "\\Seen \\Flagged Work".into();
+                world.gmail_labels.push(("INBOX".into(), 7, "News".into()));
+            }
+            if d.flags.iter().any(|f| f.uid == 7 && f.read && f.flagged) {
+                assert!(d.gmail_labels.iter().any(|g| g.uid == 7 && g.labels == ["News"]));
+                refreshed = true;
+            }
+        }
+        result.absorb(piece);
+    });
+    assert_eq!(inbox_listings(&imap), ["7:7", "1:6", "1:*"]);
+    assert!(refreshed);
+    let news = delta(&result, "INBOX");
+    assert_eq!(uids(&news.new), [7]);
+    let m = &news.new[0];
+    assert!(m.read && m.flag == mailcraft_model::FlagStatus::Flagged);
+    assert_eq!(m.keywords.words, ["Work"]);
+    assert_eq!(m.gmail_labels, ["News"]);
 }

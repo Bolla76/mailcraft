@@ -2103,6 +2103,13 @@ fn gmail_ranges(uids: &[u32]) -> impl Iterator<Item = (String, &[u32])> {
     })
 }
 
+/// Only a fresh full listing can update the state of mail delivered from the first range.
+enum Listing {
+    Incoming,
+    Joined,
+    Full,
+}
+
 /// Mail already handed to the window while the older part of a Gmail Inbox still waits.
 #[derive(Default)]
 struct InboxDelivery {
@@ -2165,7 +2172,7 @@ impl FolderSync<'_> {
             let range = format!("{}:{}", uid_seen + 1, selected.uid_next - 1);
             match imap.uid_fetch_flags_gmail(&range).map_err(NetError::from) {
                 Ok(mut new) if !new.is_empty() => {
-                    let alive = self.read_listing(imap, run, &selected, &new, &mut delivered, true);
+                    let alive = self.read_listing(imap, run, &selected, &new, &mut delivered, Listing::Incoming);
                     if !alive || run.cancelled() {
                         return alive;
                     }
@@ -2174,7 +2181,7 @@ impl FolderSync<'_> {
                     match imap.uid_fetch_flags_gmail(&format!("1:{uid_seen}")).map_err(NetError::from) {
                         Ok(mut old) if old.len() + new.len() == selected.exists as usize => {
                             old.append(&mut new);
-                            return self.read_listing(imap, run, &selected, &old, &mut delivered, false);
+                            return self.read_listing(imap, run, &selected, &old, &mut delivered, Listing::Joined);
                         }
                         Err(e) if ends_the_run(&e) => return run.failed(said!("Couldn't read \"{name}\"", name), &e),
                         _ => {}
@@ -2203,7 +2210,7 @@ impl FolderSync<'_> {
             run.out.problem(said!("Couldn't read \"{name}\": the server listed none of its {count} messages", name, count = selected.exists));
             return true;
         }
-        self.read_listing(imap, run, &selected, &listed, &mut delivered, false)
+        self.read_listing(imap, run, &selected, &listed, &mut delivered, Listing::Full)
     }
 
     fn read_listing<'r>(
@@ -2213,8 +2220,9 @@ impl FolderSync<'_> {
         selected: &Selected,
         listed: &[Fetched],
         delivered: &mut InboxDelivery,
-        incoming_only: bool,
+        listing: Listing,
     ) -> bool {
+        let incoming_only = matches!(listing, Listing::Incoming);
         let name = shown(&self.remote);
         let label = label(&self.remote);
         // New UIDVALIDITY: the UIDs we hold mean nothing any more, so everything starts over.
@@ -2234,9 +2242,11 @@ impl FolderSync<'_> {
         let highest = listed.iter().map(|m| m.uid).max();
         // Messages marked as deleted are on their way out; like other mail programs, we don't show them.
         let present: BTreeMap<u32, &Fetched> = listed.iter().filter(|m| !has(&m.flags, "\\Deleted")).map(|m| (m.uid, m)).collect();
-        // A fresh listing after the two ranges disagreed may have lost mail already handed
-        // over. Include it in removals without replaying the first listing's flags on survivors.
-        known.extend(delivered.uids.iter().copied().filter(|uid| !present.contains_key(uid)));
+        // A fallback listing can both retract early mail and change its flags or labels.
+        // Joined ranges contain the old snapshot, which must not overwrite newer body flags.
+        if matches!(listing, Listing::Full) {
+            known.extend(delivered.uids.iter().copied());
+        }
         let mut alive = true;
         // What to download, in UID order: what isn't here of the newest the limit allows (of
         // all, without one), above how far the mailbox was read, below how far down, or in a gap

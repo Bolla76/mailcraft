@@ -1442,6 +1442,34 @@ impl SyncResult {
                         let gone: std::collections::HashSet<_> = removed.iter().copied().collect();
                         folder.new.retain(|message| !gone.contains(&message.uid));
                     }
+                    // A combined answer applies flags before adding new messages. Fold a fresh
+                    // listing into earlier deliveries too, as separate pieces would do (#3528).
+                    if !folder.new.is_empty() && !flags.is_empty() {
+                        let mut early: std::collections::HashMap<_, _> = folder.new.iter_mut().map(|m| (m.uid, m)).collect();
+                        for f in &flags {
+                            if let Some(m) = early.get_mut(&f.uid) {
+                                m.read = f.read;
+                                m.flag = if f.flagged { FlagStatus::Flagged } else { FlagStatus::None };
+                                m.answered = f.answered;
+                                m.draft = f.draft;
+                                if keywords.is_some() {
+                                    m.keywords.words.clear();
+                                    m.keywords.cut = false;
+                                }
+                            }
+                        }
+                        for k in keywords.iter().flatten() {
+                            if let Some(m) = early.get_mut(&k.uid) {
+                                m.keywords.words.clone_from(&k.words);
+                                m.keywords.cut = k.cut;
+                            }
+                        }
+                        for g in &gmail_labels {
+                            if let Some(m) = early.get_mut(&g.uid) {
+                                m.gmail_labels.clone_from(&g.labels);
+                            }
+                        }
+                    }
                     folder.new.extend(new);
                     folder.flags.extend(flags);
                     folder.removed.extend(removed);
