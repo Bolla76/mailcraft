@@ -573,6 +573,17 @@ fn a_phone_row_calls_the_stored_number() {
     for same in ["+49 (0)30 12345678901", "+49 30 12345678901"] {
         assert_eq!(call_target(same).as_deref(), Some("tel:+493012345678901"), "{same}");
     }
+    // White space between the parts of one number: no two of them could each be a whole one.
+    for (one, link) in [
+        ("020 7946 0018", "tel:02079460018"),
+        ("+44 20 7946 0018", "tel:+442079460018"),
+        ("+49 (0)1511 2345678", "tel:+4915112345678"),
+        ("0049 171 1234567", "tel:00491711234567"),
+        ("+86 138 0013 8000", "tel:+8613800138000"),
+        ("1 800 555 0123", "tel:18005550123"),
+    ] {
+        assert_eq!(call_target(one).as_deref(), Some(link), "{one}");
+    }
     // An extension, other words or digits of another script: calling the digits alone would
     // call another number than the row shows.
     for none in [
@@ -590,6 +601,11 @@ fn a_phone_row_calls_the_stored_number() {
         "555-0123/ 555-0124",
         "555-0123/555-0124",
         "030/1234567/89",
+        "555-0123 555-0124",
+        "555 0123 555 0124",
+        "555-0123\u{a0}555-0124",
+        "555-0123 - 555-0124",
+        "030/1234567 7654321",
         "(555) 555-0123 (555) 555-0124",
         "+1 555 555 0123 +1 555 555 0124",
         "(+44) 20 7946 0018",

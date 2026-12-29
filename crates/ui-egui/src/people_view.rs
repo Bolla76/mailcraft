@@ -928,9 +928,20 @@ pub(crate) fn call_target(number: &str) -> Option<String> {
     let one = !number.trim().chars().skip(1).any(|c| c == '+')
         && number.split_once('/').is_none_or(|(before, after)| {
             digits(before) <= 6 && !before.ends_with(char::is_whitespace) && !after.starts_with(char::is_whitespace) && !after.contains('/')
-        });
+        })
+        && !two_numbers(number);
     // (Counted as it is called: without the (0) of `+44 (0)20…`.)
     if plain && one { mailcraft_model::signature::tel(number).filter(|link| digits(link) <= 15) } else { None }
+}
+
+/// Whether white space in `number` has seven digits or more on both sides, so that each could be a
+/// whole number (`555-0123 555-0124`). The `00` a number is called abroad with and a `(0)` that
+/// isn't called don't count: `0049 171 1234567` is one.
+fn two_numbers(number: &str) -> bool {
+    let number = number.trim().replace("(0)", "");
+    let number = number.strip_prefix("00").unwrap_or(&number);
+    let whole = |part: &str| part.chars().filter(char::is_ascii_digit).count() >= 7;
+    number.match_indices(char::is_whitespace).any(|(at, _)| number.split_at_checked(at).is_some_and(|(before, after)| whole(before) && whole(after)))
 }
 
 /// One line of a section: an icon, a value and its label. A `link` is a button.
