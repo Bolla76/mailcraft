@@ -553,8 +553,11 @@ fn own_block<'a>(account: Option<&Account>, m: &'a Message, for_failure: bool) -
     let top = results.first().copied()?;
     let ids = account.and_then(incoming_host).map(|host| provider::authserv_ids(&host)).unwrap_or_default();
     if ids.is_empty() {
-        let exchange = account.is_some_and(on_exchange_online);
-        return Some(if exchange { vec![top] } else { above_intake_with_id_of(m, top) });
+        // (Exchange Online's one header, or the verdict of a provider that writes it in an ARC header
+        // alone, `arc_results`: no `Authentication-Results` is read beside it, nor in its place.)
+        let alone = account.is_some_and(on_exchange_online)
+            || account.and_then(incoming_host).is_some_and(|host| !provider::arc_authserv_ids(&host).is_empty());
+        return Some(if alone { vec![top] } else { above_intake_with_id_of(m, top) });
     }
     // (Mail split by a version that may have put the line ending the server's run in the block:
     // the run can't be told from one a sender carried on, #2393.)

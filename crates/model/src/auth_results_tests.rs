@@ -1508,3 +1508,34 @@ fn a_judged_address_in_angle_brackets_reads_as_its_domain() {
     headers.extend(sent(Vec::new()));
     assert!(vouched(Some(&own_server()), &bank(headers)));
 }
+
+/// What holds for every other server holds for Zoho's header: a pass counts only of a message read
+/// whole and split by this version, and in a value read to its end.
+#[test]
+fn a_zoho_verdict_not_read_whole_vouches_for_nothing() {
+    let m = from_zoho(ZOHO_PASS, Vec::new());
+    assert!(vouched(Some(&zoho()), &m));
+    for less in [Message { headers_cut: true, ..m.clone() }, Message { hops_kept: false, ..m.clone() }] {
+        assert!(!vouched(Some(&zoho()), &less));
+        assert!(summary(Some(&zoho()), &less).is_none_or(|s| s.dmarc.is_none()));
+    }
+    // Left open in a comment or a quoted string, or longer than is read.
+    let long = format!("{ZOHO_PASS}; {}dmarc=fail header.from=<alerts@bank.example>", " ".repeat(5_000));
+    for open in [format!("{ZOHO_PASS} (and"), format!("{ZOHO_PASS}; x=\"y"), long] {
+        assert!(!vouched(Some(&zoho()), &from_zoho(&open, Vec::new())), "{}", open.len());
+    }
+}
+
+/// No `Authentication-Results` takes the place of Zoho's own header, whatever id it carries: with
+/// header lines left out, the hop it stands above may be a sender's, and the failure stays told.
+#[test]
+fn nothing_beside_zohos_own_header_takes_its_failure_back() {
+    for id in ["mx.zohomail.com", "mx.elsewhere.example"] {
+        let forged = h("Authentication-Results", &format!("{id}; dmarc=pass header.from=bank.example"));
+        let m = bank(vec![h("ARC-Authentication-Results", ZOHO_FAIL), forged, h("Received", ZOHO_INTAKE)]);
+        for m in [m.clone(), Message { headers_cut: true, ..m }] {
+            assert_eq!(failed_check(Some(&zoho()), &m), Some(Failed::Dmarc), "{id}");
+            assert!(!vouched(Some(&zoho()), &m), "{id}");
+        }
+    }
+}
