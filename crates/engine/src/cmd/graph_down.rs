@@ -876,6 +876,8 @@ pub fn sweep(mb: &mut Mailbox, account: Id, since: Option<Timestamp>, down: &mut
             server.gone = false;
         }
     }
+    // (Before the snoozed mail that is gone takes its Return time with it, #949.)
+    mb.resume_snoozes_by_id(account);
     let before = mb.messages.len();
     mb.messages.retain(|id, m| !(m.account == account && m.server.as_ref().is_some_and(|s| s.gone)) || awaiting.contains(id));
     down.removed += before - mb.messages.len();

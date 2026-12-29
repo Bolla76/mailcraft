@@ -353,10 +353,13 @@ fn a_search_from_the_snoozed_folder_marks_mail_that_came_back() {
 
 #[test]
 fn a_return_time_too_long_for_its_column_is_whole_under_the_pointer() {
+    // (The longest there is: Portuguese, which writes "17 de nov. de 2027", on a 12-hour clock.)
+    let _language = crate::i18n::RestoreLanguage::hold();
     let (mut w, id) = window();
     let until = testing::now() + 400 * 86_400;
     w.state_mut().run("mail.snooze", json!({"ids": [id], "until": until})).unwrap();
-    // (In the bold of unread mail it is a little wider than its column.)
+    w.state_mut().execute("ui.language", json!({"language": "pt-BR"})).unwrap();
+    w.state_mut().execute("file.options", json!({"clock": "12"})).unwrap();
     w.state_mut().session.mailbox.message_mut(id).unwrap().read = false;
     w.state_mut().session.mailbox_changed();
     let folder = snoozed_folder(&w, id);
@@ -368,6 +371,24 @@ fn a_return_time_too_long_for_its_column_is_whole_under_the_pointer() {
     let cell = w.state().hit.rect("messageColumn", id * 16 + Column::Returns as u64).unwrap();
     let painter = w.ctx.debug_painter();
     let room = painter.layout_no_wrap(says.clone(), crate::theme::semibold(12.0), egui::Color32::BLACK).size().x;
-    assert!(room > cell.width() - 14.0, "{room} in {}", cell.width());
+    // (By far: 161 points in 126, for the letters aren't as wide on every system.)
+    assert!(room > cell.width() - 14.0, "{says}: {room} in {}", cell.width());
     assert!(hovered(&mut w, id, Column::Returns, &says));
+}
+
+#[test]
+fn the_dialog_says_a_refusal_in_the_interface_language() {
+    let _language = crate::i18n::RestoreLanguage::hold();
+    let (mut w, id) = window();
+    w.state_mut().execute("ui.language", json!({"language": "de"})).unwrap();
+    w.state_mut().run("ui.dialog", json!({"name": "snooze"})).unwrap();
+    w.run_steps(3);
+    // (It became a draft while the dialog was open.)
+    w.state_mut().session.mailbox.message_mut(id).unwrap().draft = true;
+    testing::key(&mut w, Key::Enter);
+    w.run_steps(3);
+    assert_eq!((testing::dialog(&w), snooze_of(&w, id)), (Some("snooze"), None));
+    let said = crate::i18n::Lang::German.t("a message being written or waiting to be sent can't be snoozed");
+    let Some(crate::dialogs::Dialog::Snooze(ask)) = w.state().dialog.as_ref() else { panic!("no dialog") };
+    assert!(said.starts_with("eine ") && ask.error.contains(said), "{:?}", ask.error);
 }

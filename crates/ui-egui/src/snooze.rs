@@ -275,7 +275,7 @@ impl Ask {
         match app.run("mail.snooze", json!({"ids": self.ids, "until": at})) {
             Ok(_) => Outcome::Close,
             Err(e) => {
-                self.error = e;
+                self.error = app.refusal_said(&e);
                 Outcome::Open
             }
         }

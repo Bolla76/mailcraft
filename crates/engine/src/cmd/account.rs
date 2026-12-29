@@ -3911,10 +3911,15 @@ fn matched(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, theirs: &Mess
         None => carries(&m.placed),
     };
     // (A sender chooses the Message-ID: one that is the same mail too goes first, and a snoozed
-    // message, whose Return time would go with it, is no other's copy, #949.)
-    let same = |id: &Id, loosely: bool| waiting(id).is_some_and(|m| known(m) && (loosely && m.snooze.is_none() || same_mail(m, theirs)));
+    // message, whose Return time would go with it, is no other's copy, #949:
+    // [`MailIdentity::is_mail`].)
+    let is_mail = |m: &Message, same_id| MailIdentity::of(m).is_mail(theirs, same_id);
+    let same = |id: &Id, loosely: bool| waiting(id).is_some_and(|m| known(m) && (loosely && m.snooze.is_none() || is_mail(m, Some(true))));
     let by_id = expected.iter().position(|id| same(id, false)).or_else(|| expected.iter().position(|id| same(id, true)));
-    let loose = |m: &Message| m.placed.is_empty() && sent_marker(m).is_none() && same_mail(m, theirs);
+    let loose = |m: &Message| {
+        let same_id = m.snooze.and_then(|_| MailIdentity::same_id(&m.message_id, &theirs.message_id));
+        m.placed.is_empty() && sent_marker(m).is_none() && is_mail(m, same_id)
+    };
     let at = by_id.or_else(|| expected.iter().position(|id| waiting(id).is_some_and(loose)))?;
     let id = expected.swap_remove(at);
     // The copy of a sent message that waited to go up is there (#2657): it no longer waits.
@@ -4091,8 +4096,12 @@ fn waited_for(mb: &mut Mailbox, account: Id, on_server: &mut OnServer, (folder, 
             }
             Pending::Delete { message_id, seen, .. } => (message_id.clone(), seen.clone()),
         };
+        // (Snoozed mail on its way back, or to Snoozed, is known without a date too, #949: the
+        // Message-ID is the same.)
+        let snoozed = matches!(&*p, Pending::Move { message, .. } if mb.message(*message).is_some_and(|m| m.snooze.is_some()));
+        let same = |theirs: &&Message| seen.as_ref().is_some_and(|seen| seen.is_mail(theirs, snoozed.then_some(true)));
         let found = match copies.get(&message_id).map(Vec::as_slice) {
-            Some([Some(id)]) => mb.message(*id).filter(|theirs| seen.as_ref().is_some_and(|seen| seen.fits(theirs))).map(|m| (m.id, m.uid)),
+            Some([Some(id)]) => mb.message(*id).filter(same).map(|m| (m.id, m.uid)),
             _ => None,
         };
         let Some((id, uid)) = found else {

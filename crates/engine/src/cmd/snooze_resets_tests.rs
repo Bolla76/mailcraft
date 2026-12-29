@@ -9,7 +9,7 @@ use mailcraft_model::sync::{
     EwsFolderDeltas, EwsMailResult, EwsMessagePage, FolderDelta, FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessagePage, RemoteFlags,
     ServerMessage, SyncResult,
 };
-use mailcraft_model::{Address, FolderKind, Id, KeptSnooze, Message, ServerFolder, Snooze};
+use mailcraft_model::{Address, FolderKind, Id, KeptSnooze, Message, Pending, ServerFolder, Snooze};
 use serde_json::json;
 
 use super::account::apply_sync;
@@ -137,7 +137,8 @@ fn there(id: &str, folder: &str, subject: &str) -> GraphMessage {
 /// A Microsoft account whose message waits in Snoozed (`F-sn`) on the server until `NOW + 600`.
 fn graph() -> (Session, Id, Id) {
     let (mut s, account, m, _) = graph_setup();
-    s.mailbox.message_mut(m).unwrap().message_id = "Invoice 42@example.org".into();
+    let here = s.mailbox.message_mut(m).unwrap();
+    (here.message_id, here.date, here.from) = ("Invoice 42@example.org".into(), 900, Address::new("Zoe", "zoe@example.org"));
     s.run("mail.snooze", &json!({"ids": [m], "until": NOW + 600})).unwrap();
     let snoozed = s.mailbox.snoozed_folder(account).unwrap();
     let server =
@@ -346,4 +347,99 @@ fn an_exchange_server_giving_its_folders_new_ids_keeps_the_return_time() {
         assert!(waits(&s, account, "Kickoff", until), "only here: {only_here}");
         comes_back_once(&mut s, account, "Kickoff", until);
     }
+}
+
+/// Other mail that has the Message-ID of `graph`'s snoozed message, in Snoozed on the server.
+fn impostor(folder: &str) -> GraphMessage {
+    GraphMessage { message_id: "Invoice 42@example.org".into(), ..there("M-x", folder, "Something else") }
+}
+
+#[test]
+fn mail_that_only_shares_the_message_id_takes_no_return_time() {
+    // (The snoozed message listed under the id it had or a new one, in a new Snoozed folder or the
+    // one there was, after the other mail or in a later piece.)
+    for id in ["M-1", "M-new"] {
+        for (moved, later) in [(false, false), (false, true), (true, false), (true, true)] {
+            let (mut s, account, _) = graph();
+            let folder = if moved { "F-sn2" } else { "F-sn" };
+            if moved {
+                let [folders, _] = graph_new_ids(account);
+                apply_graph_mail(&mut s, folders).unwrap();
+            }
+            let own = there(id, folder, "Invoice 42");
+            let pages = if later {
+                vec![
+                    MessagePage { caught_up: false, ..afresh(folder, vec![impostor(folder)]) },
+                    MessagePage { afresh: false, ..afresh(folder, vec![own]) },
+                ]
+            } else {
+                vec![afresh(folder, vec![impostor(folder), own])]
+            };
+            for page in pages {
+                let whole = page.caught_up;
+                apply_graph_mail(&mut s, GraphMailResult { pages: vec![page], whole, partial: !whole, ..graph_piece(account) }).unwrap();
+            }
+            let what = format!("{id}, moved {moved}, later {later}");
+            assert!(waits(&s, account, "Invoice 42", NOW + 600), "{what}");
+            assert!(s.mailbox.messages.values().any(|m| m.subject == "Something else" && m.snooze.is_none()), "{what}");
+            assert_eq!(s.mailbox.account(account).unwrap().snoozes_kept, [], "{what}");
+            comes_back_once(&mut s, account, "Invoice 42", NOW + 600);
+        }
+    }
+}
+
+#[test]
+fn a_message_the_server_tells_differently_now_takes_its_time_up_once_all_is_read() {
+    // (A switch reads the headers another way than the server lists them: the Message-ID is all
+    // there is to go by, and nothing else has it.)
+    for moved in [false, true] {
+        let (mut s, account, _) = graph();
+        let folder = if moved { "F-sn2" } else { "F-sn" };
+        if moved {
+            let [folders, _] = graph_new_ids(account);
+            apply_graph_mail(&mut s, folders).unwrap();
+        }
+        let told = GraphMessage { sent: 901, ..there("M-new", folder, "Invoice 42") };
+        apply_graph_mail(&mut s, GraphMailResult { pages: vec![afresh(folder, vec![told])], whole: true, ..graph_piece(account) }).unwrap();
+        assert!(waits(&s, account, "Invoice 42", NOW + 600), "moved: {moved}");
+        assert_eq!(s.mailbox.account(account).unwrap().snoozes_kept, []);
+        comes_back_once(&mut s, account, "Invoice 42", NOW + 600);
+    }
+}
+
+#[test]
+fn an_imap_message_without_a_date_is_known_by_its_message_id_and_people() {
+    let id = "kickoff@mail.example";
+    let undated = |uid, subject: &str| Message { date: 0, ..mail(uid, subject, id) };
+    let (mut s, account, _, snoozed) = imap(vec![undated(5, "Kickoff")]);
+    let anew = delta(Some(snoozed), "Snoozed", 4, vec![undated(21, "Something else"), undated(22, "Kickoff")]);
+    apply_sync(&mut s, SyncResult { account, folders: vec![anew], ..Default::default() }).unwrap();
+    assert!(waits(&s, account, "Kickoff", NOW + 600));
+    let uid = |subject: &str| s.mailbox.messages.values().filter(|m| m.subject == subject).map(|m| m.uid).collect::<Vec<_>>();
+    assert_eq!((uid("Kickoff"), uid("Something else")), (vec![22], vec![21]));
+    comes_back_once(&mut s, account, "Kickoff", NOW + 600);
+}
+
+#[test]
+fn a_twin_with_a_message_id_of_its_own_takes_no_return_time() {
+    // (Sent at the same second to the same people, about the same: a program's two notices.)
+    let (mut s, account, _, snoozed) = imap(vec![mail(5, "Kickoff", "one@mail.example")]);
+    let anew = delta(Some(snoozed), "Snoozed", 4, vec![mail(21, "Kickoff", "two@mail.example"), mail(22, "Kickoff", "one@mail.example")]);
+    apply_sync(&mut s, SyncResult { account, folders: vec![anew], ..Default::default() }).unwrap();
+    let mut found: Vec<_> = s.mailbox.messages.values().map(|m| (m.uid, m.message_id.as_str(), m.snooze.map(|z| z.until))).collect();
+    found.sort_unstable();
+    assert_eq!(found, [(21, "two@mail.example", None), (22, "one@mail.example", Some(NOW + 600))]);
+}
+
+#[test]
+fn a_return_not_yet_on_the_imap_server_is_still_made_for_mail_without_a_date() {
+    let undated = |uid| Message { date: 0, ..mail(uid, "Kickoff", "kickoff@mail.example") };
+    let (mut s, account, inbox, snoozed) = imap(vec![undated(5)]);
+    at(&mut s, NOW + 600);
+    s.run("mail.returnDue", &json!({})).unwrap();
+    let anew = delta(Some(snoozed), "Snoozed", 4, vec![undated(21)]);
+    apply_sync(&mut s, SyncResult { account, folders: vec![anew], ..Default::default() }).unwrap();
+    let all: Vec<_> = s.mailbox.messages.values().map(|m| m.folder).collect();
+    assert_eq!(all, [inbox], "one message, back in the Inbox");
+    assert!(matches!(&s.mailbox.pending[..], [Pending::Move { uid: 21, to, .. }] if *to == inbox), "{:?}", s.mailbox.pending);
 }

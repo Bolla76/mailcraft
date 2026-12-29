@@ -1102,3 +1102,44 @@ fn a_hold_beyond_those_looked_after_waits_for_room_and_none_is_told_twice() {
     assert_eq!(shown.len(), 3);
     assert!(matches!(shown[2].opens, Opens::Message { message, .. } if message == ids[2]), "{:?}", shown[2]);
 }
+
+#[test]
+fn a_return_nobody_was_told_of_leaves_the_runs_own_alert() {
+    // (New mail alerts are off and a rule asks for one; the desktop refuses the first; the window
+    // was in front.)
+    for case in ["rule", "refused", "in front"] {
+        let (mut app, recorder, account, inbox) = window();
+        let ctx = egui::Context::default();
+        let now = app.session.now();
+        app.session.clock.now = Some(now);
+        match case {
+            "rule" => {
+                app.execute("ui.desktopAlerts", json!({"newMail": false})).unwrap();
+                // (Rules run on what comes to an Inbox that was read whole.)
+                app.session.mailbox.folder_mut(inbox).unwrap().whole = Some(true);
+                let rule = json!({"name": "K", "account": account, "server": false, "conditions": [{"type": "subjectContains", "value": "Kickoff"}], "actions": [], "alert": true});
+                app.session.run("rules.add", &rule).unwrap();
+            }
+            "refused" => {
+                app.services.alert = Some(Box::new(Busy { refuse: Arc::new(Mutex::new(1)), calls: Arc::default(), host: recorder.clone() }));
+            }
+            _ => {}
+        }
+        frame(&mut app, &ctx, false);
+        let (_tx, rx) = std::sync::mpsc::channel();
+        app.sync_rx = Some(crate::MailRun::Imap { account: 0, opening: app.session.openings(), rx });
+        frame(&mut app, &ctx, case == "in front");
+        deliver(&mut app, account, inbox, &[(2, "Zoe", "Kickoff")]);
+        let id = app.session.mailbox.messages.values().find(|m| m.subject == "Kickoff").unwrap().id;
+        assert_eq!(app.session.mailbox.message(id).unwrap().rule_alert, case == "rule");
+        app.execute("mail.snooze", json!({"ids": [id], "until": now + 60})).unwrap();
+        app.session.clock.now = Some(now + 61);
+        app.snooze_tick(&ctx);
+        assert!(recorder.shown.lock().unwrap().is_empty(), "{case}");
+        app.sync_rx = None;
+        for _ in 0..3 {
+            frame(&mut app, &ctx, false);
+        }
+        assert_eq!(told(&recorder).iter().map(|(_, body)| body.as_str()).collect::<Vec<_>>(), ["Kickoff"], "{case}");
+    }
+}

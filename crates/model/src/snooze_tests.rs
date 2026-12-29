@@ -391,3 +391,25 @@ fn a_time_left_over_from_an_earlier_reading_never_wins_over_the_one_there_is_now
         assert_eq!(mb.message(new).unwrap().snooze.unwrap().until, T0 + 200, "kept: {kept}");
     }
 }
+
+#[test]
+fn mail_back_as_it_was_uses_up_no_time_of_other_mail_with_its_message_id() {
+    let (mut mb, account, inbox, _) = world();
+    let mail = |subject: &str| Message {
+        account,
+        folder: inbox,
+        uid: 7,
+        message_id: "same@example.org".into(),
+        subject: subject.into(),
+        ..Default::default()
+    };
+    let [one, other] = ["One", "Other"].map(|subject| mb.add_message(mail(subject)).unwrap());
+    mb.snooze_messages(&[one], T0 + 100, "Snoozed").unwrap();
+    mb.message_mut(one).unwrap().uid = 7;
+    mb.keep_snoozes(account);
+    mb.snooze_messages(&[other], T0 + 200, "Snoozed").unwrap();
+    mb.snoozes_found(account, &[other]);
+    assert_eq!(mb.account(account).unwrap().snoozes_kept.len(), 1, "One's stays");
+    mb.snoozes_found(account, &[one]);
+    assert_eq!(mb.account(account).unwrap().snoozes_kept, []);
+}

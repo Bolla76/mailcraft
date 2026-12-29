@@ -128,9 +128,9 @@ const MAX_KEPT: usize = 20_000;
 #[serde(default, rename_all = "camelCase")]
 pub struct KeptSnooze {
     pub message_id: String,
-    /// What the message says of itself, for one without a Message-ID.
-    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
-    pub seen: Option<MailIdentity>,
+    /// What the message says of itself.
+    #[serde(deserialize_with = "crate::sync::lenient_or_default")]
+    pub seen: MailIdentity,
     pub snooze: Snooze,
 }
 
@@ -147,20 +147,22 @@ impl KeptSnooze {
             Some(at) if z.returning => z.until.min(at),
             _ => return None,
         };
-        let seen = m.message_id.is_empty().then(|| MailIdentity::of(m));
-        if seen.is_some() && m.date == 0 {
+        if m.message_id.is_empty() && m.date == 0 {
             return None;
         }
         let refusals = if z.returning { z.refusals.max(1) } else { z.refusals };
         let snooze = Snooze { until, returned: None, returning: false, opened: false, refusals, ..z };
-        Some(KeptSnooze { message_id: m.message_id.clone(), seen, snooze })
+        Some(KeptSnooze { message_id: m.message_id.clone(), seen: MailIdentity::of(m), snooze })
     }
 
+    /// Whether `m` is the same mail.
     fn is(&self, m: &crate::Message) -> bool {
-        match &self.seen {
-            Some(seen) => seen.fits(m),
-            None => !self.message_id.is_empty() && self.message_id == m.message_id,
-        }
+        self.seen.is_mail(m, MailIdentity::same_id(&self.message_id, &m.message_id))
+    }
+
+    /// Whether `m` has the same Message-ID, if nothing else.
+    fn has_id_of(&self, m: &crate::Message) -> bool {
+        MailIdentity::same_id(&self.message_id, &m.message_id) == Some(true)
     }
 }
 
@@ -419,6 +421,22 @@ impl Mailbox {
     /// it had. Each snooze is taken once, and is that message's no more. How many did.
     // lean: should a later page name the old message after all, it stays in Snoozed; its copy returns.
     pub fn resume_snoozes(&mut self, account: Id, arrived: &[Id]) -> usize {
+        self.hand_on_snoozes(account, arrived, KeptSnooze::is)
+    }
+
+    /// Every folder of `account` has been read to its end, and what its server didn't list is about
+    /// to go: a snooze whose message didn't come as the same mail ([`Mailbox::resume_snoozes`]) goes
+    /// to one in the Snoozed folder that has its Message-ID and no snooze. The server tells it
+    /// differently now (a switch reads the headers another way than the server lists them), and
+    /// without its time it would never come back; no message is left that the time is of. How many.
+    pub fn resume_snoozes_by_id(&mut self, account: Id) -> usize {
+        let Some(snoozed) = self.snoozed_folder(account) else { return 0 };
+        let there = |m: &&Arc<crate::Message>| m.folder == snoozed && m.server.as_ref().is_some_and(|s| !s.gone);
+        let ids: Vec<Id> = self.messages.values().filter(there).map(|m| m.id).collect();
+        self.hand_on_snoozes(account, &ids, KeptSnooze::has_id_of)
+    }
+
+    fn hand_on_snoozes(&mut self, account: Id, arrived: &[Id], is: fn(&KeptSnooze, &crate::Message) -> bool) -> usize {
         let Some(snoozed) = self.snoozed_folder(account) else { return 0 };
         let new: Vec<Id> =
             arrived.iter().copied().filter(|id| self.message(*id).is_some_and(|m| m.folder == snoozed && m.snooze.is_none() && !m.draft)).collect();
@@ -437,7 +455,7 @@ impl Mailbox {
         for id in new {
             let Some(m) = self.message(id) else { continue };
             // (The old message's first: one in the list may be left over from an earlier reading.)
-            let Some(taken) = old.iter().map(|(k, _)| k).chain(&kept).find(|k| k.is(m)).cloned() else { continue };
+            let Some(taken) = old.iter().map(|(k, _)| k).chain(&kept).find(|k| is(k, m)).cloned() else { continue };
             // (The same snooze may be both in the list and still on the old message.)
             if let Some(at) = kept.iter().position(|k| *k == taken) {
                 kept.remove(at);

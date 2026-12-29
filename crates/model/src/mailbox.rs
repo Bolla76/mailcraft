@@ -1681,7 +1681,20 @@ impl MailIdentity {
 
     /// Whether `m` is the mail this was taken from (a mail with no date is never known again).
     pub fn fits(&self, m: &Message) -> bool {
-        self.date != 0 && *self == MailIdentity::of(m)
+        self.is_mail(m, None)
+    }
+
+    /// Whether `m` is the mail this was taken from: the one rule for handing on what only this
+    /// computer knows of a message, its Return time (#949). `same_id` is what the Message-IDs say:
+    /// the same, two different ones, or nothing (`None`: one of the two has none), when it takes a
+    /// date to tell. The same Message-ID alone is never enough: a sender chooses it.
+    pub fn is_mail(&self, m: &Message, same_id: Option<bool>) -> bool {
+        same_id.unwrap_or(self.date != 0) && *self == MailIdentity::of(m)
+    }
+
+    /// What two Message-IDs say, for [`MailIdentity::is_mail`].
+    pub fn same_id(a: &str, b: &str) -> Option<bool> {
+        (!a.is_empty() && !b.is_empty()).then_some(a == b)
     }
 }
 
