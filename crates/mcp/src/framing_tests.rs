@@ -966,6 +966,7 @@ const WRITTEN_PARAMS: &[&str] = &[
     "unknown",
     // (`account.senderAddresses`: framed as every such answer is.)
     "told",
+    "copies",
     // `compose.sign`'s answer: the label of the key the account signs with (#30). The key itself
     // is chosen only in the window (`account.setSigning` is never an agent's).
     "key",
