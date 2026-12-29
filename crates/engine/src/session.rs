@@ -1013,8 +1013,8 @@ pub struct Compose {
     /// since its From changed: a change of From to an account with one puts that one in.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub signature_left_out: bool,
-    /// A reply or forward started with its original quoted in the text (a plain-text original,
-    /// while the owner's setting said to quote it): the From line written under that original's
+    /// A reply or forward with its original in the text (started so with a plain-text original,
+    /// while the owner's setting said to quote it, or made so by Edit Original): the From line written under that original's
     /// opening line, which tells that opening line from one the owner wrote or pasted (an
     /// original quoted inside it comes after it). A signature put in later goes above it. In any
     /// other message, such a line is the owner's text.

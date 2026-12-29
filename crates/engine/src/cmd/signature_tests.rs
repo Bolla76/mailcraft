@@ -1448,6 +1448,42 @@ fn a_selection_where_a_signature_is_put_back_doesnt_take_it_in() {
     }
 }
 
+/// An original in HTML that Edit Original made text of the message is an original in it too: a
+/// signature put back goes above it. Put back as it was carried, it is below the text again.
+#[test]
+fn a_signature_put_back_goes_above_an_original_in_html_made_text() {
+    let mut s = session();
+    let a = account(&s);
+    let none = run(&mut s, "account.add", json!({"email": "bo@example.org", "name": "Bo"}))["id"].as_u64().unwrap();
+    run(&mut s, "signature.defaults", json!({"account": none, "new": "", "reply": ""}));
+    let id = s.mailbox.messages.values().find(|m| m.account == a && m.body.html.is_some() && !m.draft).unwrap().id;
+    let body = |s: &Session| s.compose.as_ref().unwrap().body.plain();
+    let there_and_back = |s: &mut Session| {
+        run(s, "compose.set", json!({"account": none, "from": ""}));
+        assert!(!body(s).contains("Avery Quinn\nLumen"), "{:?}", body(s));
+        run(s, "compose.set", json!({"account": a, "from": ""}));
+    };
+    for start in ["mail.reply", "mail.forward"] {
+        for opening in [false, true] {
+            run(&mut s, start, json!({"id": id}));
+            let carried = body(&s);
+            run(&mut s, "compose.editQuote", json!({"opening": opening}));
+            let made = body(&s);
+            assert!(made.starts_with("\n\nAvery Quinn\nLumen Studio\n") && made.contains("\nFrom: "), "{made:?}");
+            there_and_back(&mut s);
+            assert_eq!(body(&s), made, "{start} {opening}");
+            run(&mut s, "compose.discard", json!({}));
+            // Carried below the text again, it isn't in it.
+            run(&mut s, start, json!({"id": id}));
+            run(&mut s, "compose.editQuote", json!({}));
+            run(&mut s, "compose.undo", json!({}));
+            there_and_back(&mut s);
+            assert_eq!(body(&s), carried, "{start}");
+            run(&mut s, "compose.discard", json!({}));
+        }
+    }
+}
+
 /// The original is found by its From line as it is written there: a sender's name with characters
 /// that aren't shown, or too long to be shown whole, reads otherwise there than in the message.
 #[test]

@@ -6,7 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use mailcraft_mime_model::rich::{Img, to_html_with};
-use mailcraft_model::rich::RichText;
+use mailcraft_model::rich::{Paragraph, RichText};
 use mailcraft_model::signature::Picture;
 use mailcraft_model::sync::{DirectoryKind, DirectoryPerson, DraftKind, DraftOf, DraftState, MAX_CHECK_NAMES, MAX_RESOLVE_PEOPLE, ServerDraft};
 use mailcraft_model::{
@@ -307,6 +307,11 @@ fn is_original_line(line: &str) -> bool {
     mailcraft_i18n::Lang::ALL.iter().any(|lang| line.trim() == lang.t(ORIGINAL))
 }
 
+/// Whether `line` is a line drawn across, as the original in HTML starts with ([`QUOTE_HEADER`]).
+pub(super) fn is_rule_line(line: &Paragraph) -> bool {
+    !line.runs.is_empty() && line.runs.iter().all(|r| r.rule)
+}
+
 /// Put `sig` in a message that has none because its account had none, where a message started
 /// with it has it: after the owner's text with a blank line above it, and in a reply or forward
 /// started with its original quoted in the text, above that original.
@@ -316,9 +321,12 @@ fn put_signature_back(c: &mut Compose, sig: &Signature) -> Result<(), CmdError> 
     // The opening line of the original quoted in the text, told by the From line under it: one
     // the owner wrote or pasted above it is their text. Anywhere else (a new message, a reply
     // started without its original, a forward as an attachment) there is none.
-    let heading = c.original_in_text.as_deref().and_then(|from_line| {
-        paragraphs.windows(2).position(|w| matches!(w, [line, next] if is_original_line(&line.text()) && next.text().trim() == from_line.trim()))
-    });
+    // (An original in HTML made text of the message has a line drawn across there.)
+    let opens = |line: &Paragraph| is_original_line(&line.text()) || is_rule_line(line);
+    let heading = c
+        .original_in_text
+        .as_deref()
+        .and_then(|from_line| paragraphs.windows(2).position(|w| matches!(w, [line, next] if opens(line) && next.text().trim() == from_line.trim())));
     // A blank line above the signature, and one between it and the original: the blank line the
     // original starts with is cut in two (put back when the owner took it away).
     enum Place {
@@ -1778,7 +1786,7 @@ fn reopened(s: &Session, m: &Message) -> Result<Compose, CmdError> {
                 let before = mailcraft_mime_model::rich::from_html_with_selected_pictures(before, &eligible, &mut claim);
                 let after = mailcraft_mime_model::rich::from_html_with_selected_pictures(after, &eligible, &mut claim);
                 let mut paragraphs = before.paragraphs().to_vec();
-                paragraphs.extend(signature.text.paragraphs().iter().map(|p| mailcraft_model::rich::Paragraph { signature: true, ..p.clone() }));
+                paragraphs.extend(signature.text.paragraphs().iter().map(|p| Paragraph { signature: true, ..p.clone() }));
                 if !after.is_empty() {
                     paragraphs.extend_from_slice(after.paragraphs());
                 }
