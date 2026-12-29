@@ -600,7 +600,7 @@ pub fn message_done(mb: &mut Mailbox, account: Id, done: &MessageChangeDone, ref
                                 ..Default::default()
                             });
                             // (A refusal was the source's move's, not the copy's: #1928 review.)
-                            m.server = Some(ServerMessage { id: made.clone(), folder, gone: false, refused_move: None, ..base });
+                            m.server = Some(ServerMessage { id: made.clone(), folder, gone: false, refused_move: None, filing: None, ..base });
                         }
                         // Gone here meanwhile (or moved out of the account): the server's copy goes too.
                         _ => mb.queued.push(Queued::DeleteMessage { account, id: made.clone(), kept: None }),
@@ -630,6 +630,10 @@ pub fn message_done(mb: &mut Mailbox, account: Id, done: &MessageChangeDone, ref
                 }
                 _ => true,
             });
+            // (The draft of a message that went, which is gone now: nothing to know it by any more.)
+            if matches!(done.outcome, MessageOutcome::Done { .. } | MessageOutcome::Gone) {
+                mb.sent_drafts_left.retain(|(a, _, left)| !(*a == account && left == id));
+            }
             // (The draft of a message that went is not put back, nor said: the owner never
             // asked for its delete.)
             if let (Some(why), MessageOutcome::Refused { .. }) = (why, &done.outcome)

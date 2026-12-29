@@ -37,6 +37,9 @@ pub mod gmail;
 pub mod headers;
 mod jmap_server;
 mod junk;
+pub mod keywords;
+#[cfg(test)]
+mod keywords_tests;
 pub mod load_limit;
 mod mailbox;
 mod message;
@@ -46,6 +49,7 @@ mod messages_tests;
 mod note;
 pub mod oauth;
 mod offline;
+pub mod organisation;
 pub mod outlook_colors;
 pub mod pictures;
 pub mod pop;
@@ -53,6 +57,7 @@ pub mod protected;
 pub mod provider;
 pub mod public_keys;
 pub mod remote;
+pub mod remote_reminders;
 pub mod remote_rules;
 pub mod remote_tasks;
 pub mod report;
@@ -93,7 +98,7 @@ pub use calendar::{
     Attendee, Calendar, CalendarOwner, Event, Freq, ListedTwice, MAX_JOIN_LINK, MAX_OPENED_CALENDARS, Occurrence, OnlineMeeting, OnlineProvider,
     OpenedCalendar, Proposal, Recurrence, Response, ResponseOptions, Rights, ShowAs,
 };
-pub use contact::{Contact, ContactKey, KeyKind, Labeled, PostalAddress};
+pub use contact::{Contact, ContactKey, KeyKind, Labeled, PostalAddress, full_name};
 pub use dav_down::{
     DavAsk, DavAskCollection, DavCalendar, DavChange, DavCreate, DavCreated, DavDelete, DavDeleted, DavDownload, DavGone, DavKnown, DavListing,
     DavProblem, DavPut, DavPutOver, DavRead, DavReadState, DavUpdate, DavUpdated, DavWrite, DavWriteKind, DavWriteResult, DavWritten,
@@ -134,7 +139,7 @@ pub use rule::{
     RuleClock, RuleGone, RulePart, RuleParts, RuleWaiting, RuleWork, RulesWaiting, ServerRule, Words, fold_exceptions, said, same_conditions,
     same_word,
 };
-pub use senders::{MAX_SENDER_ADDRESSES, SenderAddress, SenderKind, SenderProblem, clean_sender_addresses};
+pub use senders::{MAX_SENDER_ADDRESSES, SenderAddress, SenderKind, SenderProblem, clean_sender_addresses, sender_state};
 pub use sign_in_wait::{MOST_WAIT, SignInWait, wait_after as sign_in_wait_after};
 pub use signature::Signature;
 pub use task::{LocalTasks, MAX_TASK_GONE, SharedTaskList, SharedTaskLists, Task, TaskFields, TaskGone, TaskPatch};
@@ -247,6 +252,8 @@ mod default_account_tests;
 #[cfg(test)]
 mod folder_order_tests;
 #[cfg(test)]
+mod folder_tree_tests;
+#[cfg(test)]
 mod gmail_labels_tests;
 #[cfg(test)]
 mod gmail_tests;
@@ -294,6 +301,8 @@ mod search_tests;
 mod send_warnings_tests;
 #[cfg(test)]
 mod sender_warnings_tests;
+#[cfg(test)]
+mod shown_hidden_tests;
 #[cfg(test)]
 mod shown_ids_tokenizer_tests;
 #[cfg(test)]
