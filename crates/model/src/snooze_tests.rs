@@ -250,7 +250,8 @@ fn a_message_that_came_back_and_is_filed_into_snoozed_by_hand_is_left_there() {
     let snoozed = mb.snoozed_folder(account).unwrap();
     mb.move_messages(&[id], snoozed).unwrap();
     let settled = mb.settle_snoozes();
-    assert_eq!((settled.reset, settled.called_off), (0, 1));
+    // (Its snooze ended with the owner's move.)
+    assert_eq!((settled.reset, settled.called_off), (0, 0));
     let m = mb.message(id).unwrap();
     assert_eq!((m.folder, m.snooze), (snoozed, None));
     assert!(mb.due_snoozes(T0 + 9_999).is_empty());
@@ -265,7 +266,7 @@ fn moving_a_message_that_is_still_returning_ends_the_return_in_flight() {
     let snoozed = mb.snoozed_folder(account).unwrap();
     // Filed into Snoozed by hand before any settling: that is not a refusal.
     mb.move_messages(&[id], snoozed).unwrap();
-    assert!(mb.message(id).unwrap().snooze.is_some_and(|s| !s.returning));
+    assert_eq!(mb.message(id).unwrap().snooze, None);
     assert_eq!(mb.settle_snoozes().reset, 0);
 }
 

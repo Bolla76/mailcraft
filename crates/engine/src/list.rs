@@ -718,9 +718,19 @@ pub(crate) fn listing(
 }
 
 /// `rows` with each group the owner collapsed in the folder in view as one row (#929): its first
-/// row, standing for every message of the group ([`Row::folded`]).
+/// row, standing for every message of the group ([`Row::folded`]). Pinned stays open while it holds
+/// snoozed mail that came back (#949): that is there to be seen.
 /// `no_heading` are the rows (by their place in `rows`) where the list goes on without a heading.
 fn folded(s: &Session, rows: Vec<Row>, no_heading: &HashSet<usize>) -> Vec<Row> {
+    let back = |id: &Id| s.mailbox.message(*id).is_some_and(|m| m.came_back());
+    let pinned = Heading::Pinned.key(SortBy::Date);
+    let shown = s.view.sort == SortBy::Date
+        && rows
+            .iter()
+            .skip_while(|r| r.group_key.as_ref() != Some(&pinned))
+            .enumerate()
+            .take_while(|(i, r)| *i == 0 || r.group_key.is_none())
+            .any(|(_, r)| back(&r.id) || r.members.iter().any(back));
     let mut out: Vec<Row> = Vec::with_capacity(rows.len());
     // Whether the rows now are of a collapsed group, whose first row is the last of `out`.
     let mut folding = false;
@@ -729,7 +739,7 @@ fn folded(s: &Session, rows: Vec<Row>, no_heading: &HashSet<usize>) -> Vec<Row> 
             folding = false;
         }
         if let Some(group) = &row.group_key {
-            folding = s.prefs.is_collapsed(s.view.folder, group);
+            folding = s.prefs.is_collapsed(s.view.folder, group) && !(shown && *group == pinned);
             if folding {
                 // A conversation's messages under it come with it (they are its members). The
                 // rows it stands for are counted as `listed` counts them: a message's second row

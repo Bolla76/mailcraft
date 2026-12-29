@@ -440,3 +440,83 @@ fn run_rules_now_leaves_the_snoozed_folder_alone() {
     w.s.run("mail.unsnooze", &json!({"ids": [w.a]})).unwrap();
     assert_eq!(w.s.run("rules.run", &json!({"folder": w.inbox})).unwrap()["matched"], 1);
 }
+
+#[test]
+fn a_message_that_came_back_is_off_the_top_once_it_is_moved_or_deleted_and_undo_puts_it_back() {
+    for (command, kind) in [("mail.archive", FolderKind::Archive), ("mail.delete", FolderKind::Deleted)] {
+        let mut w = back();
+        w.s.run(command, &json!({"ids": [w.a]})).unwrap();
+        let m = w.s.mailbox.message(w.a).unwrap();
+        assert_eq!((Some(m.folder), m.snooze), (w.s.mailbox.folder_of_kind(w.account, kind), None));
+        w.s.run("edit.undo", &json!({})).unwrap();
+        assert!(w.s.mailbox.message(w.a).unwrap().came_back());
+        assert_eq!(listed(&mut w.s)[0], (w.a, Some("Pinned".into())));
+    }
+}
+
+#[test]
+fn a_collapsed_pinned_group_opens_while_it_holds_mail_that_came_back() {
+    let mut w = world();
+    w.s.run("folder.select", &json!({"id": w.inbox})).unwrap();
+    w.s.run("mail.pin", &json!({"ids": [w.b], "value": true})).unwrap();
+    w.s.run("view.collapseGroup", &json!({"group": "Pinned"})).unwrap();
+    assert!(w.s.rows()[0].folded.is_some());
+    w.s.run("mail.snooze", &json!({"ids": [w.a], "until": NOON + 600})).unwrap();
+    at(&mut w.s, NOON + 700);
+    w.s.run("mail.returnDue", &json!({})).unwrap();
+    let rows = w.s.rows();
+    assert!(rows.iter().all(|r| r.folded.is_none()) && rows.iter().any(|r| r.id == w.a), "{rows:?}");
+    // Read, the group is as its owner keeps it.
+    w.s.run("mail.markRead", &json!({"ids": [w.a]})).unwrap();
+    assert!(w.s.rows().iter().any(|r| r.folded == Some(1)));
+}
+
+#[test]
+fn a_list_lets_go_of_the_pin_when_the_minutes_look_ends_a_snooze() {
+    let mut w = back();
+    // Back in Snoozed with nothing of a return in flight, as another device may have put it.
+    let snoozed = w.s.mailbox.snoozed_folder(w.account).unwrap();
+    let m = w.s.mailbox.message_mut(w.a).unwrap();
+    m.folder = snoozed;
+    m.snooze.as_mut().unwrap().returning = false;
+    w.s.mailbox_changed();
+    w.s.run("folder.select", &json!({"id": snoozed})).unwrap();
+    assert_eq!(listed(&mut w.s)[0], (w.a, Some("Pinned".into())));
+    w.s.run("mail.returnDue", &json!({})).unwrap();
+    assert_eq!(w.s.mailbox.message(w.a).unwrap().snooze, None);
+    assert_ne!(listed(&mut w.s)[0].1.as_deref(), Some("Pinned"));
+}
+
+#[test]
+fn a_return_the_server_refused_is_told_of_once() {
+    let mut w = back();
+    assert_eq!(crate::arrivals::returned(&w.s.mailbox, &[w.a]).len(), 1);
+    let snoozed = w.s.mailbox.snoozed_folder(w.account).unwrap();
+    // (Back where the server has it, as a refusal puts it.)
+    let m = w.s.mailbox.message_mut(w.a).unwrap();
+    m.folder = snoozed;
+    m.snooze.as_mut().unwrap().returning = true;
+    assert_eq!(w.s.run("mail.returnDue", &json!({})).unwrap()["returned"], json!([w.a]));
+    assert!(crate::arrivals::returned(&w.s.mailbox, &[w.a]).is_empty());
+}
+
+#[test]
+fn what_can_never_be_snoozed_says_why_before_it_is_tried() {
+    let mut w = world();
+    let drafts = w.s.mailbox.folder_of_kind(w.account, FolderKind::Drafts).unwrap();
+    let draft = w.s.mailbox.add_message(Message { account: w.account, folder: drafts, draft: true, ..Default::default() }).unwrap();
+    let team = mailcraft_model::Account { email: "team@example.org".into(), shared_of: Some(w.account), ..Default::default() };
+    let shared = w.s.mailbox.add_account(team);
+    let theirs = w.s.mailbox.folder_of_kind(shared, FolderKind::Inbox).unwrap();
+    let theirs = w.s.mailbox.add_message(Message { account: shared, folder: theirs, ..Default::default() }).unwrap();
+    w.s.run("mail.snooze", &json!({"ids": [w.a], "until": NOON + 600})).unwrap();
+    let snoozed = w.s.mailbox.snoozed_folder(w.account).unwrap();
+    // (Snoozed on another device: there is no time for it here.)
+    let elsewhere = w.s.mailbox.add_message(Message { account: w.account, folder: snoozed, ..Default::default() }).unwrap();
+    for id in [draft, theirs, elsewhere] {
+        let why = w.s.mailbox.snooze_refusal(&[w.b, id]).unwrap();
+        let said = w.s.run("mail.snooze", &json!({"ids": [id], "until": NOON + 900})).unwrap_err().to_string();
+        assert!(said.contains(why), "{said} / {why}");
+    }
+    assert_eq!(w.s.mailbox.snooze_refusal(&[w.a, w.b]), None, "a new time for one that waits is fine");
+}

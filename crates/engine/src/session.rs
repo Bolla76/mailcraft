@@ -1801,6 +1801,10 @@ pub struct Session {
     /// as new as the first (#566). Let go of with the run's last piece (an Inbox pass's: its own),
     /// a run that ends without it ([`Session::end_run_unfinished`]), an undo, or another mailbox.
     pub(crate) run_had: std::collections::HashMap<Id, std::collections::HashSet<String>>,
+    /// Messages the answer being taken in brought that are new here but no new mail (a folder's
+    /// first download, one read afresh): what is snoozed doesn't come back for them
+    /// ([`crate::cmd::snooze::after`], #949).
+    pub(crate) filled: Vec<Id>,
     /// Messages of Microsoft and JMAP accounts the server wouldn't give whole this session (or, for
     /// JMAP, said it no longer has), by account and server id: the background passes them over
     /// (opening one still asks). Never saved.
@@ -2291,6 +2295,7 @@ impl Session {
             ews_run_cut: Default::default(),
             ews_run_read: Default::default(),
             run_had: Default::default(),
+            filled: Default::default(),
             graph_unfetchable: Default::default(),
             kept_for_now: Default::default(),
             openings: 0,
@@ -3066,6 +3071,13 @@ impl Session {
         self.due_rules.checked()
     }
 
+    /// The earliest Return time a snoozed message waits for (#949), if one does: for the window to
+    /// wake by. Cheap at every frame, as the rules' turn is.
+    pub fn next_return(&mut self) -> Option<Timestamp> {
+        self.due_rules.update(&self.mailbox.messages);
+        self.due_rules.next_return()
+    }
+
     /// After a command changed the mailbox, before the revision moves on: when nothing the list
     /// is built from changed with the messages it changed (at most `MOST` of them; the same
     /// messages, in the same folders, with the same dates, subjects, senders, pins, importance,
@@ -3115,8 +3127,12 @@ impl Session {
             {
                 return None;
             }
+            // On top of a list by date while it has come back and isn't read (#949).
+            if self.view.sort == SortBy::Date && was.came_back() != now.came_back() {
+                return None;
+            }
             if was.read != now.read {
-                if self.sorts_by(SortBy::Read) || (self.view.sort == SortBy::Date && now.snooze.is_some()) {
+                if self.sorts_by(SortBy::Read) {
                     return None;
                 }
                 read.push(*id);

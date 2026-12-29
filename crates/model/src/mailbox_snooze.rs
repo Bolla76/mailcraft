@@ -5,27 +5,46 @@
 //! is a [`Snooze`]; the account remembers the folder by its id ([`Account::snoozed_folder`]), so a
 //! rename or another language makes no second one.
 //!
-//! Snoozing a JMAP account's server mail isn't built yet ([`JMAP_NOT_YET`]), so
+//! Snoozing a JMAP account's server mail isn't built yet ([`NoSnooze::Jmap`]), so
 //! a message it has can't be snoozed; mail only this computer has in such an account can.
 //!
 //! The moves are the mailbox's own ([`Mailbox::move_each`]), so every kind of account tells its
 //! server what it tells for any move. Nothing here is I/O.
 
 use std::collections::HashSet;
-
-/// Why a JMAP account's server mail is refused a snooze for now.
-const JMAP_NOT_YET: &str = "A JMAP account's mail can't be snoozed yet.";
 use std::sync::Arc;
 
 use mailcraft_time::Timestamp;
 use serde::{Deserialize, Serialize};
 
-use super::{Mailbox, invalid, not_found};
+use super::{MailIdentity, Mailbox, invalid, not_found};
 use crate::{FolderKind, Id, ModelError};
 
 /// The furthest a Return time may lie from now, in seconds: five years. A time beyond it is
 /// brought back to it.
 pub const MAX_SNOOZE_AHEAD: i64 = 5 * 366 * 86_400;
+
+/// Why a message can't be snoozed.
+enum NoSnooze {
+    /// Its mailbox is somebody else's.
+    Shared,
+    /// It is being written, or waits to be sent.
+    Unsent,
+    /// It is on a JMAP account's server.
+    Jmap,
+    /// Another device snoozed it: this computer has no time for it.
+    Elsewhere,
+}
+
+/// (`cargo xtask i18n` finds the sentences by this function's name.)
+fn refusal_words(why: NoSnooze) -> &'static str {
+    match why {
+        NoSnooze::Shared => "a shared mailbox has no Snoozed folder",
+        NoSnooze::Unsent => "a message being written or waiting to be sent can't be snoozed",
+        NoSnooze::Jmap => "A JMAP account's mail can't be snoozed yet.",
+        NoSnooze::Elsewhere => "this message is in the Snoozed folder already",
+    }
+}
 
 /// What a message remembers of its snooze. Kept in the mailbox file and nowhere else: the Return
 /// time never leaves this computer.
@@ -91,6 +110,50 @@ impl Snooze {
     /// Whether the message waits for its Return time (it hasn't come back).
     pub fn waiting(&self) -> bool {
         self.returned.is_none()
+    }
+}
+
+/// Most snoozes an account keeps for mail that comes down afresh ([`KeptSnooze`]).
+const MAX_KEPT: usize = 20_000;
+
+/// The snooze of a message this mailbox let go of, or is about to, that its server still has in
+/// the Snoozed folder and lists afresh, under another id: a switch to Microsoft Graph, or a server
+/// that gave its folders and messages new ids. The message takes it up again when it comes down
+/// there ([`Mailbox::resume_snoozes`]).
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default, rename_all = "camelCase")]
+pub struct KeptSnooze {
+    pub message_id: String,
+    /// What the message says of itself, for one without a Message-ID.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
+    pub seen: Option<MailIdentity>,
+    pub snooze: Snooze,
+}
+
+impl KeptSnooze {
+    /// The snooze of `m`, when it waits in the Snoozed folder `snoozed`, or its move back from
+    /// there hasn't reached the server: it is due then, whatever its Return time was. `None` too
+    /// when nothing tells the message again (neither a Message-ID nor a date).
+    // lean: such a message stays in Snoozed; keep a hash of it if one is ever met.
+    fn of(m: &crate::Message, snoozed: Id) -> Option<KeptSnooze> {
+        let z = m.snooze?;
+        let until = match z.returned {
+            None if m.folder == snoozed => z.until,
+            Some(at) if z.returning => z.until.min(at),
+            _ => return None,
+        };
+        let seen = m.message_id.is_empty().then(|| MailIdentity::of(m));
+        if seen.is_some() && m.date == 0 {
+            return None;
+        }
+        Some(KeptSnooze { message_id: m.message_id.clone(), seen, snooze: Snooze { until, returned: None, returning: false, ..z } })
+    }
+
+    fn is(&self, m: &crate::Message) -> bool {
+        match &self.seen {
+            Some(seen) => seen.fits(m),
+            None => !self.message_id.is_empty() && self.message_id == m.message_id,
+        }
     }
 }
 
@@ -162,18 +225,9 @@ impl Mailbox {
         // Every message and account is looked at before a folder is made for any.
         for id in &ids {
             let m = self.message(*id).ok_or(not_found("message", *id))?;
-            let account = self.account(m.account).ok_or(not_found("account", m.account))?;
-            if account.is_shared() {
-                return Err(invalid("a shared mailbox has no Snoozed folder"));
-            }
-            if m.draft || self.is_send_queue(m.folder) {
-                return Err(invalid("a message being written or waiting to be sent can't be snoozed"));
-            }
-            if self.jmap_has(*id) {
-                return Err(invalid(JMAP_NOT_YET));
-            }
-            if !m.snooze.is_some_and(|s| s.waiting()) && self.snoozed_candidate(m.account, name) == Some(m.folder) {
-                return Err(invalid("this message is in the Snoozed folder already"));
+            self.account(m.account).ok_or(not_found("account", m.account))?;
+            if let Some(why) = self.refuses_snooze(m, self.snoozed_candidate(m.account, name)) {
+                return Err(invalid(why));
             }
         }
         let watermark = self.messages.keys().next_back().copied().unwrap_or(0);
@@ -200,10 +254,28 @@ impl Mailbox {
         Ok(snoozes.len())
     }
 
-    /// Why a snooze of `ids` is refused for now: one is a message a JMAP account's server has.
-    /// A mailbox without a JMAP account isn't walked: this runs every frame for the ribbon.
+    /// Why `m` can't be snoozed; `snoozed` is its account's Snoozed folder, as far as it is known.
+    fn refuses_snooze(&self, m: &crate::Message, snoozed: Option<Id>) -> Option<&'static str> {
+        let why = if self.account(m.account).is_some_and(crate::Account::is_shared) {
+            NoSnooze::Shared
+        } else if m.draft || self.is_send_queue(m.folder) {
+            NoSnooze::Unsent
+        } else if self.jmap_has(m.id) {
+            NoSnooze::Jmap
+        } else if !m.snooze.is_some_and(|s| s.waiting()) && snoozed == Some(m.folder) {
+            NoSnooze::Elsewhere
+        } else {
+            return None;
+        };
+        Some(refusal_words(why))
+    }
+
+    /// Why a snooze of `ids` would be refused, for a menu to say instead of its choices. This
+    /// runs every frame for the ribbon, so only the first messages of a large selection are looked
+    /// at: the command looks at each.
     pub fn snooze_refusal(&self, ids: &[Id]) -> Option<&'static str> {
-        (self.accounts.iter().any(|a| a.kind == crate::AccountKind::Jmap) && ids.iter().any(|id| self.jmap_has(*id))).then_some(JMAP_NOT_YET)
+        const MOST: usize = 500;
+        ids.iter().take(MOST).filter_map(|id| self.message(*id)).find_map(|m| self.refuses_snooze(m, self.snoozed_folder(m.account)))
     }
 
     /// Whether `id` is a message a JMAP account's server has (snooze leaves those alone for now).
@@ -304,6 +376,89 @@ impl Mailbox {
         false
     }
 
+    /// The snoozes of `account`'s mail that its server has are kept for when that mail comes down
+    /// afresh ([`KeptSnooze`]): before the messages, or the ids they are known by, go.
+    pub fn keep_snoozes(&mut self, account: Id) {
+        let Some(snoozed) = self.snoozed_folder(account) else { return };
+        // (An IMAP message moved back here has no UID until its server has made the move.)
+        let there = |m: &crate::Message| m.server.is_some() || m.uid != 0 || m.synced.is_some() || m.snooze.is_some_and(|z| z.returning);
+        let found: Vec<KeptSnooze> =
+            self.messages.values().filter(|m| m.account == account && there(m)).filter_map(|m| KeptSnooze::of(m, snoozed)).collect();
+        if found.is_empty() {
+            return;
+        }
+        let Ok(a) = self.account_mut(account) else { return };
+        a.snoozes_kept.retain(|k| !found.contains(k));
+        a.snoozes_kept.extend(found);
+        trim_kept(&mut a.snoozes_kept);
+    }
+
+    /// Of `arrived`, mail that just came down from `account`'s server as new, what lies in the
+    /// Snoozed folder and is a message that waited there takes its snooze up again: one kept
+    /// ([`Mailbox::keep_snoozes`]), or that of a message a listing afresh no longer finds by the id
+    /// it had. (That one keeps its own: should the listing name it after all, both come back.)
+    /// How many did.
+    pub fn resume_snoozes(&mut self, account: Id, arrived: &[Id]) -> usize {
+        let Some(snoozed) = self.snoozed_folder(account) else { return 0 };
+        let new: Vec<Id> =
+            arrived.iter().copied().filter(|id| self.message(*id).is_some_and(|m| m.folder == snoozed && m.snooze.is_none() && !m.draft)).collect();
+        if new.is_empty() {
+            return 0;
+        }
+        let mut known: Vec<KeptSnooze> = self.account(account).map(|a| a.snoozes_kept.clone()).unwrap_or_default();
+        let gone = |m: &crate::Message| m.account == account && m.server.as_ref().is_some_and(|s| s.gone);
+        known.extend(self.messages.values().filter(|m| gone(m)).filter_map(|m| KeptSnooze::of(m, snoozed)));
+        if known.is_empty() {
+            return 0;
+        }
+        let after_id = self.messages.keys().next_back().copied().unwrap_or(0);
+        let mut resumed = 0;
+        for id in new {
+            let Some(kept) = self.message(id).and_then(|m| known.iter().find(|k| k.is(m))) else { continue };
+            if let Ok(a) = self.account_mut(account)
+                && let Some(at) = a.snoozes_kept.iter().position(|k| k == kept)
+            {
+                a.snoozes_kept.remove(at);
+            }
+            if let Ok(m) = self.message_mut(id) {
+                m.snooze = Some(Snooze { after_id, ..kept.snooze });
+                resumed += 1;
+            }
+        }
+        resumed
+    }
+
+    /// Mail that came down in `accounts` so far is no news to what waits there: a folder's first
+    /// download, or one read afresh, brings mail that was there all along under new ids. Whether
+    /// anything changed.
+    pub fn no_news_for_snoozes(&mut self, accounts: &HashSet<Id>) -> bool {
+        let newest = self.messages.keys().next_back().copied().unwrap_or(0);
+        let waits = |m: &crate::Message| accounts.contains(&m.account) && m.snooze.is_some_and(|z| z.waiting() && z.after_id < newest);
+        let ids: Vec<Id> = self.messages.values().filter(|m| waits(m)).map(|m| m.id).collect();
+        for id in &ids {
+            if let Ok(m) = self.message_mut(*id)
+                && let Some(z) = m.snooze.as_mut()
+            {
+                z.after_id = newest;
+            }
+        }
+        !ids.is_empty()
+    }
+
+    /// The Snoozed folder of `account` went, and its server now has another at the top by the
+    /// `name` it had (it gave its folders new ids): that one is the Snoozed folder.
+    pub fn follow_snoozed_folder(&mut self, account: Id, name: &str) {
+        if self.snoozed_folder(account).is_some() {
+            return;
+        }
+        let name = name.to_lowercase();
+        let there = |f: &&crate::Folder| f.account == account && f.parent.is_none() && f.server.is_some() && f.name.to_lowercase() == name;
+        let found = self.folders.iter().filter(there).find(|f| self.fits_snoozed(account, f.id)).map(|f| f.id);
+        if let (Some(id), Ok(a)) = (found, self.account_mut(account)) {
+            a.snoozed_folder = Some(id);
+        }
+    }
+
     /// Whether any message has a snooze, waiting or come back.
     pub fn has_snoozes(&self) -> bool {
         self.messages.values().any(|m| m.snooze.is_some())
@@ -395,7 +550,17 @@ impl Mailbox {
                 a.snoozed_folder = None;
             }
         }
+        self.accounts.iter_mut().for_each(|a| trim_kept(&mut a.snoozes_kept));
         let settled = self.settle_snoozes();
         settled.called_off + settled.reset + settled.gave_up.len()
+    }
+}
+
+/// No more than [`MAX_KEPT`]: those longest past their Return time go first.
+fn trim_kept(kept: &mut Vec<KeptSnooze>) {
+    let over = kept.len().saturating_sub(MAX_KEPT);
+    if over > 0 {
+        kept.sort_by_key(|k| k.snooze.until);
+        kept.drain(..over);
     }
 }

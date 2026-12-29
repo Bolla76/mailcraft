@@ -1,0 +1,236 @@
+// SPDX-FileCopyrightText: MailCraft contributors
+// SPDX-License-Identifier: MIT OR Apache-2.0
+//! Snooze (#949) when a server's mail comes down afresh: an IMAP server that numbers its folders
+//! anew, Microsoft Graph and an Exchange server that list a folder afresh or give folders and
+//! messages new ids, and a device that lists only part of its mail. What waits goes on waiting, and
+//! comes back at its time, once. (A switch from IMAP to Graph: `graph_switch_tests`.)
+
+use mailcraft_model::sync::{
+    EwsFolderDeltas, EwsMailResult, EwsMessagePage, FolderDelta, FolderListing, GraphFolder, GraphMailResult, GraphMessage, MessagePage, RemoteFlags,
+    ServerMessage, SyncResult,
+};
+use mailcraft_model::{Address, FolderKind, Id, Message, ServerFolder};
+use serde_json::json;
+
+use super::account::apply_sync;
+use super::ews_mail::up_tests::{folder_at, piece, setup as ews_setup, took};
+use super::graph_down;
+use super::graph_mail::apply_graph_mail;
+use super::graph_up::tests::{NOW, setup as graph_setup};
+use crate::{Clock, Session};
+
+fn at(s: &mut Session, now: i64) {
+    s.clock = Clock { now: Some(now), offset: Some(0), zone: None };
+}
+
+/// Whether the one message with `subject` waits in the Snoozed folder until `until`.
+fn waits(s: &Session, account: Id, subject: &str, until: i64) -> bool {
+    let found: Vec<&Message> = s.mailbox.messages.values().map(|m| &**m).filter(|m| m.subject == subject).collect();
+    let [m] = found[..] else { panic!("{} of {subject}", found.len()) };
+    Some(m.folder) == s.mailbox.snoozed_folder(account) && m.snooze.is_some_and(|z| z.waiting() && z.until == until)
+}
+
+/// At its time the message with `subject` is back in the Inbox, unread, and never comes again.
+fn comes_back_once(s: &mut Session, account: Id, subject: &str, until: i64) {
+    at(s, until - 1);
+    assert_eq!(s.run("mail.returnDue", &json!({})).unwrap()["returned"], json!([]), "not before its time");
+    at(s, until);
+    let m = s.mailbox.messages.values().find(|m| m.subject == subject).unwrap().id;
+    assert_eq!(s.run("mail.returnDue", &json!({})).unwrap()["returned"], json!([m]));
+    let here = s.mailbox.message(m).unwrap();
+    assert_eq!((Some(here.folder), here.read), (s.mailbox.folder_of_kind(account, FolderKind::Inbox), false));
+    at(s, until + 100);
+    assert_eq!(s.run("mail.returnDue", &json!({})).unwrap()["returned"], json!([]), "once");
+}
+
+fn mail(uid: u32, subject: &str, id: &str) -> Message {
+    Message { uid, subject: subject.into(), message_id: id.into(), date: 100, from: Address::new("Zoe", "zoe@example.org"), ..Default::default() }
+}
+
+fn delta(id: Option<Id>, remote: &str, validity: u32, new: Vec<Message>) -> FolderDelta {
+    let kind = if remote == "INBOX" { FolderKind::Inbox } else { FolderKind::Custom };
+    let uid_seen = new.iter().map(|m| m.uid).max().unwrap_or(0);
+    FolderDelta { id, remote: remote.into(), kind, uid_validity: validity, uid_seen, new, complete: true, ..Default::default() }
+}
+
+/// An IMAP account with `inbox` in its Inbox, whose first message is snoozed until `NOW + 600`, on
+/// the server too (UID 1 of Snoozed).
+fn imap(inbox: Vec<Message>) -> (Session, Id, Id, Id) {
+    let mut s = Session::empty();
+    let servers = json!({"email": "avery@mail.example", "incoming": {"host": "imap.mail.example"}, "outgoing": {"host": "smtp.mail.example"}});
+    let account = s.run("account.add", &servers).unwrap()["id"].as_u64().unwrap();
+    apply_sync(&mut s, SyncResult { account, folders: vec![delta(None, "INBOX", 7, inbox)], ..Default::default() }).unwrap();
+    at(&mut s, NOW);
+    let inbox = s.mailbox.folder_of_kind(account, FolderKind::Inbox).unwrap();
+    let m = s.mailbox.messages_in(inbox).map(|m| m.id).min().unwrap();
+    s.run("mail.snooze", &json!({"ids": [m], "until": NOW + 600})).unwrap();
+    let snoozed = s.mailbox.snoozed_folder(account).unwrap();
+    s.mailbox.pending.clear();
+    let f = s.mailbox.folder_mut(snoozed).unwrap();
+    (f.remote, f.uid_validity, f.uid_seen, f.whole) = ("Snoozed".into(), 3, 1, Some(true));
+    let m = s.mailbox.message_mut(m).unwrap();
+    (m.uid, m.synced) = (1, Some(RemoteFlags { uid: 1, ..Default::default() }));
+    (s, account, inbox, snoozed)
+}
+
+#[test]
+fn an_imap_server_that_numbers_the_snoozed_folder_anew_keeps_the_return_time() {
+    // (By its Message-ID, or without one as the same mail by its date and people.)
+    for id in ["kickoff@mail.example", ""] {
+        let (mut s, account, _, snoozed) = imap(vec![mail(5, "Kickoff", id)]);
+        let anew = delta(Some(snoozed), "Snoozed", 4, vec![mail(21, "Kickoff", id)]);
+        let said = apply_sync(&mut s, SyncResult { account, folders: vec![anew], ..Default::default() }).unwrap();
+        assert!(waits(&s, account, "Kickoff", NOW + 600), "{id:?}");
+        assert_eq!(said["errors"], json!([]), "nothing was lost, so nothing is said");
+        assert_eq!(s.mailbox.messages.values().find(|m| m.subject == "Kickoff").unwrap().uid, 21);
+        comes_back_once(&mut s, account, "Kickoff", NOW + 600);
+    }
+}
+
+#[test]
+fn a_whole_imap_account_numbered_anew_brings_nothing_back_early_and_a_reply_after_it_does() {
+    let reply =
+        |uid: u32, subject: &str| Message { in_reply_to: "kickoff@mail.example".into(), ..mail(uid, subject, &format!("{subject}@mail.example")) };
+    let (mut s, account, inbox, snoozed) = imap(vec![mail(5, "Kickoff", "kickoff@mail.example"), reply(6, "An old reply")]);
+    let folders = vec![
+        delta(Some(inbox), "INBOX", 8, vec![reply(31, "An old reply")]),
+        delta(Some(snoozed), "Snoozed", 4, vec![mail(21, "Kickoff", "kickoff@mail.example")]),
+    ];
+    apply_sync(&mut s, SyncResult { account, folders, ..Default::default() }).unwrap();
+    assert!(waits(&s, account, "Kickoff", NOW + 600), "the old reply is no news");
+    // Nor in the next run, which brings nothing.
+    apply_sync(&mut s, SyncResult { account, folders: vec![delta(Some(inbox), "INBOX", 8, vec![])], ..Default::default() }).unwrap();
+    assert!(waits(&s, account, "Kickoff", NOW + 600));
+    let new = delta(Some(inbox), "INBOX", 8, vec![reply(32, "A new reply")]);
+    apply_sync(&mut s, SyncResult { account, folders: vec![new], ..Default::default() }).unwrap();
+    assert!(!waits(&s, account, "Kickoff", NOW + 600), "a reply brings it back at once");
+}
+
+fn there(id: &str, folder: &str, subject: &str) -> GraphMessage {
+    GraphMessage {
+        server: ServerMessage { id: id.into(), folder: folder.into(), change_key: "CK".into(), ..Default::default() },
+        message_id: format!("{subject}@example.org"),
+        subject: subject.into(),
+        from: Address::new("Zoe", "zoe@example.org"),
+        sent: 900,
+        received: 1_000,
+        ..Default::default()
+    }
+}
+
+/// A Microsoft account whose message waits in Snoozed (`F-sn`) on the server until `NOW + 600`.
+fn graph() -> (Session, Id, Id) {
+    let (mut s, account, m, _) = graph_setup();
+    s.mailbox.message_mut(m).unwrap().message_id = "Invoice 42@example.org".into();
+    s.run("mail.snooze", &json!({"ids": [m], "until": NOW + 600})).unwrap();
+    let snoozed = s.mailbox.snoozed_folder(account).unwrap();
+    let server =
+        ServerFolder { id: "F-sn".into(), name: "Snoozed".into(), delta: "D1".into(), caught_up: true, round_ended: true, ..Default::default() };
+    s.mailbox.folder_mut(snoozed).unwrap().server = Some(server);
+    s.mailbox.message_mut(m).unwrap().server.as_mut().unwrap().folder = "F-sn".into();
+    s.mailbox_changed();
+    (s, account, m)
+}
+
+fn graph_piece(account: Id) -> GraphMailResult {
+    GraphMailResult { account, email: "owner@example.org".into(), ..Default::default() }
+}
+
+fn afresh(folder: &str, messages: Vec<GraphMessage>) -> MessagePage {
+    MessagePage { folder: folder.into(), messages, link: "D2".into(), caught_up: true, afresh: true, ..Default::default() }
+}
+
+#[test]
+fn graph_listing_the_snoozed_folder_afresh_keeps_the_return_time_whatever_the_ids() {
+    for id in ["M-1", "M-new"] {
+        let (mut s, account, _) = graph();
+        let pages = vec![afresh("F-sn", vec![there(id, "F-sn", "Invoice 42")])];
+        apply_graph_mail(&mut s, GraphMailResult { pages, whole: true, ..graph_piece(account) }).unwrap();
+        assert!(waits(&s, account, "Invoice 42", NOW + 600), "{id}");
+        comes_back_once(&mut s, account, "Invoice 42", NOW + 600);
+    }
+}
+
+#[test]
+fn graph_giving_the_snoozed_folder_a_new_id_keeps_the_return_time() {
+    for id in ["M-1", "M-new"] {
+        let (mut s, account, _) = graph();
+        let folder = |id: &str, name: &str, kind| GraphFolder { id: id.into(), name: name.into(), kind, ..Default::default() };
+        let folders = vec![
+            folder("F-in", "Inbox", FolderKind::Inbox),
+            folder("F-ar", "Archive", FolderKind::Archive),
+            folder("F-de", "Deleted Items", FolderKind::Deleted),
+            folder("F-sn2", "Snoozed", FolderKind::Custom),
+        ];
+        let listing = Some(FolderListing { folders, complete: true });
+        apply_graph_mail(&mut s, GraphMailResult { listing, partial: true, ..graph_piece(account) }).unwrap();
+        let pages = vec![afresh("F-sn2", vec![there(id, "F-sn2", "Invoice 42")])];
+        apply_graph_mail(&mut s, GraphMailResult { pages, whole: true, ..graph_piece(account) }).unwrap();
+        assert!(waits(&s, account, "Invoice 42", NOW + 600), "{id}");
+        comes_back_once(&mut s, account, "Invoice 42", NOW + 600);
+    }
+}
+
+#[test]
+fn a_snoozed_message_older_than_a_device_lists_stays() {
+    let (mut s, account, m) = graph();
+    let here = s.mailbox.message_mut(m).unwrap();
+    here.received = NOW - 90 * 86_400;
+    here.server.as_mut().unwrap().gone = true;
+    graph_down::sweep(&mut s.mailbox, account, Some(NOW - 30 * 86_400), &mut graph_down::Down::default());
+    assert!(waits(&s, account, "Invoice 42", NOW + 600));
+}
+
+/// An Exchange server account whose "Kickoff" waits in Snoozed (`FS`) on the server.
+fn ews() -> (Session, Id, i64) {
+    let (mut s, account, a, _) = ews_setup();
+    let now = s.now();
+    at(&mut s, now);
+    s.run("mail.snooze", &json!({"ids": [a], "until": now + 600})).unwrap();
+    let listed = EwsFolderDeltas { changed: vec![folder_at("FS", "Snoozed")], ..Default::default() };
+    took(&mut s, account, EwsMailResult { folders: Some(listed), hierarchy: "H2".into(), partial: true, ..piece(account) });
+    s.mailbox.message_mut(a).unwrap().server.as_mut().unwrap().folder = "FS".into();
+    s.mailbox_changed();
+    (s, account, now + 600)
+}
+
+fn ews_afresh(folder: &str, id: &str) -> EwsMessagePage {
+    let kickoff = GraphMessage { message_id: "A1@example.org".into(), ..there(id, folder, "Kickoff") };
+    EwsMessagePage { folder: folder.into(), messages: vec![kickoff], afresh: true, last: true, state: "S9".into(), ..Default::default() }
+}
+
+#[test]
+fn an_exchange_server_reading_the_snoozed_folder_afresh_keeps_the_return_time_whatever_the_ids() {
+    for id in ["A1", "A1-new"] {
+        let (mut s, account, until) = ews();
+        took(&mut s, account, EwsMailResult { pages: vec![ews_afresh("FS", id)], whole: true, ..piece(account) });
+        assert!(waits(&s, account, "Kickoff", until), "{id}");
+        comes_back_once(&mut s, account, "Kickoff", until);
+    }
+}
+
+#[test]
+fn an_exchange_server_giving_its_folders_new_ids_keeps_the_return_time() {
+    // (With mail only this computer has in Snoozed, the folder stays and the server's is taken for
+    // it; without, it goes and the server's is a new one here.)
+    for only_here in [false, true] {
+        let (mut s, account, until) = ews();
+        if only_here {
+            let folder = s.mailbox.snoozed_folder(account).unwrap();
+            s.mailbox.add_message(Message { account, folder, subject: "Kept here".into(), ..Default::default() }).unwrap();
+        }
+        let named = |id: &str, name: &str, kind| GraphFolder { id: id.into(), name: name.into(), kind, ..Default::default() };
+        let changed = vec![
+            named("G1", "Inbox", FolderKind::Inbox),
+            named("G2", "Sent Items", FolderKind::Sent),
+            named("G3", "Drafts", FolderKind::Drafts),
+            named("G4", "Deleted Items", FolderKind::Deleted),
+            named("GS", "Snoozed", FolderKind::Custom),
+        ];
+        let listed = EwsFolderDeltas { changed, afresh: true, ..Default::default() };
+        took(&mut s, account, EwsMailResult { folders: Some(listed), hierarchy: "H9".into(), partial: true, ..piece(account) });
+        took(&mut s, account, EwsMailResult { pages: vec![ews_afresh("GS", "Z1")], whole: true, ..piece(account) });
+        assert!(waits(&s, account, "Kickoff", until), "only here: {only_here}");
+        comes_back_once(&mut s, account, "Kickoff", until);
+    }
+}

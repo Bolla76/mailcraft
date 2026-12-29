@@ -1739,6 +1739,7 @@ pub fn sign_in_identity(a: &Account) -> String {
         mute_desktop_mail: _,
         as_written: _,
         snoozed_folder: _,
+        snoozes_kept: _,
         sign_in_needed: _,
         sign_in_waits: _,
         keep_categories: _,
@@ -2588,6 +2589,7 @@ fn apply_sync_piece(s: &mut Session, run: &mut SyncTotals, mut result: SyncResul
         }
     }
     let (mut counts, sent) = if result.has_news() { take_in_news(s, account, &mut result) } else { (Counts::default(), 0) };
+    s.filled.extend(std::mem::take(&mut counts.filled));
     // A reading that wasn't taken in (the folder it was worked out against is gone) read nothing.
     for remote in &counts.unapplied {
         if run.unfinished.len() < mailcraft_model::sync::MAX_LISTED_FOLDERS {
@@ -2884,6 +2886,9 @@ struct Counts {
     unapplied: Vec<String>,
     /// Messages taken in whole (new, or read again), for the memory budget (#2616).
     took: Vec<Id>,
+    /// New here but not new mail: of a folder's first download, one numbered anew, or older mail
+    /// a raised limit brings ([`crate::Session::filled`]).
+    filled: Vec<Id>,
 }
 
 impl Counts {
@@ -3936,7 +3941,7 @@ fn came_down(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, id: Id, the
 /// A server mailbox numbered anew (its UIDVALIDITY changed): the UIDs kept of it mean nothing
 /// any more, and what came from it goes, to come back as the server has it. What was changed
 /// here and not pushed yet is kept, to be found again by Message-ID as the mailbox comes down
-/// afresh: a message whose flags were changed stays, without a UID, until its new copy is
+/// afresh: a message whose flags were changed, or that is snoozed, stays, without a UID, until its new copy is
 /// matched to it ([`matched`]); a move or a deletion waits with UID 0 for the copy it is about
 /// ([`waited_for`]). What has no Message-ID to be found by can't be kept, and the owner is told.
 /// Returns the messages that go.
@@ -3976,19 +3981,24 @@ fn renumbered(mb: &mut Mailbox, account: Id, on_server: &mut OnServer, folder: I
             let flags = m.synced.is_some_and(|base| flag_changes(m, base).is_some());
             let words =
                 m.synced.is_some() && (keyword_changes(mb, m).is_some() || keywords::only_here(m, |name| mb.category_of(account, name).is_some()));
-            (flags || words).then_some(!m.message_id.is_empty())
+            // (Its Return time is only here, #949: without it the message would lie in Snoozed for
+            // good. One with no Message-ID is known by its date and people, as `matched` knows it.)
+            let snoozed = m.snooze.is_some();
+            let findable = !m.message_id.is_empty() || (snoozed && m.date != 0);
+            (flags || words || snoozed).then_some((findable, flags || words))
         });
         match changed {
-            Some(true) => {
+            Some((true, to_push)) => {
                 if let Ok(m) = mb.message_mut(id) {
                     m.uid = 0;
                     m.keywords.there_anew();
-                    m.synced = m.synced.map(|flags| flags.at(0));
+                    m.synced = Some(m.synced.unwrap_or(RemoteFlags::of(m, 0)).at(0));
                 }
                 on_server.expected.entry(folder).or_default().push(id);
-                kept += 1;
+                // (A snooze is no change to make again: nothing to tell.)
+                kept += usize::from(to_push);
             }
-            Some(false) => {
+            Some((false, _)) => {
                 lost += 1;
                 gone.push(id);
             }
@@ -4795,6 +4805,9 @@ fn take_in(
         let Ok(id) = mb.add_message(m) else { continue };
         if uid != 0 {
             on_server.by_uid.insert((folder, uid), id);
+        }
+        if !(sorting && since_read) {
+            counts.filled.push(id);
         }
         if waited || original {
             continue;

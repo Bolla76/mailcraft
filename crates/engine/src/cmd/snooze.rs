@@ -29,7 +29,7 @@ const FIRST_YEAR: i32 = 1990;
 const LAST_YEAR: i32 = 2200;
 use crate::{CmdResult, CommandSpec, Session};
 
-/// Enabled only with messages selected that may be snoozed: none that a JMAP account's server has, for now.
+/// Enabled only with messages selected that may be snoozed ([`Mailbox::snooze_refusal`]).
 fn needs_snoozable(s: &Session) -> Option<&'static str> {
     needs_message(s).or_else(|| s.mailbox.snooze_refusal(&s.sel.messages))
 }
@@ -196,7 +196,11 @@ pub(crate) fn tell(answer: &mut CmdResult, said: Vec<String>) {
 /// there was then ([`mailcraft_model::Snooze::after_id`]), whatever date its server gave it.
 /// Nothing is remembered between runs: mail that got its conversation id in a later piece of a
 /// run is found then.
+///
+/// What came down to fill a folder ([`crate::Session::filled`]) was there all along: it is no news.
+// lean: nor is a reply in a folder read for the first time; its message comes back at its time.
 pub(crate) fn after(s: &mut Session) -> Vec<String> {
+    let filled = std::mem::take(&mut s.filled);
     // (Only the chunks of the map changed since the last look: this is asked at every page of a
     // download, and a walk through every message of a large mailbox at each one adds up.)
     s.due_rules.update(&s.mailbox.messages);
@@ -221,21 +225,24 @@ pub(crate) fn after(s: &mut Session) -> Vec<String> {
     let mb = &s.mailbox;
     let waiting: Vec<&Message> = mb.messages.values().map(|m| m.as_ref()).filter(|m| m.snooze.is_some_and(|z| z.waiting())).collect();
     let back = match waiting.iter().filter_map(|m| m.snooze.map(|z| z.after_id)).min() {
-        Some(oldest) => arrived_for(mb, &waiting, oldest),
+        Some(oldest) => arrived_for(mb, &waiting, oldest, &filled),
         None => Vec::new(),
     };
     if !back.is_empty() {
         let now = s.now();
         changed |= !s.mailbox.return_snoozed(&back, now).is_empty();
     }
+    let accounts: HashSet<Id> = filled.iter().filter_map(|id| s.mailbox.message(*id).map(|m| m.account)).collect();
+    changed |= !accounts.is_empty() && s.mailbox.no_news_for_snoozes(&accounts);
     if changed {
         s.mailbox_changed();
     }
     problems
 }
 
-/// The waiting messages that mail with an id above `oldest` is of the conversation of.
-fn arrived_for(mb: &Mailbox, waiting: &[&Message], oldest: Id) -> Vec<Id> {
+/// The waiting messages that mail with an id above `oldest`, but for `filled`, is of the
+/// conversation of.
+fn arrived_for(mb: &Mailbox, waiting: &[&Message], oldest: Id, filled: &[Id]) -> Vec<Id> {
     let Some(from) = oldest.checked_add(1) else { return Vec::new() };
     let mut by_id: HashMap<(Id, &str), Vec<Id>> = HashMap::new();
     let mut by_thread: HashMap<(Id, &str), Vec<Id>> = HashMap::new();
@@ -251,9 +258,10 @@ fn arrived_for(mb: &Mailbox, waiting: &[&Message], oldest: Id) -> Vec<Id> {
     let kinds: HashMap<Id, FolderKind> = mb.folders.iter().map(|f| (f.id, f.kind)).collect();
     let snoozed: HashMap<Id, Option<Id>> = mb.accounts.iter().map(|a| (a.id, mb.snoozed_folder(a.id))).collect();
     let emails: HashMap<Id, &str> = mb.accounts.iter().map(|a| (a.id, a.email.trim())).collect();
+    let filled: HashSet<Id> = filled.iter().copied().collect();
     let after_id = |id: Id| mb.message(id).and_then(|m| m.snooze).map_or(Id::MAX, |z| z.after_id);
     let mut back: HashSet<Id> = HashSet::new();
-    for m in mb.messages.range(from..).map(|(_, m)| m).filter(|m| !m.draft) {
+    for m in mb.messages.range(from..).map(|(_, m)| m).filter(|m| !m.draft && !filled.contains(&m.id)) {
         let Some(kind) = kinds.get(&m.folder) else { continue };
         let own = matches!(kind, FolderKind::Sent | FolderKind::Drafts | FolderKind::Outbox | FolderKind::Deleted | FolderKind::Junk);
         if own || snoozed.get(&m.account).copied().flatten() == Some(m.folder) {

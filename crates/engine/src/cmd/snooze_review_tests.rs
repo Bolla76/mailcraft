@@ -306,7 +306,8 @@ fn a_message_that_came_back_and_was_filed_into_snoozed_by_hand_stays_there() {
     let snoozed = s.mailbox.snoozed_folder(account).unwrap();
     s.run("mail.move", &json!({"ids": [a], "folder": snoozed})).unwrap();
     let answer = s.run("mail.returnDue", &json!({})).unwrap();
-    assert_eq!((answer["returned"].clone(), answer["reset"].clone(), answer["calledOff"].clone()), (json!([]), json!(0), json!(1)));
+    // (Its snooze ended with the owner's move.)
+    assert_eq!((answer["returned"].clone(), answer["reset"].clone(), answer["calledOff"].clone()), (json!([]), json!(0), json!(0)));
     let m = s.mailbox.message(a).unwrap();
     assert_eq!((m.folder, m.snooze), (snoozed, None));
     let _ = inbox;

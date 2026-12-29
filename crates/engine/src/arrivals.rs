@@ -171,11 +171,12 @@ pub fn alerted(mailbox: &Mailbox, ids: &[Id]) -> Vec<Arrival> {
 }
 
 /// Of `ids`, snoozed mail that came back at its time (#949) and is still unread: it is told of as
-/// new mail is, in whichever folder it went back to and whatever kind of account it is in.
+/// new mail is, in whichever folder it went back to and whatever kind of account it is in. Once: a
+/// return the server refused is tried again, and was told of the first time.
 pub fn returned(mailbox: &Mailbox, ids: &[Id]) -> Vec<Arrival> {
     ids.iter()
         .filter_map(|id| mailbox.message(*id))
-        .filter(|m| !m.draft && m.came_back())
+        .filter(|m| !m.draft && m.came_back() && m.snooze.is_some_and(|z| z.refusals == 0))
         .take(MOST)
         .map(|m| Arrival { rule: false, ..arrival(m) })
         .collect()
