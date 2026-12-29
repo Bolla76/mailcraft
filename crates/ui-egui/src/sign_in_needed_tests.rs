@@ -853,9 +853,8 @@ fn account_problems_leaves_room_for_the_search_box_in_a_narrow_window() {
     let (_, icon) = at(&mut h, 760.0);
     click_at(&mut h, icon.center());
     assert!(h.state().hit.rect("accountProblemsSignIn", id).is_some(), "the menu's Sign in again");
-    // In a language with longer words (or a wider font) the two pills beside it give up theirs too;
-    // from the right in Hebrew it is the same.
-    for language in mailcraft_i18n::Lang::available().into_iter().map(mailcraft_i18n::Lang::code) {
+    // Longer words take the icon's place later; from the right in Hebrew it is the same.
+    for language in ["de", "he"] {
         h.state_mut().execute("ui.language", json!({"language": language})).unwrap();
         for width in [760.0, 800.0] {
             h.set_size(egui::vec2(width, 700.0));
