@@ -195,6 +195,16 @@ fn a_rule_moves_the_task_to_its_first_day_and_can_be_taken_away() {
     // No due date: from today.
     let undated = made(&mut s, json!({"title": "Stretch", "recurrence": {"freq": "daily"}}));
     assert_eq!(due(&s, undated), d(2026, 12, 16));
+    // Moved to the rule's day, its start and reminder go along as from a due date of today.
+    for given in [json!({}), json!({"due": "2026-12-16"})] {
+        let mut task =
+            json!({"title": "Plan", "start": "2026-12-15", "reminder": "2026-12-16T09:00", "recurrence": {"freq": "weekly", "byDay": ["mon"]}});
+        task.as_object_mut().unwrap().extend(given.as_object().unwrap().clone());
+        let made = made(&mut s, task);
+        let t = s.mailbox.task(made).unwrap();
+        assert_eq!((t.start, t.due), (Some(d(2026, 12, 20)), Some(d(2026, 12, 21))), "{given}");
+        assert_eq!(s.local(t.reminder.unwrap()).iso(), "2026-12-21T09:00:00", "{given}");
+    }
     // It needs one while it repeats.
     assert!(s.run("tasks.edit", &json!({"id": id, "due": null})).is_err());
     assert_eq!(due(&s, id), d(2026, 12, 21));
