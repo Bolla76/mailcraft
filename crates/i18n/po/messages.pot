@@ -18298,6 +18298,11 @@ msgid "The attached message has no files"
 msgstr ""
 
 #. interface
+#: crates/ui-egui/src/drag_out.rs
+msgid "The attachment couldn't be dragged out: its file couldn't be read or written."
+msgstr ""
+
+#. interface
 #: crates/ui-egui/src/attachment_preview.rs
 msgid "The attachment preview could not be opened."
 msgstr ""

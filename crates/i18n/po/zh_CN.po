@@ -22031,6 +22031,12 @@ msgid "The attached message has no files"
 msgstr "附加的邮件中没有文件"
 
 #. interface
+#: crates/ui-egui/src/drag_out.rs
+#, fuzzy
+msgid "The attachment couldn't be dragged out: its file couldn't be read or written."
+msgstr "无法将附件拖出窗口：无法读取或写入其文件。"
+
+#. interface
 #: crates/ui-egui/src/attachment_preview.rs
 #, fuzzy
 msgid "The attachment preview could not be opened."

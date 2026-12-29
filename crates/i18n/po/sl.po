@@ -22144,6 +22144,12 @@ msgid "The attached message has no files"
 msgstr "Priloženo sporočilo nima datotek"
 
 #. interface
+#: crates/ui-egui/src/drag_out.rs
+#, fuzzy
+msgid "The attachment couldn't be dragged out: its file couldn't be read or written."
+msgstr "Priloge ni bilo mogoče povleči ven: njene datoteke ni bilo mogoče prebrati ali zapisati."
+
+#. interface
 #: crates/ui-egui/src/attachment_preview.rs
 #, fuzzy
 msgid "The attachment preview could not be opened."
