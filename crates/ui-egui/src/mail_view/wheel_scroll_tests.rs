@@ -85,8 +85,7 @@ fn a_touchpad_scrolls_exactly_its_points() {
     assert!((step - 30.0).abs() < 0.5, "30 points moved the list {step}");
 }
 
-#[test]
-fn a_finger_dragging_a_message_row_scrolls_the_list() {
+fn touch_scroll(release_with_last_move: bool) -> f32 {
     use egui::{Event, Modifiers, PointerButton, TouchDeviceId, TouchId, TouchPhase};
 
     let mut harness = window();
@@ -105,13 +104,33 @@ fn a_finger_dragging_a_message_row_scrolls_the_list() {
         Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE },
     ]);
     harness.step();
-    for _ in 0..4 {
+    for step in 0..4 {
         pos.y -= 25.0;
         harness.input_mut().events.extend([touch(pos, TouchPhase::Move), Event::PointerMoved(pos)]);
+        if release_with_last_move && step == 3 {
+            harness.input_mut().events.extend([
+                touch(pos, TouchPhase::End),
+                Event::PointerButton { pos, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE },
+                Event::PointerGone,
+            ]);
+        }
         harness.step();
     }
+    harness.run_steps(4);
     let after = harness.state().hit.rect("message", row).unwrap();
-    assert!(before.min.y - after.min.y > 30.0, "touch moved the list by {} points", before.min.y - after.min.y);
+    before.min.y - after.min.y
+}
+
+#[test]
+fn a_finger_dragging_a_message_row_scrolls_the_list() {
+    let moved = touch_scroll(false);
+    assert!((moved - 100.0).abs() <= 1.0, "100 points of touch moved the list by {moved} points");
+}
+
+#[test]
+fn the_last_touch_move_is_applied_once_when_released_in_the_same_frame() {
+    let moved = touch_scroll(true);
+    assert!((moved - 100.0).abs() <= 1.0, "100 points ending in release moved the list by {moved} points");
 }
 
 #[test]
