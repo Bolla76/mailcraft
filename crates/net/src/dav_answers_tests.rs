@@ -36,6 +36,7 @@ fn ask(list: bool) -> DavAsk {
         username: USER.into(),
         homes: vec![format!("{ORIGIN}/dav/cal/owner/")],
         list_homes: list,
+        scheduling: true,
         ..Default::default()
     }
 }
@@ -72,6 +73,11 @@ fn a_calendars_server_is_asked_whether_it_sends_answers_and_is_never_taken_to() 
     let out = go(&s, &DavAsk { contacts: true, homes, ..ask(true) });
     assert_eq!(schedules(&out, "People"), None);
     assert!(s.seen().iter().all(|r| r.method != "OPTIONS"));
+    // Nor is anything while no answer may go there.
+    let s = server(true);
+    let out = go(&s, &DavAsk { scheduling: false, ..ask(true) });
+    assert_eq!((schedules(&out, "Work"), out.problem), (None, DavProblem::None));
+    assert!(s.seen().iter().all(|r| r.method != "OPTIONS" && !r.path.contains("principals")));
     // Without a new listing nothing is asked again.
     let s = server(true);
     go(&s, &ask(false));
@@ -140,6 +146,29 @@ fn an_owner_the_server_hides_or_puts_elsewhere_is_nobody_to_answer_for() {
         let x = Says(&s, of, with, Cell::new(0));
         let out = go(&x, &ask(true));
         assert_eq!((schedules(&out, "Work"), out.problem, x.3.get() > 0), (said, DavProblem::None, true), "{of} {with:?}");
+    }
+}
+
+/// A server that wants another sign-in for one of these questions says nothing of the password, which
+/// it took for all the rest: it isn't said to be refused, for the window to forget it.
+#[test]
+fn a_question_that_is_turned_away_says_nothing_of_the_password() {
+    struct Shut<'a>(&'a StandIn, Method, &'a str);
+    impl HttpExchange for Shut<'_> {
+        fn exchange(&self, request: &HttpRequest) -> Result<HttpResponse, TransportError> {
+            let asked = request.method() == self.1 && String::from_utf8_lossy(request.body()).contains(self.2);
+            if asked && request.field("authorization").is_some() {
+                return Ok(HttpResponse::new(401, Vec::new()).with_field("www-authenticate", "Basic realm=\"x\""));
+            }
+            self.0.exchange(request)
+        }
+    }
+    for (method, body) in [(Method::Options, ""), (Method::Propfind, "<d:owner/>"), (Method::Propfind, "calendar-user-address-set")] {
+        let s = server(true);
+        let plain = go(&s, &ask(true));
+        let out = go(&Shut(&s, method, body), &ask(true));
+        assert_eq!((schedules(&out, "Work"), out.problem, out.refused.len(), out.skipped), (None, DavProblem::None, 0, plain.skipped), "{body}");
+        assert_eq!(out.signed_in, plain.signed_in);
     }
 }
 

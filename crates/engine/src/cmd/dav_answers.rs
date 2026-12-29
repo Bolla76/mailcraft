@@ -41,7 +41,7 @@ const UNREAD_FOR: u32 = 86_400;
 const UNREAD_STEP: i64 = 3_600;
 
 /// Whether answers may go to calendar servers: the one look at the switch for all of this.
-fn answers_on(s: &Session) -> bool {
+pub(super) fn answers_on(s: &Session) -> bool {
     s.dav_writes_on()
 }
 
@@ -89,6 +89,12 @@ pub fn changed_days(mailbox: &Mailbox, e: &Event) -> bool {
     !href.is_empty() && mailbox.events.values().any(|o| day(o))
 }
 
+/// Whether an answer to `e` is one to a series: also to one that shows as a single day here, because its
+/// rule can't be kept or because it only lists its days.
+pub fn repeats(s: &Session, e: &Event) -> bool {
+    e.recurrence.is_some() || ready(s, e).is_ok_and(|place| place.said.repeats)
+}
+
 /// Whether the calendar server's copy `e` of a meeting is from before the organizer changed it for the
 /// `sequence`th time: a server elsewhere than the mail may never hear of an update that was mailed,
 /// and an answer in its document would be one to the meeting as it was (RFC 5546 section 2.1.4).
@@ -113,21 +119,29 @@ struct Place {
     said: Answered,
 }
 
-/// Where the owner's answer to `e` is in `doc`, its server's document.
+/// Where the owner's answer to `e` is in `doc`, its server's document. The `UID` says which part of it
+/// `e` is, a changed day's being `<uid>#<day>`: not its address, since a changed day can have the
+/// document's own, and a `UID` may have a `#` itself.
 fn place(doc: String, me: &str, e: &Event) -> Result<Place, AnswerError> {
-    let written = || e.uid.rsplit_once('#').map(|(_, day)| day.to_string()).ok_or(AnswerError::NoSuchDay);
-    let at = |day: Option<String>| mailcraft_ical::answered(&doc, me, day.as_deref()).map(|said| (day, said));
-    let found = if resource_of(&e.origin.id) == e.origin.id {
-        // (A document may hold nothing but a changed day: the owner is invited to that day alone.)
-        match at(None) {
-            Err(AnswerError::NoSuchDay) => at(Some(written()?)),
-            found => found,
-        }
-    } else {
-        at(Some(written()?))
+    let answered = |day: Option<&str>| mailcraft_ical::answered(&doc, me, day);
+    let day = match e.uid.rsplit_once('#') {
+        Some((uid, day)) => match answered(Some(day)) {
+            Ok(said) if said.uid == uid => Some((Some(day.to_string()), said)),
+            Ok(_) | Err(AnswerError::NoSuchDay) => None,
+            Err(why) => return Err(why),
+        },
+        None => None,
     };
-    let (day, said) = found?;
+    let (day, said) = match day {
+        Some(found) => found,
+        None => (None, answered(None).and_then(|said| if said.uid == e.uid { Ok(said) } else { Err(AnswerError::NoSuchDay) })?),
+    };
     Ok(Place { doc, me: me.to_string(), day, said })
+}
+
+/// The document of `e` that is kept here.
+fn document(s: &Session, e: &Event) -> Option<String> {
+    s.path.as_deref().and_then(|file| raw::read(file, e.origin.account, resource_of(&e.origin.id), &e.origin.change_key))
 }
 
 /// The owner's place in the document of `e` that is kept here, or why the meeting can't be
@@ -149,8 +163,7 @@ fn ready(s: &Session, e: &Event) -> Result<Place, CmdError> {
     if !e.origin.change_key.starts_with('"') {
         return Err(unread());
     }
-    let doc =
-        s.path.as_deref().and_then(|file| raw::read(file, e.origin.account, resource_of(&e.origin.id), &e.origin.change_key)).ok_or_else(unread)?;
+    let doc = document(s, e).ok_or_else(unread)?;
     place(doc, account.email.trim(), e).map_err(words)
 }
 
@@ -191,7 +204,16 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
     if v.get("propose").is_some_and(|asked| !asked.is_null()) {
         return Err(fail("Another time can't be proposed through a calendar server: write to the organizer instead."));
     }
-    let place = ready(s, e)?;
+    let place = ready(s, e).inspect_err(|_| {
+        // (Without it Send/Receive passes the meeting over: its ETag is known.)
+        if document(s, e).is_none() {
+            s.want_document(e);
+        }
+    })?;
+    // (It shows as one day here, and is a series there: an answer to one day would be one to them all.)
+    if place.said.repeats && (p::str(v, "scope") == Some("occurrence") || (p::str(v, "scope").is_none() && p::date(v, "occurrence")?.is_some())) {
+        return Err(one_day());
+    }
     if !super::calendar::comment(v).is_empty() {
         return Err(fail(
             "A calendar server sends your answer without a note. Nothing was sent: answer without one, and write to the organizer instead.",
@@ -200,6 +222,13 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
     if p::bool(v, "send") != Some(true) {
         return Err(fail(
             "The calendar server tells the organizer your answer by itself. Nothing was changed or sent. Say that this is meant with \"send\": true.",
+        ));
+    }
+    if place.said.response == response && place.said.undelivered {
+        let title: String = e.title.chars().take(160).collect();
+        return Err(failed!(
+            "The calendar server has your answer to \"{title}\", but says that it couldn't tell the organizer. Write to the organizer yourself.",
+            title
         ));
     }
     // One that hasn't left yet may still be changed; one that has is waited for.
@@ -219,7 +248,7 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
     *event = Event { id: e.id, ..before.clone() };
     // (What the server has already is no answer to send: the organizer would hear nothing.)
     if place.said.response == response {
-        return Ok(json!({"id": e.id, "response": response, "sent": false}));
+        return Ok(json!({"id": e.id, "response": response, "sent": false, "already": true}));
     }
     mailcraft_ical::answer(&place.doc, &place.me, place.day.as_deref(), response).map_err(words)?;
     for who in event.attendees.iter_mut().filter(|who| who.address.email.trim().eq_ignore_ascii_case(&place.me)) {
@@ -233,6 +262,7 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
         base: Some(Box::new(before)),
         send: true,
         response,
+        answered_as: place.me,
         ..Default::default()
     });
     Ok(json!({"id": e.id, "response": response, "sent": true}))
@@ -258,6 +288,11 @@ pub(super) fn give_way(s: &mut Session, events: &[Id]) -> Result<(), CmdError> {
     Ok(())
 }
 
+/// Whether the answer `c` was given for the address `me`.
+fn is_for(c: &EventChange, me: &str) -> bool {
+    c.answered_as.is_empty() || c.answered_as.eq_ignore_ascii_case(me.trim())
+}
+
 /// The document an answer is put as; `None` when it can't be any more.
 fn written(s: &Session, c: &EventChange) -> Option<(String, String)> {
     let (e, base) = (s.mailbox.event(c.event).filter(|e| e.origin.id == c.remote)?, c.base.as_deref()?);
@@ -265,7 +300,7 @@ fn written(s: &Session, c: &EventChange) -> Option<(String, String)> {
     if e.origin.change_key != base.origin.change_key {
         return None;
     }
-    let place = ready(s, e).ok()?;
+    let place = ready(s, e).ok().filter(|place| is_for(c, &place.me))?;
     let body = mailcraft_ical::answer(&place.doc, &place.me, place.day.as_deref(), c.response).ok()?;
     Some((base.origin.change_key.clone(), body))
 }
@@ -401,13 +436,15 @@ pub(super) fn settle(s: &mut Session, account: Id, download: &DavDownload, took:
             (Some(DavPutOver::Done), Look::Gone) => Fate::Through,
             (_, Look::Gone) => Fate::Lost,
             (out, Look::Here { etag, raw }) => {
-                let there = base.and_then(|base| place(raw.to_string(), &me, base).ok());
+                // (Looked for where it was put: the account may have another address by now.)
+                let answered_as = if c.answered_as.is_empty() { me.as_str() } else { c.answered_as.as_str() };
+                let there = base.and_then(|base| place(raw.to_string(), answered_as, base).ok());
                 undelivered = there.as_ref().is_some_and(|place| place.said.undelivered);
                 let said = there.map(|place| place.said.response);
                 let same = !etag.is_empty() && base.is_some_and(|base| base.origin.change_key == etag);
                 match out {
                     _ if said == Some(c.response) => Fate::Through,
-                    None if same => Fate::Waits,
+                    None if same && is_for(&c, &me) => Fate::Waits,
                     Some(DavPutOver::NotNow) if same => Fate::Again,
                     // (Taken, and not seen yet: looked for again.)
                     Some(DavPutOver::Done) if same => {

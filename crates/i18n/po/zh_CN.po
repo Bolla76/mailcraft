@@ -22091,7 +22091,13 @@ msgid "The calendar server has more of this than MailCraft shows (a very long te
 msgstr "日历服务器上的内容多于 MailCraft 所显示的内容（文本很长或类别很多），在此处更改会丢失其余内容：请在服务器上更改。"
 
 #. interface
-#: crates/ui-egui/src/dav_answers.rs
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The calendar server has this answer already, so nothing was sent."
+msgstr "日历服务器上已有此答复，因此未发送任何内容。"
+
+#. interface, what a command says
+#: crates/engine/src/cmd/dav_answers.rs crates/ui-egui/src/dav_answers.rs
 #, fuzzy
 msgid "The calendar server has your answer to \"{title}\", but says that it couldn't tell the organizer. Write to the organizer yourself."
 msgstr "日历服务器上已有您对“{title}”的答复，但它表示无法通知组织者。请您自行写信给组织者。"

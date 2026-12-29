@@ -655,6 +655,10 @@ pub struct EventChange {
     /// within one account.
     #[serde(skip_serializing_if = "is_no_id")]
     pub copy_account: Id,
+    /// For an answer to a meeting on a calendar server (#209): the address the owner answered as.
+    /// It goes, and is looked for in the server's document, for that one and no other.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub answered_as: String,
     /// For an answer to a meeting on a calendar server (#209): it was given to the server, and
     /// this is what the server said (`NotNow`: nothing). It is not given again before the meeting was read.
     #[serde(skip_serializing_if = "Option::is_none")]

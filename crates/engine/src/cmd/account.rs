@@ -1306,11 +1306,14 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
     if !a.email.trim().eq_ignore_ascii_case(before.email.trim()) || session(&a) != session(&before) {
         a.sender_state.clear();
     }
-    // (And whether a calendar server sends answers was asked for that address, #209.)
+    // (And whether a calendar server sends answers was asked for that address, #209: it is asked
+    // again with the next run, once this is done.)
+    let mut ask_again = false;
     if !a.email.trim().eq_ignore_ascii_case(before.email.trim())
         && let Some(server) = a.dav.as_mut()
     {
         server.collections.iter_mut().for_each(|c| c.schedules = false);
+        ask_again = true;
     }
     let had_books = before.contacts_in_dav();
     // What its server said its mailbox takes mail at was said of that mailbox: another address,
@@ -1398,6 +1401,9 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
     }
     let unsent = super::dav_contacts::unsent(&s.mailbox, id, &books_dropped);
     *s.mailbox.account_mut(id)? = a;
+    if ask_again {
+        s.dav_listed.remove(&id);
+    }
     if !books_dropped.is_empty() {
         s.mailbox.keep_dav_as_own(id, &books_dropped);
         super::dav_contacts::forget_cards(s, id);

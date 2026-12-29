@@ -1213,6 +1213,7 @@ fn request(s: &mut Session, v: &Value) -> CmdResult {
         deletes,
         updates,
         answers,
+        scheduling: list_homes && super::dav_answers::answers_on(s),
         writes: Vec::new(),
     };
     super::dav_answers::handed_out(s, &ask);

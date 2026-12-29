@@ -22135,7 +22135,13 @@ msgid "The calendar server has more of this than MailCraft shows (a very long te
 msgstr "בשרת היומן יש יותר ממה ש-MailCraft מציג (טקסט ארוך מאוד או קטגוריות רבות מאוד), ושינוי מכאן היה מאבד את השאר: יש לשנות זאת בשרת."
 
 #. interface
-#: crates/ui-egui/src/dav_answers.rs
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The calendar server has this answer already, so nothing was sent."
+msgstr "התשובה הזאת כבר נמצאת בשרת היומן, ולכן לא נשלח דבר."
+
+#. interface, what a command says
+#: crates/engine/src/cmd/dav_answers.rs crates/ui-egui/src/dav_answers.rs
 #, fuzzy
 msgid "The calendar server has your answer to \"{title}\", but says that it couldn't tell the organizer. Write to the organizer yourself."
 msgstr "בשרת היומן נמצאת התשובה שלך ל-\"{title}\", אך הוא מדווח שלא הצליח להודיע למארגן. יש לכתוב למארגן ישירות."

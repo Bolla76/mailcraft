@@ -866,6 +866,193 @@ fn an_account_with_another_address_asks_the_server_again() {
     let id = titled(&s, "Review").id;
     let refused = refusal(&mut s, "calendar.respond", json!({"id": id, "response": "decline", "send": true}));
     assert!(refused.contains("doesn't send your answer"), "{refused}");
+    // (Not an hour later: with the next run.)
+    let next = ask(&mut s, account);
+    assert!(next.list_homes && next.scheduling);
+}
+
+/// Ada's account, whose sign-in has a name of its own, is given another address that is invited too.
+fn becomes_net(s: &mut Session, account: Id) {
+    run(s, "account.edit", json!({"id": account, "email": "ada@example.net"}));
+}
+
+/// An answer is one address's. When the account gets another one, invited to the same meeting, an
+/// answer that waits is given up with a word: nobody answered for the new address. One the server has
+/// already is looked for where it was put.
+#[test]
+fn an_answer_stays_the_address_s_it_was_given_for() {
+    let both = |ada: &str, net: &str| said(ada).replace("PARTSTAT=ACCEPTED:mailto:cy@example.org", &format!("PARTSTAT={net}:mailto:ada@example.net"));
+    let asked = both("NEEDS-ACTION", "NEEDS-ACTION");
+    let start = || {
+        let (mut s, account, kept) = with(&asked);
+        run(&mut s, "account.davSet", json!({"id": account, "username": "ada"}));
+        apply(&mut s, account, Some(listing(Some(true))), None, vec![change("\"1\"", &asked)]);
+        accept(&mut s, "Review");
+        (s, account, kept)
+    };
+    for changes in [vec![], vec![change("\"1\"", &asked)]] {
+        let (mut s, account, _kept) = start();
+        becomes_net(&mut s, account);
+        assert!(ask(&mut s, account).answers.is_empty());
+        let took = apply(&mut s, account, Some(listing(Some(true))), None, changes);
+        assert_eq!(took["unanswered"], json!(["Review"]));
+        assert!(ask(&mut s, account).answers.is_empty() && s.mailbox.event_changes.is_empty());
+        assert_eq!(outbox(&s), 0);
+    }
+    let (mut s, account, _kept) = start();
+    assert_eq!(ask(&mut s, account).answers.len(), 1);
+    becomes_net(&mut s, account);
+    let took = apply(&mut s, account, None, Some(DavPutOver::Done), vec![change("\"2\"", &both("ACCEPTED", "NEEDS-ACTION"))]);
+    assert_eq!((took["sent"].clone(), took["unanswered"].clone()), (json!(1), json!([])));
+}
+
+/// Two accounts of the owner's are invited, and only the second has the meeting on a calendar server: the
+/// first one's invitation is answered as the first, by mail, and what waits for the second still goes.
+#[test]
+fn an_invitation_is_answered_as_the_account_it_came_to() {
+    let bea = |stat: &str| {
+        said("NEEDS-ACTION").replace("ATTENDEE;PARTSTAT=ACCEPTED:mailto:cy@example.org", &format!("ATTENDEE;PARTSTAT={stat}:mailto:bea@example.org"))
+    };
+    for waits in [false, true] {
+        let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+        run(&mut s, "account.davOff", json!({"id": account}));
+        let params = json!({"email": "bea@example.org", "incoming": {"host": "imap.example.org"}, "outgoing": {"host": "smtp.example.org"}});
+        let second = run(&mut s, "account.add", params)["id"].as_u64().unwrap();
+        run(&mut s, "account.davSet", json!({"id": second, "calendarHomes": ["https://dav.example.org/cal/ada/"]}));
+        apply(&mut s, second, Some(listing(Some(true))), None, vec![change("\"1\"", &bea("NEEDS-ACTION"))]);
+        if waits {
+            let id = titled(&s, "Review").id;
+            run(&mut s, "calendar.respond", json!({"id": id, "response": "tentative", "send": true}));
+        }
+        let message = invitation(&mut s, account);
+        s.mailbox.message_mut(message).unwrap().attachments = vec![Attachment::new(
+            "invite.ics",
+            "text/calendar",
+            bea("NEEDS-ACTION").replace("VERSION:2.0\r\n", "VERSION:2.0\r\nMETHOD:REQUEST\r\n").into_bytes(),
+        )];
+        assert_eq!(run(&mut s, "calendar.invitation", json!({"message": message}))["serverTells"], json!(false));
+        run(&mut s, "calendar.respond", json!({"message": message, "response": "decline", "send": true}));
+        assert_eq!(outbox(&s), 1, "answered by mail, waits: {waits}");
+        let mailed = s.mailbox.messages.values().find(|m| s.mailbox.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox)).unwrap();
+        assert_eq!(mailed.from.email, "ada@example.org");
+        let going = ask(&mut s, second).answers;
+        assert_eq!(going.iter().map(|a| a.body == bea("TENTATIVE")).collect::<Vec<_>>(), vec![true; usize::from(waits)]);
+        // The second one's own invitation goes to its server.
+        if !waits {
+            let message = invitation(&mut s, second);
+            run(&mut s, "calendar.respond", json!({"message": message, "response": "accept", "send": true}));
+            assert_eq!((ask(&mut s, second).answers.len(), outbox(&s)), (1, 1));
+        }
+    }
+}
+
+/// The document isn't kept here any more (the mailbox file was copied without its folder): the refusal
+/// says that Send/Receive brings it, and so it does.
+#[test]
+fn a_document_that_is_gone_is_fetched_again() {
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+    crate::dav_raw::drop_one(s.path.as_deref().unwrap(), account, &href());
+    crate::dav_raw::settle();
+    assert_eq!(ask(&mut s, account).collections[0].known.len(), 1);
+    let id = titled(&s, "Review").id;
+    assert!(refusal(&mut s, "calendar.respond", json!({"id": id, "response": "accept", "send": true})).contains("Let Send/Receive finish"));
+    assert!(ask(&mut s, account).collections[0].known.is_empty(), "it is asked for");
+    apply(&mut s, account, None, None, vec![change("\"1\"", &said("NEEDS-ACTION"))]);
+    accept(&mut s, "Review");
+    assert_eq!(ask(&mut s, account).answers.len(), 1);
+}
+
+/// A series that shows as one day here (its rule can't be kept, or it only lists its days) is answered
+/// as the series it is: said so, and never when one day was meant.
+#[test]
+fn a_series_that_shows_as_one_day_is_no_single_meeting() {
+    for repeats in ["RDATE:20261127T100000Z,20261204T100000Z", "RRULE:FREQ=YEARLY;BYWEEKNO=47;COUNT=3", "RRULE:FREQ=HOURLY;INTERVAL=30;COUNT=3"] {
+        let doc = said("NEEDS-ACTION").replace("SUMMARY:Review", &format!("{repeats}\r\nSUMMARY:Review"));
+        let (mut s, account, _kept) = with(&doc);
+        let e = titled(&s, "Review");
+        assert!(e.recurrence.is_none(), "{repeats}");
+        assert!(super::dav_answers::repeats(&s, &e), "{repeats}");
+        let message = invitation(&mut s, account);
+        assert_eq!(run(&mut s, "calendar.invitation", json!({"message": message}))["wholeSeries"], json!(true), "{repeats}");
+        for one in [json!({"scope": "occurrence", "occurrence": "2026-11-20"}), json!({"occurrence": "2026-11-20"}), json!({"scope": "occurrence"})] {
+            let mut params = json!({"id": e.id, "response": "decline", "send": true});
+            params.as_object_mut().unwrap().extend(one.as_object().unwrap().clone());
+            assert!(refusal(&mut s, "calendar.respond", params).contains("One day of a series"), "{repeats} {one}");
+        }
+        assert!(s.mailbox.event_changes.is_empty());
+        run(&mut s, "calendar.respond", json!({"id": e.id, "response": "decline", "scope": "series", "send": true}));
+        assert_eq!(ask(&mut s, account).answers.len(), 1);
+    }
+    let (s, ..) = with(&said("NEEDS-ACTION"));
+    assert!(!super::dav_answers::repeats(&s, &titled(&s, "Review")));
+}
+
+/// Which part of the document an event is goes by its `UID`, not by its address: a changed day can have
+/// the plain one, when the series itself can't be read or its `UID` has a `#`.
+#[test]
+fn a_changed_days_answer_is_never_the_series() {
+    let whole = |doc: &str| doc.split("END:VEVENT").next().unwrap().contains("PARTSTAT=NEEDS-ACTION");
+    let part = |doc: &str| doc.split("END:VEVENT").nth(1).unwrap().contains("PARTSTAT=ACCEPTED");
+    // (a) The series has no start that can be read.
+    let doc = series("NEEDS-ACTION", "NEEDS-ACTION").replacen("DTSTART:20261102T100000Z", "DTSTART:nonsense", 1);
+    let (mut s, account, _kept) = with(&doc);
+    assert_eq!(titled(&s, "Moved").origin.id, href(), "the day has the document's own address");
+    accept(&mut s, "Moved");
+    let body = ask(&mut s, account).answers.remove(0).body;
+    assert!(whole(&body) && part(&body), "{body}");
+    // (b) The `UID` has a `#`, and the day comes first in the document.
+    let doc = series("NEEDS-ACTION", "NEEDS-ACTION").replace("UID:s1", "UID:s#1");
+    let (head, rest) = doc.split_once("BEGIN:VEVENT").unwrap();
+    let (first, second) = rest.split_once("BEGIN:VEVENT").unwrap();
+    let second = second.strip_suffix("END:VCALENDAR\r\n").unwrap();
+    let doc = format!("{head}BEGIN:VEVENT{second}BEGIN:VEVENT{first}END:VCALENDAR\r\n");
+    for (title, nth) in [("Moved", 0), ("Weekly", 1)] {
+        let (mut s, account, _kept) = with(&doc);
+        accept(&mut s, title);
+        let body = ask(&mut s, account).answers.remove(0).body;
+        let said: Vec<bool> = body.split("END:VEVENT").take(2).map(|e| e.contains("PARTSTAT=ACCEPTED")).collect();
+        assert_eq!(said, [nth == 0, nth == 1], "{title}");
+    }
+}
+
+/// Yes to an answer the server has already sends nothing: that is said, and the invitation isn't noted as
+/// answered by it. Where the server couldn't tell the organizer, the owner is told to write.
+#[test]
+fn an_answer_the_server_has_already_is_said_to_send_nothing() {
+    let failed = said("ACCEPTED").replace("ORGANIZER:", "ORGANIZER;SCHEDULE-STATUS=\"5.1\":");
+    for (doc, undelivered) in [(said("ACCEPTED"), false), (failed, true)] {
+        let (mut s, account, _kept) = with(&doc);
+        s.prefs.delete_answered_requests = true;
+        let id = titled(&s, "Review").id;
+        let message = invitation(&mut s, account);
+        for params in [json!({"id": id, "response": "accept", "send": true}), json!({"message": message, "response": "accept", "send": true})] {
+            if undelivered {
+                let words = refusal(&mut s, "calendar.respond", params);
+                assert!(words.contains("couldn't tell the organizer") && words.contains("\"Review\""), "{words}");
+            } else {
+                let told = run(&mut s, "calendar.respond", params);
+                assert_eq!((told["sent"].clone(), told["already"].clone()), (json!(false), json!(true)));
+            }
+        }
+        let kept = s.mailbox.message(message).unwrap();
+        assert!(!kept.answered && Some(kept.folder) == s.mailbox.folder_of_kind(account, FolderKind::Inbox));
+        assert!(s.mailbox.event_changes.is_empty() && outbox(&s) == 0);
+        // Another answer goes all the same.
+        run(&mut s, "calendar.respond", json!({"message": message, "response": "decline", "send": true}));
+        assert_eq!(ask(&mut s, account).answers.len(), 1);
+        assert!(s.mailbox.message(message).is_some_and(|m| m.answered));
+    }
+}
+
+/// With nothing sent to calendar servers, they aren't asked whether they send answers either.
+#[test]
+fn a_server_is_asked_about_answers_only_while_they_may_go_there() {
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+    for on in [true, false] {
+        s.switch_dav(on.then_some("1"));
+        let told = run(&mut s, "sync.davRequest", json!({"account": account, "relist": true}));
+        assert_eq!((told["ask"]["listHomes"].clone(), told["ask"]["scheduling"] == json!(true)), (json!(true), on));
+    }
 }
 
 /// The server has the answer, and says that it couldn't tell the organizer: the owner is told so, once,

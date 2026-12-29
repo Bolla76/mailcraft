@@ -62,7 +62,7 @@ struct Property {
 }
 
 /// What a document says of the owner's answer ([`answered`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Answered {
     /// The answer itself.
     pub response: Response,
@@ -71,6 +71,10 @@ pub struct Answered {
     pub undelivered: bool,
     /// How often the organizer had changed the meeting (`SEQUENCE`).
     pub sequence: u32,
+    /// It happens on more than one day (`RRULE` or `RDATE`), also by a rule that isn't kept here.
+    pub repeats: bool,
+    /// The document's `UID`, as the reader has it.
+    pub uid: String,
 }
 
 /// Where the owner's answer is in a document, and what it says.
@@ -190,6 +194,7 @@ struct Component {
     /// Its server says that the last answer couldn't be delivered to the organizer.
     undelivered: bool,
     sequence: u32,
+    repeats: bool,
     /// The owner's own line or lines.
     mine: Vec<(Line, Property)>,
 }
@@ -244,6 +249,7 @@ fn find(doc: &str, me: &str, day: Option<&str>) -> Result<Found, AnswerError> {
                         event.range = p.param("RANGE")?.is_some();
                         event.day = Some(p.value.trim().to_string());
                     }
+                    "RRULE" | "RDATE" => event.repeats = true,
                     "SEQUENCE" => event.sequence = p.value.trim().parse().unwrap_or(0),
                     "ORGANIZER" => {
                         // (The server decides by every organizer line of the document, section 7.1.)
@@ -283,7 +289,8 @@ fn find(doc: &str, me: &str, day: Option<&str>) -> Result<Found, AnswerError> {
     if event.organizer != Some(false) {
         return Err(AnswerError::NoOrganizer);
     }
-    let (undelivered, sequence) = (event.undelivered, event.sequence);
+    let (undelivered, sequence, repeats) = (event.undelivered, event.sequence, event.repeats);
+    let uid = crate::values::unescape_text(uid.as_deref().unwrap_or_default());
     let mut mine = event.mine.into_iter();
     let (line, p) = match (mine.next(), mine.next()) {
         (Some(one), None) => one,
@@ -304,7 +311,7 @@ fn find(doc: &str, me: &str, day: Option<&str>) -> Result<Found, AnswerError> {
         "DECLINED" => Response::Declined,
         _ => Response::None,
     };
-    Ok(Found { partstat: partstat.map(|p| p.at.clone()), name: p.name.len(), line, said: Answered { response, undelivered, sequence } })
+    Ok(Found { partstat: partstat.map(|p| p.at.clone()), name: p.name.len(), line, said: Answered { response, undelivered, sequence, repeats, uid } })
 }
 
 /// What the owner (`me`, a mail address) has answered in a calendar server's document `doc`: to the

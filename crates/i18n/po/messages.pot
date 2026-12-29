@@ -18344,7 +18344,12 @@ msgid "The calendar server has more of this than MailCraft shows (a very long te
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/dav_answers.rs
+#: crates/ui-egui/src/dialogs.rs
+msgid "The calendar server has this answer already, so nothing was sent."
+msgstr ""
+
+#. interface, what a command says
+#: crates/engine/src/cmd/dav_answers.rs crates/ui-egui/src/dav_answers.rs
 msgid "The calendar server has your answer to \"{title}\", but says that it couldn't tell the organizer. Write to the organizer yourself."
 msgstr ""
 

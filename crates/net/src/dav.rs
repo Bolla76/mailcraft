@@ -671,7 +671,7 @@ impl Run<'_> {
         };
         let ended = self.read_all(&targets, out);
         // (Also after a run that brought as much as it may: the next listing is an hour away.)
-        if self.kind == Kind::Calendar && matches!(ended, Ok(()) | Err(Fail::Stop(DavProblem::Limits))) {
+        if ask.scheduling && self.kind == Kind::Calendar && matches!(ended, Ok(()) | Err(Fail::Stop(DavProblem::Limits))) {
             self.ask_scheduling(&ask.email, out);
         }
         ended

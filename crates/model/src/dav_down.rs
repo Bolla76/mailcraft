@@ -219,6 +219,10 @@ pub struct DavAsk {
     /// is, after the updates. The server tells the organizer, so each is here once: one whose
     /// outcome isn't known is not given again until its resource was read.
     pub answers: Vec<DavUpdate>,
+    /// Ask the server whether it sends such answers, when the homes are listed
+    /// ([`DavCalendar::schedules`]): only while answers may go to calendar servers.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub scheduling: bool,
     /// The owner's changes to send (contacts). A job that has some sends them, and reads nothing
     /// else.
     #[serde(skip_serializing_if = "Vec::is_empty")]

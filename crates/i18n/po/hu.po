@@ -22103,7 +22103,13 @@ msgid "The calendar server has more of this than MailCraft shows (a very long te
 msgstr "A naptárkiszolgálón ebből több van, mint amennyit a MailCraft megjelenít (nagyon hosszú szöveg vagy nagyon sok kategória), és az itteni módosítással a többi elveszne: módosítsa a kiszolgálón."
 
 #. interface
-#: crates/ui-egui/src/dav_answers.rs
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The calendar server has this answer already, so nothing was sent."
+msgstr "A naptárkiszolgálón már megvan ez a válasz, ezért nem történt küldés."
+
+#. interface, what a command says
+#: crates/engine/src/cmd/dav_answers.rs crates/ui-egui/src/dav_answers.rs
 #, fuzzy
 msgid "The calendar server has your answer to \"{title}\", but says that it couldn't tell the organizer. Write to the organizer yourself."
 msgstr "A naptárkiszolgálón megvan az Ön válasza erre: „{title}”, de azt jelzi, hogy nem tudta értesíteni a szervezőt. Írjon a szervezőnek közvetlenül."

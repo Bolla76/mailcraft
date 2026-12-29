@@ -97,6 +97,46 @@ fn a_series_is_asked_about_as_a_whole_and_what_cant_be_answered_is_refused_witho
     assert!(asked(&mut a).is_none() && a.session.mailbox.event_changes.is_empty());
 }
 
+/// A meeting that lists its days shows as one here: the question says that the series is meant, and one
+/// day is refused without a question.
+#[test]
+fn a_series_that_shows_as_one_day_is_asked_about_as_a_whole() {
+    let (mut a, event, _folder) = app("rdate", true, "RDATE:20261208T100000Z\r\n");
+    a.run("calendar.respond", json!({"id": event, "response": "decline"})).unwrap();
+    let (_, _, question) = asked(&mut a).unwrap();
+    assert!(question.text.contains("entire series"), "{}", question.text);
+    let day = json!({"id": event, "response": "decline", "scope": "occurrence", "occurrence": "2026-12-01"});
+    assert!(a.run("calendar.respond", day).is_err() && asked(&mut a).is_none());
+}
+
+/// A yes to the answer the server has already sends nothing, and the window says so.
+#[test]
+fn a_yes_that_sends_nothing_is_said() {
+    let (mut a, event, _folder) = app("already", true, "");
+    a.execute("calendar.respond", json!({"id": event, "response": "accept", "send": true})).unwrap();
+    // (Back to nothing answered is no answer; the same as what waits is one still.)
+    let account = a.session.mailbox.event(event).unwrap().origin.account;
+    let ask = a.execute("sync.davRequest", json!({"account": account})).unwrap()["ask"].clone();
+    let body = ask["answers"][0]["body"].as_str().unwrap().to_string();
+    let have = a.session.mailbox.account(account).unwrap();
+    let change = DavChange { href: format!("{WORK}m.ics"), etag: "\"2\"".into(), raw: Some(body), gone: false };
+    let download = DavDownload {
+        account,
+        email: have.email.clone(),
+        server: have.dav.as_ref().unwrap().identity(&have.email),
+        generation: a.session.dav_generation.get(&account).copied().unwrap_or(0),
+        collections: vec![DavRead { href: WORK.into(), state: DavReadState::Read, complete: true, changes: vec![change], ..Default::default() }],
+        ..Default::default()
+    };
+    a.execute("sync.applyDav", json!({"result": download})).unwrap();
+    a.status("");
+    a.run("calendar.respond", json!({"id": event, "response": "accept"})).unwrap();
+    let (command, params, question) = asked(&mut a).unwrap();
+    crate::dialogs::go_ahead(&mut a, &command, crate::dialogs::answered(&params, &question.with, None));
+    assert!(a.said_text().contains("has this answer already"), "{}", a.said_text());
+    assert!(a.session.mailbox.event_changes.is_empty());
+}
+
 #[test]
 fn an_answer_given_up_is_kept_until_the_owner_has_seen_it() {
     let (mut a, event, _folder) = app("kept", true, "");

@@ -38,7 +38,7 @@ impl Run<'_> {
     /// document and tell nobody. Last of a run, so that a server that stumbles over it has been
     /// read; what isn't answered is left as it was known ([`mailcraft_model::DavCalendar::schedules`]).
     pub(super) fn ask_scheduling(&mut self, me: &str, out: &mut DavDownload) {
-        let wait = self.wait;
+        let (wait, skipped, refused) = (self.wait, self.skipped, self.refused.clone());
         // (Each principal is asked once.)
         let mut known: HashMap<String, Option<bool>> = HashMap::new();
         for calendar in out.listing.iter_mut().flat_map(|listing| listing.calendars.iter_mut()).filter(|c| !c.read_only) {
@@ -68,8 +68,9 @@ impl Run<'_> {
                 }
             };
         }
-        // (What it was asked to wait here holds up nothing else.)
-        self.wait = wait;
+        // (What it was asked to wait here holds up nothing else; and a sign-in that is turned away for
+        // these questions says nothing of the password that the rest was read with.)
+        (self.wait, self.skipped, self.refused) = (wait, skipped, refused);
     }
 
     /// What the server says of `url` itself. `None`: it wasn't answered. `Some(None)`: it was, and

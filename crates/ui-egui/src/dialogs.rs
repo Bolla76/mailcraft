@@ -1410,6 +1410,10 @@ pub(crate) fn go_ahead(app: &mut MailApp, command: &str, mut params: Value) -> O
         app.session.driver.calendar.opened = params.get("scope").is_some().then_some((event, day));
     }
     let opened = if command == "ui.openWindow" { app.run_or_else(command, params.clone()) } else { app.run(command, params.clone()) };
+    // (Yes to an answer that the calendar server has already, #209: it sends nothing.)
+    if command == "calendar.respond" && opened.as_ref().is_ok_and(|told| told["already"] == json!(true)) {
+        app.status(tl!("The calendar server has this answer already, so nothing was sent."));
+    }
     if opened.is_err() && command == "ui.openWindow" {
         // No windows of their own here: the form, as a double click does without them.
         let which: serde_json::Map<String, Value> = params
@@ -2171,13 +2175,14 @@ fn calendar_question(app: &MailApp, id: &str, params: &Value) -> Option<Question
     // is answered, so there is one question, and no to it is no answer. (What the command refuses
     // it refuses in words, and nothing is asked.)
     if id == "calendar.respond" && mailcraft_engine::cmd::dav_answers::is_theirs(&app.session, e) {
-        let day = e.recurrence.is_some() && params.get("scope").and_then(Value::as_str) == Some("occurrence");
+        let series = mailcraft_engine::cmd::dav_answers::repeats(&app.session, e);
+        let day = series && params.get("scope").and_then(Value::as_str) == Some("occurrence");
         if has("send") || day || !mailcraft_engine::cmd::dav_answers::takes(&app.session, e) {
             return None;
         }
         let who = e.organizer.as_ref().map(|who| who.display().trim().chars().take(80).collect::<String>()).unwrap_or_default();
         let days = mailcraft_engine::cmd::dav_answers::changed_days(&app.session.mailbox, e);
-        return Some(server_tells_question(&who, e.recurrence.is_some(), days));
+        return Some(server_tells_question(&who, series, days));
     }
     // 1. Just this one, or the entire series? Asked of the occurrence that is selected (the
     // grid selects the one it acts on); nothing is asked about what is the same for both.

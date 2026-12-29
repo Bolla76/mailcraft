@@ -22110,7 +22110,13 @@ msgid "The calendar server has more of this than MailCraft shows (a very long te
 msgstr "El servidor de calendario tiene más de lo que MailCraft muestra (un texto muy largo o muchísimas categorías), y al cambiarlo aquí se perdería el resto: cámbielo en el servidor."
 
 #. interface
-#: crates/ui-egui/src/dav_answers.rs
+#: crates/ui-egui/src/dialogs.rs
+#, fuzzy
+msgid "The calendar server has this answer already, so nothing was sent."
+msgstr "El servidor de calendario ya tiene esta respuesta, así que no se ha enviado nada."
+
+#. interface, what a command says
+#: crates/engine/src/cmd/dav_answers.rs crates/ui-egui/src/dav_answers.rs
 #, fuzzy
 msgid "The calendar server has your answer to \"{title}\", but says that it couldn't tell the organizer. Write to the organizer yourself."
 msgstr "El servidor de calendario tiene su respuesta a «{title}», pero indica que no pudo avisar al organizador. Escriba usted mismo al organizador."
