@@ -762,6 +762,67 @@ fn receiving_mail(app: &MailApp) -> bool {
     })
 }
 
+#[derive(Clone, Copy)]
+struct ListTouch {
+    device: egui::TouchDeviceId,
+    finger: egui::TouchId,
+    pos: egui::Pos2,
+    row: Option<egui::Id>,
+}
+
+impl ListTouch {
+    /// Pair the touch start with its synthesized pointer press in the same input batch.
+    /// egui-winit sends the touch first, and eframe on the web sends the press first.
+    fn read(input: &egui::InputState, active: &mut Option<Self>) -> f32 {
+        use egui::{Event, PointerButton, TouchPhase};
+
+        let mut start = None;
+        let mut press = None;
+        let mut delta = 0.0;
+        for event in &input.events {
+            match *event {
+                Event::Touch { device_id, id, phase: TouchPhase::Start, pos, .. } => {
+                    let touch = Self { device: device_id, finger: id, pos, row: None };
+                    if cfg!(target_arch = "wasm32") {
+                        if press == Some(pos) {
+                            *active = Some(touch);
+                            press = None;
+                        }
+                    } else {
+                        start = Some(touch);
+                    }
+                }
+                Event::PointerButton { button: PointerButton::Primary, pressed: true, pos, .. } => {
+                    *active = start.take().filter(|touch| touch.pos == pos);
+                    press = Some(pos);
+                    delta = 0.0;
+                }
+                Event::Touch { device_id, id, phase: TouchPhase::Move, pos, .. } => {
+                    if let Some(touch) = active.as_mut().filter(|touch| (touch.device, touch.finger) == (device_id, id)) {
+                        delta += pos.y - touch.pos.y;
+                        touch.pos = pos;
+                    }
+                }
+                Event::Touch { device_id, id, phase: TouchPhase::End | TouchPhase::Cancel, .. }
+                    if active.is_some_and(|touch| (touch.device, touch.finger) == (device_id, id)) =>
+                {
+                    *active = None;
+                }
+                Event::PointerButton { button: PointerButton::Primary, pressed: false, .. } | Event::PointerGone => {
+                    *active = None;
+                    start = None;
+                    press = None;
+                }
+                _ => {}
+            }
+        }
+        if !input.pointer.primary_down() {
+            *active = None;
+        }
+        delta
+    }
+}
+
 fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     let t = Tokens::get(ui.ctx());
     let rows = app.session.rows();
@@ -865,6 +926,9 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     if let Some(to) = ui.ctx().data_mut(|d| d.remove_temp::<f32>(egui::Id::unique("message_list_scroll_to"))) {
         area = area.vertical_scroll_offset(to);
     }
+    let touch_id = ui.make_persistent_id("message_list_touch");
+    let mut touch = ui.data(|data| data.get_temp::<ListTouch>(touch_id));
+    let delta = ui.input(|input| ListTouch::read(input, &mut touch));
     let out = area.show_viewport(ui, |ui, viewport| {
         // The bar's looks are the bar's alone.
         ui.set_style(plain);
@@ -906,12 +970,22 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
             if row.folded.is_none() {
                 let rect = Rect::from_min_size(pos2(origin.x, origin.y + top), vec2(width, row_h));
                 let shade = shaded.get(i).copied().unwrap_or(false);
-                message_row(app, ui, row, rect, Look { drawn: &drawn, focus, shade, in_columns }, swipe_scope);
+                message_row(app, ui, row, rect, Look { drawn: &drawn, focus, shade, in_columns, touch: touch.as_mut() }, swipe_scope);
             }
         }
         if below > 0.0 {
             server_rows::show(app, ui, &local, origin.x, origin.y + rows_end, width, server_h, viewport.translate(origin.to_vec2()), in_columns);
         }
+        // The row may scroll out of the rendered range while it still owns the drag.
+        if delta != 0.0 && touch.and_then(|touch| touch.row).is_some_and(|row| ui.ctx().dragged_id() == Some(row)) {
+            ui.scroll_with_delta_animation(vec2(0.0, delta), egui::style::ScrollAnimation::none());
+        }
+    });
+    ui.data_mut(|data| match touch {
+        Some(touch) => {
+            data.insert_temp(touch_id, touch);
+        }
+        None => data.remove::<ListTouch>(touch_id),
     });
     if arrows {
         scroll_arrows(app, ui, lane, &out, row_h);
@@ -1147,8 +1221,8 @@ fn drawn_selection(app: &mut MailApp, rows: &Arc<Vec<Row>>) -> Arc<Drawn> {
 
 /// How a row of the list is drawn, besides what its message says: what is drawn selected, the
 /// row the focus is on, and whether it wears the band of a shaded row (#1657).
-#[derive(Clone, Copy)]
 struct Look<'a> {
+    touch: Option<&'a mut ListTouch>,
     drawn: &'a Drawn,
     focus: Option<(Id, u16)>,
     shade: bool,
@@ -1217,7 +1291,7 @@ impl MailApp {
 }
 
 fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, look: Look<'_>) {
-    let Look { drawn, focus, shade, in_columns } = look;
+    let Look { drawn, focus, shade, in_columns, touch } = look;
     let t = Tokens::get(ui.ctx());
     // The shared pointer, not a copy of the message.
     let Some(m) = app.session.mailbox.messages.get(&row.id).cloned() else { return };
@@ -1471,17 +1545,17 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     if resp.hovered() && !selected {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(400));
     }
-    // A row captures drags before the scroll area does. A finger moves the list; a mouse
-    // carries the row (or its selection) to a folder.
-    if resp.dragged() && ui.input(|i| i.any_touches()) {
-        ui.scroll_with_delta_animation(vec2(0.0, resp.drag_delta().y), egui::style::ScrollAnimation::none());
-    } else if resp.drag_started() {
-        let mut ids: Vec<Id> = if selected { app.session.acting_on() } else { row.members.clone() };
-        // The row grabbed first: what a drop on the module bar opens (#873).
-        if let Some(at) = ids.iter().position(|id| *id == row.id) {
-            ids[..=at].rotate_right(1);
+    if resp.drag_started() {
+        if let Some(touch) = touch {
+            touch.row = Some(resp.id);
+        } else {
+            let mut ids: Vec<Id> = if selected { app.session.acting_on() } else { row.members.clone() };
+            // The row grabbed first: what a drop on the module bar opens (#873).
+            if let Some(at) = ids.iter().position(|id| *id == row.id) {
+                ids[..=at].rotate_right(1);
+            }
+            resp.dnd_set_drag_payload(MessageDrag(ids));
         }
-        resp.dnd_set_drag_payload(MessageDrag(ids));
     }
     if let Some((delete, flag)) = &quick {
         if delete.clicked() {

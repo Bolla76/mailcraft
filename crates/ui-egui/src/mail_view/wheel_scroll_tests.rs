@@ -99,13 +99,15 @@ fn a_finger_dragging_a_message_row_scrolls_the_list() {
     harness.step();
     harness.event(Event::PointerMoved(pos));
     harness.step();
-    harness.event(touch(pos, TouchPhase::Start));
-    harness.event(Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
+    harness.input_mut().events.extend([
+        touch(pos, TouchPhase::Start),
+        Event::PointerMoved(pos),
+        Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE },
+    ]);
     harness.step();
-    for _ in 0..3 {
+    for _ in 0..4 {
         pos.y -= 25.0;
-        harness.event(touch(pos, TouchPhase::Move));
-        harness.event(Event::PointerMoved(pos));
+        harness.input_mut().events.extend([touch(pos, TouchPhase::Move), Event::PointerMoved(pos)]);
         harness.step();
     }
     let after = harness.state().hit.rect("message", row).unwrap();
@@ -113,7 +115,7 @@ fn a_finger_dragging_a_message_row_scrolls_the_list() {
 }
 
 #[test]
-fn a_mouse_still_drags_a_message_to_a_folder_on_a_touch_screen() {
+fn a_mouse_still_drags_a_message_with_an_unrelated_touch_held_down() {
     use egui::{Event, Modifiers, PointerButton, TouchDeviceId, TouchId, TouchPhase};
     use mailcraft_model::FolderKind;
 
@@ -124,9 +126,8 @@ fn a_mouse_still_drags_a_message_to_a_folder_on_a_touch_screen() {
     let archive = mailbox.folder_of_kind(account, FolderKind::Archive).unwrap();
     let start = harness.state().hit.rect("message", row).unwrap().center();
     let end = harness.state().hit.rect("folder", archive).unwrap().center();
-    for phase in [TouchPhase::Start, TouchPhase::Cancel] {
-        harness.event(Event::Touch { device_id: TouchDeviceId(1), id: TouchId(1), phase, pos: start, force: None });
-    }
+    harness.event(Event::Touch { device_id: TouchDeviceId(1), id: TouchId(1), phase: TouchPhase::Start, pos: end, force: None });
+    harness.step();
     harness.event(Event::PointerMoved(start));
     harness.step();
     harness.event(Event::PointerButton { pos: start, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE });
@@ -138,4 +139,46 @@ fn a_mouse_still_drags_a_message_to_a_folder_on_a_touch_screen() {
     harness.event(Event::PointerButton { pos: end, button: PointerButton::Primary, pressed: false, modifiers: Modifiers::NONE });
     harness.run_steps(3);
     assert_eq!(harness.state().session.mailbox.message(row).unwrap().folder, archive);
+}
+
+#[test]
+fn a_touch_drag_can_reverse_after_its_starting_row_leaves_view() {
+    use egui::{Event, Modifiers, PointerButton, TouchDeviceId, TouchId, TouchPhase};
+
+    let mut harness = window();
+    let rows = harness.state_mut().session.rows();
+    let first = rows[3].id;
+    let later = rows[9].id;
+    let rect = harness.state().hit.rect("message", first).unwrap();
+    let mut pos = pos2(rect.center().x, rect.max.y - 5.0);
+    let touch = |pos, phase| Event::Touch { device_id: TouchDeviceId(1), id: TouchId(1), phase, pos, force: None };
+    harness.event(Event::PointerMoved(pos));
+    harness.step();
+    harness.input_mut().events.extend([
+        touch(pos, TouchPhase::Start),
+        Event::PointerMoved(pos),
+        Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE },
+    ]);
+    harness.step();
+    let move_by = |harness: &mut Window, pos: &mut egui::Pos2, dy| {
+        pos.y += dy;
+        harness.input_mut().events.extend([touch(*pos, TouchPhase::Move), Event::PointerMoved(*pos)]);
+        harness.step();
+    };
+    for _ in 0..14 {
+        move_by(&mut harness, &mut pos, -35.0);
+    }
+    harness.run_steps(4);
+    let before = harness.state().hit.rect("message", later).unwrap().min.y;
+    assert!(
+        harness.state().hit.rect("message", first).is_none(),
+        "the starting row should no longer be laid out: {:?}, later row at {before}, touch at {pos:?}",
+        harness.state().hit.rect("message", first),
+    );
+    for _ in 0..2 {
+        move_by(&mut harness, &mut pos, 35.0);
+    }
+    harness.run_steps(4);
+    let after = harness.state().hit.rect("message", later).unwrap().min.y;
+    assert!(after - before > 30.0, "reversing the drag moved the list by {} points", after - before);
 }
