@@ -217,6 +217,9 @@ pub struct State {
     /// whole, with the opening of its mailbox and when each was first held (#2144): told of once
     /// its rules have run, or after [`HELD_FOR`]. At most [`arrivals::MOST`].
     held: Option<(u64, Vec<(Id, mailcraft_time::Stopwatch)>)>,
+    /// Snoozed mail that came back, and was told of (then, or the first time), while a Send/Receive is under way (#949), with
+    /// the opening of its mailbox: what the run brought of it isn't told of again.
+    back: Option<(u64, Vec<Id>)>,
     /// How long mail is held instead of [`HELD_FOR`].
     #[cfg(test)]
     held_for: Option<std::time::Duration>,
@@ -397,7 +400,7 @@ fn held(app: &mut MailApp, ctx: &egui::Context) {
         Some(&(message, folder, _)) => {
             let opens = if fresh.len() == 1 { Opens::Message { message, folder } } else { Opens::Folder { folder } };
             let title = crate::chrome::held_outbox_label(u64::try_from(fresh.len()).unwrap_or(u64::MAX));
-            show(app, vec![Planned { kind: AlertKind::Outbox, title, body: tl!("Outbox").to_string(), opens }])
+            show(app, vec![Planned { kind: AlertKind::Outbox, title, body: tl!("Outbox").to_string(), opens }]).is_empty()
         }
         None => true,
     };
@@ -411,12 +414,12 @@ fn held(app: &mut MailApp, ctx: &egui::Context) {
 }
 
 /// Show what was planned, through the host when there is one; what was shown is remembered.
-/// Whether none was refused.
-fn show(app: &mut MailApp, planned: Vec<Planned>) -> bool {
+/// What those that were refused would have opened.
+fn show(app: &mut MailApp, planned: Vec<Planned>) -> Vec<Opens> {
     let private = app.ui.private_titles;
     let planned: Vec<Planned> = planned.into_iter().map(|p| if private { without_names(p) } else { p }).collect();
-    let Some(host) = &app.services.alert else { return true };
-    let mut all = true;
+    let Some(host) = &app.services.alert else { return Vec::new() };
+    let mut refused = Vec::new();
     for p in planned {
         app.alerts.next_key = app.alerts.next_key.wrapping_add(1);
         let alert = DesktopAlert { key: app.alerts.next_key, kind: p.kind, title: p.title, body: p.body, opens: p.opens };
@@ -430,11 +433,11 @@ fn show(app: &mut MailApp, planned: Vec<Planned>) -> bool {
             // (Nothing of the message in the log: only that it failed, and why.)
             Err(e) => {
                 log::debug!("a desktop alert wasn't shown: {e}");
-                all = false;
+                refused.push(alert.opens);
             }
         }
     }
-    all
+    refused
 }
 
 /// Messages fetched whole ([`crate::graph_fetch`]): those the engine's answer names, which a rule
@@ -452,6 +455,23 @@ pub(crate) fn downloaded(app: &mut MailApp, said: &Value) {
 pub fn reminders_due(app: &mut MailApp, due: &[Reminder]) {
     let planned = plan_reminders(due, app.ui.alert_reminders, app.session.prefs.twelve_hour);
     show(app, planned);
+}
+
+/// Snoozed mail that came back at its time (#949, [`crate::snooze_tick`]): told of as new mail is.
+pub(crate) fn snoozed_back(app: &mut MailApp, ctx: &egui::Context, ids: &[Id]) {
+    let found = arrivals::returned(&app.session.mailbox, ids);
+    let opening = app.session.openings();
+    // (Only what the owner really was told of: the run's own alert is still to come for the rest. A
+    // return made once more, which `returned` leaves out, was told of the first time.)
+    let mut told = tell(app, ctx, found, opening);
+    let again = |id: &Id| app.session.mailbox.message(*id).is_some_and(|m| m.snooze.is_some_and(|z| z.refusals > 0));
+    told.extend(ids.iter().copied().filter(again));
+    if let Some((_, held)) = app.alerts.held.as_mut() {
+        held.retain(|(id, _)| !told.contains(id));
+    }
+    if busy(app) || app.alerts.run.is_some() {
+        slot_for(&mut app.alerts.back, opening).extend(told);
+    }
 }
 
 /// Follow-up reminders that have just been raised ([`crate::reminders::tick`]).
@@ -493,10 +513,12 @@ pub fn tick(app: &mut MailApp, ctx: &egui::Context) {
         return;
     }
     let mut found = Vec::new();
+    let back = app.alerts.back.take().filter(|(of, _)| *of == opening).map(|(_, ids)| ids).unwrap_or_default();
     if let Some((before, was)) = app.alerts.run.take()
         && was == path
     {
-        let (now, held) = arrivals::arrivals_holding(&app.session.mailbox, &before);
+        let (now, mut held) = arrivals::arrivals_holding(&app.session.mailbox, &before);
+        held.retain(|id| !back.contains(id));
         found = now;
         let over = hold(app, opening, held);
         found.extend(arrivals::released(&app.session.mailbox, &over, |_| true).0);
@@ -520,6 +542,7 @@ pub fn tick(app: &mut MailApp, ctx: &egui::Context) {
         }
         found.extend(arrivals::alerted(&app.session.mailbox, &fresh));
     }
+    found.retain(|a| !back.contains(&a.message));
     tell(app, ctx, found, opening);
     let rev = app.session.rev();
     if app.alerts.idle.is_none() || app.alerts.idle_rev != rev || app.alerts.idle.as_ref().is_some_and(|(_, p)| *p != path) {
@@ -598,11 +621,12 @@ fn release_held(app: &mut MailApp, ctx: &egui::Context, opening: u64) -> Vec<Arr
 }
 
 /// Show the alerts for `found`: not for an account that mutes them; mail whose rules still wait
-/// is remembered, so that a rule's alert for it later isn't a second one.
-fn tell(app: &mut MailApp, ctx: &egui::Context, mut found: Vec<Arrival>, opening: u64) {
+/// is remembered, so that a rule's alert for it later isn't a second one. Answers
+/// the messages an alert was shown for (one that counts them is for each).
+fn tell(app: &mut MailApp, ctx: &egui::Context, mut found: Vec<Arrival>, opening: u64) -> Vec<Id> {
     found.retain(|arrival| app.session.mailbox.account(arrival.account).is_some_and(|a| !a.mute_desktop_mail));
     if found.is_empty() {
-        return;
+        return Vec::new();
     }
     let focused = ctx.input(|i| i.focused);
     let on = app.ui.alert_new_mail;
@@ -620,7 +644,12 @@ fn tell(app: &mut MailApp, ctx: &egui::Context, mut found: Vec<Arrival>, opening
         }
     }
     let planned = plan_mail(&found, on, focused);
-    show(app, planned);
+    let refused = show(app, planned);
+    if focused {
+        return Vec::new();
+    }
+    let was_refused = |a: &Arrival| refused.iter().any(|o| !matches!(o, Opens::Message { message, .. } if *message != a.message));
+    found.iter().filter(|a| (on || a.rule) && !was_refused(a)).map(|a| a.message).collect()
 }
 
 /// Clicks on alerts: the window comes in front, and what the alert was about is opened.
