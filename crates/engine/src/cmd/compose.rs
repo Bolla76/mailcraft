@@ -344,7 +344,8 @@ fn put_signature_back(c: &mut Compose, sig: &Signature) -> Result<(), CmdError> 
         .as_deref()
         .filter(|lines| !lines.is_empty())
         .and_then(|lines| paragraphs.windows(lines.len()).rposition(|w| w.iter().zip(lines).all(|(p, line)| p.text() == *line)));
-    let heading = whole.or_else(|| c.original_in_text.as_deref().and_then(by_from_line));
+    // (While the message carries its original, as when Edit Original was undone, none is in the text.)
+    let heading = whole.or_else(|| c.original_in_text.as_deref().and_then(by_from_line)).filter(|_| c.quote.is_none());
     // A blank line above the signature, and one between it and the original: the blank line the
     // original starts with is cut in two (put back when the owner took it away).
     enum Place {
