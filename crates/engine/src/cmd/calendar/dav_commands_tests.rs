@@ -70,8 +70,8 @@ fn world(which: &str) -> World {
 /// `writes`, changes are sent to the calendar server, which tells organizers the answers.
 fn world_in(which: &str, writes: Option<&[(&str, &str)]>) -> (World, Option<Kept>) {
     let mut s = Session::at(mailcraft_model::Mailbox::with_local_account("", ""), NOW, 0);
-    s.switch_dav(writes.map(|_| "1"));
-    assert!(s.dav_enabled && s.dav_writes_on() == writes.is_some());
+    s.switch_dav(if writes.is_some() { None } else { Some("read") });
+    assert!(s.dav_enabled && s.dav_may_send() == writes.is_some());
     // (The server's documents are kept beside the mailbox's file: changes are written into them.)
     let kept = writes.map(|_| Kept::new());
     s.path = kept.as_ref().map(|kept| kept.0.join("mailbox.mailcraft"));
@@ -91,6 +91,7 @@ fn world_in(which: &str, writes: Option<&[(&str, &str)]>) -> (World, Option<Kept
         _ => {}
     }
     s.run("account.davSet", &json!({"id": account, "calendarHomes": ["https://dav.example.org/cal/ada/"]})).unwrap();
+    crate::cmd::dav_account::answer_sending(&mut s, account, Some(true), Some(true)).unwrap();
     s.run("category.set", &json!({"name": "Travel", "color": "#2E8B57"})).unwrap();
     let local = s.run("calendar.new", &json!({"title": "Lunch", "start": "2026-10-20T12:00", "end": "2026-10-20T13:00"})).unwrap()["id"].as_u64();
     let documents = [("m.ics", MEETING), ("o.ics", OWN), ("s.ics", SERIES)];
@@ -810,7 +811,7 @@ fn forgetting_a_calendar_leaves_the_word_about_other_changes() {
 const PLAIN: &str = "UID:plain\r\nSUMMARY:Dentist\r\nDTSTART:20261017T140000Z\r\nDTEND:20261017T150000Z\r\nCATEGORIES:Travel\r\n";
 const REPEATS: &str = "UID:repeats\r\nSUMMARY:Gym\r\nDTSTART:20261015T180000Z\r\nDTEND:20261015T190000Z\r\nRRULE:FREQ=WEEKLY;COUNT=8\r\n";
 
-/// The same with changes sent to the calendar server (`MAILCRAFT_DAV=1`): what a command leaves
+/// The same with changes sent to the calendar server (the account's yes): what a command leaves
 /// waiting is what the next run sends, all of it; a change of the server's events here always waits
 /// to be sent; and nobody is written to by mail about what the server is told.
 #[test]

@@ -31,6 +31,7 @@ fn app(name: &str, schedules: bool, more: &str) -> (MailApp, Id, Folder) {
     a.session.path = Some(dir.join("mailbox.mailcraft"));
     let id = a.execute("account.add", json!({"email": "ada@example.org", "incoming": {"host": "imap.example.org"}})).unwrap()["id"].as_u64().unwrap();
     a.execute("account.davSet", json!({"id": id, "calendarHomes": ["https://dav.example.org/cal/ada/"]})).unwrap();
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), None).unwrap();
     let doc = format!(
         "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:m\r\nDTSTART:20261201T100000Z\r\nDTEND:20261201T110000Z\r\nSUMMARY:Board\r\n{more}ORGANIZER;CN=Bo:mailto:bo@example.org\r\n\
 ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:ada@example.org\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
@@ -152,39 +153,45 @@ fn a_yes_that_sends_nothing_is_said() {
     assert!(a.session.mailbox.event_changes.is_empty());
 }
 
+/// What became of an answer is said with the other changes a server didn't take, saved with the mailbox
+/// until the owner clears it.
 #[test]
-fn an_answer_given_up_is_kept_until_the_owner_has_seen_it() {
+fn an_answer_given_up_is_kept_until_the_owner_clears_it() {
     let (mut a, event, _folder) = app("kept", true, "");
     let account = a.session.mailbox.event(event).unwrap().origin.account;
     a.execute("calendar.respond", json!({"id": event, "response": "accept", "send": true})).unwrap();
-    // The server's settings are put away while the answer waits: the window says which it was.
-    let done = a.execute("account.davOff", json!({"id": account})).unwrap();
-    a.answers_given_up(account, &done, true);
-    assert!(a.said_text().contains("may not have your answer to \"Board\""), "{}", a.said_text());
-    a.answers_given_up(account, &json!({"unanswered": ["One\r\nline", "Two"], "undelivered": ["Three"]}), false);
-    assert!(a.said_text().contains("your answer to \"Three\", but says that it couldn't tell the organizer"), "{}", a.said_text());
-    // Another word in the status bar, and a Send/Receive of the mail that went well, don't wipe it.
+    // The server's settings are put away while the answer waits: the window says which it was, once.
+    a.execute("account.davOff", json!({"id": account})).unwrap();
+    let all = |a: &MailApp| a.sync_problem_lines().join("\n");
+    assert_eq!(all(&a).matches("may not have your answer to \"Board\"").count(), 1, "{}", all(&a));
+    let said = crate::dav_answers::given_up(&json!({"unanswered": ["One\r\nline", "Two"], "undelivered": ["Three"]}), false);
+    assert!(said.len() == 3 && said[0].contains("\"One line\"") && said[2].contains("couldn't tell the organizer"), "{said:?}");
+    a.say_dav(account, said);
+    // Another word in the status bar, a Send/Receive of the mail that went well, and a restart don't wipe it.
     a.status("Something else");
-    let kept = |a: &MailApp| a.unanswered_lines(account).count();
     a.note_sync_problems(account, &[], true);
-    assert_eq!((kept(&a), a.has_sync_problems()), (4, true));
-    assert!(["\"Board\"", "\"One line\"", "\"Two\""].iter().all(|title| a.said_text().contains(title)), "{}", a.said_text());
-    // Shown in Send/Receive Progress: it stays while that is open, and goes once it was closed.
-    a.run("ui.dialog", json!({"name": "syncProblems"})).unwrap();
-    let mut h = egui_kittest::Harness::builder()
-        .with_accessibility_check(false)
-        .allow_missing_glyphs()
-        .with_size(egui::vec2(1280.0, 800.0))
-        .build_ui_state(|ui, app: &mut MailApp| crate::sync_panel::show(app, ui.ctx()), a);
-    h.run_steps(2);
-    let a = h.state_mut();
-    a.note_sync_problems(account, &[], true);
-    assert_eq!(kept(a), 4);
-    a.sync_panel = None;
-    a.note_sync_problems(account + 1, &[], true);
-    assert_eq!(kept(a), 4, "another account's run");
-    a.note_sync_problems(account, &[], true);
-    assert_eq!((kept(a), a.has_sync_problems()), (0, false));
+    a.forget_dav_said();
+    a.dav.said_for = None;
+    a.dav_said_tick();
+    assert!(["\"Board\"", "\"One line\"", "\"Two\"", "\"Three\""].iter().all(|title| all(&a).contains(title)), "{}", all(&a));
+    a.clear_dav_said();
+    assert!(!a.has_sync_problems());
+}
+
+/// Before a server is put away, or its account, the question names an answer that may not have got there,
+/// and doesn't take it for a change that is lost or kept.
+#[test]
+fn an_answer_under_way_is_named_before_its_server_goes() {
+    let (mut a, event, _folder) = app("goes", true, "");
+    let account = a.session.mailbox.event(event).unwrap().origin.account;
+    let words = |a: &MailApp, id: &str| crate::dialogs::confirmation(a, id, &json!({"id": account})).map(|q| q.text);
+    assert!(words(&a, "account.davOff").is_none());
+    assert!(!words(&a, "account.remove").unwrap().contains("answer to a meeting"));
+    a.execute("calendar.respond", json!({"id": event, "response": "accept", "send": true})).unwrap();
+    for id in ["account.davOff", "account.remove"] {
+        let text = words(&a, id).unwrap_or_default();
+        assert!(text.contains("1 answer to a meeting may not have reached") && !text.contains("change"), "{id}: {text}");
+    }
 }
 
 /// What the owner is asked about a calendar server's events, with changes sent there and without:
@@ -222,7 +229,7 @@ ORGANIZER;CN=Bo:mailto:bo@example.org\r\nATTENDEE:mailto:ada@example.org\r\nEND:
         };
         let mail = a.session.mailbox.add_message(mail).unwrap();
         if !writes {
-            a.session.switch_dav(None);
+            a.session.switch_dav(Some("read"));
         }
         let mut asks = |id: &str, params: Value| {
             a.session.sel.event = Some(gym);

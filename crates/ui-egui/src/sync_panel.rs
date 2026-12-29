@@ -218,7 +218,6 @@ pub(crate) fn rows(app: &MailApp) -> Vec<Row> {
     let problems = |account: Id| {
         let mut lines = app.account_problem_lines(account);
         lines.extend(contacts_waiting(app, account));
-        lines.extend(app.unanswered_lines(account).map(str::to_string));
         lines.extend(held.get(&account).copied().map(held_outbox_label));
         lines
     };
@@ -241,9 +240,7 @@ pub(crate) fn rows(app: &MailApp) -> Vec<Row> {
         }
     }
     for a in &mb.accounts {
-        if !rows.iter().any(|r| r.account == a.id)
-            && (held.contains_key(&a.id) || contacts_waiting(app, a.id).is_some() || app.unanswered_lines(a.id).next().is_some())
-        {
+        if !rows.iter().any(|r| r.account == a.id) && (held.contains_key(&a.id) || contacts_waiting(app, a.id).is_some()) {
             rows.push(Row { account: a.id, name: crate::nav::account_title(a), run: None, problems: problems(a.id), full: full(a.id), paused });
         }
     }
@@ -309,7 +306,6 @@ pub(crate) fn show(app: &mut MailApp, ctx: &egui::Context) {
     let mut skip = None;
     let mut close = false;
     let mut scrolled = false;
-    app.dav.unanswered.iter_mut().for_each(|(.., seen)| *seen = true);
     let shown = egui::Area::new(layer().id).order(egui::Order::Foreground).anchor(Align2::RIGHT_BOTTOM, vec2(-12.0, -32.0)).show(ctx, |ui| {
         let framed = egui::Frame::popup(ui.style()).fill(t.surface).stroke(egui::Stroke::new(1.0, t.border_strong)).inner_margin(12).show(ui, |ui| {
             ui.set_width(width);
@@ -333,6 +329,10 @@ pub(crate) fn show(app: &mut MailApp, ctx: &egui::Context) {
                     }
                 });
             });
+            // (Lines no run takes away: the owner does, once read.)
+            if app.has_dav_said() && ui.link(RichText::new(tl!("Clear calendar and contact lines")).font(regular(12.0))).clicked() {
+                app.clear_dav_said();
+            }
             ui.add_space(2.0);
             if rows.is_empty() {
                 let none = if app.server_accounts().is_empty() {

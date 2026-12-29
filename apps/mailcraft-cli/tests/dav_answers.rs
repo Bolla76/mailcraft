@@ -79,6 +79,7 @@ impl Rig {
         let params = json!({"email": USER, "incoming": {"host": "imap.example.org"}, "outgoing": {"host": "smtp.example.org"}});
         let account = s.run("account.add", &params).unwrap()["id"].as_u64().unwrap();
         s.run("account.davSet", &json!({"id": account, "calendarHomes": [format!("{ORIGIN}/dav/cal/owner/")]})).unwrap();
+        mailcraft_engine::cmd::dav_account::answer_sending(&mut s, account, Some(true), None).unwrap();
         let mut rig = Rig { server, wire: RefCell::new(Wire::Works), s, account, dir };
         rig.run();
         rig

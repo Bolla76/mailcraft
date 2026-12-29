@@ -872,6 +872,8 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
             let ask = if mb.folder_delete_destination(f.id).is_none() { ask.permanent() } else { ask };
             Some(held_to_shown(app, id, f.id, ask))
         }
+        // Changes that still wait for the servers the owner stops using.
+        "account.davOff" => crate::dav_settings::stop_question(app, mb.account(params.get("id").and_then(Value::as_u64)?)?),
         // (The placeholder of an empty mailbox isn't removed, and the command says so.)
         "account.remove" => {
             let a = mb.account(params.get("id").and_then(Value::as_u64)?).filter(|a| mb.placeholder() != Some(a.id))?;
@@ -919,6 +921,20 @@ pub fn confirmation(app: &MailApp, id: &str, params: &Value) -> Option<Question>
             } else {
                 text
             };
+            // (Changes its calendar and contacts servers still wait for, #209.)
+            let (events, contacts) = mailcraft_engine::cmd::dav_sync::waiting(&app.session, a.id, None);
+            let text = match events.saturating_add(contacts) {
+                0 => text,
+                n => format!(
+                    "{text} {}",
+                    tln!(
+                        n,
+                        "{n} change made here hasn't reached the server and will be lost.",
+                        "{n} changes made here haven't reached the server and will be lost."
+                    )
+                ),
+            };
+            let text = [Some(text), crate::dav_answers::under_way(mb, a.id)].into_iter().flatten().collect::<Vec<_>>().join(" ");
             question(tl!("Remove Account"), text, tl!("Remove"))
         }
         // A subscribed calendar and its events go from this computer; nothing is sent (#209).
@@ -2142,7 +2158,9 @@ fn calendar_question(app: &MailApp, id: &str, params: &Value) -> Option<Question
         // (A calendar server's calendar takes no meeting from here, sent or not: keeping it on this
         // computer is the one way on.)
         let into = params.get("calendar").and_then(Value::as_u64).unwrap_or_else(|| mailcraft_engine::cmd::calendar::current_calendar(&app.session));
-        if app.session.dav_writes_on() && mailcraft_engine::cmd::remote::dav_addable(mb, into) {
+        if mb.calendar(into).is_some_and(|c| app.session.sends_calendar_changes(c.origin.account))
+            && mailcraft_engine::cmd::remote::dav_addable(mb, into)
+        {
             let why = tl!(
                 "A calendar server's calendar takes appointments from here, not meetings yet: the server could send invitations by itself. Keep the meeting in a calendar on this computer."
             );

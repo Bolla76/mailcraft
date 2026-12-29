@@ -17,7 +17,7 @@
 //! as the server has it, and the owner is told.
 
 use mailcraft_ical::{AnswerError, Answered};
-use mailcraft_model::dav_down::MAX_READ;
+use mailcraft_model::dav_down::{MAX_READ, strong_entity_tag};
 use mailcraft_model::remote::{EventChange, EventChangeKind, MAX_EVENT_OPS};
 use mailcraft_model::{DavAsk, DavAskCollection, DavDownload, DavProblem, DavPutOver, DavReadState, DavUpdate, Event, Id, Mailbox, Response};
 use serde_json::{Value, json};
@@ -40,11 +40,6 @@ pub(super) const MAX_UNREAD: u32 = 20;
 const UNREAD_FOR: u32 = 86_400;
 const UNREAD_STEP: i64 = 3_600;
 
-/// Whether answers may go to calendar servers: the one look at the switch for all of this.
-pub(super) fn answers_on(s: &Session) -> bool {
-    s.dav_writes_on()
-}
-
 /// The event is kept in a calendar of an account's calendar server, whatever may be done there.
 pub(crate) fn on_calendar_server(mailbox: &Mailbox, e: &Event) -> bool {
     !e.origin.id.is_empty()
@@ -57,9 +52,10 @@ pub(crate) fn on_calendar_server(mailbox: &Mailbox, e: &Event) -> bool {
         })
 }
 
-/// Somebody else's meeting on a calendar server, which is answered here and nowhere else.
+/// Somebody else's meeting on a calendar server, which is answered here and nowhere else: while the owner
+/// lets changes go to that account's server ([`Session::sends_calendar_changes`]).
 pub fn is_theirs(s: &Session, e: &Event) -> bool {
-    answers_on(s) && e.origin.guest && on_calendar_server(&s.mailbox, e)
+    s.sends_calendar_changes(e.origin.account) && e.origin.guest && on_calendar_server(&s.mailbox, e)
 }
 
 /// The answer that waits for the resource of `e`, or is on its way.
@@ -100,6 +96,12 @@ pub fn repeats(s: &Session, e: &Event) -> bool {
 /// and an answer in its document would be one to the meeting as it was (RFC 5546 section 2.1.4).
 pub fn older_than(s: &Session, e: &Event, sequence: u32) -> bool {
     ready(s, e).is_ok_and(|place| place.said.sequence < sequence)
+}
+
+/// How many answers of `account` its calendar server may not have: they wait here, or are out and not
+/// seen there yet. No change that is kept or lost with the server's settings ([`super::dav_sync::waiting`]).
+pub fn under_way(mailbox: &Mailbox, account: Id) -> usize {
+    mailbox.event_changes.iter().filter(|c| is_answer(c, account)).count()
 }
 
 /// The titles of the meetings whose answers go with the calendar server of `account` that has
@@ -160,7 +162,7 @@ fn ready(s: &Session, e: &Event) -> Result<Place, CmdError> {
     }
     let unread = || fail("This meeting hasn't been read whole from the calendar server yet. Let Send/Receive finish, then answer it.");
     // (An ETag that is weak, or none, can't tell the server which version the answer is to.)
-    if !e.origin.change_key.starts_with('"') {
+    if !strong_entity_tag(&e.origin.change_key) {
         return Err(unread());
     }
     let doc = document(s, e).ok_or_else(unread)?;
@@ -317,7 +319,7 @@ pub(super) fn asked(s: &Session, account: Id, collections: &mut [DavAskCollectio
             collection.known.retain(|k| k.href != href);
             collection.sync_token.clear();
             collection.ctag.clear();
-        } else if answers_on(s)
+        } else if s.sends_calendar_changes(account)
             && c.retry_at <= now
             && out.len() < MAX_EVENT_OPS
             && let Some((etag, body)) = written(s, c)

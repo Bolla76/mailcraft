@@ -81,6 +81,7 @@ fn world_with(calendars: &[&str], books: &[&str], limits: Limits) -> World {
         homes["contactHomes"] = json!([format!("{ORIGIN}/dav/card/owner/")]);
     }
     app.execute("account.davSet", homes).unwrap();
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut app.session, account, Some(true), Some(true)).unwrap();
     app.passwords.insert(account, "pw".into());
     let (line, seen) = (Line { server: server.clone(), left: left.clone() }, runs.clone());
     app.services.dav = Some(Box::new(move |job: DavJob| {
@@ -319,7 +320,7 @@ fn what_waits_to_go_up_goes_at_once_and_once_during_a_long_first_read() {
     assert!(done, "{:?}", w.app.session.mailbox.event_changes);
     assert_eq!((w.server.writes(), w.server.replies().len()), (2, 1), "and once each");
     assert_eq!((w.here("big").len(), w.here("work").len()), (75, 2));
-    assert!(w.app.unanswered_lines(w.account).next().is_none());
+    assert!(!w.app.has_dav_said(), "{}", w.app.said_text());
     let answers = &w.app.session.mailbox.event(event).unwrap().attendees;
     assert_eq!(answers[0].response, mailcraft_model::Response::Accepted);
     let _ = std::fs::remove_dir_all(&dir);
@@ -357,7 +358,7 @@ fn an_answer_and_many_deletions_in_one_calendar_each_get_through() {
         let want: BTreeSet<String> = (25..40).chain([50]).map(|n| format!("work-{n}")).collect();
         assert!(done && w.here("work") == want, "{page_size:?}: {:?}", w.here("work"));
         assert_eq!((w.server.writes(), w.server.replies().len()), (1, 1), "{page_size:?}: once");
-        assert!(w.app.unanswered_lines(w.account).next().is_none());
+        assert!(!w.app.has_dav_said(), "{}", w.app.said_text());
         let answers = &w.app.session.mailbox.event(event).unwrap().attendees;
         assert_eq!(answers[0].response, mailcraft_model::Response::Accepted);
         let _ = std::fs::remove_dir_all(&dir);
@@ -383,6 +384,8 @@ fn a_server_that_refuses_is_left_alone_while_another_is_in_a_long_first_read() {
         let homes = [ORIGIN, OTHER].map(|origin| format!("{origin}/dav/cal/owner/"));
         // (Where the second isn't reached, each server has a password of its own.)
         w.app.execute("account.davSet", json!({"id": w.account, "calendarHomes": homes, "separatePassword": dead})).unwrap();
+        // (A server beside the first: the owner's yes is asked for again.)
+        mailcraft_engine::cmd::dav_account::answer_sending(&mut w.app.session, w.account, Some(true), None).unwrap();
         if dead {
             for origin in [ORIGIN, OTHER] {
                 w.app.dav_passwords.insert((w.account, origin.into()), "pw".into());

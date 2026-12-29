@@ -107,8 +107,14 @@ fn with(doc: &str) -> (Session, Id, Kept) {
     let params = json!({"email": "ada@example.org", "incoming": {"host": "imap.example.org"}, "outgoing": {"host": "smtp.example.org"}});
     let account = run(&mut s, "account.add", params)["id"].as_u64().unwrap();
     run(&mut s, "account.davSet", json!({"id": account, "calendarHomes": ["https://dav.example.org/cal/ada/"]}));
+    sends(&mut s, account, true);
     apply(&mut s, account, Some(listing(Some(true))), None, vec![change("\"1\"", doc)]);
     (s, account, Kept(dir))
+}
+
+/// The owner's answer to whether changes in the account's calendars go to its server.
+fn sends(s: &mut Session, account: Id, yes: bool) {
+    crate::cmd::dav_account::answer_sending(s, account, Some(yes), None).unwrap();
 }
 
 fn titled(s: &Session, title: &str) -> Event {
@@ -698,12 +704,12 @@ fn while_calendars_are_only_read_nothing_is_queued_or_sent() {
         ("calendar.delete", json!({"items": [{"id": dentist}]})),
         ("calendar.respond", json!({"id": meeting, "response": "accept", "send": true})),
     ];
-    s.switch_dav(None);
-    assert!(s.dav_enabled && !s.dav_writes_on());
+    s.switch_dav(Some("read"));
+    assert!(s.dav_enabled && !s.dav_may_send());
     let before = s.mailbox.events.clone();
     for (command, params) in changes {
         let said = refusal(&mut s, command, params);
-        assert!(said.contains("is on a calendar server: this version reads it but can't send changes to it yet."), "{command}: {said}");
+        assert!(said.contains("MailCraft was started so that nothing is sent to calendar servers"), "{command}: {said}");
         assert!(s.mailbox.event_changes.is_empty() && s.mailbox.events == before, "{command}");
     }
     // A category given another name everywhere changes here alone, as on any calendar that is only read.
@@ -733,7 +739,7 @@ fn what_waits_is_not_sent_while_calendars_are_only_read() {
     accept(&mut s, "Review");
     let waits = s.mailbox.event_changes.clone();
     assert_eq!(waits.len(), 3);
-    for (said, sent) in [(None, 0), (Some("0"), 0), (Some("1"), 1)] {
+    for (said, sent) in [(Some("read"), 0), (Some("0"), 0), (Some("1"), 1)] {
         s.switch_dav(said);
         if said == Some("0") {
             assert!(s.run("sync.davRequest", &json!({"account": account})).is_err());
@@ -749,7 +755,7 @@ fn what_waits_is_not_sent_while_calendars_are_only_read() {
     with_dentist(&mut s, account);
     let dentist = titled(&s, "Dentist").id;
     run(&mut s, "calendar.delete", json!({"id": dentist}));
-    s.switch_dav(None);
+    s.switch_dav(Some("read"));
     assert!(nothing_goes(&ask(&mut s, account)));
     s.switch_dav(Some("1"));
     assert_eq!(ask(&mut s, account).deletes.len(), 1);
@@ -793,7 +799,7 @@ fn no_mail_goes_while_an_answer_to_the_server_is_out() {
     s.mailbox.account_mut(account).unwrap().kind = mailcraft_model::AccountKind::Jmap;
     accept(&mut s, "Review");
     ask(&mut s, account);
-    s.switch_dav(None);
+    s.switch_dav(Some("read"));
     let message = invitation(&mut s, account);
     let said_no = refusal(&mut s, "calendar.respond", json!({"message": message, "response": "decline", "send": true}));
     assert!(said_no.contains("still on its way"), "{said_no}");
@@ -817,7 +823,7 @@ fn the_servers_copy_at_another_time_takes_the_answer_but_not_another_organizers(
             let (mut s, account, _kept) = with(&doc);
             s.mailbox.account_mut(account).unwrap().kind = mailcraft_model::AccountKind::Jmap;
             if !writes {
-                s.switch_dav(None);
+                s.switch_dav(Some("read"));
             }
             let message = invitation(&mut s, account);
             run(&mut s, "calendar.respond", json!({"message": message, "response": "accept", "send": true}));
@@ -863,7 +869,13 @@ fn an_account_with_another_address_asks_the_server_again() {
         vec![change("\"1\"", &said("NEEDS-ACTION").replace("cy@example.org", "ada@example.net"))],
     );
     run(&mut s, "account.edit", json!({"id": account, "email": "ada@example.net"}));
+    // The owner's yes was for the other address: nothing is answered there, or asked about answers.
     let id = titled(&s, "Review").id;
+    let refused = refusal(&mut s, "calendar.respond", json!({"id": id, "response": "decline", "send": true}));
+    assert!(refused.contains("aren't sent to its server"), "{refused}");
+    let next = ask(&mut s, account);
+    assert!(next.list_homes && !next.scheduling);
+    sends(&mut s, account, true);
     let refused = refusal(&mut s, "calendar.respond", json!({"id": id, "response": "decline", "send": true}));
     assert!(refused.contains("doesn't send your answer"), "{refused}");
     // (Not an hour later: with the next run.)
@@ -874,6 +886,48 @@ fn an_account_with_another_address_asks_the_server_again() {
 /// Ada's account, whose sign-in has a name of its own, is given another address that is invited too.
 fn becomes_net(s: &mut Session, account: Id) {
     run(s, "account.edit", json!({"id": account, "email": "ada@example.net"}));
+    sends(s, account, true);
+}
+
+/// Two accounts, one whose owner lets changes go to its server and one whose owner doesn't: only the
+/// first one's meeting is answered there, and only its server is asked about answers.
+#[test]
+fn an_answer_goes_only_where_the_owner_lets_changes_go() {
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+    let params = json!({"email": "bea@example.org", "incoming": {"host": "imap.example.org"}, "outgoing": {"host": "smtp.example.org"}});
+    let second = run(&mut s, "account.add", params)["id"].as_u64().unwrap();
+    run(&mut s, "account.davSet", json!({"id": second, "calendarHomes": ["https://dav.example.org/cal/ada/"]}));
+    let bea = said("NEEDS-ACTION").replace("ada@", "bea@").replace("SUMMARY:Review", "SUMMARY:Bea's");
+    apply(&mut s, second, Some(listing(Some(true))), None, vec![change("\"1\"", &bea)]);
+    for said_no in [false, true] {
+        if said_no {
+            sends(&mut s, second, false);
+        }
+        let id = titled(&s, "Bea's").id;
+        let refused = refusal(&mut s, "calendar.respond", json!({"id": id, "response": "accept", "send": true}));
+        assert!(refused.contains("aren't sent to its server"), "{refused}");
+        let told = run(&mut s, "sync.davRequest", json!({"account": second, "relist": true}));
+        assert_eq!((told["ask"]["listHomes"].clone(), told["ask"]["scheduling"] == json!(true)), (json!(true), false));
+    }
+    accept(&mut s, "Review");
+    assert_eq!((ask(&mut s, account).answers.len(), ask(&mut s, second).answers.len()), (1, 0));
+}
+
+/// An answer isn't counted with the changes that are lost or kept on this computer when a server is put
+/// away: it is neither. It has words of its own.
+#[test]
+fn an_answer_is_no_change_that_is_kept_or_lost() {
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+    let id = titled(&s, "Review").id;
+    accept(&mut s, "Review");
+    let counted = |s: &Session| (super::dav_sync::waiting(s, account, None).0, super::dav_answers::under_way(&s.mailbox, account));
+    assert_eq!(counted(&s), (0, 1));
+    assert!(super::dav_sync::waiting_events(&s.mailbox).contains(&id), "it waits to be sent");
+    ask(&mut s, account);
+    assert_eq!(counted(&s), (0, 1));
+    assert!(super::dav_sync::waiting_events(&s.mailbox).is_empty(), "it was");
+    let told = run(&mut s, "account.davOff", json!({"id": account}));
+    assert_eq!((told["lost"].clone(), told["notDeleted"].clone(), told["unanswered"].clone()), (json!([]), json!([]), json!(["Review"])));
 }
 
 /// An answer is one address's. When the account gets another one, invited to the same meeting, an
@@ -886,6 +940,7 @@ fn an_answer_stays_the_address_s_it_was_given_for() {
     let start = || {
         let (mut s, account, kept) = with(&asked);
         run(&mut s, "account.davSet", json!({"id": account, "username": "ada"}));
+        sends(&mut s, account, true);
         apply(&mut s, account, Some(listing(Some(true))), None, vec![change("\"1\"", &asked)]);
         accept(&mut s, "Review");
         (s, account, kept)
@@ -919,6 +974,7 @@ fn an_invitation_is_answered_as_the_account_it_came_to() {
         let params = json!({"email": "bea@example.org", "incoming": {"host": "imap.example.org"}, "outgoing": {"host": "smtp.example.org"}});
         let second = run(&mut s, "account.add", params)["id"].as_u64().unwrap();
         run(&mut s, "account.davSet", json!({"id": second, "calendarHomes": ["https://dav.example.org/cal/ada/"]}));
+        sends(&mut s, second, true);
         apply(&mut s, second, Some(listing(Some(true))), None, vec![change("\"1\"", &bea("NEEDS-ACTION"))]);
         if waits {
             let id = titled(&s, "Review").id;
@@ -1049,7 +1105,7 @@ fn an_answer_the_server_has_already_is_said_to_send_nothing() {
 fn a_server_is_asked_about_answers_only_while_they_may_go_there() {
     let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
     for on in [true, false] {
-        s.switch_dav(on.then_some("1"));
+        s.switch_dav(Some(if on { "1" } else { "read" }));
         let told = run(&mut s, "sync.davRequest", json!({"account": account, "relist": true}));
         assert_eq!((told["ask"]["listHomes"].clone(), told["ask"]["scheduling"] == json!(true)), (json!(true), on));
     }

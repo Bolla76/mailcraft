@@ -142,6 +142,8 @@ mod dav_secret_read;
 mod dav_secret_read_tests;
 #[cfg(test)]
 mod dav_secrets_tests;
+#[cfg(test)]
+mod dav_send_question_tests;
 mod dav_settings;
 #[cfg(test)]
 mod dav_settings_tests;
@@ -2036,6 +2038,12 @@ pub const UI_COMMANDS: &[(&str, &str, &str, &str)] = &[
         "Keep Categories on the Mail Server",
         "File › Info › Account Settings",
         r#"{"account": number (an IMAP account), "server": string (the one the question was about: its host, port and sign-in name), "value": bool} — the owner's answer to whether the categories given to the account's mail are kept on its mail server; until a yes, and after a no, they stay on this computer. The owner's own click only: never a script or an agent. `account.list` says the answer (`categoriesOnServer`; null: not asked yet)"#,
+    ),
+    (
+        "ui.davSend",
+        "Send My Changes to the Calendar and Contacts Server",
+        "File › Info › Calendars and Contacts",
+        r#"{"account": number, "about": string (what the question was about: the servers and the sign-in, as a hash), "calendars"?: bool, "contacts"?: bool} — the owner's answer to whether what is changed here in the account's calendars, and in its contacts, is sent to their servers; until a yes, and after a no, they can only be read here. The owner's own click only: never a script or an agent"#,
     ),
     (
         "ui.endMicrosoftSessions",
@@ -4024,7 +4032,8 @@ impl MailApp {
         if edited.is_some()
             && let Ok(answer) = &r
         {
-            self.say_dav_messages(answer);
+            dav_settings::say_lost(self, params.get("id").and_then(Value::as_u64).unwrap_or_default(), answer);
+            self.note_categories_answers();
         }
         // A request for the keyboard is the open signature's alone: one closed, replaced or
         // opened again (`signature.open`, `signature.close`, an undo) takes it with it (#580); one
@@ -4861,6 +4870,7 @@ impl MailApp {
                     .or_else(|| meeting_dialogs::ui_command(self, id, p))
                     .or_else(|| (id == "ui.endMicrosoftSessions").then(|| self.end_microsoft_sessions()))
                     .or_else(|| categories_on_server::ui_command(self, id, p))
+                    .or_else(|| dav_settings::ui_command(self, id, p))
                     .or_else(|| favorites_sync::ui_command(self, id, p))
                     .or_else(|| approval::ui_command(self, id, p))
                     .or_else(|| graph_switch::ui_command(self, id, p))
@@ -7112,7 +7122,7 @@ impl MailApp {
 
     /// Whether the last Send/Receive of any account had problems.
     pub fn has_sync_problems(&self) -> bool {
-        !self.sync_problems.is_empty() || self.dav.unanswered.iter().any(|(a, ..)| self.session.mailbox.account(*a).is_some())
+        !self.sync_problems.is_empty()
     }
 
     /// What the status bar says now and what the last Send/Receive found wrong, as one text, for a
@@ -7130,7 +7140,6 @@ impl MailApp {
             out.push(format!("{name} — {at}"));
             out.extend(lines.iter().map(|l| format!("  {}", problem_line(l))));
         }
-        out.extend(self.dav.unanswered.iter().map(|(_, line, _)| line.clone()));
         out
     }
 
@@ -7157,7 +7166,6 @@ impl MailApp {
         if errors.is_empty() {
             if finished {
                 self.sync_problems.retain(|(a, ..)| *a != account);
-                self.forget_seen_answers(account);
             }
             if ends {
                 self.logged_problems.forget(account, source);
@@ -7702,6 +7710,7 @@ impl MailApp {
     fn forget_refused_documents(&mut self) {
         self.refused_docs = RefusedReport::default();
         self.sync_problems.retain(|(a, ..)| *a != REFUSED_DOCUMENTS);
+        self.forget_dav_said();
     }
 
     /// The message box for what the owner did by hand and was refused (#152), once the frame is
@@ -7996,6 +8005,9 @@ impl MailApp {
             self.auto_replies_tick(ctx);
             // Whether an IMAP account's categories go to its server ([`categories_on_server`]).
             self.categories_question_tick();
+            // Whether changes go to an account's calendar and contacts servers ([`dav_settings`]).
+            self.dav_question_tick();
+            self.dav_said_tick();
         }
         // Snoozed mail whose Return time has come (#949).
         self.snooze_tick();
