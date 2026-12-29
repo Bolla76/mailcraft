@@ -4040,15 +4040,16 @@ fn renumbered(mb: &mut Mailbox, account: Id, on_server: &mut OnServer, folder: I
 /// ([`renumbered`]), by Message-ID and what it was: an arrival that is that mail is not new mail,
 /// and stays as it came until [`waited_for`] settles which copy, if any, the change is about. One
 /// that only carries the id is mail as any other, and goes through the owner's lists and rules.
-fn awaited(mb: &Mailbox, account: Id, remote: &str) -> Vec<(String, MailIdentity)> {
+/// (Third: whether it is snoozed, and so known without a date too, as [`waited_for`] knows it, #949.)
+fn awaited(mb: &Mailbox, account: Id, remote: &str) -> Vec<(String, MailIdentity, bool)> {
     mb.pending
         .iter()
         .filter(|p| p.account() == account && p.source() == (remote, 0))
         .filter_map(|p| match p {
-            Pending::Move { message, .. } => mb.message(*message).map(|m| (m.message_id.clone(), MailIdentity::of(m))),
-            Pending::Delete { message_id, seen, .. } => seen.clone().map(|seen| (message_id.clone(), seen)),
+            Pending::Move { message, .. } => mb.message(*message).map(|m| (m.message_id.clone(), MailIdentity::of(m), m.snooze.is_some())),
+            Pending::Delete { message_id, seen, .. } => seen.clone().map(|seen| (message_id.clone(), seen, false)),
         })
-        .filter(|(id, _)| !id.is_empty())
+        .filter(|(id, ..)| !id.is_empty())
         .collect()
 }
 
@@ -4805,7 +4806,7 @@ fn take_in(
         let spelled = spellings(mb, account, &words);
         keywords::arrived(&mut m, &words, |name| spelled.iter().find(|s| same_category(s, name)).cloned());
         // A copy of mail moved or deleted here: neither new nor sorted, while it waits.
-        let waited = awaited.iter().any(|(id, seen)| *id == m.message_id && seen.fits(&m));
+        let waited = awaited.iter().any(|(id, seen, snoozed)| *id == m.message_id && seen.is_mail(&m, snoozed.then_some(true)));
         // Mail the account had, moved into the Inbox on another device: the rules file it as
         // found (#566).
         // (New is what came since the folder was read last: also what there was no room for then,

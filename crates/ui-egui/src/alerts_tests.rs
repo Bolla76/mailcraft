@@ -1143,3 +1143,30 @@ fn a_return_nobody_was_told_of_leaves_the_runs_own_alert() {
         assert_eq!(told(&recorder).iter().map(|(_, body)| body.as_str()).collect::<Vec<_>>(), ["Kickoff"], "{case}");
     }
 }
+
+#[test]
+fn a_return_made_again_silently_is_not_told_of_at_the_runs_end() {
+    // (The server listed the message under a new id before its move back went up: that copy, which
+    // came down in the run, returns once more, and the owner was told the first time.)
+    let (mut app, recorder, account, inbox) = window();
+    let ctx = egui::Context::default();
+    let now = app.session.now();
+    app.session.clock.now = Some(now);
+    frame(&mut app, &ctx, false);
+    let (_tx, rx) = std::sync::mpsc::channel();
+    app.sync_rx = Some(crate::MailRun::Imap { account: 0, opening: app.session.openings(), rx });
+    frame(&mut app, &ctx, false);
+    deliver(&mut app, account, inbox, &[(2, "Zoe", "Kickoff"), (3, "Rowan", "Lunch?")]);
+    let id = app.session.mailbox.messages.values().find(|m| m.subject == "Kickoff").unwrap().id;
+    app.execute("mail.snooze", json!({"ids": [id], "until": now + 60})).unwrap();
+    app.session.mailbox.message_mut(id).unwrap().snooze.as_mut().unwrap().refusals = 1;
+    app.session.mailbox_changed();
+    app.session.clock.now = Some(now + 61);
+    app.snooze_tick(&ctx);
+    assert!(app.session.mailbox.message(id).unwrap().came_back());
+    app.sync_rx = None;
+    for _ in 0..3 {
+        frame(&mut app, &ctx, false);
+    }
+    assert_eq!(told(&recorder).iter().map(|(_, body)| body.as_str()).collect::<Vec<_>>(), ["Lunch?"]);
+}

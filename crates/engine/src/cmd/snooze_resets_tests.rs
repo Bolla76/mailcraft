@@ -443,3 +443,17 @@ fn a_return_not_yet_on_the_imap_server_is_still_made_for_mail_without_a_date() {
     assert_eq!(all, [inbox], "one message, back in the Inbox");
     assert!(matches!(&s.mailbox.pending[..], [Pending::Move { uid: 21, to, .. }] if *to == inbox), "{:?}", s.mailbox.pending);
 }
+
+#[test]
+fn undated_mail_whose_snooze_has_not_gone_up_is_no_new_mail_when_the_inbox_is_numbered_anew() {
+    let undated = |uid| Message { date: 0, ..mail(uid, "Kickoff", "kickoff@mail.example") };
+    let (mut s, account, inbox, snoozed) = imap(vec![mail(5, "Other", "other@mail.example"), undated(6)]);
+    let archive = s.mailbox.folder_of_kind(account, FolderKind::Archive).unwrap();
+    let rule = json!({"name": "K", "account": account, "server": false, "conditions": [{"type": "subjectContains", "value": "Kickoff"}], "actions": [{"type": "moveTo", "value": archive}]});
+    s.run("rules.add", &rule).unwrap();
+    let m = s.mailbox.messages.values().find(|m| m.subject == "Kickoff").unwrap().id;
+    s.run("mail.snooze", &json!({"ids": [m], "until": NOW + 600})).unwrap();
+    apply_sync(&mut s, SyncResult { account, folders: vec![delta(Some(inbox), "INBOX", 8, vec![undated(31)])], ..Default::default() }).unwrap();
+    assert!(waits(&s, account, "Kickoff", NOW + 600), "one, and it waits");
+    assert!(matches!(&s.mailbox.pending[..], [Pending::Move { uid: 31, to, .. }] if *to == snoozed), "{:?}", s.mailbox.pending);
+}

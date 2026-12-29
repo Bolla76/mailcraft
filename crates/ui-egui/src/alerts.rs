@@ -217,7 +217,7 @@ pub struct State {
     /// whole, with the opening of its mailbox and when each was first held (#2144): told of once
     /// its rules have run, or after [`HELD_FOR`]. At most [`arrivals::MOST`].
     held: Option<(u64, Vec<(Id, mailcraft_time::Stopwatch)>)>,
-    /// Snoozed mail that came back, and was told of, while a Send/Receive is under way (#949), with
+    /// Snoozed mail that came back, and was told of (then, or the first time), while a Send/Receive is under way (#949), with
     /// the opening of its mailbox: what the run brought of it isn't told of again.
     back: Option<(u64, Vec<Id>)>,
     /// How long mail is held instead of [`HELD_FOR`].
@@ -461,8 +461,11 @@ pub fn reminders_due(app: &mut MailApp, due: &[Reminder]) {
 pub(crate) fn snoozed_back(app: &mut MailApp, ctx: &egui::Context, ids: &[Id]) {
     let found = arrivals::returned(&app.session.mailbox, ids);
     let opening = app.session.openings();
-    // (Only what the owner really was told of: the run's own alert is still to come for the rest.)
-    let told = tell(app, ctx, found, opening);
+    // (Only what the owner really was told of: the run's own alert is still to come for the rest. A
+    // return made once more, which `returned` leaves out, was told of the first time.)
+    let mut told = tell(app, ctx, found, opening);
+    let again = |id: &Id| app.session.mailbox.message(*id).is_some_and(|m| m.snooze.is_some_and(|z| z.refusals > 0));
+    told.extend(ids.iter().copied().filter(again));
     if let Some((_, held)) = app.alerts.held.as_mut() {
         held.retain(|(id, _)| !told.contains(id));
     }
