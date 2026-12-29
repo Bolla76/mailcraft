@@ -274,6 +274,13 @@ fn put_note(mailbox: &mut Mailbox, at: Option<usize>, change: Option<ContactChan
 /// for want of room and for a folder that may only be read.
 pub(crate) fn after_undo(mailbox: &mut Mailbox, now: &Mailbox, touched: &crate::undo::Touched) -> (usize, usize) {
     mailbox.contact_folders.clone_from(&now.contact_folders);
+    // (Those of a contacts server may only be read at once where the undo took the owner's yes to it
+    // away, [`crate::undo::dav_sending_stays`].)
+    let no_yes = |a: &mailcraft_model::Account| a.contacts_in_dav() && a.dav.as_ref().is_some_and(|d| d.send_contacts != Some(true));
+    let shut: Vec<Id> = mailbox.account_rows().iter().map(|r| r.account()).filter(|a| no_yes(a)).map(|a| a.id).collect();
+    for folder in mailbox.contact_folders.iter_mut().filter(|f| shut.contains(&f.account)) {
+        folder.writable = false;
+    }
     // (The touched contacts' notes stay where they are and are worked out again in place, so
     // what was sent of them is remembered.)
     mailbox.contact_changes.clone_from(&now.contact_changes);

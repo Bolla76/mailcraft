@@ -161,6 +161,24 @@ fn another_place_is_asked_about_in_the_same_session() {
     }
 }
 
+/// Two accounts at one address and one server are asked about one by one: "Not Now" to one is none
+/// to the other.
+#[test]
+fn not_now_for_one_account_is_not_for_its_twin() {
+    let (mut w, ids) = window(&["ada@example.org", "bo@example.org"]);
+    w.state_mut().set_dialog(None);
+    w.state_mut().dav.put_off.clear();
+    w.state_mut().session.mailbox.account_mut(ids[1]).unwrap().email = "ada@example.org".into();
+    w.state_mut().session.mailbox_changed();
+    w.run_steps(5);
+    let (first, _) = asked(&w).unwrap();
+    click(&mut w, "Not Now");
+    let (second, _) = asked(&w).unwrap();
+    assert!(first != second && ids.contains(&second));
+    click(&mut w, "Not Now");
+    assert!(asked(&w).is_none());
+}
+
 /// The address books may be read after the question about the calendars was put: they are asked about
 /// then, and the calendars not again.
 #[test]

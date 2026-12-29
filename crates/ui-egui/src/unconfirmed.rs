@@ -34,24 +34,24 @@ pub struct ConfirmedMailbox {
     pub fingerprint: String,
     /// The servers the owner lets the categories of its IMAP accounts go to
     /// ([`Account::keep_categories`]), and those they let changes to calendars or contacts go to
-    /// ([`mailcraft_model::DavServer::send_calendars`]), each hashed: a yes the file has for another
-    /// isn't theirs.
+    /// ([`mailcraft_model::DavServer::send_calendars`]), each hashed with its
+    /// account's id: a yes the file has for another isn't theirs, nor one kept before the id was in it.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub categories: Vec<String>,
 }
 
 /// The server the account's answer lets its categories go to, as [`ConfirmedMailbox`] keeps it.
 fn categories_go_to(a: &Account) -> Option<String> {
-    a.keep_categories.as_ref().filter(|answer| answer.keep).map(|answer| digest(answer.server.as_bytes()))
+    a.keep_categories.as_ref().filter(|answer| answer.keep).map(|answer| digest(format!("categories\u{1}{}\u{1}{}", a.id, answer.server).as_bytes()))
 }
 
 /// The same of its calendar and contacts servers, for what is changed in the calendars and in the
 /// contacts.
 fn dav_goes_to(a: &Account) -> [Option<String>; 2] {
     let to = |what: &str, yes: Option<bool>| {
-        // (By the name that signs in, which is the account's address where the server has none of its
+        // (By the account, as two may sign in to one server alike, the name that signs in, which is the account's address where the server has none of its
         // own, the pinned certificate and every home.)
-        a.dav.as_ref().filter(|_| yes == Some(true)).map(|d| digest(format!("{what}\u{1}{}", d.asked_about(&a.email)).as_bytes()))
+        a.dav.as_ref().filter(|_| yes == Some(true)).map(|d| digest(format!("{what}\u{1}{}\u{1}{}", a.id, d.asked_about(&a.email)).as_bytes()))
     };
     let said = a.dav.as_ref().map(|d| (d.send_calendars, d.send_contacts)).unwrap_or_default();
     [to("dav calendars", said.0), to("dav contacts", said.1)]

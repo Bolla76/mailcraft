@@ -178,6 +178,51 @@ fn a_yes_to_calendar_changes_in_a_file_put_in_the_place_of_a_confirmed_one_is_no
     let _ = std::fs::remove_dir_all(&dir);
 }
 
+/// Two accounts at one address and one server: a yes of one, to its categories or to its calendar
+/// changes, isn't the other's; and one kept without the account's id, as before, is nobody's.
+#[test]
+fn a_yes_of_one_account_is_not_the_twins() {
+    let mut a = app(&Arc::new(AtomicUsize::new(0)));
+    let (dir, path) = crafted_dav("twins", "https://dav.example.org/calendars/owner/");
+    let put_in_place = |yes: [bool; 2]| {
+        let mut s = Session::empty();
+        s.run("file.open", &json!({"path": path.to_string_lossy()})).unwrap();
+        if s.mailbox.accounts.len() == 1 {
+            let twin = mailcraft_model::Account { id: s.mailbox.accounts[0].id + 1_000, ..s.mailbox.accounts[0].clone() };
+            s.mailbox.accounts.push(twin);
+        }
+        for (account, yes) in s.mailbox.accounts.iter_mut().zip(yes) {
+            account.answer_categories(yes);
+            account.dav.as_mut().unwrap().send_calendars = Some(yes);
+        }
+        s.mailbox_changed();
+        s.run("file.save", &json!({})).unwrap();
+    };
+    let answers = |a: &MailApp| {
+        let said = |x: &mailcraft_model::Account| (x.categories_on_server(), x.dav.as_ref().unwrap().send_calendars);
+        a.session.mailbox.accounts.iter().map(said).collect::<Vec<_>>()
+    };
+    put_in_place([false, false]);
+    open(&mut a, &path);
+    a.execute("ui.confirmServers", json!({})).unwrap();
+    let id = a.session.mailbox.accounts[0].id;
+    a.answer_categories(id, true).unwrap();
+    mailcraft_engine::cmd::dav_account::answer_sending(&mut a.session, id, Some(true), None).unwrap();
+    a.note_categories_answers();
+    put_in_place([true, true]);
+    open(&mut a, &path);
+    assert!(!a.is_unconfirmed());
+    assert_eq!(answers(&a), [(Some(true), Some(true)), (None, None)]);
+    // The hashes as they were kept without the id.
+    let owner = &a.session.mailbox.accounts[0];
+    let dav = owner.dav.as_ref().unwrap().asked_about(&owner.email);
+    let old = vec![digest(owner.sign_in_server(false).as_bytes()), digest(format!("dav calendars\u{1}{dav}").as_bytes())];
+    a.ui.confirmed_mailboxes.iter_mut().for_each(|c| c.categories = old.clone());
+    open(&mut a, &path);
+    assert_eq!(answers(&a), [(None, None), (None, None)]);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
 /// Without the yes its contacts can't be changed here, and their folder shows it at once.
 #[test]
 fn contacts_of_a_file_from_elsewhere_are_shown_as_read_only() {
