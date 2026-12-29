@@ -5246,6 +5246,12 @@ msgstr "Impossibile leggere gli account GNOME. Controlla l'accesso agli account 
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "Impossibile chiedere al server quanto è piena la casella di posta"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "Impossibile chiedere al server quali cartelle appartengono ad altre persone"
 
@@ -14865,6 +14871,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "Dopo che ha funzionato, l'archivio credenziali del sistema la conserva per la volta successiva. Non viene mai scritta nella cassetta postale."
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "Quando è piena, il server non accetta nuova posta. Elimina la posta che non ti serve più e svuota Posta eliminata."
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -23027,6 +23039,18 @@ msgstr "La cassetta postale ora è crittografata su questo computer."
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "La cassetta postale è crittografata su questo computer. La sua chiave è nell'archivio credenziali del sistema."
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "La casella di posta è piena: {used} su {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "La casella di posta è quasi piena: {used} su {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -33883,6 +33907,12 @@ msgstr "Impossibile leggere {folder} dal server"
 #, fuzzy
 msgid "{folder}: {done} of {total}"
 msgstr "{folder}: {done} di {total}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "{free} liberi su {limit} sul server"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

@@ -699,6 +699,20 @@ pub struct GoaAccount {
     pub provider: String,
 }
 
+/// The bytes a mailbox takes on its server and the most it may take.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Quota {
+    pub used: u64,
+    pub limit: u64,
+}
+
+impl Quota {
+    /// Whether at least nine tenths of the room are taken.
+    pub fn nearly_full(self) -> bool {
+        self.limit > 0 && u128::from(self.used) * 10 >= u128::from(self.limit) * 9
+    }
+}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub struct Account {
@@ -829,6 +843,10 @@ pub struct Account {
     /// Empty when there is none yet, and in a file from before there was one.
     #[serde(skip_serializing_if = "String::is_empty")]
     pub sender_state: String,
+    /// How much of the mailbox's room on its server is taken, as the server said at the last
+    /// Send/Receive (#2089). `None` for a server that sets no limit or doesn't say.
+    #[serde(skip_serializing_if = "Option::is_none", deserialize_with = "crate::sync::lenient")]
+    pub quota: Option<Quota>,
     /// For a [`AccountKind::Jmap`] account: where its server's session resource is and how the
     /// secret is sent ([`JmapServer`]). Plain settings: the secret is never kept here. `None` for
     /// every other account, and in a file from before there were any.

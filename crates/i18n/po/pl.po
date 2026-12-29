@@ -5261,6 +5261,12 @@ msgstr "Nie można odczytać kont GNOME. Sprawdź dostęp do Kont online GNOME i
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "Nie udało się zapytać serwera, jak pełna jest skrzynka pocztowa"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "Nie udało się zapytać serwera, które foldery należą do innych osób"
 
@@ -14913,6 +14919,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "Gdy się powiedzie, magazyn poświadczeń systemu zapamięta je na przyszłość. Nigdy nie jest zapisywane w skrzynce pocztowej."
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "Gdy się zapełni, serwer nie przyjmie nowej poczty. Usuń pocztę, której już nie potrzebujesz, i opróżnij folder Elementy usunięte."
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -23111,6 +23123,18 @@ msgstr "Skrzynka pocztowa jest teraz zaszyfrowana na tym komputerze."
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "Skrzynka pocztowa jest zaszyfrowana na tym komputerze. Jej klucz jest w magazynie poświadczeń systemu."
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "Skrzynka pocztowa jest pełna: {used} z {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "Skrzynka pocztowa jest prawie pełna: {used} z {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -34018,6 +34042,12 @@ msgstr "nie można odczytać folderu {folder} z serwera"
 #, fuzzy
 msgid "{folder}: {done} of {total}"
 msgstr "{folder}: {done} z {total}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "Wolne na serwerze: {free} z {limit}"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

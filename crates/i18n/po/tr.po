@@ -5258,6 +5258,12 @@ msgstr "GNOME hesapları okunamadı. GNOME Çevrimiçi Hesaplar erişimini denet
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "Sunucuya posta kutusunun ne kadar dolu olduğu sorulamadı"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "Sunucuya hangi klasörlerin başkalarına ait olduğu sorulamadı"
 
@@ -14891,6 +14897,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "Bir kez çalıştığında sisteminizin kimlik bilgileri deposu bunu bir sonraki sefer için saklar. Asla posta kutusuna yazılmaz."
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "Dolduğunda sunucu yeni posta almaz. Artık gerekmeyen postaları silin ve Silinen Öğeler klasörünü boşaltın."
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -23077,6 +23089,18 @@ msgstr "Posta kutusu artık bu bilgisayarda şifreli."
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "Posta kutusu bu bilgisayarda şifreli. Anahtarı sistemin kimlik bilgisi deposunda."
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "Posta kutusu dolu: {used} / {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "Posta kutusu neredeyse dolu: {used} / {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -33946,6 +33970,12 @@ msgstr "{folder} sunucudan okunamadı"
 #, fuzzy
 msgid "{folder}: {done} of {total}"
 msgstr "{folder}: {done} / {total}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "Sunucuda {limit} alanın {free} kadarı boş"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

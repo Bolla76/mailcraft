@@ -5250,6 +5250,12 @@ msgstr "Nem sikerült beolvasni a GNOME-fiókokat. Ellenőrizze a hozzáférést
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "Nem sikerült megkérdezni a kiszolgálót, mennyire telt meg a postafiók"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "Nem sikerült megkérdezni a kiszolgálótól, mely mappák tartoznak másokhoz"
 
@@ -14865,6 +14871,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "Ha már működött, a rendszer hiteles boltja legközelebb megtartja."
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "Ha megtelt, a kiszolgáló nem fogad új levelet. Törölje a már nem szükséges leveleket, és ürítse ki a Törölt elemek mappát."
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -23041,6 +23053,18 @@ msgstr "A postafiók mostantól titkosítva van ezen a számítógépen."
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "A postafiók titkosítva van ezen a számítógépen. A kulcsa a rendszer hitelesítőadat-tárolójában van."
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "A postafiók megtelt: {used} / {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "A postafiók majdnem megtelt: {used} / {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -33904,6 +33928,12 @@ msgstr "{folder} nem volt olvasható a szerverről."
 #, fuzzy
 msgid "{folder}: {done} of {total}"
 msgstr "{folder}: {done} / {total}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "{free} szabad a kiszolgálón, összesen {limit}"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

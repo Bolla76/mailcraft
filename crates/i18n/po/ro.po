@@ -5260,6 +5260,12 @@ msgstr "Nu s-au putut citi conturile GNOME. Verificați accesul la Conturile onl
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "Serverul nu a putut fi întrebat cât de plină este cutia poștală"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "Serverul nu a putut fi întrebat care dosare sunt ale altor persoane"
 
@@ -14910,6 +14916,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "După ce a funcționat, depozitul de acreditări al sistemului o păstrează pentru data viitoare. Nu este scrisă niciodată în cutia poștală."
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "Când este plină, serverul nu mai primește mesaje noi. Ștergeți mesajele de care nu mai aveți nevoie și goliți Elemente șterse."
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -23109,6 +23121,18 @@ msgstr "Cutia poștală este acum criptată pe acest computer."
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "Cutia poștală este criptată pe acest computer. Cheia ei este în depozitul de acreditări al sistemului."
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "Cutia poștală este plină: {used} din {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "Cutia poștală este aproape plină: {used} din {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -34012,6 +34036,12 @@ msgstr "{folder} nu a putut fi citit de pe server"
 #, fuzzy
 msgid "{folder}: {done} of {total}"
 msgstr "{folder}: {done} din {total}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "{free} liberi din {limit} pe server"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

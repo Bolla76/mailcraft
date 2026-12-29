@@ -5246,6 +5246,12 @@ msgstr "无法读取 GNOME 帐户。检查 GNOME 在线帐户的访问权限并�
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "无法询问服务器邮箱的使用情况"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "无法向服务器查询哪些文件夹属于其他人"
 
@@ -14857,6 +14863,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "成功后，系统凭据存储会保存它以供下次使用；它不会写入邮箱。"
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "邮箱满后，服务器将不再接收新邮件。请删除不再需要的邮件，并清空“已删除邮件”。"
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -23024,6 +23036,18 @@ msgstr "此计算机上的邮箱现已加密。"
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "此计算机上的邮箱已加密。其密钥保存在系统凭据存储中。"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "邮箱已满：{used} / {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "邮箱快满了：{used} / {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -33859,6 +33883,12 @@ msgstr "{folder} 无法从服务器读取"
 #, fuzzy
 msgid "{folder}: {done} of {total}"
 msgstr "{folder}：{total} 中的 {done}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "服务器上可用 {free}，共 {limit}"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

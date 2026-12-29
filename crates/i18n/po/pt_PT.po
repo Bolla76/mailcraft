@@ -5255,6 +5255,12 @@ msgstr "Não foi possível ler as contas do GNOME. Verifique o acesso às contas
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "Não foi possível perguntar ao servidor quanto da caixa de correio está ocupado"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "Não foi possível perguntar ao servidor que pastas são de outras pessoas"
 
@@ -14886,6 +14892,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "Quando funcionar, o armazenamento de credenciais do sistema o guarda para a próxima vez. Nunca é gravado na caixa."
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "Quando estiver cheia, o servidor não aceita novo correio. Elimine o correio de que já não precisa e esvazie Itens Eliminados."
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -23072,6 +23084,18 @@ msgstr "A caixa de correio está agora encriptada neste computador."
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "A caixa de correio está encriptada neste computador. A sua chave está no armazenamento de credenciais do sistema."
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "A caixa de correio está cheia: {used} de {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "A caixa de correio está quase cheia: {used} de {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -33941,6 +33965,12 @@ msgstr "{folder} não pôde ser lida do servidor"
 #, fuzzy
 msgid "{folder}: {done} of {total}"
 msgstr "{folder}: {done} de {total}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "{free} livres de {limit} no servidor"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

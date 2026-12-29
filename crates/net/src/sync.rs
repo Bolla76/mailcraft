@@ -1336,6 +1336,21 @@ fn exchange<'a>(run: &mut Run<'a>, sent: &[Message], host: Host) -> Option<Imap<
             return alive.then_some(imap);
         }
     };
+    // How full the mailbox is there (#2089). A server that offers this and then refuses it doesn't say.
+    let bytes = |quota: Option<mailcraft_proto::imap::StorageQuota>| quota.map(|q| mailcraft_model::Quota { used: q.used, limit: q.limit });
+    let mut limited = false;
+    match imap.inbox_quota() {
+        Ok(quota) => {
+            run.out.quota = bytes(quota);
+            limited = quota.is_some();
+        }
+        Err(ProtoError::Rejected(_)) => {}
+        Err(e) => {
+            let alive = run.failed(said!("Couldn't ask the server how full the mailbox is"), &e.into());
+            run.out.unfiled.extend(lost);
+            return alive.then_some(imap);
+        }
+    }
     // Folders that already follow a server mailbox keep their job. A grouping folder that only
     // holds others is left out: it stands in for a mailbox that takes no mail (a view such as
     // Gmail's All Mail), so it must not tie that mailbox into a job or make a view look followed
@@ -1409,6 +1424,14 @@ fn exchange<'a>(run: &mut Run<'a>, sent: &[Message], host: Host) -> Option<Imap<
         return Some(imap);
     }
     let arrived = push(run, &mut imap, &mailboxes, made)?;
+    // Messages deleted for good have made room: asked again, and only a new figure counts. (A
+    // connection lost here is said by what is asked next.)
+    if limited
+        && request.ops.iter().any(|op| matches!(op, RemoteOp::Delete { .. }))
+        && let Ok(quota @ Some(_)) = imap.inbox_quota()
+    {
+        run.out.quota = bytes(quota);
+    }
     // Moves between Gmail's categories made here (#911), through Gmail's API: before anything is
     // read, so that what the Inbox's reading says of them agrees.
     gmail_moves(run, host);
@@ -3184,6 +3207,10 @@ mod bad_message_tests;
 #[cfg(test)]
 #[path = "sync_inbox_first_tests.rs"]
 mod inbox_first_tests;
+
+#[cfg(test)]
+#[path = "sync_quota_tests.rs"]
+mod quota_tests;
 
 #[cfg(test)]
 #[path = "sync_shared_namespace_tests.rs"]

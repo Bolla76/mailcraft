@@ -5260,6 +5260,12 @@ msgstr "Nelze číst účty GNOME. Zkontrolujte přístup k online účtům GNOM
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "Nepodařilo se zeptat serveru, jak plná je poštovní schránka"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "Nepodařilo se zjistit od serveru, které složky patří jiným lidem"
 
@@ -14912,6 +14918,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "Jakmile to bude fungovat, úložiště přihlašovacích údajů systému si ho uchová pro příště. Nikdy se nezapisuje do poštovní schránky."
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "Jakmile bude plná, server nepřijme žádnou novou poštu. Odstraňte poštu, kterou už nepotřebujete, a vyprázdněte složku Odstraněná pošta."
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -23111,6 +23123,18 @@ msgstr "Poštovní schránka je teď v tomto počítači zašifrovaná."
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "Poštovní schránka je v tomto počítači zašifrovaná. Její klíč je v úložišti přihlašovacích údajů systému."
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "Poštovní schránka je plná: {used} z {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "Poštovní schránka je téměř plná: {used} z {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -34018,6 +34042,12 @@ msgstr "{folder} nešlo načíst ze serveru"
 #, fuzzy
 msgid "{folder}: {done} of {total}"
 msgstr "{folder}: {done} z {total}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "Na serveru je volno {free} z {limit}"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs

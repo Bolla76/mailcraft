@@ -5248,6 +5248,12 @@ msgstr "GNOME アカウントを読み取ることができませんでした。
 #. why a mail server couldn't be used
 #: crates/net/src/sync.rs
 #, fuzzy
+msgid "Couldn't ask the server how full the mailbox is"
+msgstr "メールボックスの使用量をサーバーに問い合わせできませんでした"
+
+#. why a mail server couldn't be used
+#: crates/net/src/sync.rs
+#, fuzzy
 msgid "Couldn't ask the server which folders are other people's"
 msgstr "どのフォルダーが他のユーザーのものかをサーバーに問い合わせできませんでした"
 
@@ -14862,6 +14868,12 @@ msgid "Once it has worked, your system's credential store keeps it for next time
 msgstr "一度成功すると、次回のためにシステムの資格情報ストアに保存されます。メールボックスには書き込まれません。"
 
 #. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "Once it is full, the server takes no new mail. Delete mail you no longer need, and empty Deleted Items."
+msgstr "いっぱいになると、サーバーは新しいメールを受け取りません。不要なメールを削除し、削除済みアイテムを空にしてください。"
+
+#. interface
 #: crates/ui-egui/src/dav_password_ask.rs crates/ui-egui/src/dav_settings.rs
 #, fuzzy
 msgid "Once the server has taken it, MailCraft keeps it in your system's credential store, as File › Options lets it."
@@ -23035,6 +23047,18 @@ msgstr "このコンピューター上のメールボックスが暗号化され
 #, fuzzy
 msgid "The mailbox is encrypted on this computer. Its key is in the system's credential store."
 msgstr "このコンピューター上のメールボックスは暗号化されています。鍵はシステムの資格情報ストアにあります。"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is full: {used} of {limit}"
+msgstr "メールボックスがいっぱいです: {used} / {limit}"
+
+#. interface
+#: crates/ui-egui/src/mail_view.rs
+#, fuzzy
+msgid "The mailbox is nearly full: {used} of {limit}"
+msgstr "メールボックスがほぼいっぱいです: {used} / {limit}"
 
 #. interface
 #: crates/ui-egui/src/mailbox_encryption.rs
@@ -33864,6 +33888,12 @@ msgstr "{folder}をサーバーから読み取れませんでした"
 #, fuzzy
 msgid "{folder}: {done} of {total}"
 msgstr "{folder}: {done} / {total}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "{free} free of {limit} on the server"
+msgstr "サーバーの空き容量 {free} / {limit}"
 
 #. interface
 #: crates/ui-egui/src/reading/signature.rs
