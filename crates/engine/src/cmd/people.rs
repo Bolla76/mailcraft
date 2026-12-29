@@ -80,16 +80,10 @@ fn needs_changeable_contact(s: &Session) -> Option<&'static str> {
     if read_only { Some("this contacts folder can only be read") } else { needs_contact(s) }
 }
 
-/// Whether the account's contacts are read from its server: a Microsoft account's, and a JMAP
-/// account's or one's on a contacts server (CardDAV) once that server has listed an address book
-/// (one that keeps none has nowhere to put a contact).
+/// Whether the account's contacts are read from its server, as its row says
+/// ([`mailcraft_model::AccountRow::can_sync_contacts`]).
 pub fn keeps_contacts(mailbox: &Mailbox, account: Id) -> bool {
-    mailbox.account(account).is_some_and(|a| kept(mailbox, a))
-}
-
-fn kept(mailbox: &Mailbox, a: &mailcraft_model::Account) -> bool {
-    a.keeps_contacts()
-        || ((a.kind == mailcraft_model::AccountKind::Jmap || a.contacts_in_dav()) && mailbox.contact_folders.iter().any(|f| f.account == a.id))
+    mailbox.account_row(account).is_some_and(|a| a.can_sync_contacts())
 }
 
 /// The Exchange server accounts whose organisation's address list can be searched (#1262), down
@@ -124,15 +118,20 @@ fn address_book(s: &mut Session, v: &Value) -> CmdResult {
 
 /// The accounts whose contacts are read from their servers, down the folder pane.
 pub fn contact_accounts(mailbox: &Mailbox) -> Vec<Id> {
-    mailbox.account_rows().into_iter().filter(|a| kept(mailbox, a)).map(|a| a.id).collect()
+    mailbox.account_rows().into_iter().filter(|a| a.can_sync_contacts()).map(|a| a.id).collect()
 }
 
-/// Whether any account's contacts are read from its server ([`contact_accounts`] isn't empty, as
-/// it leaves out an online archive), asked without putting the accounts in the folder pane's
-/// order, and in one pass over them: while On this computer is chosen, [`shows`] asks it of every
-/// contact the list counts.
-fn has_contact_accounts(mailbox: &Mailbox) -> bool {
-    mailbox.accounts.iter().any(|a| !a.is_archive() && kept(mailbox, a))
+/// Whether any account's contacts are read from its server: [`contact_accounts`] isn't empty, as
+/// it leaves out an online archive. Asked without putting the accounts in the folder pane's order,
+/// as it is asked often: of every contact the list counts while On this computer is chosen
+/// ([`shows`]), and by the window each time it draws People. A row ([`Mailbox::account_row`]) goes
+/// over the accounts again, so one is made only for an account
+/// [`mailcraft_model::AccountRow::can_sync_contacts`] may say yes of: one
+/// [`mailcraft_model::Account::keeps_contacts`] says yes of, or one whose JMAP server or contacts
+/// server (CardDAV) has listed an address book ([`Mailbox::has_address_book`]).
+pub fn has_contact_accounts(mailbox: &Mailbox) -> bool {
+    let may_keep = |a: &mailcraft_model::Account| a.keeps_contacts() || mailbox.has_address_book(a);
+    mailbox.accounts.iter().filter(|a| !a.is_archive() && may_keep(a)).any(|a| keeps_contacts(mailbox, a.id))
 }
 
 /// Whose contacts the list shows: what the owner chose, while it means something. With no account
@@ -440,11 +439,10 @@ pub fn sorted_of(s: &Session, query: &str, account: AccountChoice) -> Vec<Id> {
     let mut v: Vec<&Contact> =
         s.mailbox.contacts.values().map(|c| c.as_ref()).filter(|c| account.shows(&c.origin)).filter(|c| c.matches(query)).collect();
     let by_name = |a: &Contact, b: &Contact| a.file_as().to_lowercase().cmp(&b.file_as().to_lowercase()).then(a.id.cmp(&b.id));
-    // By first name: by the name as the row shows it ("Aisha Rahman", or a display name), #1702.
-    let by_first = |a: &Contact, b: &Contact| a.name().to_lowercase().cmp(&b.name().to_lowercase()).then(a.id.cmp(&b.id));
     match s.view.people_sort {
         PeopleSort::Name => v.sort_by(|a, b| b.favorite.cmp(&a.favorite).then_with(|| by_name(a, b))),
-        PeopleSort::FirstName => v.sort_by(|a, b| b.favorite.cmp(&a.favorite).then_with(|| by_first(a, b))),
+        // By first name: by the name as the row shows it ("Aisha Rahman", or a display name), #1702.
+        PeopleSort::FirstName => v.sort_by_cached_key(|c| (!c.favorite, c.shown_name(crate::columns::SHOWN_NAME).to_lowercase(), c.id)),
         PeopleSort::Categories => v.sort_by(|a, b| by_name(a, b)),
     }
     v.into_iter().map(|c| c.id).collect()
@@ -589,10 +587,12 @@ fn from_message(s: &mut Session, v: &Value) -> CmdResult {
         s.view.module = Module::People;
         return Ok(json!({"id": existing, "existing": true}));
     }
-    // "First Last" splits at the last space; a single word is a first name.
-    let (first, last) = match from.name.trim().rsplit_once(' ') {
+    // "First Last" splits at the last space; a single word is a first name. The name as one
+    // coming in (#454), as `item_from_message` has it.
+    let name = mailcraft_names::incoming(&from.name, 200).unwrap_or_default();
+    let (first, last) = match name.rsplit_once(' ') {
         Some((f, l)) => (f.trim().to_string(), l.trim().to_string()),
-        None => (from.name.trim().to_string(), String::new()),
+        None => (name, String::new()),
     };
     let id = s.mailbox.add_contact(Contact { first, last, emails: vec![Labeled::new("work", from.email)], ..Default::default() });
     s.sel.contact = Some(id);

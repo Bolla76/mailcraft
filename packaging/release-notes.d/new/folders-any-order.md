@@ -1,1 +1,0 @@
-- An account's folders go in any order: Inbox, Drafts, Sent Items and Deleted Items are dragged up or down the folder pane too, and other folders put above them.

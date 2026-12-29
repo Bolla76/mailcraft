@@ -45,7 +45,9 @@
 
 use std::collections::{HashMap, HashSet};
 
-use mailcraft_model::dav_down::{MAX_ACCOUNT_RESOURCES, MAX_ACCOUNT_TEXT, MAX_CHANGES, MAX_KNOWN, MAX_READ, MAX_RESOURCES};
+use mailcraft_model::dav_down::{
+    MAX_ACCOUNT_RESOURCES, MAX_ACCOUNT_TEXT, MAX_CATEGORIES, MAX_CHANGES, MAX_KNOWN, MAX_LINE, MAX_READ, MAX_RESOURCES, categories_cut, line_cut,
+};
 use mailcraft_model::remote::MAX_KEY;
 use mailcraft_model::remote::{EventChange, EventChangeKind, MAX_EVENT_CHANGES, MAX_EVENT_OPS, MAX_TRIED};
 use mailcraft_model::{
@@ -56,6 +58,7 @@ use mailcraft_model::{
 use serde_json::{Value, json};
 
 use super::{bad, fail};
+use crate::dav_aside::LetGo;
 use crate::{CmdError, CmdResult, CommandSpec, Session};
 
 /// What the commands that send changes up say while they have nothing to do yet.
@@ -85,11 +88,9 @@ pub struct Seen {
 pub(super) const MAX_PER_RESOURCE: usize = 1_000;
 /// Most calendars a mailbox has (as for those made elsewhere).
 pub(crate) const MAX_CALENDARS: usize = 200;
-/// Longest line (a title, a place, a name, a category) and note kept of a server's event, and
-/// most categories, attendees and skipped days: as for a subscribed calendar.
-const MAX_LINE: usize = 500;
+/// Longest note kept of a server's event, and most attendees and skipped days: as for a subscribed
+/// calendar.
 const MAX_NOTE: usize = 100_000;
-const MAX_CATEGORIES: usize = 50;
 const MAX_ATTENDEES: usize = 500;
 const MAX_EXCEPTIONS: usize = 5_000;
 
@@ -348,7 +349,7 @@ fn anew(s: &mut Session, account: Id, href: &str, took: &mut Took) {
         let title = e.title.clone();
         if single && e.recurrence.is_none() && e.attendees.is_empty() && super::remote::dav_addable(&s.mailbox, e.calendar) {
             if let Ok(e) = s.mailbox.event_mut(id) {
-                e.origin = Origin { account, ..Default::default() };
+                (e.origin, e.categories_cut) = (Origin { account, ..Default::default() }, false);
             }
             // (The mark is new: the resource the server had under the old one is gone.)
             let token = super::remote::new_token(id, s.now().unsigned_abs());
@@ -406,18 +407,57 @@ fn updates(s: &Session, account: Id, collections: &[DavAskCollection]) -> Vec<Da
 
 /// The document that brings the waiting `change` to the server: `raw`, the one kept here, with what
 /// changed written into it. `None` when it can't take the change (more than one event in it, or
-/// anything else MailCraft doesn't show: [`super::remote::shown_whole`]).
+/// anything else MailCraft doesn't show: [`super::remote::shown_whole`]; a rule to be written anew
+/// that MailCraft holds only in part: [`mailcraft_ical::rule_held`]).
 fn body_of(s: &Session, raw: &str, change: &EventChange) -> Option<String> {
     let event = s.mailbox.event(change.event).filter(|e| e.origin.id == change.remote)?;
-    if !super::remote::shown_whole(raw, event) {
+    let base = change.base.as_deref();
+    // (An undo may have put back the event that was at this address before another one.)
+    if base.is_some_and(|b| !same_uid(b, event)) {
+        return None;
+    }
+    let names = properties_changed(base, event);
+    if !super::remote::shown_whole(raw, base.unwrap_or(event)) || (names.contains(&"RRULE") && !mailcraft_ical::rule_held(raw)) {
         return None;
     }
     let opts = mailcraft_ical::WriteOptions { method: String::new(), now: s.now() };
     let fresh = mailcraft_ical::write_in(&[event], &[], &opts, Some(s.zone()));
     let offset_at = super::remote::offset_of(s);
     let start = |e: &Event| e.instants(&offset_at).0;
-    let later = change.base.as_deref().map_or(0, |base| start(event).saturating_sub(start(base)) / 60);
-    mailcraft_ical::patch_event(raw, &fresh, &properties_changed(change.base.as_deref(), event), later, &offset_at)
+    let later = base.map_or(0, |base| start(event).saturating_sub(start(base)) / 60);
+    let body = mailcraft_ical::patch_event(raw, &fresh, &names, later, &offset_at)?;
+    match base {
+        // The days it skips changed alone: named by the document's own start, as the server has it.
+        Some(base) if !names.contains(&"EXDATE") && !super::remote::same_days(&base.exceptions, &event.exceptions) => {
+            mailcraft_ical::skip_days(&body, event.start.date, &base.exceptions, &event.exceptions)
+        }
+        _ => Some(body),
+    }
+}
+
+/// Whether the change of the event `id` that waits for a calendar server can go up as it is now:
+/// asked when it is made, so that one the server's document can't take is refused rather than
+/// given up later ([`without_document`]).
+pub(super) fn takes(s: &Session, id: Id) -> Result<(), CmdError> {
+    let waiting = |c: &&EventChange| c.event == id && c.kind == EventChangeKind::Update;
+    let Some(change) = s.mailbox.event_changes.iter().find(waiting) else { return Ok(()) };
+    let (Some(base), Some(now)) = (change.base.as_deref(), s.mailbox.event(id)) else { return Ok(()) };
+    if !super::remote::dav_addable(&s.mailbox, now.calendar) || !properties_changed(Some(base), now).contains(&"RRULE") {
+        return Ok(());
+    }
+    let here = super::remote::offset_of(s);
+    let off_its_days = |e: &Event| e.recurrence.is_some() && e.series_days(e.start.date, e.start.date, &here).is_empty();
+    // (One the server has that way already may stay so, on its day.)
+    if off_its_days(now) && (!off_its_days(base) || super::calendar::start_there(now, &here) != super::calendar::start_there(base, &here)) {
+        return Err(fail("The series would start on a day it doesn't repeat on: choose another day, or change its repetition too."));
+    }
+    let raw = s.path.as_deref().and_then(|file| raw::read(file, change.account, &change.remote, &base.origin.change_key));
+    if raw.is_some_and(|raw| !mailcraft_ical::rule_held(&raw)) {
+        return Err(fail(
+            "This series repeats by a rule MailCraft shows only in part, so its time and repetition can't be changed from here: do that on the server.",
+        ));
+    }
+    Ok(())
 }
 
 /// The properties of the event that differ from what its server has (`base`): only those are taken
@@ -426,7 +466,7 @@ fn body_of(s: &Session, raw: &str, change: &EventChange) -> Option<String> {
 fn properties_changed(base: Option<&Event>, now: &Event) -> Vec<&'static str> {
     let mut out = Vec::new();
     let Some(base) = base else {
-        out.extend(["SUMMARY", "LOCATION", "DESCRIPTION", "X-ALT-DESC", "CATEGORIES", "CLASS", "VALARM"]);
+        out.extend(["SUMMARY", "LOCATION", "DESCRIPTION", "X-ALT-DESC", "CATEGORIES", "CLASS", "VALARM", "RRULE", "EXDATE"]);
         out.extend(mailcraft_ical::TIMES);
         return out;
     };
@@ -441,10 +481,17 @@ fn properties_changed(base: Option<&Event>, now: &Event) -> Vec<&'static str> {
         out.extend(["DESCRIPTION", "X-ALT-DESC"]);
     }
     let when = |e: &Event| (e.start, e.end, e.all_day, e.start_repeated, e.end_repeated);
-    if when(base) != when(now) || (&base.start_zone, &base.end_zone) != (&now.start_zone, &now.end_zone) {
+    // A rule counts from the start, in its zone, and its end and the skipped days are written as
+    // the start is: all of them anew, or none. (Days skipped alone: `body_of`.)
+    let ruled = base.recurrence != now.recurrence;
+    if ruled || when(base) != when(now) || (&base.start_zone, &base.end_zone) != (&now.start_zone, &now.end_zone) {
         out.extend(mailcraft_ical::TIMES);
+        if ruled || now.recurrence.is_some() {
+            out.extend(["RRULE", "EXDATE"]);
+        }
     }
-    if base.categories != now.categories {
+    // (A list that may have been cut is renamed in here only: [`super::category::told`].)
+    if base.categories != now.categories && !categories_cut(base) {
         out.push("CATEGORIES");
     }
     if base.private != now.private {
@@ -570,12 +617,14 @@ fn without_document(s: &mut Session, account: Id, server: &DavServer, file: Opti
     !lost.is_empty()
 }
 
-/// The appointments waiting to be made in a calendar the server lets the account only read by now:
-/// refused, as if it had said so when asked.
+/// The appointments waiting to be made in a calendar the server lets the account only read by now,
+/// or that may not go up as they are (people in it, by a mailbox file from elsewhere): refused, as
+/// if it had said so when asked.
 fn shut_out(s: &Session, account: Id, server: &DavServer) -> Vec<DavCreated> {
     let shut = |e: &Event| {
         let home = s.mailbox.calendar(e.calendar).map(|c| c.origin.id.as_str()).unwrap_or_default();
-        server.collections.iter().any(|c| c.href == home) && !super::remote::dav_addable(&s.mailbox, e.calendar)
+        server.collections.iter().any(|c| c.href == home)
+            && (!super::remote::dav_addable(&s.mailbox, e.calendar) || super::remote::dav_new_fits(e).is_err())
     };
     let waiting = s.mailbox.event_changes.iter().filter(|c| c.account == account && c.kind == EventChangeKind::Create);
     waiting
@@ -616,7 +665,7 @@ fn taken_back(s: &mut Session, account: Id, href: &str, offset_at: &dyn Fn(i64) 
 fn changed_while_out(s: &mut Session, account: Id, id: Id, origin: Origin, offset_at: &dyn Fn(i64) -> i32, tried: Option<Vec<Event>>) {
     let sent = s.dav_sent.remove(&id).or_else(|| tried.as_ref().map(|t| t.last().or(s.mailbox.event(id)).cloned())?);
     let (Some(mut sent), Some(now)) = (sent, s.mailbox.event(id)) else { return };
-    if tried.is_none() && super::remote::changed_fields(&sent, now, offset_at).is_empty() {
+    if tried.is_none() && !super::remote::dav_differs(&sent, now, offset_at) {
         return;
     }
     sent.origin = origin;
@@ -639,17 +688,49 @@ fn changed_while_out(s: &mut Session, account: Id, id: Id, origin: Origin, offse
 /// the old one). It is what an earlier try of the change sent, whose answer was lost: the server
 /// took that, and what was changed here since goes up over it. Neither, and the change had no ETag
 /// to go with: it is given up and the owner told, and `true` says the server's version is taken
-/// in. One that has an ETag keeps it, and its server says whether it changed (412).
-fn settle_update(s: &mut Session, account: Id, id: Id, theirs: &Event, offset_at: &dyn Fn(i64) -> i32, took: &mut Took) -> bool {
+/// in. One that has an ETag keeps it, and its server says whether it changed (412). How it repeats is
+/// no change of the server's when the document is read again and only that differs: a newer reader
+/// makes other days of the same rule ([`mailcraft_ical::READER`]).
+/// `own_days`: the occurrences the server has as events of their own, by the instants they had.
+fn settle_update(s: &mut Session, account: Id, id: Id, theirs: &Event, own_days: &[i64], offset_at: &dyn Fn(i64) -> i32, took: &mut Took) -> bool {
     let waiting = |c: &EventChange| c.account == account && c.kind == EventChangeKind::Update && c.event == id;
     let Some(at) = s.mailbox.event_changes.iter().position(waiting) else { return false };
-    let has = |e: &Event| super::remote::changed_fields(&tidied(e), theirs, offset_at).is_empty();
+    let has = |e: &Event| is_still(e, theirs, offset_at);
+    let anew = |e: &Event| Event {
+        recurrence: theirs.recurrence.clone(),
+        exceptions: theirs.exceptions.clone(),
+        first_only: theirs.first_only,
+        ..e.clone()
+    };
+    // (Not what an earlier try of the change made of it, nor when how it repeats was changed here:
+    // the server's could be another's change, and isn't written over unsaid.)
+    let here = s.mailbox.event(id).map(|e| (e.recurrence.clone(), e.exceptions.clone()));
+    if let Some(c) = s.mailbox.event_changes.get_mut(at)
+        && !c.tried.iter().any(has)
+        && let Some(base) = c.base.as_deref_mut()
+        && base.origin.change_key.is_empty()
+        && here.is_some_and(|(rule, days)| rule == base.recurrence && super::remote::same_days(&days, &base.exceptions))
+        && !has(base)
+        && has(&anew(base))
+    {
+        *base = anew(base);
+        if let Ok(e) = s.mailbox.event_mut(id) {
+            *e = anew(e);
+        }
+    }
     let same_here = s.mailbox.event(id).is_some_and(has);
     let Some(change) = s.mailbox.event_changes.get_mut(at) else { return false };
     let Some(base) = change.base.as_deref_mut() else { return false };
     // (The server has it as it is here already: nothing is left to send.)
     if same_here {
         took.told |= !has(base);
+        // (But a day deleted here that was changed there meanwhile stays, as an event of its own.)
+        let instant = |day: mailcraft_time::Date| {
+            if theirs.all_day { mailcraft_time::DateTime::at_midnight(day).to_timestamp(0) } else { theirs.occurrence_instant(day, offset_at) }
+        };
+        if theirs.exceptions.iter().any(|day| own_days.contains(&instant(*day)) && !base.exceptions.contains(day)) {
+            took.kept.push(base.title.clone());
+        }
         s.mailbox.event_changes.remove(at);
         return true;
     }
@@ -772,7 +853,7 @@ fn settle_delete(
         .iter()
         .find(|(key, _)| *key == remote)
         .map(|(_, e)| tidied(e))
-        .is_some_and(|e| std::iter::once(&*base).chain(&c.tried).any(|b| super::remote::changed_fields(&tidied(b), &e, offset_at).is_empty()))
+        .is_some_and(|e| std::iter::once(&*base).chain(&c.tried).any(|b| is_still(b, &e, offset_at)))
         // (And nothing was put into its document since that isn't shown: it would go unseen.)
         && change.raw.as_deref().is_some_and(|raw| super::remote::shown_whole(raw, base));
     if same && !change.etag.is_empty() {
@@ -834,7 +915,9 @@ fn creates(s: &Session, account: Id, collections: &[DavAskCollection]) -> Vec<Da
         if out.len() >= MAX_EVENT_OPS {
             break;
         }
-        let Some(event) = mb.event(change.event).filter(|e| e.origin.id.is_empty()) else { continue };
+        // (Nobody is invited by it, whatever the mailbox file says: [`shut_out`].)
+        let fits = |e: &&Event| e.origin.id.is_empty() && super::remote::dav_new_fits(e).is_ok();
+        let Some(event) = mb.event(change.event).filter(fits) else { continue };
         let Some(calendar) = mb.calendar(event.calendar) else { continue };
         if !collections.iter().any(|c| c.href == calendar.origin.id) || !super::remote::dav_addable(mb, calendar.id) {
             continue;
@@ -930,9 +1013,8 @@ pub(super) fn forget_account(s: &mut Session, account: Id, collections: &[String
     }
     s.mailbox.calendars.retain(|c| !followed_set.contains(&c.id) || stays.contains(&c.id));
     let books = super::dav_contacts::forget_books(s, account, &hrefs);
-    #[cfg(not(target_arch = "wasm32"))]
-    if some_stay && let Some(file) = s.path.clone() {
-        sweep(s, account, Some(&file));
+    if some_stay {
+        s.let_dav_go(LetGo::Events(account));
     }
     if !followed.is_empty() || books || !lost.is_empty() {
         s.dirty = true;
@@ -951,7 +1033,8 @@ pub(super) fn calendars_here(mailbox: &Mailbox, account: Id) -> Vec<String> {
 /// What the session knows of the account's calendar server goes, whatever becomes of what it gave:
 /// a read asked for before this is not taken in (even when the settings come back as they were),
 /// when it was listed, asked and what it was seen to have are forgotten, and the documents kept
-/// as they came are dropped. Every path that drops an account's settings comes here (#2419).
+/// as they came are dropped, once the command has gone through ([`crate::dav_aside`]). Every path
+/// that drops an account's settings comes here (#2419).
 pub(super) fn forget_server(s: &mut Session, account: Id) {
     forget_asked(s, account);
     if let Ok(wanted) = s.dav_wanted.get_mut() {
@@ -961,12 +1044,13 @@ pub(super) fn forget_server(s: &mut Session, account: Id) {
     s.dav_contacts.forget(account);
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(place) = s.mailbox_place() {
-        crate::dav_raw::drop_all(&place, account);
+        s.let_dav_go(LetGo::All(place, account));
     }
 }
 
 /// A read asked for before this is not taken in, and the homes are listed afresh at the next one.
 fn forget_asked(s: &mut Session, account: Id) {
+    s.put_dav_aside();
     let generation = s.dav_generation.entry(account).or_default();
     *generation = generation.wrapping_add(1);
     s.dav_listed.remove(&account);
@@ -1342,6 +1426,8 @@ pub(super) struct Took {
     reread: Vec<String>,
     /// What the owner should hear, a line each.
     pub messages: Vec<String>,
+    /// The new and changed events that repeat in a way that can't be kept.
+    short: super::repeats::Short,
 }
 
 /// Whether `href` is a resource inside `collection` on the same origin: the collection's address
@@ -1525,6 +1611,8 @@ fn take_in(s: &mut Session, download: &DavDownload) -> Result<Took, CmdError> {
     if took.told {
         s.forget_history();
     }
+    let short = took.short.lines();
+    took.messages.extend(short);
     if changed || took.added + took.updated + took.removed + took.calendars > 0 {
         s.dirty = true;
         s.mailbox_changed();
@@ -1537,11 +1625,14 @@ fn take_in(s: &mut Session, download: &DavDownload) -> Result<Took, CmdError> {
 }
 
 /// The documents an earlier version kept don't say which ETag they came with, so none is answered
-/// for: once, each event of the account loses its ETag, and is read again with its document.
-/// Whether that was now.
+/// for; and an earlier version of the reader may have made something else of them
+/// ([`mailcraft_ical::READER`]). Once for each, every event of the account loses its ETag, and is
+/// read again with its document. Whether that was now.
 fn documents_by_etag(s: &mut Session, account: Id, took: &mut Took) -> bool {
-    let Some(dav) = s.mailbox.account_mut(account).ok().and_then(|a| a.dav.as_mut()).filter(|d| !d.documents_by_etag) else { return false };
+    let current = |d: &&mut DavServer| d.documents_by_etag && d.reader >= mailcraft_ical::READER;
+    let Some(dav) = s.mailbox.account_mut(account).ok().and_then(|a| a.dav.as_mut()).filter(|d| !current(d)) else { return false };
     dav.documents_by_etag = true;
+    dav.reader = dav.reader.max(mailcraft_ical::READER);
     let collections: Vec<String> = dav.collections.iter().filter(|c| !c.contacts).map(|c| c.href.clone()).collect();
     let theirs = |o: &Origin| o.account == account && collections.iter().any(|c| within(c, resource_of(&o.id)));
     let ids: Vec<Id> = s.mailbox.events.values().filter(|e| theirs(&e.origin)).map(|e| e.id).collect();
@@ -1669,6 +1760,14 @@ fn take_listing(
             for c in s.mailbox.calendars.iter_mut().filter(|c| in_use.contains(&c.id)) {
                 c.origin = Origin::default();
                 c.rights = Rights::default();
+            }
+            // (What was made here and never sent is the mailbox's own with it.)
+            let unsent = |e: &&std::sync::Arc<Event>| in_use.contains(&e.calendar) && e.origin.account == account && e.origin.id.is_empty();
+            let unsent: Vec<Id> = s.mailbox.events.values().filter(unsent).map(|e| e.id).collect();
+            for id in unsent {
+                if let Ok(e) = s.mailbox.event_mut(id) {
+                    e.origin = Origin::default();
+                }
             }
             s.mailbox.calendars.retain(|c| !ids.contains(&c.id) || in_use.contains(&c.id));
             if let Ok(a) = s.mailbox.account_mut(account)
@@ -1849,7 +1948,8 @@ fn take_read(
                 remember(s, account, collection, change, now, true);
                 continue;
             };
-            let events = mailcraft_ical::parse(raw, offset_at).events;
+            let file = mailcraft_ical::parse(raw, offset_at);
+            let events = file.events;
             let parsed = events.len();
             fresh = keyed(&change.href, events);
             // (Each event the document holds came out of it: a part the reader couldn't make out is
@@ -1884,6 +1984,7 @@ fn take_read(
             }
         }
         let gives = !fresh.is_empty();
+        let own_days: Vec<i64> = fresh.iter().filter(|(_, e)| !e.cancelled).filter_map(|(_, e)| e.origin.original).collect();
         let mut partly = false;
         for (key, mut event) in fresh {
             event.calendar = calendar;
@@ -1902,7 +2003,9 @@ fn take_read(
             tidy(&mut event);
             let size = text_size(&event);
             match here.get(&key).copied() {
-                Some(id) if pending.contains(&id) && !settle_update(s, account, id, &event, offset_at, took) => read_again(s, account, change, took),
+                Some(id) if pending.contains(&id) && !settle_update(s, account, id, &event, &own_days, offset_at, took) => {
+                    read_again(s, account, change, took);
+                }
                 Some(id) => {
                     event.id = id;
                     let old = s.mailbox.event(id).map_or(0, text_size);
@@ -1916,12 +2019,16 @@ fn take_read(
                         all = false;
                         partly = true;
                     } else if let Ok(slot) = s.mailbox.event_mut(id) {
+                        if !super::repeats::known(slot, &event) {
+                            took.short.add(&event);
+                        }
                         *slot = event;
                         room.text = room.text.saturating_sub(old).saturating_add(size);
                         took.updated += 1;
                     }
                 }
                 None if room.total < MAX_ACCOUNT_RESOURCES && room.text.saturating_add(size) <= MAX_ACCOUNT_TEXT => {
+                    took.short.add(&event);
                     if let Ok(id) = s.mailbox.add_event(event) {
                         of_resource.entry(change.href.clone()).or_default().push(key.clone());
                         here.insert(key, id);
@@ -2050,7 +2157,7 @@ fn ends_of(s: &Session, account: Id, offset_at: &dyn Fn(i64) -> i32) -> HashMap<
 
 /// Lets go of the documents no event names any more, nor a deletion that waits (undone, its event
 /// is put again, into its document).
-fn sweep(s: &Session, account: Id, file: Option<&std::path::Path>) {
+pub(crate) fn sweep(s: &Session, account: Id, file: Option<&std::path::Path>) {
     let Some(file) = file else { return };
     let named: HashSet<String> = s
         .mailbox
@@ -2067,7 +2174,7 @@ fn sweep(s: &Session, account: Id, file: Option<&std::path::Path>) {
 /// The events of one resource under the keys they are kept by: the first that is not a changed
 /// occurrence under the resource's address (the series, or the event), the others under it and
 /// `#` and their own uid. At most [`MAX_PER_RESOURCE`], none twice, none whose key is too long.
-fn keyed(href: &str, events: Vec<Event>) -> Vec<(String, Event)> {
+pub(super) fn keyed(href: &str, events: Vec<Event>) -> Vec<(String, Event)> {
     let uids: HashSet<String> = events.iter().map(|e| e.uid.clone()).collect();
     let (mut main, mut others): (Vec<Event>, Vec<Event>) =
         events.into_iter().take(MAX_PER_RESOURCE).partition(|e| !e.uid.split_once('#').is_some_and(|(base, _)| uids.contains(base)));
@@ -2086,7 +2193,7 @@ fn keyed(href: &str, events: Vec<Event>) -> Vec<(String, Event)> {
 /// A server's event cut to what the mailbox keeps: no control or format character (a
 /// right-to-left override makes a title read as something else), every text capped, as for a
 /// subscribed calendar.
-fn tidy(event: &mut Event) {
+pub(super) fn tidy(event: &mut Event) {
     let line = |text: &str| mailcraft_names::incoming(text, MAX_LINE).unwrap_or_default();
     let plain =
         |text: &str, max: usize| -> String { text.chars().filter(|c| !c.is_control() && !mailcraft_names::is_format(*c)).take(max).collect() };
@@ -2098,11 +2205,12 @@ fn tidy(event: &mut Event) {
         .filter(|c| matches!(c, '\n' | '\t') || !(c.is_control() || mailcraft_names::is_format(*c)))
         .take(MAX_NOTE)
         .collect();
-    event.uid = plain(&event.uid, MAX_KEY);
+    // (What is taken out of it leaves a mark: it is not the whole of it any more, [`is_still`].)
+    let mark = |c: char| if c.is_control() || mailcraft_names::is_format(c) { char::REPLACEMENT_CHARACTER } else { c };
+    event.uid = event.uid.chars().map(mark).take(MAX_KEY).collect();
     event.start_zone = plain(&event.start_zone, MAX_LINE);
     event.end_zone = plain(&event.end_zone, MAX_LINE);
-    event.categories.truncate(MAX_CATEGORIES);
-    event.categories = event.categories.iter().filter_map(|c| mailcraft_names::incoming(c, MAX_LINE)).collect();
+    event.categories = event.categories.iter().filter_map(|c| mailcraft_names::incoming(c, MAX_LINE)).take(MAX_CATEGORIES).collect();
     event.attendees.truncate(MAX_ATTENDEES);
     for person in event.organizer.iter_mut().chain(event.attendees.iter_mut().map(|a| &mut a.address)) {
         person.name = line(&person.name);
@@ -2114,12 +2222,48 @@ fn tidy(event: &mut Event) {
     event.exceptions.truncate(MAX_EXCEPTIONS);
 }
 
+/// Whether a change from `before` to `after` writes a text over one of the server's (`theirs`: the
+/// event as it has it) that [`tidy`] may have cut on the way in: the rest of it would be lost
+/// there. (One exactly as long as what is kept counts too: nothing here tells the two apart.)
+pub(crate) fn writes_over_cut(theirs: &Event, before: &Event, after: &Event) -> bool {
+    let writes = |text: fn(&Event) -> &str| text(before) != text(after) && text(theirs) != text(after);
+    (writes(|e| &e.title) && line_cut(&theirs.title))
+        || (writes(|e| &e.location) && line_cut(&theirs.location))
+        || (writes(|e| &e.description) && theirs.description.chars().count() >= MAX_NOTE)
+        || (before.categories != after.categories && theirs.categories != after.categories && categories_cut(theirs))
+}
+
 /// `event` as it comes back from the server ([`tidy`]): what was made here may hold what is cut
 /// away on the way in (two spaces in a title, a joiner in a note), and is the same event all the same.
 fn tidied(event: &Event) -> Event {
     let mut event = event.clone();
     tidy(&mut event);
     event
+}
+
+/// Whether what the server has now is `ours` as it was: the same event, by its `UID` (another
+/// program may have put another one at its address), that says the same. Never by a `UID` that
+/// isn't kept whole ([`tidy`]): another's could have been cut to the same.
+fn is_still(ours: &Event, theirs: &Event, offset_at: &dyn Fn(i64) -> i32) -> bool {
+    let whole = !theirs.uid.contains(char::REPLACEMENT_CHARACTER) && theirs.uid.chars().count() < MAX_KEY;
+    let mut ours = tidied(ours);
+    let first = super::calendar::start_there(&ours, offset_at);
+    // (How a rule counts its days is read only where that says anything of a series from its start.)
+    if let Some(rule) = &mut ours.recurrence {
+        rule.skip_short_months &= rule.meets_short_months(first);
+        rule.start_counts &= !rule.names(first);
+        if rule.same_weeks(Some(first), mailcraft_time::Weekday::Mon) {
+            rule.week_start = mailcraft_time::Weekday::Mon;
+        }
+    }
+    whole && same_uid(&ours, theirs) && !super::remote::dav_differs(&ours, theirs, offset_at)
+}
+
+/// Whether two events are one by the `UID` they have on the server, as [`tidy`] leaves it. (Two
+/// without any can't be told apart by it.)
+fn same_uid(a: &Event, b: &Event) -> bool {
+    let uid = |e: &Event| sent_uid(&tidied(e));
+    a.uid.trim().is_empty() && b.uid.trim().is_empty() || uid(a) == uid(b)
 }
 
 /// The bytes of text an event of the server's takes up here, counted against [`MAX_ACCOUNT_TEXT`]
