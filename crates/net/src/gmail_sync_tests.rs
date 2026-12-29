@@ -682,3 +682,88 @@ fn a_batch_gmail_refuses_waits_and_a_busy_gmail_holds_the_rest() {
     assert!(result.gmail_moved.is_empty());
     assert!(!delta(&result, "INBOX").gmail.is_empty());
 }
+
+/// The flags listing alone can take tens of seconds (#3528). Record what the window
+/// was waiting for, without making the test depend on network or wall-clock time.
+fn inbox_listings(imap: &FakeImap) -> Vec<String> {
+    imap.world().log.iter().filter(|line| line.contains("X-GM-MSGID")).filter_map(|line| line.split_whitespace().nth(3).map(str::to_owned)).collect()
+}
+
+#[test]
+fn gmail_delivers_new_mail_before_listing_old_flags_and_still_reconciles_the_inbox() {
+    let imap = Fake::imap(gmail_world());
+    let first = whole(&request(account(Some(&imap), None), local_folders()), Limits::in_pieces(), gmail());
+    let folders = applied(&local_folders(), &first);
+    {
+        let mut world = imap.world();
+        let mailbox = inbox(&mut world);
+        mailbox.messages.retain(|m| m.uid != 1);
+        mailbox.messages.iter_mut().find(|m| m.uid == 2).unwrap().flags = "\\Seen".into();
+        mailbox.messages.push(message(9, "", "New"));
+        world.gmail_labels.extend([("INBOX".into(), 2, "Work".into()), ("INBOX".into(), 9, "News".into())]);
+        world.gmail_categories.push(("INBOX".into(), 9, "updates".into()));
+        world.log.clear();
+    }
+    let mut result = SyncResult::default();
+    sync_as(&request(account(Some(&imap), None), folders), Limits::in_pieces(), gmail(), &AtomicBool::new(false), &mut |piece| {
+        for d in piece.folders.iter().filter(|d| d.remote == "INBOX" && !d.new.is_empty()) {
+            assert_eq!(inbox_listings(&imap), ["7:9"]);
+            assert!(!d.complete && d.removed.is_empty() && d.flags.is_empty() && d.uid_gaps.is_none());
+            assert_eq!((d.new[0].gmail_category, d.new[0].gmail_id), (Some(GmailCategory::Updates), GMAIL_IDS + 9));
+            assert_eq!(d.new[0].gmail_labels, ["News"]);
+        }
+        result.absorb(piece);
+    });
+    assert!(result.errors.is_empty(), "{:?}", result.errors);
+    assert_eq!(inbox_listings(&imap), ["7:9", "1:6"]);
+    let news = delta(&result, "INBOX");
+    assert_eq!((uids(&news.new), downloads(&imap)), (vec![9], 1));
+    assert_eq!(news.removed, [1]);
+    assert!(news.flags.iter().any(|f| f.uid == 2 && f.read && !f.flagged));
+    assert!(news.gmail_labels.iter().any(|m| m.uid == 2 && m.labels == ["Work"]));
+    assert!(news.complete && news.uid_seen == 9);
+}
+
+#[test]
+fn stopping_gmail_before_old_flags_keeps_the_cursor_and_resumes_without_a_duplicate() {
+    let imap = Fake::imap(gmail_world());
+    let first = whole(&request(account(Some(&imap), None), local_folders()), Limits::in_pieces(), gmail());
+    let folders = applied(&local_folders(), &first);
+    inbox(&mut imap.world()).messages.extend((7..=10).map(|uid| message(uid, "", "New")));
+    imap.world().log.clear();
+    let cancel = AtomicBool::new(false);
+    let mut cut = SyncResult::default();
+    sync_as(&request(account(Some(&imap), None), folders.clone()), batches_of(1), gmail(), &cancel, &mut |piece| {
+        if piece.folders.iter().any(|d| !d.new.is_empty()) {
+            cancel.store(true, Ordering::Relaxed);
+        }
+        cut.absorb(piece);
+    });
+    assert_eq!(inbox_listings(&imap), ["7:10"]);
+    let partial = delta(&cut, "INBOX");
+    assert_eq!(uids(&partial.new), [10]);
+    assert!(!partial.complete && partial.removed.is_empty() && partial.uid_seen <= 6);
+    let resume = whole(&request(account(Some(&imap), None), applied(&folders, &cut)), Limits::in_pieces(), gmail());
+    let done = delta(&resume, "INBOX");
+    assert_eq!((uids(&done.new), downloads(&imap)), (vec![7, 8, 9], 4));
+    assert!(done.complete && done.uid_seen == 10);
+}
+
+#[test]
+fn gmail_checks_the_whole_listing_when_the_inbox_shrinks_between_ranges() {
+    let imap = Fake::imap(gmail_world());
+    let first = whole(&request(account(Some(&imap), None), local_folders()), Limits::in_pieces(), gmail());
+    let folders = applied(&local_folders(), &first);
+    inbox(&mut imap.world()).messages.push(message(7, "", "New"));
+    imap.world().log.clear();
+    let mut result = SyncResult::default();
+    sync_as(&request(account(Some(&imap), None), folders), Limits::in_pieces(), gmail(), &AtomicBool::new(false), &mut |piece| {
+        if piece.folders.iter().any(|d| !d.new.is_empty()) {
+            inbox(&mut imap.world()).messages.retain(|m| m.uid != 1);
+        }
+        result.absorb(piece);
+    });
+    assert_eq!(inbox_listings(&imap), ["7:7", "1:6", "1:*"]);
+    assert_eq!(delta(&result, "INBOX").removed, [1]);
+    assert_eq!(downloads(&imap), 1);
+}

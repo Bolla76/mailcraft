@@ -26,7 +26,7 @@ use mailcraft_model::sync::{
 };
 use mailcraft_model::{Account, Body, FlagStatus, FolderKind, GmailCategory, Id, Message, OAuthProvider, SaslChoice, Security, Server, keywords};
 use mailcraft_proto::ProtoError;
-use mailcraft_proto::imap::{Fetched, FolderStatus, Imap, MAX_STATUS_BATCH, Mailbox, uid_sets};
+use mailcraft_proto::imap::{Fetched, FolderStatus, Imap, MAX_STATUS_BATCH, Mailbox, Selected, uid_sets};
 use mailcraft_time::{Date, DateTime, Timestamp};
 
 use crate::kinds::Others;
@@ -2103,6 +2103,15 @@ fn gmail_ranges(uids: &[u32]) -> impl Iterator<Item = (String, &[u32])> {
     })
 }
 
+/// Mail already handed to the window while the older part of a Gmail Inbox still waits.
+#[derive(Default)]
+struct InboxDelivery {
+    uids: HashSet<u32>,
+    unsorted: bool,
+    missed: Option<u32>,
+    attempted: Vec<u32>,
+}
+
 impl FolderSync<'_> {
     /// Read the mailbox and note what changed in the run's answer. Returns whether the
     /// connection is still good for the next mailbox.
@@ -2136,20 +2145,41 @@ impl FolderSync<'_> {
                 return run.failed(said!("Couldn't open \"{name}\"", name), &e);
             }
         };
-        // New UIDVALIDITY: the UIDs we hold mean nothing any more, so everything starts over.
-        let reset = self.state.is_some_and(|s| s.uid_validity != 0 && s.uid_validity != selected.uid_validity);
-        let mut known: BTreeSet<u32> = match self.state {
-            Some(state) if !reset => state.known_uids.iter().copied().filter(|uid| *uid != 0).collect(),
-            _ => BTreeSet::new(),
-        };
-        if self.state.is_some() && !reset {
-            // What a move just put here is here already: only its UID is new, and the result says it.
-            known.extend(self.arrived.iter().filter(|(validity, uid)| *validity == selected.uid_validity && *uid != 0).map(|(_, uid)| *uid));
+        let uid_seen = self.state.map_or(0, |s| s.uid_seen);
+        let mut delivered = InboxDelivery::default();
+        // On a return visit, ask for the new end first (#3528). Use numbers at both ends:
+        // with no new messages, IMAP's n:* can include an old one. A retry of an older
+        // message shares the searches for incoming mail, and a phone shares its room.
+        if self.gmail
+            && selected.uid_validity != 0
+            && uid_seen != 0
+            && selected.uid_next > uid_seen.saturating_add(1)
+            && selected.exists != 0
+            && run.room.is_none()
+            && self.state.is_some_and(|s| s.uid_validity == selected.uid_validity && s.failing.is_empty())
+        {
+            let range = format!("{}:{}", uid_seen + 1, selected.uid_next - 1);
+            match imap.uid_fetch_flags_gmail(&range).map_err(NetError::from) {
+                Ok(mut new) if !new.is_empty() => {
+                    let alive = self.read_listing(imap, run, &selected, &new, &mut delivered, true);
+                    if !alive || run.cancelled() {
+                        return alive;
+                    }
+                    // Reuse the new listing only when the two disjoint ranges account for the
+                    // whole selection. If it changed under us, ask for one complete listing.
+                    match imap.uid_fetch_flags_gmail(&format!("1:{uid_seen}")).map_err(NetError::from) {
+                        Ok(mut old) if old.len() + new.len() == selected.exists as usize => {
+                            old.append(&mut new);
+                            return self.read_listing(imap, run, &selected, &old, &mut delivered, false);
+                        }
+                        Err(e) if ends_the_run(&e) => return run.failed(said!("Couldn't read \"{name}\"", name), &e),
+                        _ => {}
+                    }
+                }
+                Err(e) if ends_the_run(&e) => return run.failed(said!("Couldn't read \"{name}\"", name), &e),
+                _ => {}
+            }
         }
-        let uid_seen = self.state.filter(|_| !reset).map_or(0, |s| s.uid_seen);
-        let uid_from = self.state.filter(|_| !reset).map_or(0, |s| s.uid_from);
-        let uid_gaps = self.state.filter(|_| !reset).map_or(&[][..], |s| s.uid_gaps.as_slice());
-
         // Gmail's ids for its Inbox alone (#911); its labels for every folder of it (#1153).
         let listing = if self.gmail {
             imap.uid_fetch_flags_gmail("1:*")
@@ -2169,6 +2199,34 @@ impl FolderSync<'_> {
             run.out.problem(said!("Couldn't read \"{name}\": the server listed none of its {count} messages", name, count = selected.exists));
             return true;
         }
+        self.read_listing(imap, run, &selected, &listed, &mut delivered, false)
+    }
+
+    fn read_listing<'r>(
+        &self,
+        imap: &mut Imap<Stream<'r>>,
+        run: &mut Run<'r>,
+        selected: &Selected,
+        listed: &[Fetched],
+        delivered: &mut InboxDelivery,
+        incoming_only: bool,
+    ) -> bool {
+        let name = shown(&self.remote);
+        let label = label(&self.remote);
+        // New UIDVALIDITY: the UIDs we hold mean nothing any more, so everything starts over.
+        let reset = self.state.is_some_and(|s| s.uid_validity != 0 && s.uid_validity != selected.uid_validity);
+        let mut known: BTreeSet<u32> = match self.state {
+            Some(state) if !reset => state.known_uids.iter().copied().filter(|uid| *uid != 0 && (!incoming_only || *uid > state.uid_seen)).collect(),
+            _ => BTreeSet::new(),
+        };
+        if self.state.is_some() && !reset {
+            // What a move just put here is here already: only its UID is new, and the result says it.
+            known.extend(self.arrived.iter().filter(|(validity, uid)| *validity == selected.uid_validity && *uid != 0).map(|(_, uid)| *uid));
+        }
+        let uid_seen = self.state.filter(|_| !reset).map_or(0, |s| s.uid_seen);
+        let uid_from = self.state.filter(|_| !reset).map_or(0, |s| s.uid_from);
+        let uid_gaps = self.state.filter(|_| !reset).map_or(&[][..], |s| s.uid_gaps.as_slice());
+
         let highest = listed.iter().map(|m| m.uid).max();
         // Messages marked as deleted are on their way out; like other mail programs, we don't show them.
         let present: BTreeMap<u32, &Fetched> = listed.iter().filter(|m| !has(&m.flags, "\\Deleted")).map(|m| (m.uid, m)).collect();
@@ -2201,6 +2259,7 @@ impl FolderSync<'_> {
                 let counted = !reset && self.failing(*uid);
                 (*uid > uid_seen || (*uid < uid_from && takes_older) || in_gap(*uid) || counted)
                     && !known.contains(uid)
+                    && delivered.attempted.binary_search(uid).is_err()
                     && (reset || !self.given_up(*uid))
             })
             .collect();
@@ -2224,10 +2283,13 @@ impl FolderSync<'_> {
         // The flags listing is already ordered by UID and contains each UID once.
         let gmail_uids: Vec<u32> =
             if self.gmail { listed.iter().skip(listed.len().saturating_sub(MAX_GMAIL_SORTED)).map(|m| m.uid).collect() } else { Vec::new() };
-        let history_end = gmail_uids.partition_point(|uid| wanted.first().is_none_or(|first| uid < first));
+        let first = wanted.first().into_iter().chain(delivered.attempted.first()).min();
+        let history_end = gmail_uids.partition_point(|uid| first.is_none_or(|first| uid < first));
         let (history, incoming) = gmail_uids.split_at(history_end);
-        let sparse = incoming.iter().any(|uid| present.contains_key(uid) && wanted.binary_search(uid).is_err());
-        let sorted = if sparse {
+        let sparse = incoming
+            .iter()
+            .any(|uid| present.contains_key(uid) && wanted.binary_search(uid).is_err() && delivered.attempted.binary_search(uid).is_err());
+        let sorted = if sparse || !delivered.attempted.is_empty() {
             let incoming: Vec<_> = incoming.iter().copied().filter(|uid| wanted.binary_search(uid).is_ok()).collect();
             self.gmail_sort(imap, uid_sets(&incoming), &present, run, &mut alive)
         } else {
@@ -2242,66 +2304,22 @@ impl FolderSync<'_> {
         let recent = if sort_all { 0 } else { gmail_uids.len().saturating_sub(MAX_GMAIL_FOUND) };
         let history = history.get(recent..).unwrap_or_default();
 
-        // What is said once, with the first piece: the flags of the messages already here, and
-        // which of them are gone.
-        let mut delta = FolderDelta {
-            id: self.state.map(|s| s.id),
-            remote: self.remote.clone(),
-            kind: self.kind,
-            uid_validity: selected.uid_validity,
-            uid_seen: below,
-            uid_from: 0,
-            uid_gaps: None,
-            new: Vec::new(),
-            flags: known.iter().filter_map(|uid| present.get(uid).map(|m| remote_flags(m))).collect(),
-            removed: match self.state {
-                Some(state) if reset => state.known_uids.iter().copied().filter(|uid| *uid != 0).collect(),
-                _ => known.iter().copied().filter(|uid| !present.contains_key(uid)).collect(),
-            },
-            complete: false,
-            left_out: false,
-            not_here: None,
-            status: None,
-            refetched: Vec::new(),
-            refetch_done: Vec::new(),
-            refetch_too_large: Vec::new(),
-            refetch_refused: Vec::new(),
-            failed: Vec::new(),
-            // What failed before and is not to be asked for any more: gone from the server, or
-            // out of the window the limit leaves (the cursors bring it back when that grows).
-            failing_gone: match self.state {
-                Some(state) if !reset => state
-                    .failing
-                    .keys()
-                    .copied()
-                    .filter(|uid| !known.contains(uid) && (!present.contains_key(uid) || oldest.is_some_and(|oldest| *uid < oldest)))
-                    .collect(),
-                _ => Vec::new(),
-            },
-            gmail: Vec::new(),
-            // Mail that comes without its category says so with every piece: the run may end there.
-            gmail_sorted: sorted.is_none().then_some(false),
-            // Gmail's labels of the messages already here, said once with their flags.
-            gmail_labels: if self.labels {
-                known
-                    .iter()
-                    .filter_map(|uid| present.get(uid))
-                    .filter_map(|m| m.gmail_labels.as_ref().map(|labels| GmailLabels { uid: m.uid, labels: tidy_labels(labels) }))
-                    .collect()
-            } else {
-                Vec::new()
-            },
-            keywords: Some(
-                known
-                    .iter()
-                    .filter_map(|uid| present.get(uid))
-                    .map(|m| MessageKeywords { uid: m.uid, words: keywords::known(&m.flags), cut: m.flags_unsaid || keywords::is_cut(&m.flags) })
-                    .filter(|m| m.cut || !m.words.is_empty())
-                    .collect(),
-            ),
+        // A partial listing says nothing about removals, gaps or how far the folder was read.
+        let mut delta = if incoming_only {
+            FolderDelta {
+                id: self.state.map(|s| s.id),
+                remote: self.remote.clone(),
+                kind: self.kind,
+                uid_validity: selected.uid_validity,
+                ..Default::default()
+            }
+        } else {
+            self.changes(selected.uid_validity, reset, below, oldest, &known, &present)
         };
+        // Mail that comes without its category says so with every piece: the run may end there.
+        delta.gmail_sorted = sorted.is_none().then_some(false);
         // The lowest UID that is wanted but didn't arrive: the next run starts again from there.
-        let mut missed: Option<u32> = None;
+        let mut missed = delivered.missed;
         // Messages that were asked for and not handed over, without a word why.
         let mut silent: Vec<u32> = Vec::new();
         // Messages that failed to download this run (#1581): those the server said no to, held
@@ -2312,12 +2330,12 @@ impl FolderSync<'_> {
         let mut refused: Vec<u32> = Vec::new();
         let mut suspects: Vec<u32> = Vec::new();
         let mut handed = false;
-        let mut came: HashSet<u32> = HashSet::new();
+        let mut came = std::mem::take(&mut delivered.uids);
         // What of the gaps the limit still leaves out: each message that comes ends a stretch.
         // Its bounds come from every message listed: one marked as deleted (not fetched while
         // marked) stays in its stretch, so it still comes down once the mark is taken off.
         let listed_all: BTreeMap<u32, &Fetched> = listed.iter().map(|m| (m.uid, m)).collect();
-        let mut left = still_left_out(&gaps, &listed_all, |uid| known.contains(&uid));
+        let mut left = if incoming_only { None } else { still_left_out(&gaps, &listed_all, |uid| known.contains(&uid) || came.contains(&uid)) };
         // Mail to keep offline (#653): never of Drafts or the Outbox.
         let since = run.request.keep_since.filter(|_| !matches!(self.kind, FolderKind::Drafts | FolderKind::Outbox));
         // On a device with limits everything comes as its start, whatever it is and whenever it
@@ -2535,6 +2553,20 @@ impl FolderSync<'_> {
                 missed = Some(missed.map_or(lowest, |missed| missed.min(lowest)));
             }
         }
+        if incoming_only {
+            delivered.uids = came;
+            delivered.attempted = wanted;
+            delivered.missed = missed;
+            delivered.unsorted = handed && sorted.is_none();
+            delta.failed = blamed;
+            if let Some(sorted) = sorted {
+                delta.gmail = gmail_delta(sorted, &present).collect();
+            }
+            if !delta.new.is_empty() || !delta.failed.is_empty() || !delta.gmail.is_empty() {
+                give_mail_piece(run, imap, &mut delta, &None, SyncStep::new(SyncStage::Reading, &label, delivered.uids.len(), total));
+            }
+            return alive;
+        }
         if alive && !reset && !run.cancelled() {
             self.read_again(imap, &present, run, &mut delta, &mut alive);
         }
@@ -2593,11 +2625,11 @@ impl FolderSync<'_> {
                 limit: u32::try_from(self.max_new).unwrap_or(u32::MAX),
                 at: 0,
             });
-        let refresh_history = sorted.is_some() && alive && !history.is_empty() && !run.cancelled();
+        let refresh_history = !delivered.unsorted && sorted.is_some() && alive && !history.is_empty() && !run.cancelled();
         // All are read when none are left for the late pass below; and mail that came without its
         // category has all of them read next time, wherever it lies by then (#3404).
         delta.gmail_sorted = match &sorted {
-            Some(_) => (sort_all && history.is_empty()).then_some(true),
+            Some(_) => (sort_all && history.is_empty() && !delivered.unsorted).then_some(true),
             None => handed.then_some(false),
         };
         if let Some(sorted) = sorted {
@@ -2609,8 +2641,9 @@ impl FolderSync<'_> {
         self.leave_out(&blamed, run);
         delta.failed = blamed;
         log::debug!("a folder: {total} wanted, {} gone, read up to {}", delta.removed.len(), delta.uid_seen);
+        let sent_mail = handed || !came.is_empty();
         if refresh_history {
-            if handed {
+            if sent_mail {
                 // Even a single message (normally handed over at the end of this folder) reaches
                 // the window before the optional refresh of older categories.
                 let metadata = FolderDelta {
@@ -2625,17 +2658,84 @@ impl FolderSync<'_> {
             }
             if let Some(mut sorted) = self.gmail_sort(imap, gmail_ranges(history), &present, run, &mut alive) {
                 if sparse {
-                    sorted.retain(|uid, _| wanted.binary_search(uid).is_err());
+                    sorted.retain(|uid, _| wanted.binary_search(uid).is_err() && delivered.attempted.binary_search(uid).is_err());
                 }
                 delta.gmail.extend(gmail_delta(sorted, &present));
                 delta.gmail_sorted = sort_all.then_some(true);
             }
         }
         // It goes with the next piece: the next mailbox's first line, or the end of the run.
-        if !(refresh_history && handed) || !delta.gmail.is_empty() || delta.gmail_sorted.is_some() {
+        if !(refresh_history && sent_mail) || !delta.gmail.is_empty() || delta.gmail_sorted.is_some() {
             run.out.folders.push(delta);
         }
         alive
+    }
+
+    /// The flags and removals of mail already here, only from a complete listing.
+    fn changes(
+        &self,
+        validity: u32,
+        reset: bool,
+        below: u32,
+        oldest: Option<u32>,
+        known: &BTreeSet<u32>,
+        present: &BTreeMap<u32, &Fetched>,
+    ) -> FolderDelta {
+        FolderDelta {
+            id: self.state.map(|s| s.id),
+            remote: self.remote.clone(),
+            kind: self.kind,
+            uid_validity: validity,
+            uid_seen: below,
+            uid_from: 0,
+            uid_gaps: None,
+            new: Vec::new(),
+            flags: known.iter().filter_map(|uid| present.get(uid).map(|m| remote_flags(m))).collect(),
+            removed: match self.state {
+                Some(state) if reset => state.known_uids.iter().copied().filter(|uid| *uid != 0).collect(),
+                _ => known.iter().copied().filter(|uid| !present.contains_key(uid)).collect(),
+            },
+            complete: false,
+            left_out: false,
+            not_here: None,
+            status: None,
+            refetched: Vec::new(),
+            refetch_done: Vec::new(),
+            refetch_too_large: Vec::new(),
+            refetch_refused: Vec::new(),
+            failed: Vec::new(),
+            // What failed before and is not to be asked for any more: gone from the server, or
+            // out of the window the limit leaves (the cursors bring it back when that grows).
+            failing_gone: match self.state {
+                Some(state) if !reset => state
+                    .failing
+                    .keys()
+                    .copied()
+                    .filter(|uid| !known.contains(uid) && (!present.contains_key(uid) || oldest.is_some_and(|oldest| *uid < oldest)))
+                    .collect(),
+                _ => Vec::new(),
+            },
+            gmail: Vec::new(),
+            gmail_sorted: None,
+            // Gmail's labels of the messages already here, said once with their flags.
+            gmail_labels: if self.labels {
+                known
+                    .iter()
+                    .filter_map(|uid| present.get(uid))
+                    .filter_map(|m| m.gmail_labels.as_ref().map(|labels| GmailLabels { uid: m.uid, labels: tidy_labels(labels) }))
+                    .collect()
+            } else {
+                Vec::new()
+            },
+            keywords: Some(
+                known
+                    .iter()
+                    .filter_map(|uid| present.get(uid))
+                    .map(|m| MessageKeywords { uid: m.uid, words: keywords::known(&m.flags), cut: m.flags_unsaid || keywords::is_cut(&m.flags) })
+                    .filter(|m| m.cut || !m.words.is_empty())
+                    .collect(),
+            ),
+        }
     }
 
     /// Whether the mailbox names the message as one that failed to download and is to be tried
