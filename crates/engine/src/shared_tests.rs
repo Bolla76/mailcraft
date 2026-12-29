@@ -117,9 +117,41 @@ fn links_are_web_addresses_and_said_once() {
     assert_eq!(read(&file(json!({"links": many}), b"")[..]).unwrap().text.lines().count(), 20);
 }
 
+/// One that only starts another, or is inside one, is another address.
+#[test]
+fn an_address_is_there_already_only_when_all_of_it_is() {
+    let with = |text: &str, link: &str| read(&file(json!({"text": text, "links": [link]}), b"")[..]).unwrap().text;
+    for text in ["See https://example.org/long", "https://a.example/?to=https://example.org/", "https://example.org//"] {
+        assert_eq!(with(text, "https://example.org/"), format!("{text}\nhttps://example.org/"));
+    }
+    for text in [
+        "https://example.org/",
+        "See https://example.org/.",
+        "(https://example.org/), and more",
+        "\"https://example.org/\"!",
+        "<https://example.org/>",
+    ] {
+        assert_eq!(with(text, "https://example.org/"), text);
+    }
+    // Its own last character may be one that ends a sentence too.
+    assert_eq!(with("See https://example.org/what?", "https://example.org/what?"), "See https://example.org/what?");
+}
+
+#[test]
+fn an_address_may_start_with_any_letter() {
+    for link in ["http://\u{e9}xample.org", "https://\u{e9}xample.org", "http://\u{1f600}.example", "HTTP://\u{4f8b}.example/a"] {
+        assert_eq!(read(&file(json!({"links": [link]}), b"")[..]).unwrap().text, link);
+    }
+    for link in ["http://", "https://", "http:/\u{e9}xample.org", "\u{e9}"] {
+        assert_eq!(why(&file(json!({"links": [link]}), b"")), "there is nothing in it", "{link}");
+    }
+}
+
 #[test]
 fn text_and_subject_are_cleaned_and_capped() {
     assert_eq!(text("a\0b\u{202e}c\r\nd\re\tf"), "abc\nd\ne\tf");
+    // (What stands for a picture in the text of a page.)
+    assert_eq!(text("\u{fffc}a \u{fffc} b"), "a  b");
     assert_eq!(subject(" One\r\nBcc: eve@evil.example\u{2066} "), "One  Bcc: eve@evil.example");
     assert_eq!((text(&"é".repeat(200_000)).chars().count(), subject(&"é".repeat(2_000)).chars().count()), (100_000, 500));
 }
