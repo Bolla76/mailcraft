@@ -1143,7 +1143,7 @@ pub(super) fn respond(s: &mut Session, v: &Value) -> CmdResult {
                 note_answer(s, invitation.message, response);
             }
             return Ok(json!({
-                "message": invitation.message, "event": id, "response": response, "sent": false, "already": true, "onServer": true, "deleted": false
+                "message": invitation.message, "event": id, "response": response, "sent": false, "already": true, "undelivered": done["undelivered"], "onServer": true, "deleted": false
             }));
         }
         note_answer(s, invitation.message, response);

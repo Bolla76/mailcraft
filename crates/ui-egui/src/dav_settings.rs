@@ -735,7 +735,8 @@ impl MailApp {
             self.ask_dav_again(account);
             return Err(only_you().to_string());
         }
-        answer_sending(&mut self.session, account, calendars, contacts).map_err(|e| e.to_string())?;
+        let ended = answer_sending(&mut self.session, account, calendars, contacts).map_err(|e| e.to_string())?;
+        self.say_dav(account, crate::dav_answers::given_up(&json!({"unanswered": ended}), true));
         // (Should the answer be taken away again, by another server and back, it is asked again.)
         if let Some(about) = self.dav_asked_about(account) {
             let said = |kind: bool| if kind { contacts.is_some() } else { calendars.is_some() };

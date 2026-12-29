@@ -27714,8 +27714,8 @@ msgstr "Con esto desactivado, no se escribe en el disco de este equipo nada de l
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
-msgstr "Sin una marca, aquí solo se pueden leer. Las reuniones con otras personas aún no se pueden cambiar en MailCraft: cámbielas en el calendario de su proveedor."
+msgid "Without a tick, these can only be read here. Meetings with other people can be answered here, but not changed yet: change them in your provider's own calendar."
+msgstr "Sin marcar, aquí solo se pueden leer. Las reuniones con otras personas se pueden responder aquí, pero todavía no cambiar: cámbielas en el calendario de su proveedor."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -34517,6 +34517,14 @@ msgstr[0] "{n} libreta de direcciones"
 msgstr[1] "{n} libretas de direcciones"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "{n} answer to a meeting may not have reached the calendar server yet: look at the meeting there afterwards."
+msgid_plural "{n} answers to meetings may not have reached the calendar server yet: look at the meetings there afterwards."
+msgstr[0] "Es posible que {n} respuesta a una reunión aún no haya llegado al servidor de calendario: consulte después la reunión allí."
+msgstr[1] "Es posible que {n} respuestas a reuniones aún no hayan llegado al servidor de calendario: consulte después las reuniones allí."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "{n} appointment"
@@ -36122,6 +36130,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Líneas"
+
+#, fuzzy
+#~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+#~ msgstr "Sin una marca, aquí solo se pueden leer. Las reuniones con otras personas aún no se pueden cambiar en MailCraft: cámbielas en el calendario de su proveedor."
 
 #, fuzzy
 #~ msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."

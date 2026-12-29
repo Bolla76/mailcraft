@@ -27878,8 +27878,8 @@ msgstr "Ko je to izklopljeno, se nič od slik s spleta ne zapiše na disk tega r
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
-msgstr "Brez kljukice jih je tukaj mogoče samo brati. Srečanj z drugimi v MailCraftu še ni mogoče spreminjati: spremenite jih v koledarju svojega ponudnika."
+msgid "Without a tick, these can only be read here. Meetings with other people can be answered here, but not changed yet: change them in your provider's own calendar."
+msgstr "Brez kljukice jih je tukaj mogoče samo brati. Na sestanke z drugimi ljudmi lahko tukaj odgovorite, spremeniti pa jih še ni mogoče: spremenite jih v koledarju svojega ponudnika."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -34725,6 +34725,16 @@ msgstr[2] "{n} imeniki"
 msgstr[3] "{n} imenikov"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "{n} answer to a meeting may not have reached the calendar server yet: look at the meeting there afterwards."
+msgid_plural "{n} answers to meetings may not have reached the calendar server yet: look at the meetings there afterwards."
+msgstr[0] "{n} odgovor na sestanek morda še ni prispel na strežnik koledarja: nato tam preverite sestanek."
+msgstr[1] "{n} odgovora na sestanke morda še nista prispela na strežnik koledarja: nato tam preverite sestanka."
+msgstr[2] "{n} odgovori na sestanke morda še niso prispeli na strežnik koledarja: nato tam preverite sestanke."
+msgstr[3] "{n} odgovorov na sestanke morda še ni prispelo na strežnik koledarja: nato tam preverite sestanke."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "{n} appointment"
@@ -36635,6 +36645,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Vrstice"
+
+#, fuzzy
+#~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+#~ msgstr "Brez kljukice jih je tukaj mogoče samo brati. Srečanj z drugimi v MailCraftu še ni mogoče spreminjati: spremenite jih v koledarju svojega ponudnika."
 
 #, fuzzy
 #~ msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."

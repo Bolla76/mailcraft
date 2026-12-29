@@ -27711,8 +27711,8 @@ msgstr "Kikapcsolva a webes képekből semmi nem kerül a számítógép lemezé
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
-msgstr "Pipa nélkül itt csak olvashatók. A másokkal közös értekezletek a MailCraftban még nem módosíthatók: módosítsa őket a szolgáltatója saját naptárában."
+msgid "Without a tick, these can only be read here. Meetings with other people can be answered here, but not changed yet: change them in your provider's own calendar."
+msgstr "Jelölés nélkül itt csak olvashatók. A másokkal közös értekezletekre itt lehet válaszolni, de módosítani még nem: a szolgáltatója naptárában módosítsa őket."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -34514,6 +34514,14 @@ msgstr[0] "{n} címjegyzék"
 msgstr[1] "{n} címjegyzék"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "{n} answer to a meeting may not have reached the calendar server yet: look at the meeting there afterwards."
+msgid_plural "{n} answers to meetings may not have reached the calendar server yet: look at the meetings there afterwards."
+msgstr[0] "Előfordulhat, hogy {n} értekezletre adott válasz még nem érkezett meg a naptárkiszolgálóra: utána nézze meg ott az értekezletet."
+msgstr[1] "Előfordulhat, hogy {n} értekezletekre adott válasz még nem érkezett meg a naptárkiszolgálóra: utána nézze meg ott az értekezleteket."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "{n} appointment"
@@ -36122,6 +36130,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Sorok"
+
+#, fuzzy
+#~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+#~ msgstr "Pipa nélkül itt csak olvashatók. A másokkal közös értekezletek a MailCraftban még nem módosíthatók: módosítsa őket a szolgáltatója saját naptárában."
 
 #, fuzzy
 #~ msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."

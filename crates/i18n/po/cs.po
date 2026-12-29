@@ -27811,8 +27811,8 @@ msgstr "Když je to vypnuto, nic z obrázků z webu se nezapisuje na disk tohoto
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
-msgstr "Bez zaškrtnutí je zde lze jen číst. Schůzky s dalšími lidmi zatím v MailCraftu změnit nelze: změňte je v kalendáři svého poskytovatele."
+msgid "Without a tick, these can only be read here. Meetings with other people can be answered here, but not changed yet: change them in your provider's own calendar."
+msgstr "Bez zaškrtnutí je zde lze jen číst. Na schůzky s dalšími lidmi zde můžete odpovědět, ale zatím je nelze měnit: změňte je v kalendáři svého poskytovatele."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -34638,6 +34638,15 @@ msgstr[1] "{n} adresáře"
 msgstr[2] "{n} adresářů"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "{n} answer to a meeting may not have reached the calendar server yet: look at the meeting there afterwards."
+msgid_plural "{n} answers to meetings may not have reached the calendar server yet: look at the meetings there afterwards."
+msgstr[0] "{n} odpověď na schůzku možná ještě nedorazila na kalendářový server: podívejte se tam poté na schůzku."
+msgstr[1] "{n} odpovědi na schůzky možná ještě nedorazily na kalendářový server: podívejte se tam poté na schůzky."
+msgstr[2] "{n} odpovědí na schůzky možná ještě nedorazilo na kalendářový server: podívejte se tam poté na schůzky."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "{n} appointment"
@@ -36397,6 +36406,10 @@ msgstr "−Binární"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Řádky"
+
+#, fuzzy
+#~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+#~ msgstr "Bez zaškrtnutí je zde lze jen číst. Schůzky s dalšími lidmi zatím v MailCraftu změnit nelze: změňte je v kalendáři svého poskytovatele."
 
 #, fuzzy
 #~ msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."

@@ -27747,8 +27747,8 @@ msgstr "כשהאפשרות כבויה, שום דבר מתמונות מהאינט
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
-msgstr "בלי סימון אפשר כאן רק לקרוא אותם. עדיין אי אפשר לשנות ב-MailCraft ישיבות עם אנשים אחרים: יש לשנות אותן בלוח השנה של הספק שלך."
+msgid "Without a tick, these can only be read here. Meetings with other people can be answered here, but not changed yet: change them in your provider's own calendar."
+msgstr "ללא סימון אפשר רק לקרוא אותם כאן. לפגישות עם אנשים אחרים אפשר להשיב כאן, אך עדיין אי אפשר לשנות אותן: שנו אותן ביומן של הספק שלכם."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -34554,6 +34554,14 @@ msgstr[0] "{n} פנקס כתובות"
 msgstr[1] "{n} פנקסי כתובות"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "{n} answer to a meeting may not have reached the calendar server yet: look at the meeting there afterwards."
+msgid_plural "{n} answers to meetings may not have reached the calendar server yet: look at the meetings there afterwards."
+msgstr[0] "ייתכן ש-{n} תשובה לפגישה עדיין לא הגיעה לשרת היומן: בדקו שם את הפגישה לאחר מכן."
+msgstr[1] "ייתכן ש-{n} תשובות לפגישות עדיין לא הגיעו לשרת היומן: בדקו שם את הפגישות לאחר מכן."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "{n} appointment"
@@ -36162,6 +36170,10 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
+
+#, fuzzy
+#~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+#~ msgstr "בלי סימון אפשר כאן רק לקרוא אותם. עדיין אי אפשר לשנות ב-MailCraft ישיבות עם אנשים אחרים: יש לשנות אותן בלוח השנה של הספק שלך."
 
 #, fuzzy
 #~ msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."

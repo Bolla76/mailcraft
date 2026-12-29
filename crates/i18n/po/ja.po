@@ -27681,8 +27681,8 @@ msgstr "オフにすると、Web の画像はこのコンピューターのデ�
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
-msgstr "チェックがない場合、ここでは読み取り専用です。ほかの人との会議は MailCraft ではまだ変更できません。ご利用のプロバイダーの予定表で変更してください。"
+msgid "Without a tick, these can only be read here. Meetings with other people can be answered here, but not changed yet: change them in your provider's own calendar."
+msgstr "チェックを外すと、ここでは閲覧のみできます。ほかの人との会議にはここで返信できますが、変更はまだできません。プロバイダーの予定表で変更してください。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -34464,6 +34464,13 @@ msgid_plural "{n} address books"
 msgstr[0] "アドレス帳 {n} 件"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "{n} answer to a meeting may not have reached the calendar server yet: look at the meeting there afterwards."
+msgid_plural "{n} answers to meetings may not have reached the calendar server yet: look at the meetings there afterwards."
+msgstr[0] "会議への返信 {n} 件が、まだ予定表サーバーに届いていない可能性があります。後でサーバー側の会議を確認してください。"
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "{n} appointment"
@@ -35921,6 +35928,10 @@ msgstr "−バイナリ"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+#~ msgstr "チェックがない場合、ここでは読み取り専用です。ほかの人との会議は MailCraft ではまだ変更できません。ご利用のプロバイダーの予定表で変更してください。"
 
 #, fuzzy
 #~ msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."

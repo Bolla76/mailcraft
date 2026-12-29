@@ -226,18 +226,20 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
             "The calendar server tells the organizer your answer by itself. Nothing was changed or sent. Say that this is meant with \"send\": true.",
         ));
     }
-    if place.said.response == response && place.said.undelivered {
-        let title: String = e.title.chars().take(160).collect();
-        return Err(failed!(
-            "The calendar server has your answer to \"{title}\", but says that it couldn't tell the organizer. Write to the organizer yourself.",
-            title
-        ));
-    }
+    let there = place.said.response == response;
     // One that hasn't left yet may still be changed; one that has is waited for.
     let before = match waiting(&s.mailbox, e) {
         Some(c) if c.out.is_none() && c.event == e.id && c.remote == e.origin.id => c.base.as_deref().cloned(),
         Some(_) => {
             return Err(on_its_way());
+        }
+        // (With one that waits, that one is taken back first: a refusal would leave it to go.)
+        None if there && place.said.undelivered => {
+            let title: String = e.title.chars().take(160).collect();
+            return Err(failed!(
+                "The calendar server has your answer to \"{title}\", but says that it couldn't tell the organizer. Write to the organizer yourself.",
+                title
+            ));
         }
         None => {
             remote::room_for_change(&s.mailbox)?;
@@ -249,8 +251,9 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
     let event = s.mailbox.event_mut(e.id)?;
     *event = Event { id: e.id, ..before.clone() };
     // (What the server has already is no answer to send: the organizer would hear nothing.)
-    if place.said.response == response {
-        return Ok(json!({"id": e.id, "response": response, "sent": false, "already": true}));
+    if there {
+        let undelivered: Vec<&str> = if place.said.undelivered { vec![e.title.as_str()] } else { Vec::new() };
+        return Ok(json!({"id": e.id, "response": response, "sent": false, "already": true, "undelivered": undelivered}));
     }
     mailcraft_ical::answer(&place.doc, &place.me, place.day.as_deref(), response).map_err(words)?;
     for who in event.attendees.iter_mut().filter(|who| who.address.email.trim().eq_ignore_ascii_case(&place.me)) {
@@ -279,15 +282,30 @@ pub(super) fn give_way(s: &mut Session, events: &[Id]) -> Result<(), CmdError> {
     if waits.iter().any(|c| c.out.is_some()) {
         return Err(on_its_way());
     }
-    for c in waits {
-        if let (Ok(event), Some(base)) = (s.mailbox.event_mut(c.event), c.base.as_deref())
-            && event.origin == base.origin
-        {
-            *event = Event { id: c.event, ..base.clone() };
-        }
-        s.mailbox.event_changes.retain(|o| !(is_answer(o, c.account) && o.remote == c.remote));
-    }
+    waits.iter().for_each(|c| take_back(s, c));
     Ok(())
+}
+
+/// The answer `c`, which never left, goes, and the meeting shows what the server has.
+fn take_back(s: &mut Session, c: &EventChange) {
+    if let (Ok(event), Some(base)) = (s.mailbox.event_mut(c.event), c.base.as_deref())
+        && event.origin == base.origin
+    {
+        *event = Event { id: c.event, ..base.clone() };
+    }
+    s.mailbox.event_changes.retain(|o| !(is_answer(o, c.account) && o.remote == c.remote));
+}
+
+/// The owner's yes to changes in the account's calendars is gone (taken back, or it was for another server
+/// or sign-in): the answers that wait under it end with it, or they would go under a later one, weeks
+/// after they were given. Their titles, for the owner to be told; none while the yes stands.
+pub(super) fn without_yes(s: &mut Session, account: Id) -> Vec<String> {
+    if s.mailbox.account(account).and_then(|a| a.dav.as_ref()).is_none_or(|d| d.send_calendars == Some(true)) {
+        return Vec::new();
+    }
+    let waits: Vec<EventChange> = s.mailbox.event_changes.iter().filter(|c| is_answer(c, account) && c.out.is_none()).cloned().collect();
+    waits.iter().for_each(|c| take_back(s, c));
+    waits.into_iter().map(|c| c.base.map(|b| b.title).unwrap_or_default()).collect()
 }
 
 /// Whether the answer `c` was given for the address `me`.
@@ -407,11 +425,14 @@ enum Fate {
 /// Settles the answers of `account` by what a download brought, before the meetings in it are
 /// taken in. Whether anything changed.
 pub(super) fn settle(s: &mut Session, account: Id, download: &DavDownload, took: &mut Took) -> bool {
+    let ended = without_yes(s, account);
     let Some(owner) = s.mailbox.account(account) else { return false };
     let me = owner.email.trim().to_string();
     let homes: Vec<String> = owner.dav.iter().flat_map(|d| d.collections.iter()).filter(|c| !c.contacts).map(|c| c.href.clone()).collect();
     let answers: Vec<EventChange> = s.mailbox.event_changes.iter().filter(|c| is_answer(c, account)).cloned().collect();
-    let (now, mut changed) = (s.now(), false);
+    let (now, mut changed) = (s.now(), !ended.is_empty());
+    took.told |= changed;
+    took.unanswered.extend(ended);
     for mut c in answers {
         let href = resource_of(&c.remote).to_string();
         let Some(home) = homes.iter().find(|home| within(home, &href)) else { continue };

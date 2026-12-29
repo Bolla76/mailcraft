@@ -1427,8 +1427,9 @@ pub(crate) fn go_ahead(app: &mut MailApp, command: &str, mut params: Value) -> O
     }
     let opened = if command == "ui.openWindow" { app.run_or_else(command, params.clone()) } else { app.run(command, params.clone()) };
     // (Yes to an answer that the calendar server has already, #209: it sends nothing.)
-    if command == "calendar.respond" && opened.as_ref().is_ok_and(|told| told["already"] == json!(true)) {
-        app.status(tl!("The calendar server has this answer already, so nothing was sent."));
+    if let Some(told) = opened.as_ref().ok().filter(|told| command == "calendar.respond" && told["already"] == json!(true)) {
+        let undelivered = crate::dav_answers::given_up(told, false).pop();
+        app.status(undelivered.unwrap_or_else(|| tl!("The calendar server has this answer already, so nothing was sent.").to_string()));
     }
     if opened.is_err() && command == "ui.openWindow" {
         // No windows of their own here: the form, as a double click does without them.

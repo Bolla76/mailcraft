@@ -27689,8 +27689,8 @@ msgstr "Se è disattivato, nulla delle immagini dal web viene scritto sul disco 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
-msgstr "Senza segno di spunta, qui possono solo essere letti. Le riunioni con altre persone non si possono ancora modificare in MailCraft: si modificano nel calendario del proprio provider."
+msgid "Without a tick, these can only be read here. Meetings with other people can be answered here, but not changed yet: change them in your provider's own calendar."
+msgstr "Senza segno di spunta qui si possono solo leggere. Alle riunioni con altre persone si può rispondere qui, ma non si possono ancora modificare: modificarle nel calendario del proprio provider."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -34492,6 +34492,14 @@ msgstr[0] "{n} rubrica"
 msgstr[1] "{n} rubriche"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "{n} answer to a meeting may not have reached the calendar server yet: look at the meeting there afterwards."
+msgid_plural "{n} answers to meetings may not have reached the calendar server yet: look at the meetings there afterwards."
+msgstr[0] "{n} risposta a una riunione potrebbe non essere ancora arrivata al server del calendario: controllare poi lì la riunione."
+msgstr[1] "{n} risposte a riunioni potrebbero non essere ancora arrivate al server del calendario: controllare poi lì le riunioni."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "{n} appointment"
@@ -36097,6 +36105,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Righe"
+
+#, fuzzy
+#~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+#~ msgstr "Senza segno di spunta, qui possono solo essere letti. Le riunioni con altre persone non si possono ancora modificare in MailCraft: si modificano nel calendario del proprio provider."
 
 #, fuzzy
 #~ msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."

@@ -886,7 +886,8 @@ fn an_account_with_another_address_asks_the_server_again() {
 /// Ada's account, whose sign-in has a name of its own, is given another address that is invited too.
 fn becomes_net(s: &mut Session, account: Id) {
     run(s, "account.edit", json!({"id": account, "email": "ada@example.net"}));
-    sends(s, account, true);
+    // (With the yes there again by itself: the address alone has to be enough.)
+    s.mailbox.account_mut(account).unwrap().dav.as_mut().unwrap().send_calendars = Some(true);
 }
 
 /// Two accounts, one whose owner lets changes go to its server and one whose owner doesn't: only the
@@ -1389,4 +1390,82 @@ fn a_series_sent_on_names_its_changed_day_as_the_server_does() {
         assert!(mailed.contains("RECURRENCE-ID;TZID=America/New_York:20270614T100000\r\n") && !mailed.contains("EXDATE"), "{named}: {mailed}");
         assert_eq!(mailed.matches("UID:s1\r\n").count(), 2, "{named}: {mailed}");
     }
+}
+
+/// The owner changes their mind while the server's last word is that it couldn't tell the organizer: an
+/// answer that waits is taken back, and that is said; one on its way is waited for. Never a refusal
+/// that leaves the withdrawn answer to go.
+#[test]
+fn a_changed_mind_takes_back_what_waits_also_where_the_organizer_couldnt_be_told() {
+    let failed = said("ACCEPTED").replace("ORGANIZER:", "ORGANIZER;SCHEDULE-STATUS=\"5.1\":");
+    for mail in [false, true] {
+        for out in [false, true] {
+            let (mut s, account, _kept) = with(&failed);
+            let id = titled(&s, "Review").id;
+            let message = invitation(&mut s, account);
+            let who = if mail { json!({"message": message}) } else { json!({"id": id}) };
+            let answer = |response: &str| {
+                let mut params = who.clone();
+                (params["response"], params["send"]) = (json!(response), json!(true));
+                params
+            };
+            run(&mut s, "calendar.respond", answer("decline"));
+            if out {
+                assert_eq!(ask(&mut s, account).answers.len(), 1);
+                assert!(refusal(&mut s, "calendar.respond", answer("accept")).contains("still on its way"));
+                assert_eq!((s.mailbox.event_changes.len(), answer_of(&s, "Review")), (1, Response::Declined));
+                continue;
+            }
+            // (Any other refusal leaves it as it was.)
+            for wrong in [("comment", json!("Sorry")), ("send", Value::Null)] {
+                let mut params = answer("accept");
+                params[wrong.0] = wrong.1;
+                refusal(&mut s, "calendar.respond", params);
+                assert_eq!((s.mailbox.event_changes.len(), answer_of(&s, "Review")), (1, Response::Declined), "{}", wrong.0);
+            }
+            let told = run(&mut s, "calendar.respond", answer("accept"));
+            assert_eq!((told["sent"].clone(), told["already"].clone(), told["undelivered"].clone()), (json!(false), json!(true), json!(["Review"])));
+            assert_eq!((s.mailbox.event_changes.len(), answer_of(&s, "Review"), outbox(&s)), (0, Response::Accepted, 0), "mail: {mail}");
+            assert!(ask(&mut s, account).answers.is_empty());
+        }
+    }
+}
+
+/// An answer that waits though the owner's yes isn't there.
+fn accept_unasked(s: &mut Session, account: Id) {
+    sends(s, account, true);
+    accept(s, "Review");
+    s.mailbox.account_mut(account).unwrap().dav.as_mut().unwrap().send_calendars = None;
+}
+
+/// The owner no longer lets changes go to the server while an answer waits: it is given up and said, and
+/// doesn't go should they let it again. One that is out is still settled by what the server shows.
+#[test]
+fn an_answer_that_waits_ends_with_the_owners_yes() {
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+    accept(&mut s, "Review");
+    // (Said again, it takes nothing back.)
+    assert!(crate::cmd::dav_account::answer_sending(&mut s, account, Some(true), None).unwrap().is_empty());
+    assert_eq!(crate::cmd::dav_account::answer_sending(&mut s, account, Some(false), None).unwrap(), ["Review"]);
+    assert_eq!((s.mailbox.event_changes.len(), answer_of(&s, "Review")), (0, Response::None));
+    sends(&mut s, account, true);
+    assert!(ask(&mut s, account).answers.is_empty());
+    // The yes went another way (a home on another server beside it, a file from elsewhere).
+    accept(&mut s, "Review");
+    let homes = ["https://dav.example.org/cal/ada/", "https://other.example.org/cal/ada/"];
+    assert_eq!(run(&mut s, "account.davSet", json!({"id": account, "calendarHomes": homes}))["unanswered"], json!([]));
+    assert!(ask(&mut s, account).answers.is_empty());
+    let took = apply(&mut s, account, None, None, vec![change("\"1\"", &said("NEEDS-ACTION"))]);
+    assert_eq!((took["unanswered"].clone(), s.mailbox.event_changes.len()), (json!(["Review"]), 0));
+    // Nor under the next yes, given before any run: it was given for the one before, or came in a file.
+    accept_unasked(&mut s, account);
+    assert_eq!(crate::cmd::dav_account::answer_sending(&mut s, account, Some(true), None).unwrap(), ["Review"]);
+    assert_eq!(s.mailbox.event_changes.len(), 0);
+    // Out already.
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+    accept(&mut s, "Review");
+    ask(&mut s, account);
+    assert!(crate::cmd::dav_account::answer_sending(&mut s, account, Some(false), None).unwrap().is_empty());
+    let took = apply(&mut s, account, None, Some(DavPutOver::Done), vec![change("\"2\"", &said("ACCEPTED"))]);
+    assert_eq!((took["sent"].clone(), took["unanswered"].clone()), (json!(1), json!([])));
 }

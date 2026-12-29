@@ -27811,8 +27811,8 @@ msgstr "Gdy ta opcja jest wyłączona, nic z obrazów z sieci nie jest zapisywan
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
-msgstr "Bez zaznaczenia można je tu tylko czytać. Spotkań z innymi osobami nie można jeszcze zmieniać w MailCraft: zmień je w kalendarzu swojego dostawcy."
+msgid "Without a tick, these can only be read here. Meetings with other people can be answered here, but not changed yet: change them in your provider's own calendar."
+msgstr "Bez zaznaczenia można je tu tylko czytać. Na spotkania z innymi osobami można tu odpowiadać, ale nie można ich jeszcze zmieniać: zmień je w kalendarzu swojego dostawcy."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -34638,6 +34638,15 @@ msgstr[1] "{n} książki adresowe"
 msgstr[2] "{n} książek adresowych"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "{n} answer to a meeting may not have reached the calendar server yet: look at the meeting there afterwards."
+msgid_plural "{n} answers to meetings may not have reached the calendar server yet: look at the meetings there afterwards."
+msgstr[0] "{n} odpowiedź na spotkanie mogła jeszcze nie dotrzeć do serwera kalendarza: sprawdź potem to spotkanie na serwerze."
+msgstr[1] "{n} odpowiedzi na spotkania mogły jeszcze nie dotrzeć do serwera kalendarza: sprawdź potem te spotkania na serwerze."
+msgstr[2] "{n} odpowiedzi na spotkania mogło jeszcze nie dotrzeć do serwera kalendarza: sprawdź potem te spotkania na serwerze."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "{n} appointment"
@@ -36397,6 +36406,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Wiersze"
+
+#, fuzzy
+#~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+#~ msgstr "Bez zaznaczenia można je tu tylko czytać. Spotkań z innymi osobami nie można jeszcze zmieniać w MailCraft: zmień je w kalendarzu swojego dostawcy."
 
 #, fuzzy
 #~ msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."

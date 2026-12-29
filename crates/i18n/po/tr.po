@@ -27749,8 +27749,8 @@ msgstr "Bu kapalıyken web görsellerinden hiçbir şey bu bilgisayarın diskine
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
-msgstr "İşaret olmadan burada yalnızca okunabilirler. Başka kişilerle yapılan toplantılar MailCraft'ta henüz değiştirilemez: bunları sağlayıcınızın kendi takviminde değiştirin."
+msgid "Without a tick, these can only be read here. Meetings with other people can be answered here, but not changed yet: change them in your provider's own calendar."
+msgstr "İşaret yoksa burada yalnızca okunabilirler. Başkalarıyla olan toplantılar burada yanıtlanabilir ama henüz değiştirilemez: bunları sağlayıcınızın kendi takviminde değiştirin."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -34556,6 +34556,14 @@ msgstr[0] "{n} adres defteri"
 msgstr[1] "{n} adres defteri"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "{n} answer to a meeting may not have reached the calendar server yet: look at the meeting there afterwards."
+msgid_plural "{n} answers to meetings may not have reached the calendar server yet: look at the meetings there afterwards."
+msgstr[0] "Bir toplantıya verilen {n} yanıt takvim sunucusuna henüz ulaşmamış olabilir: sonrasında toplantıya orada bakın."
+msgstr[1] "Toplantılara verilen {n} yanıt takvim sunucusuna henüz ulaşmamış olabilir: sonrasında toplantılara orada bakın."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "{n} appointment"
@@ -36164,6 +36172,10 @@ msgstr "−İkili"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Satır"
+
+#, fuzzy
+#~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+#~ msgstr "İşaret olmadan burada yalnızca okunabilirler. Başka kişilerle yapılan toplantılar MailCraft'ta henüz değiştirilemez: bunları sağlayıcınızın kendi takviminde değiştirin."
 
 #, fuzzy
 #~ msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."

@@ -27747,8 +27747,8 @@ msgstr "გამორთვისას ვებიდან მიღებ�
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
-msgstr "მონიშვნის გარეშე აქ მხოლოდ წასაკითხია. სხვა ადამიანებთან შეხვედრების შეცვლა MailCraft-ში ჯერ არ შეიძლება: შეცვალეთ ისინი თქვენი პროვაიდერის კალენდარში."
+msgid "Without a tick, these can only be read here. Meetings with other people can be answered here, but not changed yet: change them in your provider's own calendar."
+msgstr "მონიშვნის გარეშე აქ მათი მხოლოდ წაკითხვაა შესაძლებელი. სხვა ადამიანებთან შეხვედრებზე პასუხი აქ შეგიძლიათ, მაგრამ მათი შეცვლა ჯერ არა: შეცვალეთ თქვენი პროვაიდერის კალენდარში."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -34554,6 +34554,14 @@ msgstr[0] "{n} მისამართების წიგნი"
 msgstr[1] "{n} მისამართების წიგნი"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "{n} answer to a meeting may not have reached the calendar server yet: look at the meeting there afterwards."
+msgid_plural "{n} answers to meetings may not have reached the calendar server yet: look at the meetings there afterwards."
+msgstr[0] "შეხვედრაზე {n} პასუხი შესაძლოა ჯერ არ მისულა კალენდრის სერვერამდე: შემდეგ იქ შეამოწმეთ შეხვედრა."
+msgstr[1] "შეხვედრებზე {n} პასუხი შესაძლოა ჯერ არ მისულა კალენდრის სერვერამდე: შემდეგ იქ შეამოწმეთ შეხვედრები."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "{n} appointment"
@@ -36162,6 +36170,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−სტრ."
+
+#, fuzzy
+#~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+#~ msgstr "მონიშვნის გარეშე აქ მხოლოდ წასაკითხია. სხვა ადამიანებთან შეხვედრების შეცვლა MailCraft-ში ჯერ არ შეიძლება: შეცვალეთ ისინი თქვენი პროვაიდერის კალენდარში."
 
 #, fuzzy
 #~ msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."

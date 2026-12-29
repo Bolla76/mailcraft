@@ -23011,7 +23011,7 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
-msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+msgid "Without a tick, these can only be read here. Meetings with other people can be answered here, but not changed yet: change them in your provider's own calendar."
 msgstr ""
 
 #. interface
@@ -28688,6 +28688,13 @@ msgstr[1] ""
 #: crates/ui-egui/src/dav_settings.rs
 msgid "{n} address book"
 msgid_plural "{n} address books"
+msgstr[0] ""
+msgstr[1] ""
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+msgid "{n} answer to a meeting may not have reached the calendar server yet: look at the meeting there afterwards."
+msgid_plural "{n} answers to meetings may not have reached the calendar server yet: look at the meetings there afterwards."
 msgstr[0] ""
 msgstr[1] ""
 

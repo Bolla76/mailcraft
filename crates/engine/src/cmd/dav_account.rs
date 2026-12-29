@@ -179,9 +179,13 @@ fn refuse_waiting(s: &Session, id: Id, of: Option<&[String]>, v: &Value) -> Resu
 /// The owner's answer to whether what is changed here in the account's calendars, and in its
 /// address books, is sent to their servers from now on; `None` leaves that one as it was. No
 /// command gives it: a host takes it from the owner's own hand alone, never from a script or an
-/// agent. Off, they can only be read here; what waits stays, and goes should it be turned on again. (Kept
-/// through an undo: [`crate::undo`].)
+/// agent. Off, they can only be read here; what waits stays, and goes should it be turned on again, but
+/// for answers to meetings: those end with it, and their titles are answered. (Kept through an undo:
+/// [`crate::undo`].)
 pub fn answer_sending(s: &mut Session, id: Id, calendars: Option<bool>, contacts: Option<bool>) -> Result<Vec<String>, CmdError> {
+    // (An answer that waits without a yes was given under another one, or came in a file: a new yes
+    // isn't for it, and the question before it doesn't name it.)
+    let mut ended = super::dav_answers::without_yes(s, id);
     let account = s.mailbox.account_mut(id).map_err(|_| failed!("no account with id {id}", id))?;
     let dav = account.dav.as_mut().ok_or_else(|| fail("this account has no calendar and contacts server"))?;
     let was = (dav.send_calendars, dav.send_contacts);
@@ -190,9 +194,12 @@ pub fn answer_sending(s: &mut Session, id: Id, calendars: Option<bool>, contacts
     if (dav.send_calendars, dav.send_contacts) != was {
         super::dav_contacts::rights_follow(s, id);
         s.dirty = true;
+        // (Whether the server tells organizers answers is asked only with a yes: now, not in an hour.)
+        s.dav_listed.remove(&id);
         s.mailbox_changed();
     }
-    Ok(Vec::new())
+    ended.extend(super::dav_answers::without_yes(s, id));
+    Ok(ended)
 }
 
 /// The most accounts, lines of each and characters of a line kept of what the owner was told.

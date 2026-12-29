@@ -27807,8 +27807,8 @@ msgstr "Când este dezactivat, nimic din imaginile de pe web nu se scrie pe disc
 #. interface
 #: crates/ui-egui/src/dav_settings.rs
 #, fuzzy
-msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
-msgstr "Fără bifă, aici pot fi doar citite. Întâlnirile cu alte persoane nu pot fi încă modificate în MailCraft: modificați-le în calendarul furnizorului dvs."
+msgid "Without a tick, these can only be read here. Meetings with other people can be answered here, but not changed yet: change them in your provider's own calendar."
+msgstr "Fără bifă, aici pot fi doar citite. La întâlnirile cu alte persoane se poate răspunde aici, dar încă nu pot fi modificate: modificați-le în calendarul furnizorului dvs."
 
 #. interface
 #: crates/ui-egui/src/opening.rs
@@ -34632,6 +34632,15 @@ msgstr[1] "{n} cărți de adrese"
 msgstr[2] "{n} de cărți de adrese"
 
 #. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "{n} answer to a meeting may not have reached the calendar server yet: look at the meeting there afterwards."
+msgid_plural "{n} answers to meetings may not have reached the calendar server yet: look at the meetings there afterwards."
+msgstr[0] "Este posibil ca {n} răspuns la o întâlnire să nu fi ajuns încă la serverul de calendar: verificați apoi întâlnirea acolo."
+msgstr[1] "Este posibil ca {n} răspunsuri la întâlniri să nu fi ajuns încă la serverul de calendar: verificați apoi întâlnirile acolo."
+msgstr[2] "Este posibil ca {n} de răspunsuri la întâlniri să nu fi ajuns încă la serverul de calendar: verificați apoi întâlnirile acolo."
+
+#. interface
 #: crates/ui-egui/src/calendar_view.rs
 #, fuzzy
 msgid "{n} appointment"
@@ -36391,6 +36400,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linii"
+
+#, fuzzy
+#~ msgid "Without a tick, these can only be read here. Meetings with other people can't be changed in MailCraft yet: change them in your provider's own calendar."
+#~ msgstr "Fără bifă, aici pot fi doar citite. Întâlnirile cu alte persoane nu pot fi încă modificate în MailCraft: modificați-le în calendarul furnizorului dvs."
 
 #, fuzzy
 #~ msgid "A change still waiting to be sent to the previous calendar server is lost: {titles}."

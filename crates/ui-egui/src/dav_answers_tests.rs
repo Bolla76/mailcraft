@@ -335,3 +335,39 @@ fn an_answer_keeps_its_turn_while_another_account_arrives() {
     a.dav.turn = crate::now_ms() - 1.0;
     assert_eq!(run(&mut a, crate::now_ms() - 1.0), (first, 0), "once");
 }
+
+/// The tick taken off while an answer waits: the answer is given up, and that is said.
+#[test]
+fn an_answer_that_ends_with_the_owners_yes_is_said() {
+    let (mut a, event, _folder) = app("tick", true, "");
+    let account = a.session.mailbox.event(event).unwrap().origin.account;
+    a.execute("calendar.respond", json!({"id": event, "response": "accept", "send": true})).unwrap();
+    a.answer_dav(account, Some(false), None).unwrap();
+    assert!(a.session.mailbox.event_changes.is_empty());
+    assert!(a.said_text().contains("may not have your answer to \"Board\""), "{}", a.said_text());
+}
+
+/// A changed mind where the server couldn't tell the organizer of the answer it has: what waited is taken
+/// back, and the owner is told to write.
+#[test]
+fn taken_back_to_an_answer_nobody_was_told_of_says_to_write() {
+    let (mut a, event, _folder) = app("undelivered", true, "");
+    let e = a.session.mailbox.event(event).unwrap();
+    let (account, have) = (e.origin.account, a.session.mailbox.account(e.origin.account).unwrap());
+    let raw = "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:m\r\nDTSTART:20261201T100000Z\r\nDTEND:20261201T110000Z\r\nSUMMARY:Board\r\n\
+ORGANIZER;SCHEDULE-STATUS=\"5.1\":mailto:bo@example.org\r\nATTENDEE;PARTSTAT=ACCEPTED:mailto:ada@example.org\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+    let change = DavChange { href: format!("{WORK}m.ics"), etag: "\"2\"".into(), raw: Some(raw.into()), gone: false };
+    let download = DavDownload {
+        account,
+        email: have.email.clone(),
+        server: have.dav.as_ref().unwrap().identity(&have.email),
+        generation: a.session.dav_generation.get(&account).copied().unwrap_or(0),
+        collections: vec![DavRead { href: WORK.into(), state: DavReadState::Read, complete: true, changes: vec![change], ..Default::default() }],
+        ..Default::default()
+    };
+    a.execute("sync.applyDav", json!({"result": download})).unwrap();
+    a.execute("calendar.respond", json!({"id": event, "response": "decline", "send": true})).unwrap();
+    crate::dialogs::go_ahead(&mut a, "calendar.respond", json!({"id": event, "response": "accept", "send": true}));
+    assert!(a.said_text().contains("Write to the organizer yourself"), "{}", a.said_text());
+    assert!(a.session.mailbox.event_changes.is_empty());
+}
