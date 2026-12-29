@@ -122,7 +122,7 @@ fn apply_recurrence(s: &Session, t: &mut Task, v: &Value) -> Result<(), CmdError
             if going_on.is_some() {
                 t.repeat = going_on;
             } else {
-                // (Without a due date it is due today, and moves from there.)
+                // (Set, so that the start and the reminder go along from there.)
                 let due = *t.due.get_or_insert_with(|| s.today());
                 let repeat = TaskRepeat::starting(rule, due).ok_or_else(|| bad("`recurrence` gives no day"))?;
                 let days = t.move_due(repeat.day);
