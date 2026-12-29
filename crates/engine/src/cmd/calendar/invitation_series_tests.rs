@@ -71,7 +71,26 @@ fn a_day_moved_without_its_series_leaves_its_time() {
         run(&mut s, "calendar.new", json!({"title": "Dentist", "start": "2026-10-29T14:00", "end": "2026-10-29T15:00"}));
         let request = mail(&mut s, account, "REQUEST", "uid-1", "RRULE:FREQ=WEEKLY;COUNT=4\r\n");
         assert_eq!(run(&mut s, "calendar.invitation", json!({"message": request}))["series"], said, "{starts}");
+        // A calendar that isn't shown keeps nobody busy, but the day moved in it is moved still.
+        s.mailbox.calendars.iter_mut().for_each(|c| c.visible = false);
+        let hidden = run(&mut s, "calendar.invitation", json!({"message": request}))["series"].clone();
+        assert_eq!(hidden, json!({"times": said["times"], "taken": 0}), "{starts}");
     }
+}
+
+/// A day answered on its own at its own time, its `RECURRENCE-ID` by a clock that shows the next
+/// day then, is the day the series has at that instant.
+#[test]
+fn a_day_named_by_another_zones_clock_is_the_day_of_that_instant() {
+    let (mut s, account) = session();
+    s.mailbox.events.clear();
+    let times = "DTSTART:20261015T230000Z\r\nDTEND:20261016T000000Z\r\n";
+    let day = mail(&mut s, account, "REQUEST", "uid-1", &format!("RECURRENCE-ID;TZID=Asia/Tokyo:20261016T080000\r\n{times}"));
+    run(&mut s, "calendar.respond", json!({"message": day, "response": "accept"}));
+    assert!(s.mailbox.events.values().any(|e| e.uid == "uid-1#20261016T080000" && e.origin.original.is_some()), "the day alone");
+    run(&mut s, "calendar.new", json!({"title": "Call", "start": "2026-10-16T23:30", "end": "2026-10-16T23:45"}));
+    let request = mail(&mut s, account, "REQUEST", "uid-1", &format!("{times}RRULE:FREQ=DAILY;COUNT=4\r\n"));
+    assert_eq!(run(&mut s, "calendar.invitation", json!({"message": request}))["series"], json!({"times": 4, "taken": 1}));
 }
 
 /// Twelve months are up to the same day and time a year on, and a time that begins in them counts

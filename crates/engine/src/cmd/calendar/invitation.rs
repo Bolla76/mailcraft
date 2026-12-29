@@ -878,7 +878,16 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
         // own: `uid-1#dentist` is another meeting.)
         let day_of = |other: &Event| {
             let of_uid = |uid: &str| !event.uid.is_empty() && uid.trim().eq_ignore_ascii_case(&event.uid);
-            other.uid.rsplit_once('#').filter(|(uid, _)| of_uid(uid)).and_then(|(_, written)| instance_day(written, &remote::offset_of(s)))
+            let (_, written) = other.uid.rsplit_once('#').filter(|(uid, _)| of_uid(uid))?;
+            let here = remote::offset_of(s);
+            // (Named by another zone's clock, it is the day the series has at that instant.)
+            let named = other.origin.original.and_then(|at| {
+                if event.all_day {
+                    return Some(DateTime::from_timestamp(at, 0).date);
+                }
+                Some(event.occurrence_day(at, &here)).filter(|day| event.occurrence_instant(*day, &here) == at)
+            });
+            instance_day(written, &here).map(|day| named.unwrap_or(day))
         };
         let own_day = |other: &Event| {
             day_of(other).is_some()
