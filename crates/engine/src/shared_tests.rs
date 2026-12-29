@@ -33,6 +33,7 @@ fn text_links_and_files_are_read_in_their_order() {
         Shared {
             subject: "Plans".into(),
             text: "Have a look\nhttps://example.org/a".into(),
+            links: vec!["https://example.org/a".into()],
             files: vec![f("Report.pdf", b"abc"), f("empty.txt", b""), f("Report.pdf", b"\n\0")],
             left_out: 2,
         }
@@ -121,7 +122,12 @@ fn links_are_web_addresses_and_said_once() {
 #[test]
 fn an_address_is_there_already_only_when_all_of_it_is() {
     let with = |text: &str, link: &str| read(&file(json!({"text": text, "links": [link]}), b"")[..]).unwrap().text;
-    for text in ["See https://example.org/long", "https://a.example/?to=https://example.org/", "https://example.org//"] {
+    for text in [
+        "See https://example.org/long",
+        "https://a.example/?to=https://example.org/",
+        "https://a.example/(https://example.org/)",
+        "https://example.org//",
+    ] {
         assert_eq!(with(text, "https://example.org/"), format!("{text}\nhttps://example.org/"));
     }
     for text in [
@@ -134,7 +140,11 @@ fn an_address_is_there_already_only_when_all_of_it_is() {
         assert_eq!(with(text, "https://example.org/"), text);
     }
     // Its own last character may be one that ends a sentence too.
-    assert_eq!(with("See https://example.org/what?", "https://example.org/what?"), "See https://example.org/what?");
+    for link in ["https://example.org/what?", "https://example.org/Function_(mathematics)", "https://example.org/a)."] {
+        assert_eq!((with(&format!("See {link}"), link), with(&format!("(See {link})."), link)), (format!("See {link}"), format!("(See {link}).")));
+    }
+    let both = json!({"text": "https://example.org/what?", "links": ["https://example.org/what", "https://example.org/what?"]});
+    assert_eq!(read(&file(both, b"")[..]).unwrap().text, "https://example.org/what?\nhttps://example.org/what");
 }
 
 #[test]

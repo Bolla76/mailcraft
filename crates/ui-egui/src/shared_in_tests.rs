@@ -85,12 +85,15 @@ fn what_cant_be_attached_is_said() {
 /// The addresses that are links in `text`, each with what it is on. (A style is that of the letter before.)
 fn links(text: &mailcraft_model::rich::RichText) -> Vec<(String, String)> {
     let mut found: Vec<(String, String)> = Vec::new();
+    let mut before = None;
     for (at, c) in text.to_plain().chars().enumerate() {
-        let Some(url) = text.style_at(at + 1).link.clone() else { continue };
-        match found.last_mut() {
-            Some((on, last)) if *last == url => on.push(c),
-            _ => found.push((c.to_string(), url)),
+        let link = text.style_at(at + 1).link.clone().filter(|_| c != '\n');
+        match (&link, found.last_mut()) {
+            (Some(_), Some((on, _))) if link == before => on.push(c),
+            (Some(url), _) => found.push((c.to_string(), url.to_string())),
+            (None, _) => {}
         }
+        before = link;
     }
     found
 }
@@ -103,6 +106,55 @@ fn the_addresses_are_links_from_end_to_end() {
     a.open_from_system(&share(dir.path(), json!({"text": "\u{fffc} \u{1f600} https://example.org/x and http://\u{e9}xample.org, too"}), b""));
     let all = [("https://example.org/x", "https://example.org/x"), ("http://\u{e9}xample.org", "http://\u{e9}xample.org")];
     assert_eq!(links(written(&a).body.text()), all.map(|(on, url)| (on.to_string(), url.to_string())));
+}
+
+/// The links of a message started with `text` and `links`, by where they lead: each is on just the
+/// text of its address.
+fn led_to(text: &str, shared: &[&str]) -> Vec<String> {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = app();
+    a.open_from_system(&share(dir.path(), json!({"text": text, "links": shared}), b""));
+    let found = links(written(&a).body.text());
+    assert!(found.iter().all(|(on, url)| on == url), "{found:?}");
+    found.into_iter().map(|(_, url)| url).collect()
+}
+
+/// An address shared by itself leads where it says to the last character; in text the punctuation
+/// around one isn't its own, but a bracket it opened is.
+#[test]
+fn an_address_keeps_what_is_its_own() {
+    let function = "https://example.org/wiki/Function_(mathematics)";
+    for whole in [function, "https://example.org/what?", "https://example.org/a).", "https://example.org/(((", "https://example.org/)))"] {
+        assert_eq!(led_to("", &[whole]), [whole]);
+        assert_eq!(led_to(&format!("As in ({whole}), or \"{whole}\"."), &[whole]), [whole, whole]);
+    }
+    for text in [
+        function.to_string(),
+        format!("See {function}."),
+        format!("(See {function})"),
+        format!("(\"{function}\"!)"),
+        format!("<{function}>, and more"),
+    ] {
+        assert_eq!(led_to(&text, &[]), [function], "{text}");
+    }
+    assert_eq!(led_to("(https://example.org/a), https://example.org/b)?!", &[]), ["https://example.org/a", "https://example.org/b"]);
+    // One inside another leads nowhere of its own; shared by itself too, it does.
+    let nested = "https://a.example/(https://example.org/x)";
+    assert_eq!(
+        (led_to(nested, &[]), led_to(nested, &["https://example.org/x"])),
+        (vec![nested.to_string()], vec![nested.to_string(), "https://example.org/x".to_string()])
+    );
+}
+
+/// Twenty addresses of the text are made links, and each shared by itself besides.
+#[test]
+fn an_address_shared_by_itself_is_a_link_after_any_number_of_others() {
+    let many: Vec<String> = (0..60).map(|i| format!("https://example.org/{i}")).collect();
+    let found = led_to(&many.join(" "), &["https://example.org/40", "https://example.org/last"]);
+    let all: Vec<&str> = many.iter().take(20).map(String::as_str).chain(["https://example.org/40", "https://example.org/last"]).collect();
+    assert_eq!(found, all);
+    let again = "https://example.org/x ".repeat(60);
+    assert_eq!(led_to(&again, &["https://example.org/x"]).len(), 21);
 }
 
 /// The commands that edit text go to a signature that is open in File › Signatures before a

@@ -38,6 +38,8 @@ const MAX_CHARS: usize = 100_000;
 const MAX_LINKS: usize = 20;
 const MAX_LINK: usize = 4_096;
 const MAX_SUBJECT: usize = 500;
+/// What stands for a picture in text: a body leaves it out of text it is given.
+const PICTURE: char = '\u{fffc}';
 
 /// What was shared, cleaned and within the limits of a message.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -45,6 +47,8 @@ pub struct Shared {
     pub subject: String,
     /// The text, with the web addresses shared beside it on lines of their own.
     pub text: String,
+    /// Those addresses, each as it was shared.
+    pub links: Vec<String>,
     pub files: Vec<SharedFile>,
     /// How many things couldn't be shared (a folder, say).
     pub left_out: u32,
@@ -116,7 +120,9 @@ pub fn read(from: impl Read) -> Result<Shared, CmdError> {
     if from.by_ref().take(1).read_to_end(&mut Vec::new()).map_err(unread)? != 0 {
         return Err(damaged());
     }
-    let shared = Shared { subject: subject(&head.subject), text: with_links(text(&head.text), &head.links), files, left_out: head.left_out };
+    let links: Vec<String> = head.links.into_iter().filter(|l| is_web_address(l)).take(MAX_LINKS).collect();
+    let text = with_links(text(&head.text), &links);
+    let shared = Shared { subject: subject(&head.subject), text, links, files, left_out: head.left_out };
     if shared == Shared::default() {
         return Err(fail("there is nothing in it"));
     }
@@ -125,8 +131,8 @@ pub fn read(from: impl Read) -> Result<Shared, CmdError> {
 
 /// `text` with the web addresses of `links` it doesn't have, each on a line of its own after it.
 fn with_links(mut text: String, links: &[String]) -> String {
-    for link in links.iter().filter(|l| is_web_address(l)).take(MAX_LINKS) {
-        if !has_address(&text, link) {
+    for link in links {
+        if !web_addresses(&text, links).any(|(_, _, there)| there == link) {
             if !text.is_empty() && !text.ends_with('\n') {
                 text.push('\n');
             }
@@ -136,27 +142,11 @@ fn with_links(mut text: String, links: &[String]) -> String {
     text
 }
 
-/// Whether `text` has the address `link`, whole: not as the start of a longer one, nor inside another.
-fn has_address(text: &str, link: &str) -> bool {
-    text.match_indices(link).any(|(at, _)| {
-        let before = text.get(..at).unwrap_or_default().chars().next_back();
-        let after = text.get(at.saturating_add(link.len())..).unwrap_or_default();
-        before.is_none_or(|c| c.is_whitespace() || matches!(c, '(' | '<' | '"' | '\''))
-            && after.chars().take_while(|c| !c.is_whitespace()).all(ends_a_sentence)
-    })
-}
-
-/// Whether `c` after an address is the punctuation of the sentence it is in, not the end of it.
-fn ends_a_sentence(c: char) -> bool {
-    matches!(c, '.' | ',' | ';' | ':' | '!' | '?' | ')' | '>' | '"' | '\'')
-}
-
 /// Shared text as a body: line breaks are `\n`, no other control character but the tab is kept, and
-/// it is cut to [`MAX_CHARS`]. Nor is the character that stands for a picture in text (U+FFFC), which
-/// a body leaves out of text it is given: the addresses in it are found by their place.
+/// it is cut to [`MAX_CHARS`]. Nor is [`PICTURE`], as the addresses in it are found by their place.
 pub fn text(text: &str) -> String {
     let text = text.replace("\r\n", "\n").replace('\r', "\n");
-    let kept = |c: &char| (!c.is_control() || matches!(c, '\n' | '\t')) && !is_bidi_control(*c) && *c != '\u{fffc}';
+    let kept = |c: &char| (!c.is_control() || matches!(c, '\n' | '\t')) && !is_bidi_control(*c) && *c != PICTURE;
     clip(&text, MAX_CHARS).chars().filter(kept).collect()
 }
 
@@ -167,11 +157,20 @@ pub fn subject(subject: &str) -> String {
 }
 
 /// Make the web addresses in `text`, which the message being written `compose` starts with, links,
-/// and put the caret before it.
-pub fn link_addresses(s: &mut Session, compose: u64, text: &str) {
+/// and put the caret before it. Those of `links` were shared by themselves ([`Shared::links`]).
+pub fn link_addresses(s: &mut Session, compose: u64, text: &str, links: &[String]) {
     // A signature open in File › Signatures is what these commands would change, before a message.
     let signature = s.signature_edit.take();
-    for (from, to, url) in web_addresses(text) {
+    let (mut shared, mut others) = (links.to_vec(), 0);
+    for (from, to, url) in web_addresses(text, links) {
+        // However many the text has, each of those shared by themselves is a link once.
+        if let Some(at) = shared.iter().position(|l| l == url) {
+            shared.swap_remove(at);
+        } else if others < MAX_LINKS {
+            others += 1;
+        } else {
+            continue;
+        }
         // A link that can't be made leaves its address as plain text.
         if s.run("compose.select", &json!({"compose": compose, "from": from, "to": to})).is_ok() {
             let _ = s.run("compose.link", &json!({"compose": compose, "url": url}));
@@ -196,29 +195,40 @@ fn is_bidi_control(c: char) -> bool {
 fn is_web_address(word: &str) -> bool {
     // (Each by its own length: the letter after `http://` may be one of several bytes.)
     let is = |scheme: &str| word.len() > scheme.len() && word.get(..scheme.len()).is_some_and(|s| s.eq_ignore_ascii_case(scheme));
-    (is("http://") || is("https://")) && word.len() <= MAX_LINK && !word.chars().any(|c| c.is_whitespace() || c.is_control() || is_bidi_control(c))
+    (is("http://") || is("https://"))
+        && word.len() <= MAX_LINK
+        && !word.chars().any(|c| c.is_whitespace() || c.is_control() || is_bidi_control(c) || c == PICTURE)
 }
 
-/// The web addresses in `text` (at most [`MAX_LINKS`]), as the range of characters each takes and
-/// the address, without the punctuation that ends a sentence.
-fn web_addresses(text: &str) -> Vec<(usize, usize, String)> {
-    let mut found = Vec::new();
-    let (mut start, mut at) = (0usize, 0usize);
-    let chars: Vec<char> = text.chars().collect();
-    while at <= chars.len() && found.len() < MAX_LINKS {
-        let ends = at == chars.len() || chars.get(at).is_some_and(|c| c.is_whitespace());
-        if ends {
-            let mut end = at;
-            while end > start && chars.get(end - 1).is_some_and(|c| ends_a_sentence(*c)) {
-                end -= 1;
-            }
-            let word: String = chars.get(start..end).unwrap_or_default().iter().collect();
-            if is_web_address(&word) {
-                found.push((start, end, word));
-            }
-            start = at + 1;
-        }
-        at += 1;
+/// The web addresses in `text`, as the range of characters each takes and the address.
+fn web_addresses<'a>(text: &'a str, links: &'a [String]) -> impl Iterator<Item = (usize, usize, &'a str)> {
+    let mut next = 0usize;
+    text.split(char::is_whitespace).filter_map(move |word| {
+        let start = next;
+        next += word.chars().count() + 1;
+        let opened = word.trim_start_matches(['(', '<', '"', '\'']);
+        let from = start + word.chars().count() - opened.chars().count();
+        let address = address(opened, links)?;
+        Some((from, from + address.chars().count(), address))
+    })
+}
+
+/// The web address `word` starts with, without the punctuation of the sentence it is in. One of
+/// `links` is whole, whatever it ends with: it was shared by itself.
+fn address<'a>(word: &'a str, links: &'a [String]) -> Option<&'a str> {
+    let ends = |c: char| matches!(c, '.' | ',' | ';' | ':' | '!' | '?' | ')' | '>' | '"' | '\'');
+    let shared = links.iter().filter(|l| word.strip_prefix(l.as_str()).is_some_and(|after| after.chars().all(ends)));
+    if let Some(link) = shared.max_by_key(|l| l.len()) {
+        return Some(link);
     }
-    found
+    let count = |c: char| word.chars().filter(|w| *w == c).count();
+    let (opened, mut closed) = (count('('), count(')'));
+    let address = word.trim_end_matches(|c| {
+        // (A bracket the address opened itself is part of it: `…/Function_(mathematics)`.)
+        let bracket = c == ')';
+        let trimmed = ends(c) && (!bracket || closed > opened);
+        closed = closed.saturating_sub(usize::from(bracket && trimmed));
+        trimmed
+    });
+    is_web_address(address).then_some(address)
 }

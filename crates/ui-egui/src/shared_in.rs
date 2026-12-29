@@ -47,7 +47,7 @@ fn start(app: &mut MailApp, shared: Shared) {
     };
     let Some(compose) = compose.or_else(|| app.session.compose_id()) else { return };
     app.ui.backstage = false;
-    shared::link_addresses(&mut app.session, compose, &shared.text);
+    shared::link_addresses(&mut app.session, compose, &shared.text, &shared.links);
     let mut why = None;
     for file in shared.files {
         let params = json!({"compose": compose, "name": file.name, "data": base64_encode(&file.bytes)});
