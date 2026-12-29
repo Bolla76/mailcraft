@@ -63,8 +63,10 @@ pub(crate) fn apply(ctx: &egui::Context) {
         || egui::DragAndDrop::has_payload_of_type::<crate::nav::FolderDrag>(ctx)
     {
         ctx.set_cursor_icon(drag_pointer(over, messages && copying(ctx)));
-    } else if egui::DragAndDrop::has_payload_of_type::<crate::drag_out::AttachmentDrag>(ctx) {
-        // An attachment goes out of the window, not to a folder: the pointer says it is held.
+    }
+    // An attachment goes out of the window, not to a folder: the pointer says it is held.
+    #[cfg(not(target_arch = "wasm32"))]
+    if egui::DragAndDrop::has_payload_of_type::<crate::drag_out::AttachmentDrag>(ctx) {
         ctx.set_cursor_icon(CursorIcon::Grabbing);
     }
 }

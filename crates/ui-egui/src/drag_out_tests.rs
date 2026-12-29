@@ -379,3 +379,18 @@ fn a_file_that_takes_the_held_attachments_place_never_goes_out_for_it() {
     let said = a.status_msg.as_ref().map(|(text, _)| text.as_str()).unwrap_or_default();
     assert!(said.contains("couldn't be dragged out"), "{said}");
 }
+
+#[test]
+fn an_attachment_whose_save_fails_is_not_handed_over_and_the_status_bar_says_so() {
+    let _turn = ONE_AT_A_TIME.lock().unwrap_or_else(|e| e.into_inner());
+    let (mut a, ctx) = (app(), egui::Context::default());
+    let AttachmentDrag { id, index, .. } = invoice(&a);
+    // Kept outside memory, and gone from there: it has its name, and `mail.saveAttachment` can't read it.
+    let file = &mut a.session.mailbox.message_mut(id).unwrap().attachments[index];
+    file.data = Default::default();
+    file.kept = Some(mailcraft_model::ContentRef { sha256: [7; 32], len: 9 });
+    let held = AttachmentDrag::new(&a, id, index);
+    assert!(attachment_dragged_out(&mut a, &ctx, held).is_none());
+    let said = a.status_msg.as_ref().map(|(text, _)| text.as_str()).unwrap_or_default();
+    assert!(said.contains("couldn't be dragged out"), "{said}");
+}

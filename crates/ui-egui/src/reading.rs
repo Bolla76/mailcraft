@@ -1129,7 +1129,11 @@ fn file_item(
     // Its files work where the message is filed, and in the window that holds a message file.
     let live = filed || held.is_some();
     // A filed one can be dragged out of the window too, to be let go as its file (#626).
+    // The browser build has no drag out.
+    #[cfg(not(target_arch = "wasm32"))]
     let sense = if filed && crate::drag_out::HANDED_OVER { Sense::click_and_drag() } else { Sense::click() };
+    #[cfg(target_arch = "wasm32")]
+    let sense = Sense::click();
     let resp = ui.interact(main_rect, ui.make_persistent_id(("attachment", m.id, index)), sense);
     let drop_sense = if live { Sense::click() } else { Sense::hover() };
     let drop = ui.interact(drop_rect, ui.make_persistent_id(("attachmentMenu", m.id, index)), drop_sense);
@@ -1185,6 +1189,7 @@ fn file_item(
         }
         resp.context_menu(|ui| held_menu(ui, app, window, index));
     } else {
+        #[cfg(not(target_arch = "wasm32"))]
         if resp.drag_started() {
             egui::DragAndDrop::set_payload(ui.ctx(), crate::drag_out::AttachmentDrag::new(app, m.id, index));
         }
