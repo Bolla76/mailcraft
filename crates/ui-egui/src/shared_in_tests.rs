@@ -82,6 +82,55 @@ fn what_cant_be_attached_is_said() {
     assert_eq!(written(&a).attachments.len(), 1);
 }
 
+/// The addresses that are links in `text`, each with what it is on. (A style is that of the letter before.)
+fn links(text: &mailcraft_model::rich::RichText) -> Vec<(String, String)> {
+    let mut found: Vec<(String, String)> = Vec::new();
+    for (at, c) in text.to_plain().chars().enumerate() {
+        let Some(url) = text.style_at(at + 1).link.clone() else { continue };
+        match found.last_mut() {
+            Some((on, last)) if *last == url => on.push(c),
+            _ => found.push((c.to_string(), url)),
+        }
+    }
+    found
+}
+
+/// The place of an address is where it is in the message, whatever the text had before it.
+#[test]
+fn the_addresses_are_links_from_end_to_end() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut a = app();
+    a.open_from_system(&share(dir.path(), json!({"text": "\u{fffc} \u{1f600} https://example.org/x and http://\u{e9}xample.org, too"}), b""));
+    let all = [("https://example.org/x", "https://example.org/x"), ("http://\u{e9}xample.org", "http://\u{e9}xample.org")];
+    assert_eq!(links(written(&a).body.text()), all.map(|(on, url)| (on.to_string(), url.to_string())));
+}
+
+/// The commands that edit text go to a signature that is open in File › Signatures before a
+/// message: what was shared leaves it as it is, and it is kept and closed as when leaving the page.
+#[test]
+fn a_signature_that_is_open_is_left_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let mut w = crate::people_view::testing::window("view.mail");
+    let a = w.state_mut();
+    let _ = a.execute("ui.dismissReminder", json!({"all": true}));
+    a.execute("signature.set", json!({"name": "Standard", "text": "Avery Quinn, Lumen Studio, second floor"})).unwrap();
+    a.execute("ui.backstage", json!({"value": true, "page": "signatures"})).unwrap();
+    a.execute("signature.open", json!({"name": "Standard"})).unwrap();
+    w.run_steps(3);
+    let a = w.state_mut();
+    a.execute("compose.type", json!({"text": "Dr "})).unwrap();
+    let before = a.session.signature_edit.as_ref().unwrap().body.text().clone();
+    a.open_from_system(&share(dir.path(), json!({"links": ["https://example.org/x"]}), b""));
+    let edit = a.session.signature_edit.as_ref().unwrap();
+    assert!(*edit.body.text() == before && links(edit.body.text()).is_empty(), "{:?}", edit.body.plain());
+    assert_eq!(links(written(a).body.text()), [("https://example.org/x".to_string(), "https://example.org/x".to_string())]);
+    w.run_steps(3);
+    let a = w.state();
+    assert!(a.session.signature_edit.is_none() && !a.ui.backstage, "closed, with the message in front");
+    let kept = a.session.mailbox.signature("Standard").unwrap();
+    assert_eq!((kept.plain().trim(), links(kept.body()).len()), ("Dr Avery Quinn, Lumen Studio, second floor", 0));
+}
+
 /// A damaged one, a folder of that name and one that isn't there start nothing, and leave the
 /// message being written alone.
 #[test]

@@ -126,7 +126,7 @@ pub fn read(from: impl Read) -> Result<Shared, CmdError> {
 /// `text` with the web addresses of `links` it doesn't have, each on a line of its own after it.
 fn with_links(mut text: String, links: &[String]) -> String {
     for link in links.iter().filter(|l| is_web_address(l)).take(MAX_LINKS) {
-        if !text.contains(link.as_str()) {
+        if !has_address(&text, link) {
             if !text.is_empty() && !text.ends_with('\n') {
                 text.push('\n');
             }
@@ -136,11 +136,28 @@ fn with_links(mut text: String, links: &[String]) -> String {
     text
 }
 
+/// Whether `text` has the address `link`, whole: not as the start of a longer one, nor inside another.
+fn has_address(text: &str, link: &str) -> bool {
+    text.match_indices(link).any(|(at, _)| {
+        let before = text.get(..at).unwrap_or_default().chars().next_back();
+        let after = text.get(at.saturating_add(link.len())..).unwrap_or_default();
+        before.is_none_or(|c| c.is_whitespace() || matches!(c, '(' | '<' | '"' | '\''))
+            && after.chars().take_while(|c| !c.is_whitespace()).all(ends_a_sentence)
+    })
+}
+
+/// Whether `c` after an address is the punctuation of the sentence it is in, not the end of it.
+fn ends_a_sentence(c: char) -> bool {
+    matches!(c, '.' | ',' | ';' | ':' | '!' | '?' | ')' | '>' | '"' | '\'')
+}
+
 /// Shared text as a body: line breaks are `\n`, no other control character but the tab is kept, and
-/// it is cut to [`MAX_CHARS`].
+/// it is cut to [`MAX_CHARS`]. Nor is the character that stands for a picture in text (U+FFFC), which
+/// a body leaves out of text it is given: the addresses in it are found by their place.
 pub fn text(text: &str) -> String {
     let text = text.replace("\r\n", "\n").replace('\r', "\n");
-    clip(&text, MAX_CHARS).chars().filter(|c| (!c.is_control() || matches!(c, '\n' | '\t')) && !is_bidi_control(*c)).collect()
+    let kept = |c: &char| (!c.is_control() || matches!(c, '\n' | '\t')) && !is_bidi_control(*c) && *c != '\u{fffc}';
+    clip(&text, MAX_CHARS).chars().filter(kept).collect()
 }
 
 /// A header line's worth of a shared subject.
@@ -152,6 +169,8 @@ pub fn subject(subject: &str) -> String {
 /// Make the web addresses in `text`, which the message being written `compose` starts with, links,
 /// and put the caret before it.
 pub fn link_addresses(s: &mut Session, compose: u64, text: &str) {
+    // A signature open in File › Signatures is what these commands would change, before a message.
+    let signature = s.signature_edit.take();
     for (from, to, url) in web_addresses(text) {
         // A link that can't be made leaves its address as plain text.
         if s.run("compose.select", &json!({"compose": compose, "from": from, "to": to})).is_ok() {
@@ -159,6 +178,7 @@ pub fn link_addresses(s: &mut Session, compose: u64, text: &str) {
         }
     }
     let _ = s.run("compose.select", &json!({"compose": compose, "from": 0, "to": 0}));
+    s.signature_edit = signature;
 }
 
 /// `s` cut to at most `max` characters.
@@ -174,11 +194,9 @@ fn is_bidi_control(c: char) -> bool {
 
 /// Whether `word` is a web address (`http` or `https`) in one piece.
 fn is_web_address(word: &str) -> bool {
-    let lower = word.get(..8).map(str::to_ascii_lowercase).unwrap_or_default();
-    (lower.starts_with("http://") || lower == "https://")
-        && word.len() > 8
-        && word.len() <= MAX_LINK
-        && !word.chars().any(|c| c.is_whitespace() || c.is_control() || is_bidi_control(c))
+    // (Each by its own length: the letter after `http://` may be one of several bytes.)
+    let is = |scheme: &str| word.len() > scheme.len() && word.get(..scheme.len()).is_some_and(|s| s.eq_ignore_ascii_case(scheme));
+    (is("http://") || is("https://")) && word.len() <= MAX_LINK && !word.chars().any(|c| c.is_whitespace() || c.is_control() || is_bidi_control(c))
 }
 
 /// The web addresses in `text` (at most [`MAX_LINKS`]), as the range of characters each takes and
@@ -191,7 +209,7 @@ fn web_addresses(text: &str) -> Vec<(usize, usize, String)> {
         let ends = at == chars.len() || chars.get(at).is_some_and(|c| c.is_whitespace());
         if ends {
             let mut end = at;
-            while end > start && chars.get(end - 1).is_some_and(|c| matches!(c, '.' | ',' | ';' | ':' | '!' | '?' | ')' | '>' | '"' | '\'')) {
+            while end > start && chars.get(end - 1).is_some_and(|c| ends_a_sentence(*c)) {
                 end -= 1;
             }
             let word: String = chars.get(start..end).unwrap_or_default().iter().collect();
