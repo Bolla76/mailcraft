@@ -568,6 +568,7 @@ fn a_phone_row_calls_the_stored_number() {
     assert_eq!(call_target(" +44 (0)20 7946 0018 ").as_deref(), Some("tel:+442079460018"));
     assert_eq!(call_target("555.555.0123").as_deref(), Some("tel:5555550123"));
     assert_eq!(call_target("911").as_deref(), Some("tel:911"));
+    assert_eq!(call_target("030/1234567").as_deref(), Some("tel:0301234567"));
     // An extension, other words or digits of another script: calling the digits alone would
     // call another number than the row shows.
     for none in [
@@ -580,6 +581,14 @@ fn a_phone_row_calls_the_stored_number() {
         "555-555-0123;ext=12",
         "\u{660}\u{662}\u{660} 7946 0018",
         "555-0123 (home)",
+        // Two numbers in one row, or a `+` that would be lost.
+        "555-0123 / 555-0124",
+        "555-0123/ 555-0124",
+        "555-0123/555-0124",
+        "030/1234567/89",
+        "(555) 555-0123 (555) 555-0124",
+        "+1 555 555 0123 +1 555 555 0124",
+        "(+44) 20 7946 0018",
     ] {
         assert_eq!(call_target(none), None, "{none:?}");
     }

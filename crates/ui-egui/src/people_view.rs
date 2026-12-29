@@ -914,11 +914,19 @@ pub(crate) fn section(ui: &mut Ui, title: &str) {
 
 /// What a click on a phone row calls: the number as a `tel:` link, when the row holds nothing
 /// but a number (its digits and the signs a number is written with). A row that says more, such
-/// as an extension, or that is written in other digits, is no link: what would be called is not
-/// what the row shows (#2895).
+/// as an extension, that is written in other digits or that may hold two numbers, is no link: what
+/// would be called is not what the row shows (#2895).
 pub(crate) fn call_target(number: &str) -> Option<String> {
     let plain = number.chars().all(|c| c.is_ascii_digit() || matches!(c, ' ' | '\u{a0}' | '+' | '-' | '.' | '/' | '(' | ')'));
-    if plain { mailcraft_model::signature::tel(number) } else { None }
+    // (All the digits go into one call. `030/1234567` has its area code before the slash; a longer
+    // part there, or white space beside it, is a number of its own. No number has over 15 digits.)
+    let digits = |text: &str| text.chars().filter(char::is_ascii_digit).count();
+    let one = !number.trim().chars().skip(1).any(|c| c == '+')
+        && digits(number) <= 15
+        && number.split_once('/').is_none_or(|(before, after)| {
+            digits(before) <= 6 && !before.ends_with(char::is_whitespace) && !after.starts_with(char::is_whitespace) && !after.contains('/')
+        });
+    if plain && one { mailcraft_model::signature::tel(number) } else { None }
 }
 
 /// One line of a section: an icon, a value and its label. A `link` is a button.
