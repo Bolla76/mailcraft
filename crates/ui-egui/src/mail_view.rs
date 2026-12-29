@@ -775,19 +775,14 @@ impl ListTouch {
     /// egui-winit sends the touch first, and eframe on the web sends the press first.
     /// How far the finger moved, and for one that was lifted in this batch its row and how far it
     /// had moved until then.
-    fn read(input: &egui::InputState, active: &mut Option<Self>) -> (f32, Option<(egui::Id, f32)>) {
-        Self::read_from(input, active, cfg!(target_arch = "wasm32"))
-    }
-
-    /// [`ListTouch::read`], by the order the browser sends them in when `web`.
-    fn read_from(input: &egui::InputState, active: &mut Option<Self>, web: bool) -> (f32, Option<(egui::Id, f32)>) {
+    fn read(input: &egui::InputState, active: &mut Option<Self>, web: bool) -> (f32, Option<(egui::Id, f32)>) {
         use egui::{Event, PointerButton, TouchPhase};
 
         let mut start = None;
         let mut press = None;
         let mut delta = 0.0;
         let mut released = None;
-        for event in &input.events {
+        for (index, event) in input.events.iter().enumerate() {
             match *event {
                 Event::Touch { device_id, id, phase: TouchPhase::Start, pos, .. } => {
                     let touch = Self { device: device_id, finger: id, pos, row: None };
@@ -801,10 +796,14 @@ impl ListTouch {
                         start = Some(touch);
                     }
                 }
-                // (On the web, with a finger down: most often another finger that lands, for which
-                // the press is where the first one is. The start that follows says whose it is.)
-                Event::PointerButton { button: PointerButton::Primary, pressed: true, pos, .. } if web && active.is_some() => press = Some(pos),
                 Event::PointerButton { button: PointerButton::Primary, pressed: true, pos, .. } => {
+                    // eframe also emits a press at the primary finger when another finger
+                    // lands. The following Touch::Start distinguishes it from a mouse press, and
+                    // one that starts at the press itself has the list (the first one's end was lost).
+                    if web && active.is_some() && matches!(input.events.get(index + 1), Some(Event::Touch { phase: TouchPhase::Start, .. })) {
+                        press = Some(pos);
+                        continue;
+                    }
                     *active = start.take().filter(|touch| touch.pos == pos);
                     press = Some(pos);
                     delta = 0.0;
@@ -952,7 +951,7 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     }
     let touch_id = ui.make_persistent_id("message_list_touch");
     let mut touch = ui.data(|data| data.get_temp::<ListTouch>(touch_id));
-    let (delta, released) = ui.input(|input| ListTouch::read(input, &mut touch));
+    let (delta, released) = ui.input(|input| ListTouch::read(input, &mut touch, cfg!(target_arch = "wasm32")));
     let out = area.show_viewport(ui, |ui, viewport| {
         // The bar's looks are the bar's alone.
         ui.set_style(plain);
