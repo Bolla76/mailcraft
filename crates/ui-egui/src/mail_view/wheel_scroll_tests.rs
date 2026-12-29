@@ -215,3 +215,36 @@ fn a_touch_drag_can_reverse_after_its_starting_row_leaves_view() {
     let after = harness.state().hit.rect("message", later).unwrap().min.y;
     assert!(after - before > 30.0, "reversing the drag moved the list by {} points", after - before);
 }
+
+#[test]
+fn the_web_keeps_scrolling_with_the_first_finger_when_another_touches() {
+    use egui::{Event, Modifiers, PointerButton, TouchDeviceId, TouchId, TouchPhase};
+
+    let ctx = egui::Context::default();
+    let mut active = None;
+    let finger = |id, phase, pos| Event::Touch { device_id: TouchDeviceId(0), id: TouchId(id), phase, pos, force: None };
+    let press = |pos| Event::PointerButton { pos, button: PointerButton::Primary, pressed: true, modifiers: Modifiers::NONE };
+    let mut frame = |events| {
+        let mut movement = 0.0;
+        ctx.run_ui(egui::RawInput { events, ..Default::default() }, |ui| {
+            (movement, _) = ui.input(|input| ListTouch::read(input, &mut active, true));
+        })
+        .textures_delta
+        .clear();
+        movement
+    };
+    let first = pos2(300.0, 400.0);
+    let moved = first - vec2(0.0, 25.0);
+    frame(vec![press(first), finger(1, TouchPhase::Start, first)]);
+    assert_eq!(frame(vec![Event::PointerMoved(moved), finger(1, TouchPhase::Move, moved)]), -25.0);
+
+    // eframe emits a press at the primary finger, then a Start for the changed touch.
+    let second = pos2(450.0, 400.0);
+    frame(vec![press(moved), finger(2, TouchPhase::Start, second)]);
+    let again = moved - vec2(0.0, 25.0);
+    assert_eq!(frame(vec![Event::PointerMoved(again), finger(1, TouchPhase::Move, again)]), -25.0);
+
+    // A real mouse press has no paired Touch::Start and takes over from the touch.
+    frame(vec![press(second)]);
+    assert_eq!(frame(vec![finger(1, TouchPhase::Move, again - vec2(0.0, 25.0))]), 0.0);
+}

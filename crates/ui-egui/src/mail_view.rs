@@ -765,18 +765,18 @@ struct ListTouch {
 impl ListTouch {
     /// Pair the touch start with its synthesized pointer press in the same input batch.
     /// egui-winit sends the touch first, and eframe on the web sends the press first.
-    fn read(input: &egui::InputState, active: &mut Option<Self>) -> (f32, Option<(egui::Id, f32)>) {
+    fn read(input: &egui::InputState, active: &mut Option<Self>, web: bool) -> (f32, Option<(egui::Id, f32)>) {
         use egui::{Event, PointerButton, TouchPhase};
 
         let mut start = None;
         let mut press = None;
         let mut delta = 0.0;
         let mut released = None;
-        for event in &input.events {
+        for (index, event) in input.events.iter().enumerate() {
             match *event {
                 Event::Touch { device_id, id, phase: TouchPhase::Start, pos, .. } => {
                     let touch = Self { device: device_id, finger: id, pos, row: None };
-                    if cfg!(target_arch = "wasm32") {
+                    if web {
                         if press == Some(pos) {
                             *active = Some(touch);
                             press = None;
@@ -786,6 +786,11 @@ impl ListTouch {
                     }
                 }
                 Event::PointerButton { button: PointerButton::Primary, pressed: true, pos, .. } => {
+                    // eframe also emits a press at the primary finger when another finger
+                    // lands. The following Touch::Start distinguishes it from a mouse press.
+                    if web && active.is_some() && matches!(input.events.get(index + 1), Some(Event::Touch { phase: TouchPhase::Start, .. })) {
+                        continue;
+                    }
                     *active = start.take().filter(|touch| touch.pos == pos);
                     press = Some(pos);
                     delta = 0.0;
@@ -933,7 +938,7 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     }
     let touch_id = ui.make_persistent_id("message_list_touch");
     let mut touch = ui.data(|data| data.get_temp::<ListTouch>(touch_id));
-    let (delta, released) = ui.input(|input| ListTouch::read(input, &mut touch));
+    let (delta, released) = ui.input(|input| ListTouch::read(input, &mut touch, cfg!(target_arch = "wasm32")));
     let out = area.show_viewport(ui, |ui, viewport| {
         // The bar's looks are the bar's alone.
         ui.set_style(plain);
