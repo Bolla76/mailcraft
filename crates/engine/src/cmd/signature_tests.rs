@@ -1024,6 +1024,29 @@ fn a_reply_gets_its_signature_back_above_the_quoted_original() {
     }
 }
 
+/// The original's From line in the quoted text is written with the sender's shown name, so a
+/// signature put back finds it even when that differs from the written one (review of #2712).
+#[test]
+fn a_signature_put_back_goes_above_an_original_whose_sender_shows_another_name() {
+    let mut s = session();
+    let a = account(&s);
+    let none = run(&mut s, "account.add", json!({"email": "bo@example.org", "name": "Bo"}))["id"].as_u64().unwrap();
+    run(&mut s, "signature.defaults", json!({"account": none, "new": ""}));
+    let plain = s.mailbox.messages.values().find(|m| m.account == a && m.body.html.is_none() && !m.draft).unwrap().id;
+    // The zero-width space is dropped where the name is shown, so the written and shown names differ.
+    s.mailbox.message_mut(plain).unwrap().from.name = "Lumen\u{200b}Studio".into();
+    let body = |s: &Session| s.compose.as_ref().unwrap().body.plain();
+    run(&mut s, "mail.reply", json!({"id": plain}));
+    let started = body(&s);
+    assert!(started.contains("LumenStudio <"), "{started:?}");
+    run(&mut s, "compose.set", json!({"account": none, "from": ""}));
+    assert!(!body(&s).contains("Avery Quinn\nLumen Studio"), "{:?}", body(&s));
+    run(&mut s, "compose.set", json!({"account": a, "from": ""}));
+    let back = body(&s);
+    assert_eq!(back, started);
+    assert!(back.contains("Avery Quinn\nLumen Studio\n\n-----Original Message-----"), "{back:?}");
+}
+
 /// Taking the signature out for an account without one leaves the caret where it was in the text
 /// above it, with the blank line above the signature gone (review of #2712).
 #[test]
