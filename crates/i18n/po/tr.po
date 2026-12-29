@@ -34453,12 +34453,6 @@ msgstr "{name} sizinle bir takvim paylaştı."
 msgid "{name} shared a calendar with you. It is in your calendar list."
 msgstr "{name} sizinle bir takvim paylaştı. Takvim listenizde yer alıyor."
 
-#. what a command says
-#: crates/engine/src/cmd/folder.rs
-#, fuzzy
-msgid "{name} stays at the top of its account's folders"
-msgstr "{name} hesabın klasörlerinin en üstünde kalır"
-
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
@@ -36392,6 +36386,11 @@ msgstr "−Satır"
 #~ msgid "Use YYYY-MM-DD"
 #~ msgstr "YYYY-AA-GG kullan"
 
+#, fuzzy
+#~ msgid "{name} stays at the top of its account's folders"
+#~ msgstr "{name} hesabın klasörlerinin en üstünde kalır"
+
+#, fuzzy
 #~ msgid "An encrypted mailbox was kept here, and its encrypted content is still beside it. But its file is gone, or another one that isn't encrypted is in its place. A cloud drive may not have brought it here yet, or someone may have replaced it."
 #~ msgstr "Burada şifreli bir posta kutusu tutuluyordu ve şifreli içeriği hâlâ yanında. Ancak dosyası yok ya da yerinde şifreli olmayan başka bir dosya var. Bir bulut sürücüsü onu henüz buraya getirmemiş ya da biri onu değiştirmiş olabilir."
 

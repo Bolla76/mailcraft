@@ -34604,12 +34604,6 @@ msgstr "{name} je z vami delil(a) koledar."
 msgid "{name} shared a calendar with you. It is in your calendar list."
 msgstr "{name} je z vami delil(a) koledar. Je na vašem seznamu koledarjev."
 
-#. what a command says
-#: crates/engine/src/cmd/folder.rs
-#, fuzzy
-msgid "{name} stays at the top of its account's folders"
-msgstr "{name} ostane na vrhu map svojega računa"
-
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
@@ -36869,6 +36863,11 @@ msgstr "−Vrstice"
 #~ msgid "Use YYYY-MM-DD"
 #~ msgstr "Uporabite YYYY-MM-DD"
 
+#, fuzzy
+#~ msgid "{name} stays at the top of its account's folders"
+#~ msgstr "{name} ostane na vrhu map svojega računa"
+
+#, fuzzy
 #~ msgid "An encrypted mailbox was kept here, and its encrypted content is still beside it. But its file is gone, or another one that isn't encrypted is in its place. A cloud drive may not have brought it here yet, or someone may have replaced it."
 #~ msgstr "Tu je bil shranjen šifriran poštni predal in njegova šifrirana vsebina je še vedno ob njem. Njegove datoteke pa ni ali pa je na njenem mestu druga, ki ni šifrirana. Morda je pogon v oblaku še ni prenesel sem ali pa jo je kdo zamenjal."
 

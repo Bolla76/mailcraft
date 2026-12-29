@@ -32942,12 +32942,6 @@ msgstr "{name} hat einen Kalender für Sie freigegeben."
 msgid "{name} shared a calendar with you. It is in your calendar list."
 msgstr "{name} hat einen Kalender für Sie freigegeben. Er befindet sich in Ihrer Kalenderliste."
 
-#. what a command says
-#: crates/engine/src/cmd/folder.rs
-#, fuzzy
-msgid "{name} stays at the top of its account's folders"
-msgstr "{name} bleibt oben in den Ordnern des Kontos"
-
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
@@ -35515,6 +35509,10 @@ msgstr "−Zeilen"
 #, fuzzy
 #~ msgid "Double-click to open {name}; right-click to save it"
 #~ msgstr "Doppelklicken, um {name} zu öffnen; rechtsklicken, um es zu speichern"
+
+#, fuzzy
+#~ msgid "{name} stays at the top of its account's folders"
+#~ msgstr "{name} bleibt oben in den Ordnern des Kontos"
 
 #, fuzzy
 #~ msgid "details is true or false"

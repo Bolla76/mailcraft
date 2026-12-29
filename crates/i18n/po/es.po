@@ -34414,12 +34414,6 @@ msgstr "{name} compartió un calendario con usted."
 msgid "{name} shared a calendar with you. It is in your calendar list."
 msgstr "{name} compartió un calendario con usted. Está en su lista de calendarios."
 
-#. what a command says
-#: crates/engine/src/cmd/folder.rs
-#, fuzzy
-msgid "{name} stays at the top of its account's folders"
-msgstr "{name} se queda arriba en las carpetas de la cuenta"
-
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
@@ -36350,6 +36344,11 @@ msgstr "−Líneas"
 #~ msgid "Use YYYY-MM-DD"
 #~ msgstr "Use AAAA-MM-DD"
 
+#, fuzzy
+#~ msgid "{name} stays at the top of its account's folders"
+#~ msgstr "{name} se queda arriba en las carpetas de la cuenta"
+
+#, fuzzy
 #~ msgid "An encrypted mailbox was kept here, and its encrypted content is still beside it. But its file is gone, or another one that isn't encrypted is in its place. A cloud drive may not have brought it here yet, or someone may have replaced it."
 #~ msgstr "Aquí se guardaba un buzón cifrado y su contenido cifrado sigue junto a él. Pero su archivo no está, o en su lugar hay otro que no está cifrado. Puede que una unidad en la nube aún no lo haya traído, o que alguien lo haya reemplazado."
 

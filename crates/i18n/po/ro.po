@@ -34520,12 +34520,6 @@ msgstr "{name} v-a partajat un calendar."
 msgid "{name} shared a calendar with you. It is in your calendar list."
 msgstr "{name} v-a partajat un calendar. Este în lista dvs. de calendare."
 
-#. what a command says
-#: crates/engine/src/cmd/folder.rs
-#, fuzzy
-msgid "{name} stays at the top of its account's folders"
-msgstr "{name} rămâne în partea de sus a folderelor contului"
-
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
 #, fuzzy
@@ -36622,6 +36616,11 @@ msgstr "−Linii"
 #~ msgid "Use YYYY-MM-DD"
 #~ msgstr "Folosiți AAAA-LL-ZZ"
 
+#, fuzzy
+#~ msgid "{name} stays at the top of its account's folders"
+#~ msgstr "{name} rămâne în partea de sus a folderelor contului"
+
+#, fuzzy
 #~ msgid "An encrypted mailbox was kept here, and its encrypted content is still beside it. But its file is gone, or another one that isn't encrypted is in its place. A cloud drive may not have brought it here yet, or someone may have replaced it."
 #~ msgstr "Aici era păstrată o cutie poștală criptată, iar conținutul ei criptat este încă alături. Dar fișierul ei lipsește sau în locul lui se află altul, necriptat. Poate că o unitate cloud nu l-a adus încă aici sau cineva l-a înlocuit."
 

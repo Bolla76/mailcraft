@@ -28603,11 +28603,6 @@ msgstr ""
 msgid "{name} shared a calendar with you. It is in your calendar list."
 msgstr ""
 
-#. what a command says
-#: crates/engine/src/cmd/folder.rs
-msgid "{name} stays at the top of its account's folders"
-msgstr ""
-
 #. interface
 #: crates/ui-egui/src/reading/invitation.rs
 msgid "{name} tentatively accepted this meeting."
