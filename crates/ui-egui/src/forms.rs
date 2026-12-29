@@ -4669,9 +4669,10 @@ mod task {
         }
 
         /// The due date of a task that repeats moved: the start and the reminder stay as far
-        /// before it, for the ones that follow have them as this one does.
+        /// before it, for the ones that follow have them as this one does. Without a due date it
+        /// was due today, as the command has it.
         fn bring_along(&mut self, before: Option<Date>, due: Date) {
-            let Some(before) = before else { return };
+            let before = before.unwrap_or(self.today);
             for text in [&mut self.start, &mut self.remind_date] {
                 if let Some(day) = Date::parse_iso(text) {
                     *text = day.add_days(before.days_until(due)).iso();
