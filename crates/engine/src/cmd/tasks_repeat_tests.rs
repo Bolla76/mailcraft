@@ -324,7 +324,9 @@ fn a_reminder_moved_off_the_day_the_clocks_skip_stays_as_it_is_shown() {
 
     let (mut s, id) = skipped();
     run(&mut s, "tasks.edit", json!({"id": id, "due": "2027-03-29", "reminder": "2027-03-28T03:30"}));
+    // (Two on, clear of the day the clocks skip.)
     let next = complete(&mut s, id).unwrap();
+    let next = complete(&mut s, next).unwrap();
     assert!(time(&s, next).ends_with("T03:30:00"), "{}", time(&s, next));
 }
 
