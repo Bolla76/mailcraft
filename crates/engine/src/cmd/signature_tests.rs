@@ -1447,3 +1447,28 @@ fn a_selection_where_a_signature_is_put_back_doesnt_take_it_in() {
         }
     }
 }
+
+/// The original is found by its From line as it is written there: a sender's name with characters
+/// that aren't shown, or too long to be shown whole, reads otherwise there than in the message.
+#[test]
+fn a_signature_put_back_goes_above_the_original_of_a_sender_shown_otherwise() {
+    use mailcraft_model::{Address, Body, FolderKind, Message};
+    let mut s = session();
+    let a = account(&s);
+    let none = run(&mut s, "account.add", json!({"email": "bo@example.org", "name": "Bo"}))["id"].as_u64().unwrap();
+    run(&mut s, "signature.defaults", json!({"account": none, "new": "", "reply": ""}));
+    let inbox = s.mailbox.folder_of_kind(a, FolderKind::Inbox).unwrap();
+    for name in ["Kit\u{202e} Moss\u{200b}".to_string(), "Kit ".repeat(500)] {
+        let from = Address::new(&name, "kit@example.org");
+        let body = Body { text: "Original words".into(), html: None };
+        let original = Message { account: a, folder: inbox, from: from.clone(), subject: "Plans".into(), body, ..Default::default() };
+        let id = s.mailbox.add_message(original).unwrap();
+        run(&mut s, "mail.reply", json!({"id": id}));
+        run(&mut s, "compose.set", json!({"account": none, "from": ""}));
+        run(&mut s, "compose.set", json!({"account": a, "from": ""}));
+        let written = s.compose.as_ref().unwrap().body.plain();
+        assert!(!written.contains(&from.full()), "the name is shown as it is: {written:?}");
+        assert!(written.starts_with("\n\nAvery Quinn\nLumen Studio\n\n-----Original Message-----"), "{written:?}");
+        run(&mut s, "compose.discard", json!({}));
+    }
+}
