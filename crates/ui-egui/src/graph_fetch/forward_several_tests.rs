@@ -756,6 +756,7 @@ fn a_forward_left_waiting_in_another_mailbox_isnt_said_to_be_called_off() {
 /// where no Send/Receive has left any words; then it says what it said before.
 #[test]
 fn the_status_bar_says_a_download_runs() {
+    let _language = crate::i18n::RestoreLanguage::hold();
     use crate::chrome::{SyncShown, sync_shown};
     for before in ["Done: up to date", ""] {
         let (mut app, ids, jobs) = window();
