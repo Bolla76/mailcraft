@@ -104,9 +104,9 @@ struct Board {
     /// HTML accompanying text written through winit, whose Wayland API only writes text.
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     fallback_html: FallbackHtml,
-    /// Whether the compositor has a data-control protocol, asked at the first copy.
+    /// Whether the compositor has a data-control protocol, asked at each copy until it has said.
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
-    data_control: std::cell::OnceCell<bool>,
+    data_control: std::cell::Cell<Option<bool>>,
 }
 
 impl Board {
@@ -126,8 +126,10 @@ impl Board {
     #[cfg(any(target_os = "linux", target_os = "freebsd"))]
     fn write(&self, text: &str, primary: impl FnOnce() -> Result<(), String>) -> (Result<(), String>, bool) {
         let Some(wayland) = &self.wayland else { return (primary(), false) };
-        let native_first = !*self.data_control.get_or_init(has_data_control);
-        wayland_write(native_first, text, |text| wayland.store_text(text.to_owned()).map_err(|e| e.to_string()), primary)
+        if self.data_control.get().is_none() {
+            self.data_control.set(has_data_control());
+        }
+        wayland_write(self.data_control.get() == Some(false), text, |text| wayland.store_text(text.to_owned()).map_err(|e| e.to_string()), primary)
     }
 }
 
@@ -288,11 +290,21 @@ fn download_gif(url: &str) -> Option<Vec<u8>> {
 }
 
 /// Whether the compositor has the data-control protocol `arboard` needs to be a Wayland clipboard.
-/// When it can't be told, `arboard` goes first, as it does where the protocol is there.
+/// When it can't be told (`None`), `arboard` goes first, as it does where the protocol is there,
+/// and the next copy asks again.
 #[cfg(any(target_os = "linux", target_os = "freebsd"))]
-fn has_data_control() -> bool {
-    use wl_clipboard_rs::utils::{PrimarySelectionCheckError, is_primary_selection_supported};
-    !matches!(is_primary_selection_supported(), Err(PrimarySelectionCheckError::MissingProtocol))
+fn has_data_control() -> Option<bool> {
+    data_control_of(wl_clipboard_rs::utils::is_primary_selection_supported())
+}
+
+/// What asking for the primary selection, which goes through that protocol, says of it.
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+fn data_control_of(asked: Result<bool, wl_clipboard_rs::utils::PrimarySelectionCheckError>) -> Option<bool> {
+    match asked {
+        Ok(_) => Some(true),
+        Err(wl_clipboard_rs::utils::PrimarySelectionCheckError::MissingProtocol) => Some(false),
+        Err(_) => None,
+    }
 }
 
 /// One copy under Wayland: `native` (the window's device, text alone) first when `native_first`,

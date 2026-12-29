@@ -278,3 +278,17 @@ fn one_cell_is_read_in_its_own_table_before_it_is_taken_out_of_it() {
         }
     }
 }
+
+/// Only a clear answer is kept: one failed connection at the first copy left GNOME on the old way
+/// for as long as the window was open.
+#[cfg(any(target_os = "linux", target_os = "freebsd"))]
+#[test]
+fn a_probe_that_could_not_tell_is_no_answer() {
+    use wl_clipboard_rs::utils::PrimarySelectionCheckError as Failed;
+    let lost = std::io::Error::from(std::io::ErrorKind::ConnectionRefused);
+    assert_eq!(data_control_of(Err(Failed::SocketOpenError(lost))), None);
+    assert_eq!(data_control_of(Err(Failed::NoSeats)), None);
+    assert_eq!(data_control_of(Err(Failed::MissingProtocol)), Some(false));
+    assert_eq!(data_control_of(Ok(false)), Some(true), "the protocol is there, with or without a primary selection");
+    assert_eq!(data_control_of(Ok(true)), Some(true));
+}
