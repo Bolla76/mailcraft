@@ -290,16 +290,28 @@ fn a_reminder_the_clocks_skip_is_at_its_time_again_on_the_next_day() {
         run(&mut s, "tasks.edit", edit);
         let time = |s: &Session, id: u64| s.local(s.mailbox.task(id).unwrap().reminder.unwrap()).time_short(false);
         assert_eq!(time(&s, id), "03:30", "{rule}");
+        // (Another title says nothing about its time.)
+        run(&mut s, "tasks.edit", json!({"id": id, "title": "Feed the cat"}));
+        assert_eq!(time(&s, id), "03:30", "{rule}");
         let next = complete(&mut s, id).unwrap();
         assert_eq!(time(&s, next), "02:30", "{rule}");
     }
-    // One the owner gives instead is the one that stays.
-    let mut id = made(&mut s, json!({"title": "Feed", "due": "2027-03-27", "reminder": "2027-03-27T02:30", "recurrence": {"freq": "daily"}}));
-    on(&mut s, d(2027, 3, 27));
-    id = complete(&mut s, id).unwrap();
-    run(&mut s, "tasks.edit", json!({"id": id, "reminder": "2027-03-28T03:30"}));
-    let next = complete(&mut s, id).unwrap();
-    assert_eq!(s.local(s.mailbox.task(next).unwrap().reminder.unwrap()).iso(), "2027-03-29T03:30:00");
+    // One the owner gives instead is the one that stays; so is one on its day while the due date
+    // goes on to another.
+    for (edit, days) in
+        [(json!({"reminder": "2027-03-28T03:30"}), ["29", "30"]), (json!({"due": "2027-03-29", "reminder": "2027-03-28T03:30"}), ["28", "29"])]
+    {
+        let mut id = made(&mut s, json!({"title": "Feed", "due": "2027-03-27", "reminder": "2027-03-27T02:30", "recurrence": {"freq": "daily"}}));
+        on(&mut s, d(2027, 3, 27));
+        id = complete(&mut s, id).unwrap();
+        let mut given = json!({"id": id});
+        given.as_object_mut().unwrap().extend(edit.as_object().unwrap().clone());
+        run(&mut s, "tasks.edit", given);
+        for day in days {
+            id = complete(&mut s, id).unwrap();
+            assert_eq!(s.local(s.mailbox.task(id).unwrap().reminder.unwrap()).iso(), format!("2027-03-{day}T03:30:00"), "{edit}");
+        }
+    }
 }
 
 /// A reminder that is given is by the clock of its own day, not by today's.
