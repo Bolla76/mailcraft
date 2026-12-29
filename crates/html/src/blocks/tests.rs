@@ -347,6 +347,34 @@ fn pre_wrap_keeps_the_lines_its_text_breaks_at() {
     assert_eq!(sheet[0].text(), "a\nb");
 }
 
+/// The line breaks a source is laid out with are no text of a table or a list item, though its
+/// style keeps white space: the cells stay side by side and the item keeps its marker.
+#[test]
+fn kept_white_space_between_the_tags_of_a_table_or_before_an_items_text_is_nothing() {
+    for value in ["pre-wrap", "pre-line"] {
+        for source in [
+            "<table>~<tr>~<td>One</td>~<td>Two</td>~</tr>~</table>",
+            "<table>~<tbody>~<tr>~<td>One</td>~</tr>~</tbody>~</table>",
+            "<td>One</td>~<td>Two</td>",
+            "<div style='display:table-cell'>One</div>~<div style='display:table-cell'>Two</div>",
+            "<ul><li>~<p>One</p></li><li>~  <b>Two</b></li></ul>",
+            "<ol><li>~<p>One</p></li><li>~~<p>Two</p></li></ol>",
+        ] {
+            let read = |gap: &str| parse(&format!("<div style='white-space:{value}'>{}</div>", source.replace('~', gap)));
+            let compact = read("");
+            assert!(!compact.is_empty());
+            for gap in ["\n", "\r\n\t", " "] {
+                assert_eq!(format!("{:?}", read(gap)), format!("{compact:?}"), "{value} {source} {gap:?}");
+            }
+        }
+        let items = parse(&format!("<ul style='white-space:{value}'><li>\n<p>One</p></li></ul>"));
+        assert!(matches!(items[0].kind, BlockKind::ListItem { marker: Marker::Bullet, .. }), "{:?}", items[0].kind);
+        // In a cell, it is the cell's text as ever.
+        let cell = parse(&format!("<table style='white-space:{value}'><tr><td>a\nb</td></tr></table>"));
+        assert!(format!("{cell:?}").contains("a\\nb"), "{cell:?}");
+    }
+}
+
 /// `white-space: pre-line` collapses the white space as ever but keeps the breaks of the text.
 #[test]
 fn pre_line_collapses_the_space_but_keeps_the_breaks() {

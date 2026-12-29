@@ -1606,6 +1606,9 @@ impl Builder {
             self.frame().box_space = true;
         }
         let white_space = self.style().white_space;
+        if white_space != WhiteSpace::Normal && self.pre == 0 && self.only_layout(&text) {
+            return;
+        }
         if self.pre > 0 || white_space == WhiteSpace::Keep {
             // (The one newline a `<pre>` element's start tag is written before is the element's
             // own and is dropped; a `white-space` asks for none of that.)
@@ -1650,6 +1653,21 @@ impl Builder {
                 self.push(c);
             }
         }
+    }
+
+    /// Whether `text` is the white space the source is laid out with, though the style keeps white
+    /// space: between a table's own tags, where a browser draws none, or before the first text of
+    /// a list item, whose marker would go to an empty line.
+    fn only_layout(&self, text: &str) -> bool {
+        self.spans.is_empty()
+            && text.chars().all(|c| c.is_ascii_whitespace())
+            && (self.item.is_some()
+                || self.nodes.iter().rev().find_map(|n| match &n.kind {
+                    Kind::Table(_) | Kind::Row(_) => Some(true),
+                    Kind::Cell(_) | Kind::InlineBox(..) => Some(false),
+                    Kind::Block(block) if block.boxed.is_some() => Some(false),
+                    _ => None,
+                }) == Some(true))
     }
 
     /// Collapsible white space: at most one space, and none at the start of a block or line.
