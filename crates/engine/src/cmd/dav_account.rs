@@ -112,6 +112,9 @@ fn set(s: &mut Session, v: &Value) -> CmdResult {
         old_collections.extend(calendars.into_iter().filter(|href| was.leaves(&server, href, false)));
     }
     server.collections.retain(|c| !old_collections.contains(&c.href));
+    if changed {
+        server.own = Default::default();
+    }
     let origins = server.origins().len();
     let unsent = super::dav_contacts::unsent(&s.mailbox, id, &old_collections);
     s.mailbox.account_mut(id)?.dav = Some(server);

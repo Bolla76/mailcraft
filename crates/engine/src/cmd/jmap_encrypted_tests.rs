@@ -553,6 +553,22 @@ fn a_reply_that_leaves_nobody_out_says_nothing() {
     assert!(!told(false, "Cc: cy@example.org\r\n", "mail.replyAll"));
 }
 
+/// Nor of one that the account's calendar server says is the owner's.
+#[test]
+fn a_reply_says_nothing_of_an_address_that_is_the_owners_by_the_servers_word() {
+    for (told, left_out) in [(false, true), (true, false)] {
+        let (mut s, account, id) = with_message(true, blob());
+        let own = mailcraft_model::DavOwn::said(ME, &[ME.to_string(), "ada.lane@example.org".into()], 1);
+        let dav = mailcraft_model::DavServer { calendar_homes: vec!["https://dav.example.org/".into()], own, ..Default::default() };
+        s.mailbox.account_mut(account).unwrap().dav = told.then_some(dav);
+        let entity = b"Cc: ada.lane@example.org\r\nContent-Type: text/plain\r\n\r\nHi\r\n";
+        finish(&mut s, id, Ok(Plain { data: Zeroizing::new(entity.to_vec()), ..inside() }));
+        s.run("mail.replyAll", &json!({"id": id})).unwrap();
+        s.note_names_left_out();
+        assert_eq!(s.compose.as_ref().unwrap().names_left_out, left_out, "told: {told}");
+    }
+}
+
 #[test]
 fn a_reply_says_nothing_of_the_owners_addresses_it_leaves_out_by_itself() {
     let other = "ada@second.example";

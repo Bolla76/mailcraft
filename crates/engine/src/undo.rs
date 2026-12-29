@@ -1008,6 +1008,8 @@ fn dav_books_stay(out: &mut Mailbox, now: &Mailbox) {
         was.collections.sort_by_key(|c| !dav.collections.iter().any(|now| !now.contacts && now.href == c.href));
         was.collections.truncate(DavServer::MAX_COLLECTIONS.saturating_sub(books.len()));
         was.collections.extend(books);
+        // (Nor is what the server said since of the owner's addresses undone.)
+        was.own = dav.own.clone();
     }
 }
 

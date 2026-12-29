@@ -205,6 +205,8 @@ mod opened_file_tests;
 #[cfg(test)]
 mod outgoing_own_sign_in_tests;
 #[cfg(test)]
+mod own_addresses_tests;
+#[cfg(test)]
 mod parts_cut_tests;
 #[cfg(test)]
 mod pasted_look_tests;

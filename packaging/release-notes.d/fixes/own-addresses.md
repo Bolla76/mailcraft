@@ -1,0 +1,1 @@
+- Reply All no longer sends you a copy of your own reply when the mail came to another address of your mailbox: MailCraft learns those addresses from the account's calendar server, with nothing to set up.

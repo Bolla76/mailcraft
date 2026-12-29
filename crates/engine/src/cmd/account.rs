@@ -1267,6 +1267,10 @@ fn edit(s: &mut Session, v: &Value) -> CmdResult {
     if !a.email.trim().eq_ignore_ascii_case(before.email.trim()) || session(&a) != session(&before) {
         a.sender_state.clear();
     }
+    // So is what its calendar server said of the owner's other addresses.
+    if let Some(dav) = a.dav.as_mut().filter(|_| !a.email.trim().eq_ignore_ascii_case(before.email.trim())) {
+        dav.own = Default::default();
+    }
     let had_books = before.contacts_in_dav();
     // A shared mailbox is its address, read with its owner's sign-in (#70): another address
     // would be another mailbox under the same folders' ids.

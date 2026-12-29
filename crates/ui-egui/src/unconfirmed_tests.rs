@@ -450,7 +450,8 @@ fn every_host_an_account_sends_a_secret_to_is_shown_and_fingerprinted() {
     // (`token`, `resume`: where the server's changes go on from.)
     let ZimbraServer { url: _, username: _, trusted: _, token: _, resume: _ } = ZimbraServer::default();
     // (`collections`: no password goes to a collection's origin unless a home is on it,
-    // `DavServer::home_origins`; `other`: what a later version wrote, never read.)
+    // `DavServer::home_origins`; `own`: the owner's addresses by the server's word, no place;
+    // `other`: what a later version wrote, never read.)
     let DavServer {
         calendar_homes: _,
         contact_homes: _,
@@ -460,6 +461,7 @@ fn every_host_an_account_sends_a_secret_to_is_shown_and_fingerprinted() {
         collections: _,
         documents_by_etag: _,
         reader: _,
+        own: _,
         other: _,
     } = DavServer::default();
     let GoaAccount { id: _, provider: _ } = GoaAccount { id: String::new(), provider: String::new() };

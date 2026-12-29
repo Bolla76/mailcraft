@@ -155,7 +155,7 @@ fn automated(m: &Message) -> bool {
 }
 
 /// The address a `List-Post` line names (`<mailto:list@example.org>`), lower case.
-fn list_post_address(value: &str) -> Option<String> {
+pub(crate) fn list_post_address(value: &str) -> Option<String> {
     let rest = value.to_ascii_lowercase();
     let at = rest.find("mailto:")?;
     let address = rest.get(at + "mailto:".len()..)?;
