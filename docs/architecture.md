@@ -73,7 +73,9 @@ can be avoided, no `TODO`); each file carries the SPDX lines (`cargo xtask spdx`
    shortcuts, command search, CLI, control channel and MCP all dispatch by id). `Session::run`
    snapshots the mailbox for undo — items are `Arc`-shared, so a snapshot copies pointers, not mail —
    restores it if the command fails, and catches an escaped panic the same way (never-crash
-   standard).
+   standard). A command's own shortcut is Outlook's; the keys it has now are those of the key set
+   in force (`engine::keys::KeySet`, a table of what the set changes; `Session::key_set`), and
+   everything that shows a key or acts on one asks the set.
 3. **Show:** the front end reads session state each frame. The message list is computed by
    `engine::list` (filter, search, sort, conversations, group headings) and cached on the mailbox
    revision and the view; only the rows on screen are laid out. A message's body is turned into
