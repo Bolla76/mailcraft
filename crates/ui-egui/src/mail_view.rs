@@ -7,10 +7,10 @@
 
 use std::sync::Arc;
 
-use egui::{Align2, Color32, Rect, Sense, Stroke, Ui, pos2, vec2};
+use egui::{Align2, Color32, FontId, Pos2, Rect, Sense, Stroke, Ui, pos2, vec2};
 use mailcraft_engine::cmd::sync_progress::RunState;
 use mailcraft_engine::list::Row;
-use mailcraft_engine::{Drawn, Filter, Pane, SortBy};
+use mailcraft_engine::{Drawn, Filter, ListDates, Pane, SortBy};
 use mailcraft_model::sync::SyncPhase;
 use mailcraft_model::{AccountKind, FlagStatus, FolderKind, Id, Importance, Message};
 use serde_json::json;
@@ -762,6 +762,90 @@ fn receiving_mail(app: &MailApp) -> bool {
     })
 }
 
+#[derive(Clone, Copy)]
+struct ListTouch {
+    device: egui::TouchDeviceId,
+    finger: egui::TouchId,
+    pos: egui::Pos2,
+    row: Option<egui::Id>,
+}
+
+impl ListTouch {
+    /// Pair the touch start with its synthesized pointer press in the same input batch.
+    /// egui-winit sends the touch first, and eframe on the web sends the press first.
+    /// How far the finger moved, and for one that was lifted in this batch its row and how far it
+    /// had moved until then.
+    fn read(input: &egui::InputState, active: &mut Option<Self>, web: bool) -> (f32, Option<(egui::Id, f32)>) {
+        use egui::{Event, PointerButton, TouchPhase};
+
+        let mut start = None;
+        let mut press = None;
+        let mut delta = 0.0;
+        let mut released = None;
+        for (index, event) in input.events.iter().enumerate() {
+            match *event {
+                Event::Touch { device_id, id, phase: TouchPhase::Start, pos, .. } => {
+                    let touch = Self { device: device_id, finger: id, pos, row: None };
+                    if web {
+                        if press == Some(pos) {
+                            *active = Some(touch);
+                            press = None;
+                            delta = 0.0;
+                        }
+                    } else {
+                        start = Some(touch);
+                    }
+                }
+                Event::PointerButton { button: PointerButton::Primary, pressed: true, pos, .. } => {
+                    // eframe also emits a press at the primary finger when another finger
+                    // lands. The following Touch::Start distinguishes it from a mouse press, and
+                    // one that starts at the press itself has the list (the first one's end was lost).
+                    if web && active.is_some() && matches!(input.events.get(index + 1), Some(Event::Touch { phase: TouchPhase::Start, .. })) {
+                        press = Some(pos);
+                        continue;
+                    }
+                    *active = start.take().filter(|touch| touch.pos == pos);
+                    press = Some(pos);
+                    delta = 0.0;
+                }
+                Event::Touch { device_id, id, phase: TouchPhase::Move, pos, .. } => {
+                    if let Some(touch) = active.as_mut().filter(|touch| (touch.device, touch.finger) == (device_id, id)) {
+                        delta += pos.y - touch.pos.y;
+                        touch.pos = pos;
+                    }
+                }
+                Event::Touch { device_id, id, phase: TouchPhase::End, .. }
+                    if active.is_some_and(|touch| (touch.device, touch.finger) == (device_id, id)) =>
+                {
+                    released = active.take().and_then(|touch| touch.row).map(|row| (row, std::mem::take(&mut delta)));
+                }
+                Event::Touch { device_id, id, phase: TouchPhase::Cancel, .. }
+                    if active.is_some_and(|touch| (touch.device, touch.finger) == (device_id, id)) =>
+                {
+                    *active = None;
+                }
+                Event::PointerButton { button: PointerButton::Primary, pressed: false, .. } => {
+                    if let Some(row) = active.take().and_then(|touch| touch.row) {
+                        released = Some((row, std::mem::take(&mut delta)));
+                    }
+                    start = None;
+                    press = None;
+                }
+                Event::PointerGone => {
+                    *active = None;
+                    start = None;
+                    press = None;
+                }
+                _ => {}
+            }
+        }
+        if !input.pointer.primary_down() {
+            *active = None;
+        }
+        (delta, released)
+    }
+}
+
 fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     let t = Tokens::get(ui.ctx());
     let rows = app.session.rows();
@@ -865,6 +949,9 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
     if let Some(to) = ui.ctx().data_mut(|d| d.remove_temp::<f32>(egui::Id::unique("message_list_scroll_to"))) {
         area = area.vertical_scroll_offset(to);
     }
+    let touch_id = ui.make_persistent_id("message_list_touch");
+    let mut touch = ui.data(|data| data.get_temp::<ListTouch>(touch_id));
+    let (delta, released) = ui.input(|input| ListTouch::read(input, &mut touch, cfg!(target_arch = "wasm32")));
     let out = area.show_viewport(ui, |ui, viewport| {
         // The bar's looks are the bar's alone.
         ui.set_style(plain);
@@ -906,12 +993,32 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
             if row.folded.is_none() {
                 let rect = Rect::from_min_size(pos2(origin.x, origin.y + top), vec2(width, row_h));
                 let shade = shaded.get(i).copied().unwrap_or(false);
-                message_row(app, ui, row, rect, Look { drawn: &drawn, focus, shade, in_columns }, swipe_scope);
+                message_row(app, ui, row, rect, Look { drawn: &drawn, focus, shade, in_columns, touch: touch.as_mut() }, swipe_scope);
             }
         }
         if below > 0.0 {
             server_rows::show(app, ui, &local, origin.x, origin.y + rows_end, width, server_h, viewport.translate(origin.to_vec2()), in_columns);
         }
+        // The row may scroll out of the rendered range while it still owns the drag.
+        let active_delta = if touch.and_then(|touch| touch.row).is_some_and(|row| ui.ctx().dragged_id() == Some(row)) { delta } else { 0.0 };
+        // egui clears its pending drag on release before assigning a drag ID. If the
+        // pointer moved far enough in that batch, use the row that received the press.
+        let released_delta = released
+            .filter(|(row, _)| match ui.ctx().drag_stopped_id() {
+                Some(stopped) => stopped == *row,
+                None => ui.input(|input| input.pointer.is_decidedly_dragging()),
+            })
+            .map_or(0.0, |(_, delta)| delta);
+        let scroll = active_delta + released_delta;
+        if scroll != 0.0 {
+            ui.scroll_with_delta_animation(vec2(0.0, scroll), egui::style::ScrollAnimation::none());
+        }
+    });
+    ui.data_mut(|data| match touch {
+        Some(touch) => {
+            data.insert_temp(touch_id, touch);
+        }
+        None => data.remove::<ListTouch>(touch_id),
     });
     if arrows {
         scroll_arrows(app, ui, lane, &out, row_h);
@@ -1147,8 +1254,8 @@ fn drawn_selection(app: &mut MailApp, rows: &Arc<Vec<Row>>) -> Arc<Drawn> {
 
 /// How a row of the list is drawn, besides what its message says: what is drawn selected, the
 /// row the focus is on, and whether it wears the band of a shaded row (#1657).
-#[derive(Clone, Copy)]
 struct Look<'a> {
+    touch: Option<&'a mut ListTouch>,
     drawn: &'a Drawn,
     focus: Option<(Id, u16)>,
     shade: bool,
@@ -1217,7 +1324,7 @@ impl MailApp {
 }
 
 fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, look: Look<'_>) {
-    let Look { drawn, focus, shade, in_columns } = look;
+    let Look { drawn, focus, shade, in_columns, touch } = look;
     let t = Tokens::get(ui.ctx());
     // The shared pointer, not a copy of the message.
     let Some(m) = app.session.mailbox.messages.get(&row.id).cloned() else { return };
@@ -1226,6 +1333,16 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     let resp = ui.interact(rect, ui.scope_id().with(("msg", key)), Sense::click_and_drag());
     app.hit.add("message", row.id, rect);
     let unread = row.unread > 0;
+    // A date in a format of the owner's own can be cut in the row: its accessible text has it
+    // whole (#2868).
+    if app.session.prefs.list_dates == ListDates::Custom {
+        resp.widget_info(|| {
+            let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
+            let subject = crate::people_view::one_line(subject, 512);
+            let date = crate::dates::list_date(&app.session, m.account, mailcraft_engine::list::when(&m));
+            egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{}, {subject}, {date}", who(&app.session, &m, row.under.is_some())))
+        });
+    }
     // The strip down the left edge is a switch between read and unread. It sits on top of the
     // row, so a click there changes the mark and leaves the selection alone.
     let read_switch = |ui: &mut Ui, at: Rect, tag: &'static str| {
@@ -1454,6 +1571,7 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
             row,
             rect,
             &LineLook {
+                resp: &resp,
                 unread,
                 overdue,
                 one,
@@ -1479,10 +1597,10 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     if resp.hovered() && !selected {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(400));
     }
-    // A row captures drags before the scroll area does. A finger moves the list; a mouse
-    // carries the row (or its selection) to a folder.
-    if resp.dragged() && ui.input(|i| i.any_touches()) {
-        ui.scroll_with_delta_animation(vec2(0.0, resp.drag_delta().y), egui::style::ScrollAnimation::none());
+    if let Some(touch) = touch {
+        if resp.drag_started() || resp.is_pointer_button_down_on() {
+            touch.row = Some(resp.id);
+        }
     } else if resp.drag_started() {
         let mut ids: Vec<Id> = if selected { app.session.acting_on() } else { row.members.clone() };
         // The row grabbed first: what a drop on the module bar opens (#873).
@@ -1606,6 +1724,8 @@ fn who(s: &mailcraft_engine::Session, m: &Message, under: bool) -> String {
 
 /// Where a row's lines go and what they show, worked out by [`message_row`].
 struct LineLook<'a> {
+    /// The row's own response, under everything else in it.
+    resp: &'a egui::Response,
     unread: bool,
     overdue: bool,
     one: bool,
@@ -1631,9 +1751,32 @@ struct LineLook<'a> {
     under: Color32,
 }
 
+/// The most of the width of a row's text that a date of the owner's own format takes (#2868):
+/// in two lines; with View › Compact Rows, where it is on the sender's line; and in a single line,
+/// where the subject is between the sender and the date.
+pub(super) const CUSTOM_DATE_SHARE: f32 = 0.6;
+pub(super) const CUSTOM_DATE_SHARE_COMPACT: f32 = 0.5;
+const CUSTOM_DATE_SHARE_ONE_LINE: f32 = 0.4;
+/// The least it has, however crowded the line.
+const CUSTOM_DATE_MIN: f32 = 48.0;
+
+/// A date of a row, its right edge at `at`. With `room` (a format of the owner's own, which can be
+/// any length) a longer one is cut there and said whole under the pointer.
+pub(super) fn paint_date(ui: &Ui, at: Pos2, room: Option<f32>, date: &str, font: FontId, color: Color32, id: egui::Id) -> Rect {
+    let Some(room) = room else { return ui.painter().text(at, Align2::RIGHT_CENTER, date, font, color) };
+    let cut = ui.painter().layout_no_wrap(date.to_string(), font.clone(), color).size().x > room;
+    let w = crate::theme::paint_clipped_from(ui.painter(), at, room, date, font, color, true);
+    let rect = Rect::from_min_max(pos2(at.x - w, at.y - 7.0), pos2(at.x, at.y + 7.0));
+    if cut {
+        ui.interact(rect, id, Sense::hover()).on_hover_text(date);
+    }
+    rect
+}
+
 /// The row's lines: who, the subject, the time, the marks and the preview (not in columns, #344).
 fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: Rect, look: &LineLook) {
     let LineLook {
+        resp,
         unread,
         overdue,
         one,
@@ -1665,9 +1808,13 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // A message under its open conversation starts a step further in (#503).
     let text_left = TEXT_LEFT + if row.under.is_some() { UNDER_INDENT } else { 0.0 };
     if pictured {
-        let pictured_who = if outgoing(&app.session, &m, row.under.is_some()) { m.to.first().unwrap_or(&m.from) } else { &m.from };
+        use crate::contact_pictures::Role;
+        let (pictured_who, role) = match m.to.first() {
+            Some(to) if outgoing(&app.session, &m, row.under.is_some()) => (to, Role::Recipient),
+            _ => (&m.from, Role::Sender),
+        };
         let center = pos2(rect.min.x + text_left + AVATAR_RADIUS, rect.min.y + AVATAR_Y);
-        crate::sender_images::avatar(app, ui, center, AVATAR_RADIUS, &m, pictured_who);
+        crate::sender_images::avatar(app, ui, center, AVATAR_RADIUS, &m, pictured_who, role);
     }
     let left = rect.min.x + text_left + if pictured { 2.0 * AVATAR_RADIUS + AVATAR_GAP } else { 0.0 };
     // Where the time ends, before the flag's column (which a floating scroll bar moves in), and
@@ -1734,28 +1881,53 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // In a single line the time comes before the marks, and the quick actions take its place
     // while the pointer is over the row.
     let mut one_date_w = 0.0;
+    let custom = app.session.prefs.list_dates == ListDates::Custom;
+    let date_id = ui.scope_id().with(("msg_date", row.id, row.copy));
+    let share = if compact { CUSTOM_DATE_SHARE_COMPACT } else { CUSTOM_DATE_SHARE };
+    let mut date_room = custom.then_some((time_end - left) * share);
+    let importance = m.importance != Importance::Normal;
+    let marks = [warned, seal.is_some(), meeting.is_some(), files, importance, m.pinned, m.answered || m.forwarded];
+    let marks_w = marks.into_iter().filter(|&on| on).count() as f32 * MARK_STEP;
+    if one && custom {
+        // The same format whatever the room: cut, not shortened.
+        let spare = sender_line_end - 10.0 - marks_w - 4.0 - left - ONE_LINE_SENDER_MIN;
+        date_room = Some(spare.min((time_end - left) * CUSTOM_DATE_SHARE_ONE_LINE).max(CUSTOM_DATE_MIN));
+    }
     if one && quick.is_none() {
         // The whole date (#2868) leaves the sender's name its least room; where it can't, the
         // date is as short as Automatic says it, if that is shorter.
-        let importance = m.importance != Importance::Normal;
-        let marks = [warned, seal.is_some(), meeting.is_some(), files, importance, m.pinned, m.answered || m.forwarded];
-        let marks_w = marks.into_iter().filter(|&on| on).count() as f32 * MARK_STEP;
         let date_w = p.layout_no_wrap(date.clone(), date_font.clone(), date_color).size().x;
-        if sender_line_end - date_w - 10.0 - marks_w - 4.0 < left + ONE_LINE_SENDER_MIN {
+        if !custom && sender_line_end - date_w - 10.0 - marks_w - 4.0 < left + ONE_LINE_SENDER_MIN {
             // (A day of the past week with its time can be the longer of the two.)
             let short = crate::dates::mail_label(&app.session, m.account, mailcraft_engine::list::when(&m));
             if p.layout_no_wrap(short.clone(), date_font.clone(), date_color).size().x < date_w {
                 date = short;
             }
         }
-        let at = p.text(pos2(sender_line_end, line1), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color);
+        let at = paint_date(ui, pos2(sender_line_end, line1), date_room, &date, date_font.clone(), date_color, date_id);
         app.hit.add("messageTime", row.id, at);
         one_date_w = at.width();
         x = sender_line_end - one_date_w - 10.0;
+    } else if one && let Some(room) = date_room {
+        // The quick actions take the date's place. One of the owner's format that is cut moves
+        // left of them, so that what is hovered is the date and nothing else (#2868).
+        let room = room.min(x - marks_w - 4.0 - left - ONE_LINE_SENDER_MIN);
+        if room < CUSTOM_DATE_MIN {
+            // No room to draw it: the row says it whole. (Over its text only: the pointer reaches
+            // the row through the buttons on it too.)
+            if ui.input(|i| i.pointer.hover_pos()).is_some_and(|at| (left..delete_rect.min.x).contains(&at.x)) {
+                let _ = (*resp).clone().on_hover_text(&date);
+            }
+        } else if p.layout_no_wrap(date.clone(), date_font.clone(), date_color).size().x > room {
+            let at = paint_date(ui, pos2(x, line1), Some(room), &date, date_font.clone(), date_color, date_id);
+            app.hit.add("messageTime", row.id, at);
+            one_date_w = at.width();
+            x = at.left() - 10.0;
+        }
     }
     let mut date_at = None;
     if compact {
-        let at = p.text(pos2(time_end, line1), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color);
+        let at = paint_date(ui, pos2(time_end, line1), date_room, &date, date_font.clone(), date_color, date_id);
         date_at = Some(at);
         x = time_end - at.width() - TIME_GAP;
     }
@@ -1847,7 +2019,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     } else if compact {
         0.0
     } else {
-        let at = p.text(pos2(time_end, line2), Align2::RIGHT_CENTER, &date, date_font.clone(), date_color);
+        let at = paint_date(ui, pos2(time_end, line2), date_room, &date, date_font.clone(), date_color, date_id);
         date_at = Some(at);
         at.width()
     };

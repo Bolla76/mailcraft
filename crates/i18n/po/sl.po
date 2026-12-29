@@ -1001,6 +1001,12 @@ msgid "A preview may omit some content from the original file."
 msgstr "Predogled lahko izpusti del vsebine izvirne datoteke."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "A quote is opened and not closed."
+msgstr "Narekovaj je odprt in ni zaprt."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "A report is written beside your mailbox."
@@ -3743,6 +3749,12 @@ msgid "Call"
 msgstr "Pokliči"
 
 #. interface
+#: crates/ui-egui/src/people_view.rs
+#, fuzzy
+msgid "Call {number}"
+msgstr "Pokliči {number}"
+
+#. interface
 #: crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "Came back {back}, due {due}"
@@ -5615,6 +5627,12 @@ msgid "Current View"
 msgstr "Trenutni pogled"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom"
+msgstr "Po meri"
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Custom Dictionary…"
@@ -5749,6 +5767,12 @@ msgstr "Datum (LLLL-MM-DD)"
 #, fuzzy
 msgid "Date and Time"
 msgstr "Datum in čas"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Date format"
+msgstr "Oblika datuma"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -5893,7 +5917,7 @@ msgid "Delayed until {when}"
 msgstr "Odloženo do {when}"
 
 #. android, command label, interface, name, ribbon, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeButtons.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeButtons.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Delete"
 msgstr "Izbriši"
@@ -6693,7 +6717,7 @@ msgid "Downloading {done} of {all} · {large} large messages download when opene
 msgstr "Prenašanje {done} od {all} · {large} velikih sporočil se prenese ob odprtju"
 
 #. interface, ribbon
-#: crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/compose.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Draft"
 msgstr "Osnutek"
@@ -8355,7 +8379,7 @@ msgid "From {sender}"
 msgstr "Od {sender}"
 
 #. interface, what a command says
-#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/printing.rs
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "From:"
 msgstr "Od:"
@@ -11188,6 +11212,12 @@ msgstr "Iskanje… {folders}, {files}, {messages} doslej"
 #, fuzzy
 msgid "Looks like a brand."
 msgstr "Videti je kot blagovna znamka."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Looks like: {example}"
+msgstr "Videti je tako: {example}"
 
 #. interface
 #: crates/ui-egui/src/reading/react.rs
@@ -16196,7 +16226,7 @@ msgid "Pick the last day"
 msgstr "Izberi zadnji dan"
 
 #. interface
-#: crates/ui-egui/src/reading/layout.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/reading/layout.rs
 #, fuzzy
 msgid "Picture"
 msgstr "Slika"
@@ -16436,6 +16466,12 @@ msgstr "Prednostne nastavitve"
 #, fuzzy
 msgid "Preparing attachment preview…"
 msgstr "Priprava predogleda priloge…"
+
+#. command label
+#: crates/engine/src/cmd/compose.rs
+#, fuzzy
+msgid "Prepend Text"
+msgstr "Vstavi besedilo na začetek"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -17061,8 +17097,8 @@ msgstr "Obnovitveni ključ"
 msgid "Recovery key"
 msgstr "Obnovitveni ključ"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Recurrence"
 msgstr "Ponavljanje"
@@ -21537,6 +21573,12 @@ msgstr "Iz povezave odstrani znane kode, kot so utm_source, fbclid in gclid. Sle
 msgid "Task"
 msgstr "Opravilo"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Task Recurrence"
+msgstr "Ponavljanje opravila"
+
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
 #, fuzzy
@@ -22930,6 +22972,24 @@ msgstr "Mape ni več: izberite drugo"
 #, fuzzy
 msgid "The folder isn't there."
 msgstr "Mape ni."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format can't have control or direction characters."
+msgstr "Oblika ne sme vsebovati krmilnih znakov ali znakov za smer besedila."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format is longer than {n} characters."
+msgstr "Oblika je daljša od {n} znakov."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format needs the day (d) and the month (M)."
+msgstr "Oblika potrebuje dan (d) in mesec (M)."
 
 #. interface
 #: crates/ui-egui/src/graph_fetch.rs
@@ -26768,6 +26828,12 @@ msgid "Type"
 msgstr "Vrsta"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Type a format."
+msgstr "Vnesite obliko."
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Type a name in the search box to search the organisation's address list"
@@ -28853,6 +28919,12 @@ msgid "a colour is written #rrggbb"
 msgstr "barva se zapiše kot #rrggbb"
 
 #. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a completed task can't repeat"
+msgstr "dokončano opravilo se ne more ponavljati"
+
+#. what a command says
 #: crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs
 #, fuzzy
 msgid "a contact needs a name, a company or an e-mail address"
@@ -29207,6 +29279,12 @@ msgstr "slike podpisa so PNG, JPEG ali GIF (veliko poštnih programov ne more pr
 #, fuzzy
 msgid "a task needs a title"
 msgstr "opravilo potrebuje naslov"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a task that repeats needs a due date"
+msgstr "ponavljajoče se opravilo potrebuje datum roka"
 
 #. why a mail server couldn't be used
 #: crates/net/src/oauth/custom.rs
@@ -29578,6 +29656,12 @@ msgstr "na tem računalniku ni bilo mogoče odpreti vrat, na katera bi se vrnila
 #, fuzzy
 msgid "couldn't reach {host}: {reason}"
 msgstr "{host} ni bilo mogoče doseči: {reason}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
+msgstr "d, dd: dan · ddd, dddd: ime dneva · M, MM: mesec · MMM, MMMM: ime meseca · yy, yyyy: leto · h, hh: ura (1–12) · H, HH: ura (0–23) · mm: minute · tt: AM ali PM"
 
 #. name
 #: crates/model/src/calendar.rs
@@ -30842,6 +30926,12 @@ msgstr "na tem računalniku je le del sporočila „{subject}“, zato ga ni mog
 #, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
 msgstr "na tem računalniku je le del sporočila „{subject}“, zato ga ni mogoče poslati"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "only a task on this computer can repeat, not one in Microsoft To Do"
+msgstr "ponavlja se lahko samo opravilo na tem računalniku, ne pa opravilo v storitvi Microsoft To Do"
 
 #. what a command says
 #: crates/model/src/archive.rs
@@ -36541,6 +36631,12 @@ msgstr "{why}: to sporočilo pošljite z drugega računa ali ga shranite kot osn
 #, fuzzy
 msgid "ΔLines"
 msgstr "ΔVrstice"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "“{letters}” isn't one of the letters below. Put other text in quotes."
+msgstr "»{letters}« ni med spodnjimi črkami. Drugo besedilo dajte v narekovaje."
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs

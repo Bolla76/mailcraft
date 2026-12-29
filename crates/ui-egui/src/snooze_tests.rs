@@ -392,3 +392,24 @@ fn the_dialog_says_a_refusal_in_the_interface_language() {
     let Some(crate::dialogs::Dialog::Snooze(ask)) = w.state().dialog.as_ref() else { panic!("no dialog") };
     assert!(said.starts_with("eine ") && ask.error.contains(said), "{:?}", ask.error);
 }
+
+#[test]
+fn in_the_snoozed_folder_a_date_of_the_owners_format_and_the_return_time_each_say_themselves() {
+    let (mut w, id) = window();
+    let until = testing::now() + 86_400;
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": until})).unwrap();
+    let folder = snoozed_folder(&w, id);
+    w.state_mut().execute("file.options", json!({"listDates": "custom", "listDateFormat": "dddd, d MMMM yyyy HH:mm"})).unwrap();
+    let few = json!([{"column": "subject", "width": 120}, {"column": "date", "width": 60}]);
+    w.state_mut().run("view.columns", json!({"enabled": true, "items": few})).unwrap();
+    w.state_mut().run("folder.select", json!({"id": folder})).unwrap();
+    w.run_steps(5);
+    let m = w.state().session.mailbox.message(id).unwrap().clone();
+    let date = crate::dates::list_date(&w.state().session, m.account, mailcraft_engine::list::when(&m));
+    let returns = super::returns(w.state(), &m);
+    // (The Return time keeps the mark's and the menu's form: a format may leave the hour out.)
+    assert_eq!(returns, super::when(w.state(), until));
+    assert!(date.len() > 20 && date != returns, "{date}, {returns}");
+    assert!(hovered(&mut w, id, Column::Date, &date), "{date}");
+    assert!(!hovered(&mut w, id, Column::Subject, &date));
+}

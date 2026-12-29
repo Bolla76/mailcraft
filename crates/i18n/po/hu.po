@@ -998,6 +998,12 @@ msgid "A preview may omit some content from the original file."
 msgstr "Az előnézetben előfordulhat, hogy az eredeti fájl egyes részei nem jelennek meg."
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "A quote is opened and not closed."
+msgstr "Egy idézőjel nincs bezárva."
+
+#. interface
 #: crates/ui-egui/src/import_pst.rs
 #, fuzzy
 msgid "A report is written beside your mailbox."
@@ -3728,6 +3734,12 @@ msgid "Call"
 msgstr "Hívás"
 
 #. interface
+#: crates/ui-egui/src/people_view.rs
+#, fuzzy
+msgid "Call {number}"
+msgstr "{number} hívása"
+
+#. interface
 #: crates/ui-egui/src/snooze.rs
 #, fuzzy
 msgid "Came back {back}, due {due}"
@@ -5596,6 +5608,12 @@ msgid "Current View"
 msgstr "Jelenlegi nézet"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Custom"
+msgstr "Egyéni"
+
+#. interface
 #: crates/ui-egui/src/spelling.rs
 #, fuzzy
 msgid "Custom Dictionary…"
@@ -5728,6 +5746,12 @@ msgstr "Dátum (ÉÉÉÉ-HH-NN)"
 #, fuzzy
 msgid "Date and Time"
 msgstr "Dátum és idő"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Date format"
+msgstr "Dátumformátum"
 
 #. interface
 #: crates/ui-egui/src/advanced_search.rs
@@ -5870,7 +5894,7 @@ msgid "Delayed until {when}"
 msgstr "Késleltetve eddig: {when}"
 
 #. android, command label, interface, name, ribbon, ribbon location
-#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeButtons.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
+#: apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/CalendarEditor.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/DeleteForGood.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/MailListModel.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/NoticeButtons.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/ReadingToolbar.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/RowActionsSheet.kt apps/mailcraft-android/app/src/main/kotlin/work/mailcraft/android/TaskEditorScreen.kt crates/engine/src/cmd/calendar.rs crates/engine/src/cmd/junk.rs crates/engine/src/cmd/mail.rs crates/engine/src/cmd/people.rs crates/engine/src/cmd/tasks.rs crates/ui-egui/src/agent_gate.rs crates/ui-egui/src/calendar_view.rs crates/ui-egui/src/dialogs.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/mail_view.rs crates/ui-egui/src/people_view.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/signatures.rs crates/ui-egui/src/swipe.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Delete"
 msgstr "Törlés"
@@ -6666,7 +6690,7 @@ msgid "Downloading {done} of {all} · {large} large messages download when opene
 msgstr "{done} letöltése {all} · {large} nagy üzenetek letöltése megnyitva"
 
 #. interface, ribbon
-#: crates/ui-egui/src/compose.rs crates/ui-egui/src/ribbon.rs
+#: crates/ui-egui/src/compose.rs crates/ui-egui/src/reading.rs crates/ui-egui/src/ribbon.rs
 #, fuzzy
 msgid "Draft"
 msgstr "Piszkozat"
@@ -8300,7 +8324,7 @@ msgid "From {sender}"
 msgstr "Feladó: {sender}"
 
 #. interface, what a command says
-#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/printing.rs
+#: crates/engine/src/cmd/compose.rs crates/ui-egui/src/printing.rs crates/ui-egui/src/reading.rs
 #, fuzzy
 msgid "From:"
 msgstr "Feladó:"
@@ -11123,6 +11147,12 @@ msgstr "{folders}, {files}, {messages} eddig"
 #, fuzzy
 msgid "Looks like a brand."
 msgstr "Márkának tűnik."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Looks like: {example}"
+msgstr "Így néz ki: {example}"
 
 #. interface
 #: crates/ui-egui/src/reading/react.rs
@@ -16119,7 +16149,7 @@ msgid "Pick the last day"
 msgstr "Válassza ki az utolsó napot"
 
 #. interface
-#: crates/ui-egui/src/reading/layout.rs
+#: crates/ui-egui/src/forms.rs crates/ui-egui/src/reading/layout.rs
 #, fuzzy
 msgid "Picture"
 msgstr "Kép"
@@ -16359,6 +16389,12 @@ msgstr "Beállítások"
 #, fuzzy
 msgid "Preparing attachment preview…"
 msgstr "A csatoló előnézetének előkészítése…"
+
+#. command label
+#: crates/engine/src/cmd/compose.rs
+#, fuzzy
+msgid "Prepend Text"
+msgstr "Szöveg beszúrása az elejére"
 
 #. interface
 #: crates/ui-egui/src/account_setup.rs
@@ -16980,8 +17016,8 @@ msgstr "Helyreállítási kulcs"
 msgid "Recovery key"
 msgstr "Helyreállítási kulcs"
 
-#. interface
-#: crates/ui-egui/src/forms.rs
+#. command label, interface, ribbon
+#: crates/engine/src/cmd/tasks.rs crates/ui-egui/src/forms.rs crates/ui-egui/src/ribbon.rs crates/ui-egui/src/tasks_view.rs
 #, fuzzy
 msgid "Recurrence"
 msgstr "Ismétlődés"
@@ -21436,6 +21472,12 @@ msgstr "Eltávolítja a hivatkozásból az ismert kódokat, például az utm_sou
 msgid "Task"
 msgstr "Feladat"
 
+#. interface
+#: crates/ui-egui/src/forms.rs
+#, fuzzy
+msgid "Task Recurrence"
+msgstr "Feladat ismétlődése"
+
 #. what a command says
 #: crates/engine/src/cmd/tasks/status.rs
 #, fuzzy
@@ -22819,6 +22861,24 @@ msgstr "A mappa már nem létezik: válasszon másikat"
 #, fuzzy
 msgid "The folder isn't there."
 msgstr "Nincs ott a mappa."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format can't have control or direction characters."
+msgstr "A formátum nem tartalmazhat vezérlő- vagy írásirány-karaktereket."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format is longer than {n} characters."
+msgstr "A formátum hosszabb {n} karakternél."
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "The format needs the day (d) and the month (M)."
+msgstr "A formátumban szerepelnie kell a napnak (d) és a hónapnak (M)."
 
 #. interface
 #: crates/ui-egui/src/graph_fetch.rs
@@ -26613,6 +26673,12 @@ msgid "Type"
 msgstr "Típus"
 
 #. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "Type a format."
+msgstr "Írjon be egy formátumot."
+
+#. interface
 #: crates/ui-egui/src/address_book.rs
 #, fuzzy
 msgid "Type a name in the search box to search the organisation's address list"
@@ -28682,6 +28748,12 @@ msgid "a colour is written #rrggbb"
 msgstr "A szín #rggbb"
 
 #. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a completed task can't repeat"
+msgstr "a befejezett feladat nem ismétlődhet"
+
+#. what a command says
 #: crates/engine/src/cmd/people.rs crates/engine/src/cmd/people_merge.rs
 #, fuzzy
 msgid "a contact needs a name, a company or an e-mail address"
@@ -29036,6 +29108,12 @@ msgstr "az aláírás képei PNG, JPEG vagy GIF (sok levelezőprogram nem mutath
 #, fuzzy
 msgid "a task needs a title"
 msgstr "a feladatnak címre van szüksége"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "a task that repeats needs a due date"
+msgstr "az ismétlődő feladatnak határidőre van szüksége"
 
 #. why a mail server couldn't be used
 #: crates/net/src/oauth/custom.rs
@@ -29399,6 +29477,12 @@ msgstr "nem sikerült portot nyitni ezen a számítógépen, amelyre a bejelentk
 #, fuzzy
 msgid "couldn't reach {host}: {reason}"
 msgstr "nem érhető el ez a kiszolgáló: {host}. Ok: {reason}"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
+msgstr "d, dd: nap · ddd, dddd: a nap neve · M, MM: hónap · MMM, MMMM: a hónap neve · yy, yyyy: év · h, hh: óra (1–12) · H, HH: óra (0–23) · mm: perc · tt: de. vagy du."
 
 #. name
 #: crates/model/src/calendar.rs
@@ -30659,6 +30743,12 @@ msgstr "a(z) „{subject}” csak részben van ezen a számítógépen, ezért n
 #, fuzzy
 msgid "only a part of “{subject}” is on this computer, so it can't be sent"
 msgstr "a(z) „{subject}” csak részben van ezen a számítógépen, ezért nem küldhető el"
+
+#. what a command says
+#: crates/engine/src/cmd/tasks.rs
+#, fuzzy
+msgid "only a task on this computer can repeat, not one in Microsoft To Do"
+msgstr "csak az ezen a számítógépen lévő feladat ismétlődhet, a Microsoft To Do feladata nem"
 
 #. what a command says
 #: crates/model/src/archive.rs
@@ -36030,6 +36120,12 @@ msgstr "{why}: küldje ezt az üzenetet egy másik fiókból, vagy mentse piszko
 #, fuzzy
 msgid "ΔLines"
 msgstr "ΔSorok"
+
+#. interface
+#: crates/ui-egui/src/backstage.rs
+#, fuzzy
+msgid "“{letters}” isn't one of the letters below. Put other text in quotes."
+msgstr "A(z) „{letters}” nem szerepel az alábbi betűk között. Az egyéb szöveget tegye idézőjelbe."
 
 #. what a command says
 #: crates/engine/src/cmd/compose.rs
