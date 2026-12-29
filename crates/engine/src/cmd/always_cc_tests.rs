@@ -106,6 +106,19 @@ fn another_account_has_its_own_always_cc_and_what_the_owner_wrote_stays() {
 }
 
 #[test]
+fn one_removed_and_written_again_is_the_owners() {
+    let (mut s, id) = session();
+    let other = add(&mut s, "ada@home.example", "partner@home.example");
+    s.run("mail.new", &json!({"account": id, "subject": "Offer"})).unwrap();
+    assert_eq!(s.run("compose.removeRecipients", &json!({"addresses": ["CRM@sales.example"]})).unwrap()["removed"], json!(1));
+    s.run("compose.set", &json!({"cc": format!("{TEAM}; {CRM}")})).unwrap();
+    s.run("compose.set", &json!({"account": other})).unwrap();
+    assert_eq!(emails(&s.compose.as_ref().unwrap().cc), [CRM, "partner@home.example"]);
+    // Written by the owner, it is somebody to send to.
+    s.run("compose.send", &json!({})).unwrap();
+}
+
+#[test]
 fn a_draft_and_a_message_sent_again_keep_the_cc_they_had() {
     let (mut s, id) = session();
     s.run("mail.new", &json!({"account": id, "to": "zoe@example.net", "subject": "One"})).unwrap();
