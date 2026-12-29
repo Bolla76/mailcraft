@@ -401,6 +401,33 @@ fn a_kept_newline_ends_the_line_of_a_picture() {
     }
 }
 
+/// Spaces kept in a span stay before a `<br>` after it, and those of an ordinary one go before a
+/// `<br>` in a span that keeps its own.
+#[test]
+fn spaces_before_a_line_break_go_by_the_style_they_were_written_in() {
+    assert_eq!(parse("<div><span style='white-space:pre-wrap'>a  </span><br>b</div>")[0].text(), "a  \nb");
+    assert_eq!(parse("<div>a <span style='white-space:pre-wrap'><br>b</span></div>")[0].text(), "a\nb");
+}
+
+/// White space kept in front of the text is not read again at each newline after a picture, nor
+/// at each element that could be a box: a sender can write 2 MB of it.
+#[test]
+fn hostile_kept_white_space_is_linear() {
+    let n = 200_000;
+    let (spaces, newlines) = (" ".repeat(n), "\n".repeat(n));
+    for (value, before) in [("pre-wrap", "<img src='cid:x'>"), ("pre-line", "<img src='cid:x'>"), ("pre-wrap", "")] {
+        let boxes = "<a style='display:inline-block;padding:9px;background:#123456'>x</a>".repeat(20_000);
+        for rest in [newlines.as_str(), &"<br>".repeat(n), &" \n".repeat(n), &boxes, &"<img src='cid:x'> \n".repeat(20_000)] {
+            let html = format!("<div style='white-space:{value}'>{before}{spaces}\u{a0}a{rest}b</div>");
+            let started = std::time::Instant::now();
+            let blocks = parse(&html);
+            let took = started.elapsed();
+            assert!(!blocks.is_empty());
+            assert!(took < std::time::Duration::from_secs(10), "{value} {before:?} {:?} took {took:?}", rest.get(..20));
+        }
+    }
+}
+
 /// A newline the text of a `pre-line` block begins with is an empty line, also at the top.
 #[test]
 fn pre_line_keeps_the_empty_lines_a_text_begins_with() {

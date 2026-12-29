@@ -1271,6 +1271,13 @@ struct Builder {
     /// The last thing added was a picture, and the line it is in goes on: what comes next in
     /// that line, before a line break or a block of its own, stands beside it.
     after_picture: bool,
+    /// What was written in `spans` since they were empty: anything but spaces and tabs, and
+    /// anything that shows ([`is_blank`]). Noted as it comes: white space kept by `white-space`
+    /// can be as long as the message, and is not to be read again at each newline or element.
+    written: bool,
+    inked: bool,
+    /// The last character of `spans` is white space its style keeps.
+    kept_space: bool,
     /// Boxes on a line made so far ([`MAX_INLINE_BOXES`]).
     inline_boxes: usize,
     /// Where the start tag being read ended, and the number of the next one.
@@ -1365,6 +1372,9 @@ impl Builder {
             pre_start: false,
             template: 0,
             after_picture: false,
+            written: false,
+            inked: false,
+            kept_space: false,
             inline_boxes: 0,
             at: (0, 0),
             boxed: None,
@@ -1725,6 +1735,12 @@ impl Builder {
             Some(node) => &node.style,
             None => &self.base,
         };
+        if self.spans.is_empty() {
+            (self.written, self.inked) = (false, false);
+        }
+        self.written |= !matches!(c, ' ' | '\t');
+        self.inked |= !is_blank(c);
+        self.kept_space = c == ' ' && style.white_space == WhiteSpace::Keep;
         if let Some((index, start)) = self.inline_line_height
             && !is_blank(c)
             && (self.nodes.get(index).is_none_or(|node| node.at.1 != start) || self.line_height != style.line_height)
@@ -1793,7 +1809,7 @@ impl Builder {
             self.add_space();
             return;
         }
-        if self.style().white_space != WhiteSpace::Keep
+        if !self.kept_space
             && let Some(last) = self.spans.last_mut()
         {
             let kept = last.text.trim_end_matches(' ').len();
@@ -1812,7 +1828,7 @@ impl Builder {
     /// Whether a line break here only ends the line of the picture before it: nothing but spaces
     /// (kept by `white-space`) was written beside it. They go.
     fn end_picture_line(&mut self) -> bool {
-        if !self.after_picture || self.spans.iter().any(|s| !s.text.trim_matches([' ', '\t']).is_empty()) {
+        if !self.after_picture || (!self.spans.is_empty() && self.written) {
             return false;
         }
         if !self.spans.is_empty() {
@@ -2181,8 +2197,7 @@ impl Builder {
             Some((src, data)) => {
                 // Text in the line before it, or a picture with nothing but spaces since: the
                 // picture stands in that line.
-                let blank = self.spans.iter().all(|s| s.text.chars().all(is_blank));
-                let beside = !blank || self.after_picture;
+                let beside = !self.line_is_blank() || self.after_picture;
                 self.flush();
                 self.settle();
                 let style = self.style().clone();
@@ -2544,7 +2559,7 @@ impl Builder {
     /// Whether what is written in this line so far is nothing (white space): a box may stand here
     /// as one of its own. In the middle of a sentence it stays in the sentence.
     fn line_is_blank(&self) -> bool {
-        self.spans.iter().all(|s| s.text.chars().all(is_blank))
+        self.spans.is_empty() || !self.inked
     }
 
     /// Start collecting blocks apart, for a cell or a block with a background.
