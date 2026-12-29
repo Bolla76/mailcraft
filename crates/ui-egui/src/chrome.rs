@@ -762,10 +762,7 @@ pub fn status_bar(app: &mut MailApp, ui: &mut Ui) {
                             // So can a Send/Receive that is taking long: what it brought stays. And a
                             // message the owner waits for, once that has taken a moment.
                             if (app.stoppable_run() || app.fetching.long())
-                                && ui
-                                    .link(egui::RichText::new(tl!("Cancel")).size(STATUS_TEXT))
-                                    .on_hover_text(tl!("Stop this Send/Receive; what has arrived stays"))
-                                    .clicked()
+                                && ui.link(egui::RichText::new(tl!("Cancel")).size(STATUS_TEXT)).on_hover_text(app.stop_tip()).clicked()
                             {
                                 let _ = app.run("ui.cancelSync", json!({}));
                             }

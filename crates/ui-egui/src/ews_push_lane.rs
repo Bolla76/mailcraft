@@ -114,6 +114,11 @@ impl MailApp {
         self.stoppable_run() || self.fetching.for_owner()
     }
 
+    /// What Stop's tip says: of a download alone nothing stays, as half a message is thrown away.
+    pub(crate) fn stop_tip(&self) -> &'static str {
+        if self.stoppable_run() { tl!("Stop this Send/Receive; what has arrived stays") } else { tl!("Stop this download") }
+    }
+
     /// Whether a Send/Receive is under way, or a run beside the first.
     pub(crate) fn stoppable_run(&self) -> bool {
         self.syncing() || !self.ews_extra.is_empty()
