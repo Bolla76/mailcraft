@@ -2156,7 +2156,8 @@ impl FolderSync<'_> {
     /// with the last of them moves it past them all. So wherever the pieces stop being taken in,
     /// every message that came is known here by its UID and is not asked for again, and every
     /// message that didn't is above the count and unknown, which is what makes the next run ask
-    /// for it. Messages left out because only so many are taken (`max_new`) are below the count
+    /// for it. (The early pieces of a Gmail Inbox, read before its older flags (#3528), name no
+    /// count at all: it stays where it was.) Messages left out because only so many are taken (`max_new`) are below the count
     /// from the first piece on, as they are when the run goes through, and below how far down
     /// the mailbox is read (`uid_from`), which only the last piece moves: when the limit grows
     /// to take them in, they are asked for. Those of mail that came all at once to a folder read

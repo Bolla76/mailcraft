@@ -437,11 +437,17 @@ pub fn as_known(m: &Message, words: &[String]) -> bool {
 }
 
 /// A second listing of a message still on its way to the mailbox. Apply changes such as a
-/// removed forwarded mark against the first listing. Leave the header categories alone:
-/// [`arrived`] distinguishes them from server categories using the mailbox's own spellings.
+/// removed forwarded mark against the first listing. The header categories stay for [`arrived`]
+/// to tell from server categories using the mailbox's own spellings, but one whose keyword went
+/// goes with it, as it would had the message arrived between the two listings.
 pub(crate) fn refresh_arrival(m: &mut Message, words: &[String], cut: bool) {
     if m.keywords.words != words {
-        let header = std::mem::take(&mut m.categories);
+        let mut header = std::mem::take(&mut m.categories);
+        if !cut {
+            let listed = named(words);
+            let gone: HashSet<String> = named(&m.keywords.words).into_iter().filter(|name| !listed.contains(name)).collect();
+            header.retain(|name| !gone.contains(&key(name)));
+        }
         take_in(m, words, cut, |_| None);
         m.categories = header;
     }

@@ -134,6 +134,18 @@ fn a_fresh_listing_can_clear_the_forwarded_mark_before_arrival() {
 }
 
 #[test]
+fn a_keyword_taken_off_before_arrival_takes_the_header_category_too() {
+    let mut m = Message { categories: words(&["Work", "Header"]), ..Default::default() };
+    m.keywords.words = words(&["work"]);
+    refresh_arrival(&mut m, &[], false);
+
+    let listed = known_on_arrival(&m.keywords);
+    arrived(&mut m, &listed, unlisted);
+
+    assert_eq!(m.categories, ["Header"]);
+}
+
+#[test]
 fn the_forwarded_mark_after_a_full_list_is_not_sent_back_on_arrival() {
     let mut m = Message::default();
     m.keywords.words = (0..MAX_KEYWORDS).map(|n| format!("k{n}")).collect();
