@@ -1519,12 +1519,11 @@ pub(crate) fn left_sheet(app: &mut MailApp, ui: &mut Ui, t: &Tokens, fill: Color
 }
 
 /// Where the rows of a list that fills the rest of a pane at the window's left go ([`left_sheet`]):
-/// beside the line down its left edge, and at the foot right down to the line there, through the
-/// room of the corner; [`round_foot`] rounds them off. With how much of that room there is: what
+/// at the foot right down to the line there, through the room of the corner; [`round_foot`] rounds
+/// them off, and [`sheet_line`] draws the line at the left over them. With how much of that room there is: what
 /// the list leaves free after its last row, which then ends inside the curve.
 pub(crate) fn rows_to_foot(app: &MailApp, ui: &Ui) -> (Rect, f32) {
     let mut rows = ui.available_rect_before_wrap();
-    rows.min.x += 1.0;
     let room = if foot_in_use(&app.session) { 0.0 } else { f32::from(SHEET_CORNER) - 1.0 };
     rows.max.y += room;
     (rows, room)
@@ -1537,7 +1536,7 @@ pub(crate) fn round_foot(painter: &Painter, rows: Rect, room: f32, t: &Tokens) {
         return;
     }
     let radius = f32::from(SHEET_CORNER);
-    let whole = Rect::from_min_max(pos2(rows.min.x - 1.0, rows.min.y), pos2(rows.max.x, rows.max.y + 1.0));
+    let whole = Rect::from_min_max(rows.min, pos2(rows.max.x, rows.max.y + 1.0));
     let corner = whole.left_bottom();
     // (A mesh, not polygons: those are smoothed at their edges, and one this narrow far past them.)
     let mut outside = egui::Mesh::default();
