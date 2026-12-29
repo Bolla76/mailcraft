@@ -366,7 +366,13 @@ fn put_signature_back(c: &mut Compose, sig: &Signature) -> Result<(), CmdError> 
     // starts there starts after it, one that ends there ends before it.
     let (start, end) = (was.anchor.min(was.head), was.anchor.max(was.head));
     let moved = |p: usize, after_at: bool| if p < at || (p == at && !after_at) { p } else { p.saturating_add(grown) };
-    let (start, end) = if start == end { (moved(start, false), moved(end, false)) } else { (moved(start, true), moved(end, false)) };
+    // One across the place is let go for a caret where its moving end was: what is typed next
+    // would replace the signature.
+    let (start, end) = if start == end || (start < at && end > at) {
+        (moved(was.head, false), moved(was.head, false))
+    } else {
+        (moved(start, true), moved(end, false))
+    };
     let (anchor, head) = if was.anchor <= was.head { (start, end) } else { (end, start) };
     c.body.select(anchor, head).map_err(|e| fail(e.to_string()))
 }

@@ -1448,6 +1448,47 @@ fn a_selection_where_a_signature_is_put_back_doesnt_take_it_in() {
     }
 }
 
+/// A selection from the owner's words into the original, across the place where a signature is put
+/// back, is let go for a caret where its moving end was: what is typed next replaces neither the
+/// signature nor anything else.
+#[test]
+fn a_selection_across_where_a_signature_is_put_back_is_let_go() {
+    let mut s = session();
+    let a = account(&s);
+    let none = run(&mut s, "account.add", json!({"email": "bo@example.org", "name": "Bo"}))["id"].as_u64().unwrap();
+    run(&mut s, "signature.defaults", json!({"account": none, "new": "", "reply": ""}));
+    let plain = s.mailbox.messages.values().find(|m| m.account == a && m.body.html.is_none() && !m.draft).unwrap().id;
+    let sig = "Avery Quinn\nLumen Studio";
+    // With the blank line above the original, and without it.
+    for (own, trim) in [("Hi", false), ("Hi\n", true)] {
+        for (from, to) in [(1, 8), (8, 1)] {
+            run(&mut s, "signature.defaults", json!({"account": a, "reply": ""}));
+            run(&mut s, "mail.reply", json!({"id": plain}));
+            let original = s.compose.as_ref().unwrap().body.plain();
+            let original = if trim { original.trim_start_matches('\n').to_string() } else { original };
+            let text = format!("{own}{original}");
+            run(&mut s, "compose.set", json!({"body": text}));
+            run(&mut s, "compose.select", json!({"from": from, "to": to}));
+            run(&mut s, "signature.defaults", json!({"account": a, "reply": "Standard"}));
+            run(&mut s, "compose.set", json!({"account": none, "from": ""}));
+            run(&mut s, "compose.set", json!({"account": a, "from": ""}));
+            let c = s.compose.as_ref().unwrap();
+            let (body, sel) = (c.body.plain(), c.body.selection());
+            assert!(body.contains(sig), "{body:?}");
+            assert_eq!(sel.anchor, sel.head, "{own:?} {from}..{to}");
+            // The caret is before the same text as the selection's moving end was.
+            let rest = |text: &str, at: usize| text.chars().skip(at).take(4).collect::<String>();
+            let before = if to == 1 { "i".to_string() } else { rest(&text, to) };
+            assert!(rest(&body, sel.head).starts_with(&before), "{own:?} {from}..{to}: {:?}", rest(&body, sel.head));
+            run(&mut s, "compose.type", json!({"text": "!"}));
+            let typed = s.compose.as_ref().unwrap().body.plain();
+            assert_eq!(typed.chars().count(), body.chars().count() + 1, "{typed:?}");
+            assert!(typed.contains(sig), "{typed:?}");
+            run(&mut s, "compose.discard", json!({}));
+        }
+    }
+}
+
 /// An original in HTML that Edit Original made text of the message is an original in it too: a
 /// signature put back goes above it. Put back as it was carried, it is below the text again.
 #[test]
