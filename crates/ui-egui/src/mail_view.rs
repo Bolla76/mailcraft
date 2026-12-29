@@ -983,8 +983,14 @@ fn list_body(app: &mut MailApp, ui: &mut Ui, in_columns: bool) {
         }
         // The row may scroll out of the rendered range while it still owns the drag.
         let active_delta = if touch.and_then(|touch| touch.row).is_some_and(|row| ui.ctx().dragged_id() == Some(row)) { delta } else { 0.0 };
-        // A release can share a batch with the last move, after egui has ended the drag.
-        let released_delta = released.filter(|(row, _)| ui.ctx().drag_stopped_id() == Some(*row)).map_or(0.0, |(_, delta)| delta);
+        // egui clears its pending drag on release before assigning a drag ID. If the
+        // pointer moved far enough in that batch, use the row that received the press.
+        let released_delta = released
+            .filter(|(row, _)| match ui.ctx().drag_stopped_id() {
+                Some(stopped) => stopped == *row,
+                None => ui.input(|input| input.pointer.is_decidedly_dragging()),
+            })
+            .map_or(0.0, |(_, delta)| delta);
         let scroll = active_delta + released_delta;
         if scroll != 0.0 {
             ui.scroll_with_delta_animation(vec2(0.0, scroll), egui::style::ScrollAnimation::none());
@@ -1550,17 +1556,17 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     if resp.hovered() && !selected {
         ui.ctx().request_repaint_after(std::time::Duration::from_millis(400));
     }
-    if resp.drag_started() {
-        if let Some(touch) = touch {
+    if let Some(touch) = touch {
+        if resp.drag_started() || resp.is_pointer_button_down_on() {
             touch.row = Some(resp.id);
-        } else {
-            let mut ids: Vec<Id> = if selected { app.session.acting_on() } else { row.members.clone() };
-            // The row grabbed first: what a drop on the module bar opens (#873).
-            if let Some(at) = ids.iter().position(|id| *id == row.id) {
-                ids[..=at].rotate_right(1);
-            }
-            resp.dnd_set_drag_payload(MessageDrag(ids));
         }
+    } else if resp.drag_started() {
+        let mut ids: Vec<Id> = if selected { app.session.acting_on() } else { row.members.clone() };
+        // The row grabbed first: what a drop on the module bar opens (#873).
+        if let Some(at) = ids.iter().position(|id| *id == row.id) {
+            ids[..=at].rotate_right(1);
+        }
+        resp.dnd_set_drag_payload(MessageDrag(ids));
     }
     if let Some((delete, flag)) = &quick {
         if delete.clicked() {
