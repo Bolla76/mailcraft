@@ -246,25 +246,18 @@ What it reads as:
 | Path | Before |
 |---|---|
 | IMAP, SMTP | "the server offers only older encryption (CBC suites) that MailCraft doesn't use; its administrator can turn on the AES-GCM suites" (#977) |
-| Exchange Web Services | "Couldn't set up a secure connection with the server" — the words kept for a certificate nobody may trust, so the cause had to be measured by hand (fixed in this pull request: the transport's reason takes that line's place) |
+| Exchange Web Services | "Couldn't set up a secure connection with the server" — the words kept for a certificate nobody may trust, so the cause had to be measured by hand (fixed in #2724: the transport's reason takes that line's place) |
 
 ### What the owner can do
 
-1. **The server's own settings, which is the cure.** Windows' SCHANNEL cipher suite order on the
-   Client Access servers, with `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` and
-   `TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256` enabled (and TLS 1.3, where the version of Windows has
-   it). The same order serves IIS, IMAP and SMTP. It also lets the RSA key-exchange suites
-   (`TLS_RSA_WITH_AES_256_CBC_SHA`, without forward secrecy) be turned off.
-2. **A bridge on the same computer, while an administrator can't.** `contrib/legacy-tls-bridge`
-   listens on `127.0.0.1` and speaks a suite MailCraft has to the client, and CBC to the server:
-   the account's Exchange Web Services address becomes the bridge's, and the bridge's own
-   certificate is trusted by its fingerprint, as any other is. Seen working: folders, mail, a
-   first download of some 11,000 messages in 23 folders, and the streaming notification of new
-   mail, with nothing reported. IMAP and SMTP have no fingerprint to trust, so a bridge for them
-   needs a certificate the system trusts, or an unencrypted leg over loopback.
+**The server's own settings are the cure.** Windows' SCHANNEL cipher suite order on the
+Client Access servers, with `TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384` and
+`TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256` enabled (and TLS 1.3, where the version of Windows has
+it). The same order serves IIS, IMAP and SMTP. It also lets the RSA key-exchange suites
+(`TLS_RSA_WITH_AES_256_CBC_SHA`, without forward secrecy) be turned off.
 
 **Not tried:** any other server of this shape (an Exchange Server 2010 or 2013 hardened by an old
-SCHANNEL guide, or a Windows Server 2008 R2 default), and a bridge left running for a long time.
+SCHANNEL guide, or a Windows Server 2008 R2 default).
 
 ## Not yet tried
 

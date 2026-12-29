@@ -261,7 +261,7 @@ fn a_secure_connection_with_no_suite_in_common_is_told_in_the_transport_s_own_wo
     assert_eq!(transport.problem(), None, "no suite in common is no certificate question");
 
     // The run's last piece: the reason replaces the line that only names the certificate.
-    let piece = settled(last(), None, transport.tls_problem().as_deref(), None);
+    let piece = settled(EwsMailResult { whole: false, ..last() }, None, transport.tls_problem().as_deref(), None);
     assert_eq!(piece.errors, vec![CBC.to_owned()]);
     assert!(!piece.whole && !piece.partial && !piece.auth_refused);
 
@@ -270,8 +270,22 @@ fn a_secure_connection_with_no_suite_in_common_is_told_in_the_transport_s_own_wo
     assert_eq!(read.errors, vec![CBC.to_owned()]);
 
     // A message download too.
-    let fetched = settled_fetch(GraphFetchResult { errors: vec![NO_SECURE_LINE.into()], ..Default::default() }, None, Some(CBC), None);
+    let line = format!("Couldn't download the messages from the server: {NO_SECURE_LINE}");
+    let fetched = settled_fetch(GraphFetchResult { errors: vec![line], ..Default::default() }, None, Some(CBC), None);
     assert_eq!(fetched.errors, vec![format!("Couldn't download the messages from the server: {CBC}")]);
+}
+
+/// A request the run can do without (a signature, the look for an archive) may fail its handshake
+/// while all the rest is read: the run is as good as it was, or mail removed on the server would
+/// not be looked for.
+#[test]
+fn a_failed_handshake_the_run_went_on_from_leaves_a_good_run_as_it_is() {
+    let good = EwsMailResult { whole: true, partial: false, ..Default::default() };
+    assert_eq!(settled(good.clone(), None, Some("timed out"), None), good);
+    assert_eq!(settled_directory(EwsDirectoryResult::default(), None, Some("timed out"), None), EwsDirectoryResult::default());
+    assert_eq!(settled_fetch(GraphFetchResult::default(), None, Some("timed out"), None), GraphFetchResult::default());
+    let other = EwsMailResult { errors: vec!["Couldn't reach the server".into()], ..Default::default() };
+    assert_eq!(settled(other.clone(), None, Some("timed out"), None), other);
 }
 
 /// A certificate question is still the one thing said, when both a certificate and a reason for a

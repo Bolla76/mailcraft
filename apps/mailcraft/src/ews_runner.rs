@@ -512,6 +512,19 @@ impl HttpExchange for Transport {
     }
 }
 
+/// The transport's own reason for a secure connection that failed, in the place of the words of a
+/// line that only says it did, so that a server whose suites are all ones MailCraft doesn't use is
+/// told as that (#977). Without such a line nothing is said: the request that failed was one the
+/// run can do without, and it went on.
+fn say_why(errors: &mut [String], tls: Option<&str>) {
+    let Some(tls) = tls else { return };
+    for line in errors {
+        if let Some(before) = line.strip_suffix(NO_SECURE_LINE) {
+            *line = format!("{before}{tls}");
+        }
+    }
+}
+
 /// The last piece of a run, with the certificate question in it when a certificate stopped the run:
 /// the fingerprint of one the owner may be asked about, else the words that it can't be trusted. The
 /// line the run wrote for the secure connection that failed is replaced, not added to.
@@ -527,16 +540,8 @@ pub(crate) fn settled(mut piece: EwsMailResult, problem: Option<&CertificateProb
         return piece;
     }
     let Some(problem) = problem.filter(|_| !piece.partial) else {
-        // No certificate question: the transport's own reason for a secure connection that failed
-        // takes the place of the one line that only names the certificate, so that a server whose
-        // suites are all ones MailCraft doesn't use is told as that (#977).
-        if let Some(tls) = tls.filter(|_| !piece.partial) {
-            piece.errors.retain(|line| line != NO_SECURE_LINE);
-            piece.whole = false;
-            if !piece.errors.iter().any(|line| line == tls) {
-                piece.errors.insert(0, tls.to_owned());
-                piece.errors.truncate(mailcraft_model::sync::MAX_EWS_ERRORS);
-            }
+        if !piece.partial {
+            say_why(&mut piece.errors, tls);
         }
         return piece;
     };
@@ -565,9 +570,8 @@ pub(crate) fn settled_fetch(
     if let Some(problem) = problem {
         result.errors.retain(|line| !line.ends_with(NO_SECURE_LINE));
         result.errors.insert(0, format!("Couldn't download the messages from the server: {problem}"));
-    } else if let Some(tls) = tls {
-        result.errors.retain(|line| !line.ends_with(NO_SECURE_LINE));
-        result.errors.insert(0, format!("Couldn't download the messages from the server: {tls}"));
+    } else {
+        say_why(&mut result.errors, tls);
     }
     result
 }
@@ -591,13 +595,7 @@ pub(crate) fn settled_directory(
         return result;
     }
     let Some(problem) = problem else {
-        if let Some(tls) = tls {
-            result.errors.retain(|line| line != NO_SECURE_LINE);
-            if !result.errors.iter().any(|line| line == tls) {
-                result.errors.insert(0, tls.to_owned());
-                result.errors.truncate(mailcraft_model::sync::MAX_EWS_ERRORS);
-            }
-        }
+        say_why(&mut result.errors, tls);
         return result;
     };
     result.errors.retain(|line| line != NO_SECURE_LINE);
