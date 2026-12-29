@@ -847,7 +847,7 @@ fn with_changes_sent_every_command_that_changes_the_servers_events_is_sent_whole
                 if matches!(id, "category.rename" | "category.remove") {
                     for (now, was) in after.iter_mut().zip(&before) {
                         // (As above, where the server's copy can't be changed.)
-                        if !was.attendees.is_empty() || was.recurrence.is_some() {
+                        if !was.attendees.is_empty() {
                             now.categories.clone_from(&was.categories);
                         }
                     }
@@ -907,14 +907,15 @@ fn with_changes_sent_every_command_that_changes_the_servers_events_is_sent_whole
     let sent = what.iter().map(|(id, did)| (*id, did.iter().filter(sent).map(String::as_str).collect::<Vec<_>>().join(", ")));
     let sent: Vec<(&str, String)> = sent.filter(|(_, did)| !did.is_empty()).collect();
     let want = [
-        ("calendar.categorize", "plain: updates"),
+        ("calendar.categorize", "plain: updates, repeats, one day: updates, repeats: updates"),
         ("calendar.copy", "local: creates, meeting: creates, plain: creates"),
-        ("calendar.delete", "plain: deletes, repeats: deletes"),
-        ("calendar.edit", "plain: updates"),
-        ("calendar.move", "plain: updates"),
+        ("calendar.delete", "plain: deletes, repeats, one day: updates, repeats: deletes"),
+        ("calendar.edit", "local: creates, plain: updates, repeats: updates"),
+        ("calendar.move", "plain: updates, repeats: updates"),
         ("calendar.new", "-: creates"),
-        ("calendar.private", "plain: updates"),
-        ("calendar.reminder", "plain: updates"),
+        ("calendar.paste", "local: creates, meeting: creates+creates, plain: creates+creates"),
+        ("calendar.private", "plain: updates, repeats, one day: updates, repeats: updates"),
+        ("calendar.reminder", "plain: updates, repeats, one day: updates, repeats: updates"),
         ("calendar.respond", "-: answers, meeting: answers, series: answers"),
         ("category.remove", "-: updates"),
         ("category.rename", "-: updates"),

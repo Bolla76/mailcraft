@@ -77,7 +77,7 @@ impl Run<'_> {
     fn asked_of(&mut self, site: usize, url: &str, build: &dyn Fn(&Endpoint, &str) -> Result<HttpRequest, RequestError>) -> Option<Option<Entry>> {
         let response = match self.call(site, url, build) {
             Ok(response) if response.status() >= 500 => return None,
-            Ok(response) if !self.redirected => response,
+            Ok(response) if !self.redirected && response.status() < 400 => response,
             Err(Fail::Stop(_)) => return None,
             _ => return Some(None),
         };

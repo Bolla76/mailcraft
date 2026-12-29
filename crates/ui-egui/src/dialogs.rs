@@ -2332,7 +2332,12 @@ fn only_read(app: &MailApp, id: &str, params: &Value) -> bool {
     // (A calendar server's series can't be changed from here, but deleted: which is meant is asked, #209 D6.)
     // (And a meeting of somebody else's there can be answered.)
     let theirs = |e: &mailcraft_model::Event| id == "calendar.respond" && mailcraft_engine::cmd::dav_answers::is_theirs(s, e);
-    let refused = |e: &mailcraft_model::Event| may_alter(s, e).is_err() && !theirs(e) && (id != "calendar.delete" || only_read(s, e.calendar));
+    // (Nor is a meeting there deleted: no way of doing that is offered.)
+    let meeting = |e: &mailcraft_model::Event| {
+        (e.origin.guest || !e.attendees.is_empty()) && mailcraft_engine::cmd::remote::dav_addable(&s.mailbox, e.calendar)
+    };
+    let refused =
+        |e: &mailcraft_model::Event| may_alter(s, e).is_err() && !theirs(e) && (id != "calendar.delete" || only_read(s, e.calendar) || meeting(e));
     into.is_some_and(|calendar| only_read(s, calendar)) || events.into_iter().any(refused)
 }
 

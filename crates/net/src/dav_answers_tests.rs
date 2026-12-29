@@ -272,9 +272,11 @@ fn an_answer_off_the_homes_or_with_an_etag_no_server_wrote_goes_nowhere() {
     let mut off = answer(&s, "\"1\"");
     off.answers[0].collection = "https://elsewhere.example.net/cal/".into();
     off.answers[0].href = "https://elsewhere.example.net/cal/m.ics".into();
-    for ask in [off, answer(&s, "\"1\"\r\nX-Injected: 1"), answer(&s, "*")] {
+    // (One that can never go is refused, so that the owner is told.)
+    let never = DavPutOver::Refused;
+    for (ask, said) in [(off, DavPutOver::NotNow), (answer(&s, "\"1\"\r\nX-Injected: 1"), never), (answer(&s, "*"), never)] {
         let out = go(&s, &ask);
-        assert_eq!(out.answered.iter().map(|a| a.outcome).collect::<Vec<_>>(), vec![DavPutOver::NotNow]);
+        assert_eq!(out.answered.iter().map(|a| a.outcome).collect::<Vec<_>>(), vec![said]);
     }
     assert!(s.seen().iter().all(|r| r.method != "PUT"));
 }

@@ -192,18 +192,24 @@ ORGANIZER;CN=Bo:mailto:bo@example.org\r\nATTENDEE:mailto:ada@example.org\r\nEND:
         assert_eq!(asks("calendar.delete", json!({"id": gym})), only_on("Delete Recurring Item"));
         assert_eq!(
             asks("calendar.new", json!({"title": "New", "start": start, "attendees": "bo@example.org", "calendar": calendar})),
-            only_on("New Meeting")
+            (Some("New Meeting".into()), false),
+            "kept on this computer, {writes}"
         );
         for (id, params) in [
             ("calendar.delete", json!({"id": event})),
             ("calendar.move", json!({"id": event, "start": start})),
             ("calendar.edit", json!({"id": event, "title": "Other"})),
             ("calendar.paste", json!({"items": [{"id": event}], "start": start, "cut": true})),
-            ("calendar.paste", json!({"items": [{"id": event}], "start": start, "calendar": calendar})),
         ] {
             assert_eq!(asks(id, params), refused, "{id}, {writes}");
         }
-        assert!(a.session.mailbox.event_changes.is_empty(), "nothing before a yes");
+        // (A copy there is an appointment of the owner's own: nobody is told, and nothing asked.)
+        let copy = asks("calendar.paste", json!({"items": [{"id": event}], "start": start, "calendar": calendar}));
+        assert_eq!(copy, (None, !writes));
+        let waiting = &a.session.mailbox.event_changes;
+        assert!(waiting.iter().all(|c| c.kind == mailcraft_model::remote::EventChangeKind::Create), "nothing before a yes");
+        assert_eq!(waiting.len(), usize::from(writes));
+        assert!(a.session.mailbox.events.values().filter(|e| e.title == "Board" && e.id != event).all(|e| e.attendees.is_empty()));
         // Forwarding goes by mail, and another time is never offered.
         a.session.view.module = mailcraft_engine::Module::Calendar;
         a.execute("calendar.select", json!({"id": event})).unwrap();
