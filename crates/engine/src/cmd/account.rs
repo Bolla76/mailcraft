@@ -3945,7 +3945,7 @@ fn came_down(mb: &mut Mailbox, on_server: &mut OnServer, folder: Id, id: Id, the
         m.message_id = theirs.message_id.clone();
     }
     merge_flags(mb, id, RemoteFlags::of(theirs, theirs.uid));
-    merge_keywords(mb, id, &keywords::known(&theirs.keywords.words), theirs.keywords.cut);
+    merge_keywords(mb, id, &keywords::known_on_arrival(&theirs.keywords), theirs.keywords.cut);
     on_server.by_uid.insert((folder, theirs.uid), id);
     Some(id)
 }
@@ -4787,7 +4787,7 @@ fn take_in(
         m.id = 0;
         m.folder = folder;
         m.synced = (uid != 0).then(|| RemoteFlags::of(&m, uid));
-        let words = keywords::known(&m.keywords.words);
+        let words = keywords::known_on_arrival(&m.keywords);
         let spelled = spellings(mb, account, &words);
         keywords::arrived(&mut m, &words, |name| spelled.iter().find(|s| same_category(s, name)).cloned());
         // A copy of mail moved or deleted here: neither new nor sorted, while it waits.

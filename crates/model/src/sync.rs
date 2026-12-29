@@ -1436,6 +1436,39 @@ impl SyncResult {
                     if uid_gaps.is_some() {
                         folder.uid_gaps = uid_gaps;
                     }
+                    // A later Inbox listing can retract mail from an earlier piece (#3528).
+                    // Applying a combined answer removes first, then adds what is new.
+                    if !removed.is_empty() && !folder.new.is_empty() {
+                        let gone: std::collections::HashSet<_> = removed.iter().copied().collect();
+                        folder.new.retain(|message| !gone.contains(&message.uid));
+                    }
+                    // A combined answer applies flags before adding new messages. Fold a fresh
+                    // listing into earlier deliveries too, as separate pieces would do (#3528).
+                    if !folder.new.is_empty() && !flags.is_empty() {
+                        let mut early: std::collections::HashMap<_, _> = folder.new.iter_mut().map(|m| (m.uid, (m, None))).collect();
+                        for k in keywords.iter().flatten() {
+                            if let Some((_, listed)) = early.get_mut(&k.uid) {
+                                *listed = Some(k);
+                            }
+                        }
+                        for f in &flags {
+                            if let Some((m, listed)) = early.get_mut(&f.uid) {
+                                m.read = f.read;
+                                m.flag = if f.flagged { FlagStatus::Flagged } else { FlagStatus::None };
+                                m.answered = f.answered;
+                                m.draft = f.draft;
+                                if keywords.is_some() {
+                                    let (words, cut) = listed.map_or((&[][..], false), |k| (k.words.as_slice(), k.cut));
+                                    crate::keywords::refresh_arrival(m, words, cut);
+                                }
+                            }
+                        }
+                        for g in &gmail_labels {
+                            if let Some((m, _)) = early.get_mut(&g.uid) {
+                                m.gmail_labels.clone_from(&g.labels);
+                            }
+                        }
+                    }
                     folder.new.extend(new);
                     folder.flags.extend(flags);
                     folder.removed.extend(removed);
