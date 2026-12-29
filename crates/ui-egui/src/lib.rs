@@ -273,6 +273,8 @@ mod jobs;
 mod keep_offline;
 #[cfg(test)]
 mod key_chain_tests;
+#[cfg(test)]
+mod key_set_tests;
 pub mod keys;
 #[cfg(test)]
 mod label_columns_tests;
