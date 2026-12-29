@@ -296,6 +296,24 @@ fn a_reminder_the_clocks_skip_is_at_its_time_again_on_the_next_day() {
         let next = complete(&mut s, id).unwrap();
         assert_eq!(time(&s, next), "02:30", "{rule}");
     }
+    // One given for a time skipped that day, going along with the due date or of a new task, is at
+    // that time on the days after.
+    let rule = json!({"freq": "daily"});
+    on(&mut s, d(2027, 3, 27));
+    let moved = made(&mut s, json!({"title": "Feed", "due": "2027-03-27", "reminder": "2027-03-27T02:30", "recurrence": rule}));
+    run(&mut s, "tasks.edit", json!({"id": moved, "due": "2027-03-28", "reminder": "2027-03-28T02:30"}));
+    let new = made(&mut s, json!({"title": "Feed", "due": "2027-03-28", "reminder": "2027-03-28T02:30", "recurrence": rule}));
+    for id in [moved, new] {
+        let time = |s: &Session, id: u64| s.local(s.mailbox.task(id).unwrap().reminder.unwrap()).iso();
+        assert_eq!(time(&s, id), "2027-03-28T03:30:00");
+        // (The series of the one moved still has the 28th before it.)
+        let mut next = complete(&mut s, id).unwrap();
+        if id == moved {
+            assert_eq!(time(&s, next), "2027-03-28T03:30:00");
+            next = complete(&mut s, next).unwrap();
+        }
+        assert_eq!(time(&s, next), "2027-03-29T02:30:00");
+    }
     // One the owner gives instead is the one that stays; so is one on its day while the due date
     // goes on to another.
     for (edit, days) in
