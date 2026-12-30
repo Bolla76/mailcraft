@@ -478,7 +478,7 @@ pub struct ImapWorld {
     /// shared namespaces as they stand (`(("shared/" "/")) NIL`); empty for `NIL NIL`.
     pub namespace_others: String,
     /// Offer QUOTA (RFC 9208) and answer GETQUOTAROOT with this storage, `used limit` in units of
-    /// 1024 bytes; `NO` refuses it, `DROP` closes the connection. Empty: not offered.
+    /// 1024 bytes; `NO` refuses it, `DROP` closes the connection, `STALL` never answers. Empty: not offered.
     pub quota: String,
     /// What [`ImapWorld::quota`] is once messages have been expunged; empty: as before.
     pub quota_after: String,
@@ -882,6 +882,8 @@ fn serve_imap(stream: TcpStream, shared: Arc<Mutex<ImapWorld>>) {
             }
             "GETQUOTAROOT" => match world.quota.as_str() {
                 "DROP" => return,
+                // Says nothing: the client waits.
+                "STALL" => continue,
                 "" => reply.extend(format!("{tag} BAD not offered\r\n").bytes()),
                 "NO" => reply.extend(format!("{tag} NO no quota here\r\n").bytes()),
                 storage => {
