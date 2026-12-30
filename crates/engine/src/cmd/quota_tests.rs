@@ -90,3 +90,15 @@ fn a_late_run_of_the_old_server_leaves_no_quota() {
         assert_eq!(s.mailbox.account(account).unwrap().quota, quota, "{edit}");
     }
 }
+
+/// A figure that can't be read says nothing: the rest of the result is taken.
+#[test]
+fn a_quota_that_cant_be_read_refuses_nothing_else() {
+    let (mut s, account) = with_quota();
+    let mut result = serde_json::to_value(SyncResult { account, ..Default::default() }).unwrap();
+    for quota in [json!("full"), json!({"used": -1}), json!(7)] {
+        result["quota"] = quota.clone();
+        s.run("sync.apply", &json!({"result": result})).unwrap_or_else(|e| panic!("{quota}: {e}"));
+        assert_eq!(s.mailbox.account(account).unwrap().quota, Some(Quota { used: 95, limit: 100 }), "{quota}");
+    }
+}

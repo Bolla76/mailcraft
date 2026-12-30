@@ -1067,7 +1067,7 @@ pub struct SyncResult {
     /// figure the run began with, so that taking it in doesn't drop it; the new one comes once the
     /// folders are read, or once what was deleted is gone in a run that only tells the server. A
     /// limit of 0: the server no longer says.
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "lenient")]
     pub quota: Option<crate::Quota>,
     /// The run went through every folder it lists, reading each or finding it unchanged (#2208):
     /// not one that only told the server what changed here, nor one called off.
