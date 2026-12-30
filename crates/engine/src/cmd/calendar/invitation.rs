@@ -1019,11 +1019,18 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
         // own: `uid-1#dentist` is another meeting, and so is one that its server's document names so.)
         let day_of = |other: &Event| {
             let of_uid = |uid: &str| !event.uid.is_empty() && uid.trim().eq_ignore_ascii_case(&event.uid);
-            other
-                .uid
-                .rsplit_once('#')
-                .filter(|(uid, _)| of_uid(uid) && !no_day(other))
-                .and_then(|(_, written)| instance_day(written, &remote::offset_of(s)))
+            let (_, written) = other.uid.rsplit_once('#').filter(|(uid, _)| of_uid(uid) && !no_day(other))?;
+            let here = remote::offset_of(s);
+            // (Named by another zone's clock, it is the day the series has at that instant.)
+            let named = other.origin.original.and_then(|at| {
+                // (A whole day is the date written, unless that is midnight UTC: read by the clock
+                // here it can be the day before.)
+                if event.all_day {
+                    return written.trim().ends_with(['Z', 'z']).then(|| DateTime::from_timestamp(at, 0).date);
+                }
+                Some(event.occurrence_day(at, &here)).filter(|day| event.occurrence_instant(*day, &here) == at)
+            });
+            instance_day(written, &here).map(|day| named.unwrap_or(day))
         };
         let own_day = |other: &Event| {
             day_of(other).is_some()
@@ -1034,20 +1041,19 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
         let now = s.local_now();
         let last = DateTime { date: now.date.add_months(SERIES_MONTHS), ..now };
         let times = event.occurrences_in(now.date, last.date, &remote::offset_of(s));
-        // (A day moved while the series itself isn't on the calendar is taken out here: the days of
-        // those in calendars that are shown, that don't start when their own `RECURRENCE-ID`
-        // says, which may be another hour than the series has now.)
+        // (A day moved while the series itself isn't on the calendar is taken out here: one that
+        // doesn't start when its own `RECURRENCE-ID` says, which may be another hour than the
+        // series has now.)
         let here = remote::offset_of(s);
         let moved: Vec<Date> = s
             .mailbox
             .events
             .values()
-            .filter(|other| s.mailbox.calendar(other.calendar).is_some_and(|c| c.visible))
             .filter_map(|other| {
                 let written_day = day_of(other)?;
                 let written = other.uid.rsplit_once('#')?.1;
-                // The instant it names, when it says: a day without a time has none (the reader's is
-                // midnight UTC), nor has a day of a series of whole days, however it is written.
+                // The instant it names, when it says: a day without a time has none, nor has a day
+                // of a series of whole days, however it is written.
                 let named = recurrence_instant(written, other, &here).filter(|_| !event.all_day);
                 let day = named.and(other.origin.original).map_or(written_day, |at| event.occurrence_day(at, &here));
                 let is_moved = match named {
