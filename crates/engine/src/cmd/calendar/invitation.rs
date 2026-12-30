@@ -1034,9 +1034,30 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
         let now = s.local_now();
         let last = DateTime { date: now.date.add_months(SERIES_MONTHS), ..now };
         let times = event.occurrences_in(now.date, last.date, &remote::offset_of(s));
-        // (A day moved while the series itself isn't on the calendar is taken out here.)
-        let moved: Vec<(Date, DateTime)> = s.mailbox.events.values().filter_map(|other| Some((day_of(other)?, other.start))).collect();
-        let is_moved = |o: &Occurrence| moved.iter().any(|(day, start)| *day == o.day && *start != o.start);
+        // (A day moved while the series itself isn't on the calendar is taken out here: the days of
+        // those in calendars that are shown, that don't start when their own `RECURRENCE-ID`
+        // says, which may be another hour than the series has now.)
+        let here = remote::offset_of(s);
+        let moved: Vec<Date> = s
+            .mailbox
+            .events
+            .values()
+            .filter(|other| s.mailbox.calendar(other.calendar).is_some_and(|c| c.visible))
+            .filter_map(|other| {
+                let written_day = day_of(other)?;
+                let written = other.uid.rsplit_once('#')?.1;
+                // The instant it names, when it says: a day without a time has none (the reader's is
+                // midnight UTC), nor has a day of a series of whole days, however it is written.
+                let named = recurrence_instant(written, other, &here).filter(|_| !event.all_day);
+                let day = named.and(other.origin.original).map_or(written_day, |at| event.occurrence_day(at, &here));
+                let is_moved = match named {
+                    Some(at) => other.instants(&here).0 != at,
+                    None => other.start.date != written_day,
+                };
+                is_moved.then_some(day)
+            })
+            .collect();
+        let is_moved = |o: &Occurrence| moved.contains(&o.day);
         let times: Vec<Occurrence> = times.into_iter().filter(|o| o.end > now && o.start <= last && !is_moved(o)).collect();
         // (The last of them can end on a later day.)
         let ends = times.iter().map(|o| o.end.date).max().unwrap_or(last.date).min(last.date.add_days(SERIES_REACH_DAYS));

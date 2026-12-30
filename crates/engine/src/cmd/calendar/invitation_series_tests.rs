@@ -105,3 +105,74 @@ fn a_series_is_looked_at_for_twelve_months() {
     // After midnight, on the day after the twelve months.
     assert_eq!(series(&at(-1), end.add_days(9), "uid-3", Some(("00:30", "01:00"))), json!({"times": days, "taken": 1}));
 }
+
+/// A day moved in a calendar that isn't shown takes nothing out of the count, like the rest of
+/// what that calendar holds.
+#[test]
+fn a_moved_day_in_a_hidden_calendar_takes_no_time_out() {
+    let (mut s, account) = session();
+    s.mailbox.events.clear();
+    let moved = "RECURRENCE-ID:20261029T140000Z\r\nDTSTART:20261030T140000Z\r\nDTEND:20261030T150000Z\r\n";
+    let day = mail(&mut s, account, "REQUEST", "uid-1", moved);
+    run(&mut s, "calendar.respond", json!({"message": day, "response": "accept"}));
+    let calendar = s.mailbox.events.values().next().unwrap().calendar;
+    let request = mail(&mut s, account, "REQUEST", "uid-1", "RRULE:FREQ=WEEKLY;COUNT=4\r\n");
+    let times = |s: &mut Session| run(s, "calendar.invitation", json!({"message": request}))["series"]["times"].clone();
+    assert_eq!(times(&mut s), 3);
+    run(&mut s, "calendar.showCalendar", json!({"id": calendar, "value": false}));
+    assert_eq!(times(&mut s), 4);
+}
+
+/// A day named by another zone's clock is told by its instant: at its own time it is one of the
+/// series' still, and moved it isn't, also where that zone has another date by then.
+#[test]
+fn a_day_named_in_another_zone_is_compared_by_its_instant() {
+    for (named, starts, times) in [
+        ("Europe/Berlin:20261029T150000", "20261029T140000Z", 4),
+        ("Pacific/Auckland:20261030T030000", "20261030T140000Z", 3),
+        ("Europe/Berlin:20261029T150000", "20261030T140000Z", 3),
+    ] {
+        let (mut s, account) = session();
+        s.mailbox.events.clear();
+        let ends = starts.replace("T14", "T15");
+        let one = format!("RECURRENCE-ID;TZID={named}\r\nDTSTART:{starts}\r\nDTEND:{ends}\r\n");
+        let day = mail(&mut s, account, "REQUEST", "uid-1", &one);
+        run(&mut s, "calendar.respond", json!({"message": day, "response": "accept"}));
+        let request = mail(&mut s, account, "REQUEST", "uid-1", "RRULE:FREQ=WEEKLY;COUNT=4\r\n");
+        let said = run(&mut s, "calendar.invitation", json!({"message": request}))["series"]["times"].clone();
+        assert_eq!(said, times, "{named} {starts}");
+    }
+}
+
+/// A day answered at its own time, and the series then sent at another hour: the day hasn't been
+/// moved, and the series still has that time.
+#[test]
+fn a_series_sent_again_at_another_hour_keeps_the_day_answered_alone() {
+    let (mut s, account) = session();
+    s.mailbox.events.clear();
+    let day = "RECURRENCE-ID:20261029T140000Z\r\nDTSTART:20261029T140000Z\r\nDTEND:20261029T150000Z\r\n";
+    let day = mail(&mut s, account, "REQUEST", "uid-1", day);
+    run(&mut s, "calendar.respond", json!({"message": day, "response": "accept"}));
+    let later = "DTSTART:20261015T160000Z\r\nDTEND:20261015T170000Z\r\nRRULE:FREQ=WEEKLY;COUNT=4\r\n";
+    let request = mail(&mut s, account, "REQUEST", "uid-1", later);
+    assert_eq!(run(&mut s, "calendar.invitation", json!({"message": request}))["series"]["times"], 4);
+}
+
+/// A day of a series of whole days is told by its date, also when it was moved to an hour and the
+/// clock here is behind UTC, where midnight UTC is the day before.
+#[test]
+fn a_whole_day_moved_to_an_hour_takes_its_own_day_out() {
+    for (starts, times) in [("20261030T140000Z", 3), ("20261029T140000Z", 4)] {
+        let (mut s, account) = session();
+        s.mailbox.events.clear();
+        s.clock.offset = Some(-300);
+        let ends = starts.replace("T14", "T15");
+        let one = format!("RECURRENCE-ID;VALUE=DATE:20261029\r\nDTSTART:{starts}\r\nDTEND:{ends}\r\n");
+        let day = mail(&mut s, account, "REQUEST", "uid-1", &one);
+        run(&mut s, "calendar.respond", json!({"message": day, "response": "accept"}));
+        let whole = "DTSTART;VALUE=DATE:20261015\r\nDTEND;VALUE=DATE:20261016\r\nRRULE:FREQ=WEEKLY;COUNT=4\r\n";
+        let request = mail(&mut s, account, "REQUEST", "uid-1", whole);
+        let said = run(&mut s, "calendar.invitation", json!({"message": request}))["series"]["times"].clone();
+        assert_eq!(said, times, "{starts}");
+    }
+}
