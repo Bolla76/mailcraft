@@ -86,8 +86,8 @@ impl Run<'_> {
         let ms = self.multistatus(site, &response, url).ok()?;
         // (What it says of another resource is no answer, also when it says nothing else.)
         let own = ms.entries.into_iter().find(|e| e.is_base || same_resource(&e.href, url));
-        // (The one property that is asked for, which the server couldn't tell just now.)
-        if own.as_ref().is_some_and(|own| own.failed) { None } else { Some(own) }
+        // (The one property that is asked for, or the resource, which the server couldn't tell of just now.)
+        if ms.truncated || own.as_ref().is_some_and(|own| own.failed || own.status >= 500) { None } else { Some(own) }
     }
 }
 

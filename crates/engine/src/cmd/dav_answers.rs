@@ -216,6 +216,16 @@ fn one_day() -> CmdError {
     )
 }
 
+/// What the question before `calendar.respond` with `v` is about when the answer goes through a calendar
+/// server: which meeting, in which version there, and whether it is a series; `None` when it goes any other
+/// way. A yes is one to this and to nothing else ([`crate::agent::bind`]).
+pub(crate) fn asked_about(s: &Session, v: &Value) -> Option<Value> {
+    let id = if v.get("message").is_some() { super::calendar::answered_on(s, v)? } else { p::id_strict(v, "id").ok()?.or(s.sel.event)? };
+    let e = s.mailbox.event(id).filter(|e| takes(s, e))?;
+    let series = (repeats(s, e), changed_days(&s.mailbox, e));
+    Some(json!([e.id, e.origin, e.title, e.organizer, e.start, e.end, e.recurrence, series]))
+}
+
 /// `calendar.respond` for a meeting on a calendar server; `None` for any other event.
 pub(super) fn meeting(s: &Session, id: Id) -> Option<Event> {
     s.mailbox.event(id).filter(|e| is_theirs(s, e)).cloned()
@@ -441,6 +451,8 @@ fn written(s: &Session, c: &EventChange) -> Option<(String, String)> {
 /// asked for anew instead, whatever is known of it here: its answer is in the server's document.
 pub(super) fn asked(s: &Session, account: Id, collections: &mut [DavAskCollection]) -> Vec<DavUpdate> {
     let now = s.now();
+    // (One further off than the wait it was given was noted by a clock that was ahead.)
+    let due = |c: &EventChange| c.retry_at <= now || c.retry_at > now.saturating_add(remote::wait_after(c.failures, None));
     let mut out = Vec::new();
     for c in s.mailbox.event_changes.iter().filter(|c| is_answer(c, account)) {
         let href = resource_of(&c.remote);
@@ -450,7 +462,7 @@ pub(super) fn asked(s: &Session, account: Id, collections: &mut [DavAskCollectio
             collection.sync_token.clear();
             collection.ctag.clear();
         } else if s.sends_calendar_changes(account)
-            && c.retry_at <= now
+            && due(c)
             && out.len() < MAX_EVENT_OPS
             && let Some((etag, body)) = written(s, c)
         {

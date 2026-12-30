@@ -1545,6 +1545,11 @@ fn unreadable_items() -> String {
 /// can't be read: the caller refuses the command rather than asking about appointments it can't
 /// hold the owner's yes to.
 pub(crate) fn bind_calendar(app: &MailApp, id: &str, params: &Value, ask: &mut Question) -> Result<(), String> {
+    // An answer: the meeting on a calendar server that the question describes, or that there is none (#209).
+    if id == "calendar.respond" {
+        ask.calendar = mailcraft_engine::agent::bind::Shown::new_for_answer(&app.session, params);
+        return Ok(());
+    }
     let set = names_a_set(app, id, params);
     if set && set_items(app, id, params).is_none() {
         return Err(unreadable_items());

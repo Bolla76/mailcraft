@@ -183,11 +183,20 @@ fn loopback_is_foreign_only_to_a_loopback_origin() {
 #[test]
 fn one_resource_is_known_in_its_spellings_and_no_other_is() {
     let same = |a: &str, b: &str| super::same_resource(&format!("https://dav.example.org{a}"), &format!("https://dav.example.org{b}"));
-    for (a, b) in [("/p/ada", "/p/ada/"), ("/p/ada%40example.org/", "/p/ada@example.org"), ("/p/a%2Bb", "/p/a+b")] {
+    for (a, b) in [("/p/ada", "/p/ada/"), ("/p/ada%40example.org/", "/p/ada@example.org"), ("/p/a%2Bb", "/p/a+b"), ("/p/?id=a", "/p?id=a")] {
         assert!(same(a, b) && same(b, a), "{a} {b}");
     }
-    for (a, b) in [("/p/ada", "/p/cy"), ("/p/ada", "/p"), ("/p/ada", "/p/ada/x"), ("/p/%2540", "/p/@"), ("/p/Ada", "/p/ada"), ("/p/a%3Fb", "/p/a?b")]
-    {
+    for (a, b) in [
+        ("/p/ada", "/p/cy"),
+        ("/p/ada", "/p"),
+        ("/p/ada", "/p/ada/x"),
+        ("/p/%2540", "/p/@"),
+        ("/p/Ada", "/p/ada"),
+        ("/p/a%3Fb", "/p/a?b"),
+        ("/p?id=a%26id=b", "/p?id=a&id=b"),
+        ("/p?id=a/", "/p?id=a"),
+        ("/p?", "/p"),
+    ] {
         assert!(!same(a, b), "{a} {b}");
     }
 }

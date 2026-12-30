@@ -2171,3 +2171,45 @@ ORGANIZER:mailto:bo@example.org\r\nATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:ada@exa
     assert!(few.1 > 0, "it is read");
     assert_eq!(few, many);
 }
+
+/// Two days written alike by the clocks of two zones are two days: an answer to one leaves the other's to go,
+/// and the mail's invitation to one is not about the other.
+#[test]
+fn a_day_written_alike_in_another_zone_is_another_day() {
+    let day = |zone: &str| {
+        let doc = series("NEEDS-ACTION", "NEEDS-ACTION");
+        doc.replace("RECURRENCE-ID:20261109T100000Z", &format!("RECURRENCE-ID;TZID={zone}:20261109T100000"))
+    };
+    let (mut s, account, _kept) = with(&day("America/New_York"));
+    with_other_copy(&mut s, account, &day("America/Chicago"));
+    for (home, response) in [(COLLECTION, "tentative"), (OTHER, "accept")] {
+        let id = s.mailbox.events.values().find(|e| e.origin.id.starts_with(home) && e.title == "Moved").unwrap().id;
+        run(&mut s, "calendar.respond", json!({"id": id, "response": response, "send": true}));
+    }
+    assert_eq!(s.mailbox.event_changes.len(), 2);
+
+    for (zone, there) in [("America/New_York", true), ("America/Chicago", false)] {
+        let (mut s, account, _kept) = with(&day("America/New_York"));
+        let message = invite_to(&mut s, account, "s1", "20261109T100000");
+        let part = &mut s.mailbox.message_mut(message).unwrap().attachments[0];
+        let ics = String::from_utf8_lossy(&part.data).replace("RECURRENCE-ID:", &format!("RECURRENCE-ID;TZID={zone}:"));
+        *part = Attachment::new("invite.ics", "text/calendar", ics.into_bytes());
+        let told = run(&mut s, "calendar.respond", json!({"message": message, "response": "accept", "send": true}));
+        assert_eq!((told["onServer"].clone(), outbox(&s)), (json!(there), usize::from(!there)), "{zone}");
+        assert_eq!(answer_of(&s, "Moved"), if there { Response::Accepted } else { Response::None }, "{zone}");
+    }
+}
+
+/// An answer that never arrived is put again after its wait, also when that was noted by a clock a day ahead.
+#[test]
+fn a_clock_that_was_ahead_keeps_no_answer_waiting() {
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+    accept(&mut s, "Review");
+    ask(&mut s, account);
+    let now = s.clock.now;
+    s.clock.now = now.map(|now| now + 86_400);
+    apply(&mut s, account, None, None, vec![change("\"1\"", &said("NEEDS-ACTION"))]);
+    assert!(ask(&mut s, account).answers.is_empty(), "it has its wait");
+    s.clock.now = now.map(|now| now + 60);
+    assert_eq!(ask(&mut s, account).answers.len(), 1);
+}

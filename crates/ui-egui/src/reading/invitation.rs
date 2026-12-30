@@ -461,7 +461,7 @@ pub(crate) fn question(app: &mut MailApp, id: &str, params: &Value) -> Option<Op
         if there.is_some_and(|event| mailcraft_engine::cmd::dav_answers::is_out(&app.session, event)) {
             return Some(None);
         }
-        return Some(Some(crate::dialogs::server_tells_question(params, &who, info.repeats.is_some() || info.whole_series, info.changed_days)));
+        return Some(Some(crate::dialogs::server_tells_question(params, &who, info.whole_series, info.changed_days)));
     }
     let lead = crate::i18n::fmt(tl!("{name} organizes this meeting; you are invited to it."), &[("name", &who)]);
     let mut text = format!("{lead} {}", tl!("Send your answer to the organizer? You can write a note to go with it."));

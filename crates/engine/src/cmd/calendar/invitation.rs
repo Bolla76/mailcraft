@@ -427,6 +427,12 @@ pub(in crate::cmd) fn other_copies(s: &Session, e: &Event) -> Vec<Id> {
     copies.into_iter().filter(same).map(|have| have.id).chain([e.id]).collect()
 }
 
+/// Whether two days of a series are known to be two, though they may be written alike: by the clocks of
+/// two zones. (A whole day is its date, whatever zone's midnight names it.)
+fn other_instant(a: &Event, b: &Event) -> bool {
+    !(a.all_day && b.all_day) && matches!((a.origin.original, b.origin.original), (Some(a), Some(b)) if a != b)
+}
+
 /// Those of the meeting that `named` says by its `UID`, organizer apart, or of its day `written`.
 fn copies_there<'a>(s: &'a Session, named: &Event, written: Option<&str>, account: Id) -> Vec<&'a Event> {
     let Some(written) = written else {
@@ -437,10 +443,11 @@ fn copies_there<'a>(s: &'a Session, named: &Event, written: Option<&str>, accoun
     let here = remote::offset_of(s);
     // (The reader's instant first: it has one for a whole day too, which can be written two ways.)
     let instant = |written: &str, event: &Event| event.origin.original.or_else(|| recurrence_instant(written, event, &here));
-    let (uid_named, named) = (named.uid.trim(), instant(written, named));
+    let at = instant(written, named);
     let is_day = |event: &&Event| {
         event.uid.trim().rsplit_once('#').is_some_and(|(uid, day)| {
-            uid.trim().eq_ignore_ascii_case(uid_named) && (day == written || (named.is_some() && instant(day, event) == named))
+            uid.trim().eq_ignore_ascii_case(named.uid.trim())
+                && ((day == written && !other_instant(named, event)) || (at.is_some() && instant(day, event) == at))
         })
     };
     s.mailbox.events.values().map(Arc::as_ref).filter(is_day).filter(|event| of_dav(s, event) && !other_kind(s, event, true)).collect()
@@ -455,7 +462,7 @@ fn about(s: &Session, invitation: &Invitation) -> About {
     let copies = |dav: bool| {
         let uid = |uid: &str, day: bool| {
             let mut found = with_uid(s, uid, invitation.account, dav);
-            found.retain(|event| !other_kind(s, event, day));
+            found.retain(|event| !other_kind(s, event, day) && !(dav && day && other_instant(&invitation.event, event)));
             found
         };
         (uid(&invitation.event.uid, false), uid(&invitation.own_uid(), invitation.instance.is_some()))
@@ -709,6 +716,13 @@ fn through_server(s: &Session, invitation: &Invitation, about: About) -> bool {
 fn on_calendar_server(s: &Session, invitation: &Invitation, about: About) -> bool {
     use super::super::dav_answers::{older_than, takes};
     matches!(about, About::Event(id) if s.mailbox.event(id).is_some_and(|e| e.origin.account == invitation.account && takes(s, e) && !older_than(s, e, invitation.sequence)))
+}
+
+/// The meeting on a calendar server that an answer to the message named in `v` goes to, when it goes there.
+pub(in crate::cmd) fn answered_on(s: &Session, v: &Value) -> Option<Id> {
+    let invitation = read(s, v).ok()?;
+    let about = about(s, &invitation);
+    about.event().filter(|_| on_calendar_server(s, &invitation, about))
 }
 
 /// Whether a calendar is kept by a server that an invitation is answered on: an account's server,

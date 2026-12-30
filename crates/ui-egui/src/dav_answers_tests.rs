@@ -382,3 +382,102 @@ fn an_answer_on_its_way_is_said_before_any_question() {
     let said = a.run("calendar.respond", json!({"id": event, "response": "decline"})).unwrap_err().to_string();
     assert!(said.contains("still on its way") && asked(&mut a).is_none(), "{said}");
 }
+
+/// Board, `more` in it, as its server has it now under `etag`.
+fn brings(a: &mut MailApp, account: Id, etag: &str, more: &str) {
+    let doc = format!(
+        "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nUID:m\r\nDTSTART:20261201T100000Z\r\nDTEND:20261201T110000Z\r\nSUMMARY:Board\r\n{more}ORGANIZER;CN=Bo:mailto:bo@example.org\r\n\
+ATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:ada@example.org\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    );
+    let have = a.session.mailbox.account(account).unwrap();
+    let change = DavChange { href: format!("{WORK}m.ics"), etag: etag.into(), raw: Some(doc), gone: false };
+    let download = DavDownload {
+        account,
+        email: have.email.clone(),
+        server: have.dav.as_ref().unwrap().identity(&have.email),
+        generation: a.session.dav_generation.get(&account).copied().unwrap_or(0),
+        collections: vec![DavRead { href: WORK.into(), state: DavReadState::Read, complete: true, changes: vec![change], ..Default::default() }],
+        ..Default::default()
+    };
+    a.execute("sync.applyDav", json!({"result": download})).unwrap();
+}
+
+/// Bo's invitation to Board in the Inbox, `more` in it.
+fn invite(a: &mut MailApp, account: Id, more: &str) -> Id {
+    let ics = format!(
+        "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\nUID:m\r\nDTSTART:20261201T100000Z\r\nDTEND:20261201T110000Z\r\nSUMMARY:Board\r\n{more}\
+ORGANIZER;CN=Bo:mailto:bo@example.org\r\nATTENDEE:mailto:ada@example.org\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n"
+    );
+    let mail = mailcraft_model::Message {
+        folder: a.session.mailbox.folder_of_kind(account, mailcraft_model::FolderKind::Inbox).unwrap(),
+        message_id: "i@example.org".into(),
+        from: mailcraft_model::Address::new("Bo", "bo@example.org"),
+        attachments: vec![mailcraft_model::Attachment::new("invite.ics", "text/calendar", ics.into_bytes())],
+        ..Default::default()
+    };
+    a.session.mailbox.add_message(mail).unwrap()
+}
+
+/// The yes is for the meeting as the question had it: not for one that a run brought meanwhile, a series now
+/// or in another version, whether it is answered in the calendar or from the mail, and by the owner or for
+/// an agent. What is selected meanwhile makes no difference to the owner's own.
+#[test]
+fn a_yes_is_for_the_meeting_the_question_described() {
+    let weekly = "RRULE:FREQ=WEEKLY;COUNT=4\r\n";
+    for (n, (etag, more, holds)) in [("\"1\"", "", true), ("\"2\"", "", false), ("\"2\"", weekly, false)].into_iter().enumerate() {
+        for by_mail in [false, true] {
+            let (mut a, event, _folder) = app(&format!("bound-{n}-{by_mail}"), true, "");
+            let account = a.session.mailbox.event(event).unwrap().origin.account;
+            let message = invite(&mut a, account, "");
+            let what = if by_mail { json!({"message": message, "response": "accept"}) } else { json!({"id": event, "response": "accept"}) };
+            a.run("calendar.respond", what.clone()).unwrap();
+            let (command, params, question) = asked(&mut a).unwrap();
+            assert!(question.text.contains("the server tells the organizer") && !question.text.contains("series"), "{}", question.text);
+            brings(&mut a, account, etag, more);
+            a.session.sel.event = None;
+            let said = question.calendar.as_ref().is_none_or(|shown| shown.check(&a.session, &command, &params).is_ok());
+            assert_eq!(said, holds, "{etag} {more} by mail: {by_mail}");
+
+            // An agent's.
+            let (mut a, event, _folder) = app(&format!("agent-{n}-{by_mail}"), true, "");
+            let account = a.session.mailbox.event(event).unwrap().origin.account;
+            let message = invite(&mut a, account, "");
+            let mut what = if by_mail { json!({"message": message, "response": "accept"}) } else { json!({"id": event, "response": "accept"}) };
+            what["send"] = json!(true);
+            let (req, _reply) = crate::ControlRequest::new("engine.execute", json!({"command": "calendar.respond", "params": what}));
+            let _ = crate::control::handle(&mut a, &egui::Context::default(), &req.from_agent(Vec::new()));
+            assert_eq!(a.asking.len(), 1, "the owner is asked");
+            brings(&mut a, account, etag, more);
+            crate::agent_gate::answer(&mut a, true);
+            assert_eq!(a.session.mailbox.event_changes.len(), usize::from(holds), "{etag} {more} by mail: {by_mail}, an agent's");
+        }
+    }
+}
+
+/// An answer that would have gone by mail when it was asked about doesn't go through the calendar server
+/// that has the meeting by then.
+#[test]
+fn a_yes_to_a_mailed_answer_is_none_to_the_calendar_server() {
+    let (mut a, event, _folder) = app("route", true, "");
+    let account = a.session.mailbox.event(event).unwrap().origin.account;
+    let message = invite(&mut a, account, "SEQUENCE:1\r\n");
+    a.run("calendar.respond", json!({"message": message, "response": "accept"})).unwrap();
+    let (command, params, question) = asked(&mut a).unwrap();
+    assert!(question.note.is_some(), "by mail, with a note: {}", question.text);
+    let holds = |a: &MailApp| question.calendar.as_ref().is_none_or(|shown| shown.check(&a.session, &command, &params).is_ok());
+    assert!(holds(&a));
+    brings(&mut a, account, "\"2\"", "SEQUENCE:1\r\n");
+    assert!(!holds(&a));
+}
+
+/// The mail still says a series and the server has a single meeting by now: the answer is to that one, and
+/// the question says no more.
+#[test]
+fn the_question_is_about_what_the_server_has_not_what_the_mail_says() {
+    let (mut a, event, _folder) = app("scope", true, "");
+    let account = a.session.mailbox.event(event).unwrap().origin.account;
+    let message = invite(&mut a, account, "RRULE:FREQ=WEEKLY;COUNT=4\r\n");
+    a.run("calendar.respond", json!({"message": message, "response": "accept"})).unwrap();
+    let (_, _, question) = asked(&mut a).unwrap();
+    assert!(question.text.contains("the server tells the organizer") && !question.text.contains("series"), "{}", question.text);
+}

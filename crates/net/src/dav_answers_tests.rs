@@ -365,3 +365,30 @@ fn an_answer_off_the_homes_or_with_an_etag_no_server_wrote_goes_nowhere() {
     }
     assert!(s.seen().iter().all(|r| r.method != "PUT"));
 }
+
+/// The resource that is asked about has a status of its own in the answer: a server error says nothing of
+/// whether it schedules.
+#[test]
+fn a_server_error_for_the_resource_itself_is_no_answer() {
+    struct Status<'a>(&'a StandIn, &'a str, &'a str);
+    impl HttpExchange for Status<'_> {
+        fn exchange(&self, request: &HttpRequest) -> Result<HttpResponse, TransportError> {
+            if request.field("authorization").is_none() || !String::from_utf8_lossy(request.body()).contains(self.1) {
+                return self.0.exchange(request);
+            }
+            let body = format!(
+                "<d:multistatus xmlns:d=\"DAV:\"><d:response><d:href>{}</d:href><d:status>HTTP/1.1 {}</d:status></d:response></d:multistatus>",
+                request.url(),
+                self.2
+            );
+            Ok(HttpResponse::new(207, body.into_bytes()).with_field("content-type", "application/xml"))
+        }
+    }
+    for of in ["<d:owner/>", "calendar-user-address-set"] {
+        for (status, said) in [("503 Busy", None), ("507 Insufficient Storage", None), ("404 Not Found", Some(false))] {
+            let s = server(true);
+            let out = go(&Status(&s, of, status), &ask(true));
+            assert_eq!((schedules(&out, "Work"), out.problem), (said, DavProblem::None), "{of} {status}");
+        }
+    }
+}
