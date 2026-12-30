@@ -1170,3 +1170,52 @@ fn a_return_made_again_silently_is_not_told_of_at_the_runs_end() {
     }
     assert_eq!(told(&recorder).iter().map(|(_, body)| body.as_str()).collect::<Vec<_>>(), ["Lunch?"]);
 }
+
+/// "Kickoff" came down in a Send/Receive still under way when `busy`, was snoozed, and has come back.
+fn came_back_now(busy: bool, before: impl FnOnce(&mut MailApp, Id)) -> (MailApp, Recorder, egui::Context) {
+    let (mut app, recorder, account, inbox) = window();
+    let ctx = egui::Context::default();
+    let now = app.session.now();
+    app.session.clock.now = Some(now);
+    frame(&mut app, &ctx, false);
+    if busy {
+        let (_tx, rx) = std::sync::mpsc::channel();
+        app.sync_rx = Some(crate::MailRun::Imap { account: 0, opening: app.session.openings(), rx });
+        frame(&mut app, &ctx, false);
+    }
+    deliver(&mut app, account, inbox, &[(2, "Zoe", "Kickoff")]);
+    let id = app.session.mailbox.messages.values().find(|m| m.subject == "Kickoff").unwrap().id;
+    app.execute("mail.snooze", json!({"ids": [id], "until": now + 60})).unwrap();
+    before(&mut app, id);
+    app.session.clock.now = Some(now + 61);
+    app.snooze_tick(&ctx);
+    (app, recorder, ctx)
+}
+
+#[test]
+fn a_return_and_a_rules_alert_in_one_frame_are_one_alert() {
+    // (Its rules had just run, and asked for an alert at the next frame.)
+    let (mut app, recorder, ctx) = came_back_now(false, |app, id| {
+        app.session.mailbox.message_mut(id).unwrap().rule_alert = true;
+        app.session.mailbox_changed();
+        downloaded(app, &json!({"alerts": [id]}));
+    });
+    for _ in 0..2 {
+        frame(&mut app, &ctx, false);
+    }
+    assert_eq!(shown_subjects(&recorder), ["Kickoff"]);
+}
+
+#[test]
+fn a_returns_alert_the_system_dropped_leaves_the_runs_own() {
+    let (mut app, recorder, ctx) = came_back_now(true, |_, _| {});
+    assert_eq!(shown_subjects(&recorder), ["Kickoff"]);
+    let key = recorder.shown.lock().unwrap()[0].key;
+    recorder.dropped.lock().unwrap().push(key);
+    frame(&mut app, &ctx, false);
+    app.sync_rx = None;
+    for _ in 0..2 {
+        frame(&mut app, &ctx, false);
+    }
+    assert_eq!(shown_subjects(&recorder), ["Kickoff", "Kickoff"]);
+}

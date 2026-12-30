@@ -637,3 +637,35 @@ fn a_typed_format_is_not_lost_when_file_goes_from_under_the_field() {
     harness.run_steps(3);
     assert_eq!(format_of(&harness), "d M yy");
 }
+
+/// Over a snooze's mark that is cut, the mark is said and not the date as well (#949).
+#[test]
+fn over_a_cut_snooze_mark_the_date_without_room_is_not_said_too() {
+    let _language = german();
+    let marked = std::cell::Cell::new(0);
+    let mut harness = custom(230.0, |app| {
+        app.execute("view.oneLine", json!({"value": true})).unwrap();
+        let id = app.session.rows()[0].id;
+        let m = app.session.mailbox.message_mut(id).unwrap();
+        (m.pinned, m.answered, m.read) = (false, false, false);
+        m.snooze = Some(mailcraft_model::Snooze { until: NOW, returned: Some(NOW), ..Default::default() });
+        app.session.mailbox_changed();
+        marked.set(id);
+    });
+    let id = marked.get();
+    let m = harness.state().session.mailbox.message(id).unwrap().clone();
+    let date = crate::dates::list_date(&harness.state().session, m.account, mailcraft_engine::list::when(&m));
+    let mark = crate::snooze::mark(harness.state(), &m, &[]).unwrap();
+    let row = harness.state().hit.rect("message", id).unwrap();
+    harness.hover_at(row.center());
+    harness.run_steps(3);
+    assert!(harness.state().hit.rect("messageTime", id).is_none(), "there is room for the date: the case isn't reached");
+    let at = harness.state().hit.rect("messageSnoozed", id).unwrap();
+    assert!(at.width() > 5.0, "nothing of the mark is drawn: {at:?}");
+    harness.hover_at(pos2(1.0, 1.0));
+    harness.run_steps(30);
+    harness.hover_at(at.center());
+    harness.run_steps(90);
+    assert!(harness.query_by_label(&mark).is_some(), "{at:?}");
+    assert!(harness.query_by_label(&date).is_none(), "{date}");
+}

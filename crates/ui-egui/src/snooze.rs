@@ -111,7 +111,7 @@ pub(crate) fn items(ui: &mut Ui, app: &mut MailApp) {
     }
     ui.separator();
     if ui.add(egui::Button::new(tl!("Choose a date and time…")).min_size(egui::vec2(250.0, 0.0))).clicked() {
-        let _ = app.run("ui.dialog", json!({"name": "snooze"}));
+        let _ = app.run("mail.snooze", json!({}));
         ui.close();
     }
 }

@@ -414,54 +414,67 @@ fn in_the_snoozed_folder_a_date_of_the_owners_format_and_the_return_time_each_sa
     assert!(!hovered(&mut w, id, Column::Subject, &date));
 }
 
-/// A row's accessible text, which a date of the owner's own format gives it, says the snooze too.
 #[test]
-fn a_rows_accessible_text_says_the_snooze() {
+fn a_conversation_with_mail_that_cant_be_snoozed_says_why() {
     let (mut w, id) = window();
-    w.state_mut().execute("file.options", json!({"listDates": "custom", "listDateFormat": "d MMMM yyyy"})).unwrap();
-    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 86_400})).unwrap();
-    w.state_mut().run("mail.unsnooze", json!({"ids": [id]})).unwrap();
-    w.run_steps(3);
     let m = w.state().session.mailbox.message(id).unwrap().clone();
-    let mark = super::mark(w.state(), &m, &[]).unwrap();
-    assert!(w.query_by_label_contains(&mark).is_some(), "{mark}");
+    // (An answer to it, which another computer snoozed: there is no time for that one here.)
+    let answer = mailcraft_model::Message {
+        id: 0,
+        message_id: "older@example.org".into(),
+        subject: m.subject.clone(),
+        date: m.date - 60,
+        received: m.received - 60,
+        ..m.clone()
+    };
+    let older = w.state_mut().session.mailbox.add_message(answer).unwrap();
+    let newest = w.state_mut().session.mailbox.message_mut(id).unwrap();
+    (newest.in_reply_to, newest.pinned) = ("older@example.org".into(), false);
+    w.state_mut().session.mailbox_changed();
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 3600})).unwrap();
+    let folder = snoozed_folder(&w, id);
+    w.state_mut().session.run("mail.move", &json!({"ids": [older], "folder": folder})).unwrap();
+    w.state_mut().execute("view.conversations", json!({"value": true})).unwrap();
+    w.state_mut().run("folder.select", json!({"id": folder})).unwrap();
+    w.state_mut().execute("mail.select", json!({"id": id})).unwrap();
+    w.run_steps(3);
+    assert_eq!(w.state_mut().session.rows().len(), 1);
+    assert_eq!(w.state_mut().session.acting_on().len(), 2);
+    let why = w.state_mut().run("mail.snooze", json!({})).unwrap_err();
+    assert!(why.contains("this message is in the Snoozed folder already"), "{why}");
+    assert!(w.state().dialog.is_none());
+    assert_eq!(w.state().status_msg.as_ref().map(|(said, _)| said.contains("Snoozed folder already")), Some(true));
 }
 
-/// In a single line too narrow for the date, the pointer over a cut snooze mark is told the mark
-/// alone, not the row's date on top of it (the row isn't the widget under the pointer there).
 #[test]
-fn over_a_cut_snooze_mark_the_date_is_not_said_too() {
+fn a_mark_in_a_narrow_subject_column_leaves_room_for_the_subject() {
     let (mut w, id) = window();
-    w.state_mut().execute("file.options", json!({"listDates": "custom", "listDateFormat": "dddd, d MMMM yyyy HH:mm"})).unwrap();
-    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 86_400})).unwrap();
-    w.state_mut().run("mail.unsnooze", json!({"ids": [id]})).unwrap();
-    w.state_mut().execute("view.readingPane", json!({"value": "right"})).unwrap();
-    w.state_mut().execute("view.oneLine", json!({"value": true})).unwrap();
+    let until = testing::now() + 86_400;
     let m = w.state_mut().session.mailbox.message_mut(id).unwrap();
-    (m.importance, m.answered, m.pinned) = (mailcraft_model::Importance::High, true, true);
-    m.attachments.push(mailcraft_model::Attachment::new("a.pdf", "application/pdf", vec![1]));
+    (m.read, m.snooze) = (false, Some(Snooze { until, returned: Some(until - 7200), ..Default::default() }));
     w.state_mut().session.mailbox_changed();
-    let m = w.state().session.mailbox.message(id).unwrap().clone();
-    let date = crate::dates::list_date(&w.state().session, m.account, mailcraft_engine::list::when(&m));
-    let mark = super::mark(w.state(), &m, &[]).unwrap();
-    // Every width at which the row has a piece of the mark to point at and no room for its date.
-    let mut tried = 0;
-    for width in (240..=600).step_by(8) {
-        w.state_mut().ui.list_width = width as f32;
-        w.hover_at(egui::Pos2::ZERO);
+    let few = json!([{"column": "from", "width": 120}, {"column": "subject", "width": 120}]);
+    w.state_mut().run("view.columns", json!({"enabled": true, "items": few})).unwrap();
+    w.run_steps(5);
+    let cell = w.state().hit.rect("messageColumn", id * 16 + Column::Subject as u64).unwrap();
+    let mark = w.state().hit.rect("messageSnoozed", id).unwrap();
+    assert!(mark.width() > 20.0 && cell.max.x - mark.max.x > 40.0, "{mark:?} in {cell:?}");
+}
+
+#[test]
+fn with_a_date_of_the_owners_format_a_row_is_read_out_with_its_mark() {
+    let (mut w, id) = window();
+    w.state_mut().execute("file.options", json!({"listDates": "custom", "listDateFormat": "d MMM yyyy"})).unwrap();
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 86_400})).unwrap();
+    let folder = snoozed_folder(&w, id);
+    w.state_mut().run("folder.select", json!({"id": folder})).unwrap();
+    let few = json!([{"column": "from", "width": 120}, {"column": "subject", "width": 120}]);
+    // (In columns too, where the Returns column is drawn and not read out.)
+    for columns in [false, true] {
+        w.state_mut().run("view.columns", json!({"enabled": columns, "items": few})).unwrap();
         w.run_steps(5);
-        let Some(snoozed) = w.state().hit.rect("messageSnoozed", id) else { continue };
-        if snoozed.width() < 8.0 {
-            continue;
-        }
-        w.hover_at(snoozed.center());
-        w.run_steps(60);
-        if w.state().hit.rect("messageTime", id).is_some() {
-            continue;
-        }
-        tried += 1;
-        assert!(w.query_by_label(&mark).is_some(), "{width}: {mark}");
-        assert!(w.query_by_label(&date).is_none(), "{width}: {date}");
+        let m = w.state().session.mailbox.message(id).unwrap().clone();
+        let mark = super::mark(w.state(), &m, &[]).unwrap();
+        assert!(w.query_by_label_contains(&format!(", {mark}")).is_some(), "columns {columns}: {mark}");
     }
-    assert!(tried > 0, "no width cut the mark and left the date out");
 }
