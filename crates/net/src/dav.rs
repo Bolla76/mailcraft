@@ -82,6 +82,8 @@ pub const MAX_REDIRECTS: usize = 5;
 
 #[path = "dav_cards.rs"]
 mod cards;
+#[path = "dav_own.rs"]
+mod own;
 
 /// What one run may spend.
 #[derive(Clone, Debug)]
@@ -674,6 +676,10 @@ impl Run<'_> {
         // (Also after a run that brought as much as it may: the next listing is an hour away.)
         if ask.scheduling && self.kind == Kind::Calendar && matches!(ended, Ok(()) | Err(Fail::Stop(DavProblem::Limits))) {
             self.ask_scheduling(&ask.email, out);
+        }
+        // (Last, so that a server that stumbles over it has been read.)
+        if ended.is_ok() && ask.own_addresses {
+            out.own_addresses = self.ask_own_addresses(homes, &ask.email);
         }
         ended
     }

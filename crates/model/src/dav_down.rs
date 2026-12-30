@@ -198,6 +198,9 @@ pub struct DavAsk {
     /// The settings the read is made under ([`crate::DavServer::identity`]), handed back in the
     /// download: one read under settings that have changed since is not taken in.
     pub server: String,
+    /// Ask which addresses are the owner's own, besides ([`DavDownload::own_addresses`]).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub own_addresses: bool,
     /// The collections already known, with their state: only those that have a calendar here.
     pub collections: Vec<DavAskCollection>,
     /// The mailbox has no room for another calendar: a listing reads only `collections`, never
@@ -550,6 +553,10 @@ pub struct DavDownload {
     pub updated: Vec<DavUpdated>,
     /// What became of the answers to meetings the request gave ([`DavAsk::answers`]).
     pub answered: Vec<DavUpdated>,
+    /// The mail addresses the server knows who is signed in by ([`DavAsk::own_addresses`]); none when
+    /// it didn't answer, and an empty list when it did and there are none to go by.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub own_addresses: Option<Vec<String>>,
 }
 
 impl std::fmt::Debug for DavDownload {
