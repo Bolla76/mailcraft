@@ -302,7 +302,7 @@ impl Session {
         if waits.is_some() {
             fetch.opened = waits;
         }
-        fetch.stopped = waits.is_some() || fetch.opened.is_some_and(|m| now.contains(&m));
+        fetch.stopped |= waits.is_some() || fetch.opened.is_some_and(|m| now.contains(&m));
         fetch.for_save.take_if(|save| now.contains(&save.message) && save.copy == super::as_received::ServerCopy::Asked);
         let opening = self.openings();
         self.driver.fetch.then.take().is_some_and(|then| then.opening == opening)

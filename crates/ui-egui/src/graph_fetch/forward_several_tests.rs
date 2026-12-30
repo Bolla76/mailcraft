@@ -684,6 +684,24 @@ fn stop_ends_the_download_that_waits_behind_the_one_under_way_too() {
     }
 }
 
+/// Stopping another download leaves the message open stopped: a Send/Receive still asks for it.
+#[test]
+fn a_second_stop_does_not_forget_the_message_the_first_one_stopped() {
+    let (mut app, [[a, _, c], _], jobs) = window();
+    app.session.sel.messages = vec![a];
+    app.drive_fetch();
+    app.run("ui.cancelSync", json!({})).unwrap();
+    answer(&mut app, &jobs, &[], &[]);
+    assert_eq!(app.run("mail.reply", json!({"id": c})).unwrap()["pending"], "download");
+    app.run("ui.cancelSync", json!({})).unwrap();
+    answer(&mut app, &jobs, &[], &[]);
+    app.drive_fetch();
+    assert!(asked(&jobs).is_empty());
+    app.resume_fetch();
+    app.drive_fetch();
+    assert_eq!(asked(&jobs)[0].1, ["AA0M0"]);
+}
+
 /// Stop is in the status bar for a message that takes long, though no Send/Receive has said anything there.
 #[test]
 fn a_long_download_can_be_stopped_from_a_status_bar_that_says_nothing_else() {
