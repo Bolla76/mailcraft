@@ -27661,8 +27661,14 @@ msgstr "De DNS van uw domein wijst de autodiscovernaam naar {host}, maar noemt d
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
-msgstr "Uw eerdere antwoord op \"{title}\" stond nog in het Postvak UIT. Het is eruit gehaald en wordt niet meer verzonden."
+msgid "Your earlier answer to \"{title}\" may have been sent, so the organizer may have it already. It was moved from the Outbox to Deleted Items. This can't be undone."
+msgstr "Uw eerdere antwoord op \"{title}\" is misschien al verzonden, dus de organisator heeft het mogelijk al. Het is van het Postvak UIT verplaatst naar \"Verwijderde items\". Dit kan niet ongedaan worden gemaakt."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was moved to Deleted Items and won't be sent. This can't be undone."
+msgstr "Uw eerdere antwoord op \"{title}\" stond nog in het Postvak UIT. Het is verplaatst naar \"Verwijderde items\" en wordt niet verzonden. Dit kan niet ongedaan worden gemaakt."
 
 #. what a command says
 #: crates/engine/src/cmd/dav_answers.rs
@@ -35592,6 +35598,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Regels"
+
+#, fuzzy
+#~ msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+#~ msgstr "Uw eerdere antwoord op \"{title}\" stond nog in het Postvak UIT. Het is eruit gehaald en wordt niet meer verzonden."
 
 #, fuzzy
 #~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."

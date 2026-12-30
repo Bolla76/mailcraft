@@ -448,6 +448,9 @@ fn an_answer_taken_back_from_the_outbox_is_said() {
     }
     assert_eq!(outbox(&app, account).iter().map(|m| m.1.as_str()).collect::<Vec<_>>(), ["Accepted: Design review"]);
     assert!(app.said_text().contains("Your earlier answer to \"Design review\" was still in the Outbox"), "{}", app.said_text());
+    assert!(app.said_text().contains("moved to Deleted Items") && app.said_text().contains("can't be undone"));
+    let perhaps = crate::dav_answers::answered(&json!({"mayHaveGone": ["Plan"]})).unwrap();
+    assert!(perhaps.contains("\"Plan\" may have been sent"), "{perhaps}");
 }
 
 #[test]

@@ -31,7 +31,7 @@ use mailcraft_model::{
 };
 use serde_json::{Value, json};
 
-use super::calendar::{Part, answers_event};
+use super::calendar::{Part, answers_event, other_copies};
 use super::dav_sync::{Took, raw, resource_of, within};
 use super::{bad, fail, remote};
 use crate::{CmdError, CmdResult, Session, p};
@@ -260,7 +260,8 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
     if waiting(&s.mailbox, e).is_some_and(|c| c.event != e.id || c.remote != e.origin.id) {
         return Err(on_its_way());
     }
-    let taken = only_answer(s, e.origin.account, Route::Server, &[e.id], &|s, m| answers_event(s, m, e))?;
+    let copies = other_copies(s, e);
+    let taken = only_answer(s, e.origin.account, Route::Server, &copies, &|s, m| answers_event(s, m, e))?;
     // (With one that waited, that one is taken back: a refusal would leave it to go.)
     if there && place.said.undelivered && !taken.any {
         let title: String = e.title.chars().take(160).collect();
@@ -269,7 +270,7 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
             title
         ));
     }
-    let mails = json!(taken.mails);
+    let mails = taken.mails;
     // (What the server has already is no answer to send: the organizer would hear nothing.)
     if there {
         let undelivered: Vec<&str> = if place.said.undelivered { vec![e.title.as_str()] } else { Vec::new() };
@@ -307,27 +308,30 @@ pub(super) enum Route {
 /// What a new answer took the place of ([`only_answer`]).
 pub(super) struct TakenBack {
     pub any: bool,
-    /// The titles of the meetings of answers by mail, for the owner to be told.
-    pub mails: Vec<String>,
+    /// The titles of the meetings of answers by mail, for the owner to be told: `"takenBack"`, and
+    /// `"mayHaveGone"` those of mails held because they may have been sent.
+    pub mails: Value,
 }
 
-/// What a command answers, with the mails it took back (`"takenBack"`) when there are any.
+/// What a command answers, with what `mails` says of the mails it took back ([`TakenBack::mails`]).
 pub(super) fn with_taken(mut told: Value, mails: &Value) -> Value {
-    if mails.as_array().is_some_and(|mails| !mails.is_empty()) {
-        told["takenBack"] = mails.clone();
+    for key in ["takenBack", "mayHaveGone"] {
+        if mails[key].as_array().is_some_and(|titles| !titles.is_empty()) {
+            told[key] = mails[key].clone();
+        }
     }
     told
 }
 
 /// Makes room for a new answer that goes by `route`: the one place that keeps to one answer at a time (see
-/// the top of this file). The meeting is told by `events`, its copies on the calendar server of `account`,
+/// the top of this file). The meeting is told by `events`, all its copies on the calendar servers of `account`,
 /// and by `answers`, the title when a message is an answer by mail to it.
 ///
 /// An answer that waits is taken back, a mail to Deleted Items; while one is on its way (or that can't be
 /// read) this is refused. And when a mail is among the answers, the new one or an old one, no step from
 /// before can be undone or redone: a mail that is on its way stays where it is whatever a step says, and
-/// the step would put the other answer beside it. (Two answers through the server share one place, and
-/// their steps go when one is handed out: [`handed_out`].)
+/// the step would put the other answer beside it. (Answers through the server are put back and taken away
+/// together by a step, and the steps go when one is handed out: [`handed_out`].)
 pub(super) fn only_answer(
     s: &mut Session,
     account: Id,
@@ -346,14 +350,14 @@ pub(super) fn only_answer(
     if waits.iter().any(|c| c.out.is_some()) {
         return Err(on_its_way());
     }
-    let (mut ids, mut mails) = (Vec::new(), Vec::new());
+    let (mut ids, mut unsent, mut perhaps) = (Vec::new(), Vec::new(), Vec::new());
     for m in s.mailbox.messages.values().filter(|m| queued(&s.mailbox, m)) {
         let Some(title) = answers(s, m)? else { continue };
         if m.sending {
             return Err(fail("Your earlier answer to this meeting is being sent by mail right now. Let that finish, then answer again."));
         }
         ids.push(m.id);
-        mails.push(title);
+        if super::graph_send::may_have_gone(m) { &mut perhaps } else { &mut unsent }.push(title);
     }
     // (One that can't be read in a step counts as an answer: a step less is no harm.)
     let mailed = |step: &Mailbox| {
@@ -372,15 +376,25 @@ pub(super) fn only_answer(
         }
     }
     s.ends_steps |= ends;
-    Ok(TakenBack { any: !waits.is_empty() || !mails.is_empty(), mails })
+    Ok(TakenBack { any: !waits.is_empty() || !ids.is_empty(), mails: json!({"takenBack": unsent, "mayHaveGone": perhaps}) })
+}
+
+/// The meeting shows the owner's answer as it was before the answer `c`. Nothing else: what was changed here
+/// since (a category that was renamed, say) stays.
+fn as_before(event: &mut Event, c: &EventChange) {
+    let Some(base) = c.base.as_deref() else { return };
+    for who in event.attendees.iter_mut().filter(|who| is_for(c, &who.address.email)) {
+        let was = base.attendees.iter().find(|was| was.address.email.trim().eq_ignore_ascii_case(who.address.email.trim()));
+        who.response = was.map_or(who.response, |was| was.response);
+    }
 }
 
 /// The answer `c`, which never left, goes, and the meeting shows what the server has.
 fn take_back(s: &mut Session, c: &EventChange) {
-    if let (Ok(event), Some(base)) = (s.mailbox.event_mut(c.event), c.base.as_deref())
-        && event.origin == base.origin
+    if let Ok(event) = s.mailbox.event_mut(c.event)
+        && c.base.as_deref().is_some_and(|base| event.origin == base.origin)
     {
-        *event = Event { id: c.event, ..base.clone() };
+        as_before(event, c);
     }
     s.mailbox.event_changes.retain(|o| !(is_answer(o, c.account) && o.remote == c.remote));
 }
@@ -617,11 +631,10 @@ pub(super) fn settle(s: &mut Session, account: Id, download: &DavDownload, took:
             Fate::Through if undelivered => took.undelivered.push(base.map(|b| b.title.clone()).unwrap_or_default()),
             Fate::Through => took.sent = took.sent.saturating_add(1),
             Fate::Lost => {
-                if let Some(base) = base
-                    && let Ok(e) = s.mailbox.event_mut(c.event)
+                if let Ok(e) = s.mailbox.event_mut(c.event)
                     && e.origin.id == c.remote
                 {
-                    *e = Event { id: e.id, calendar: e.calendar, ..base.clone() };
+                    as_before(e, &c);
                 }
                 let told = if was.out.is_none() { &mut took.unsent } else { &mut took.unanswered };
                 told.push(base.map(|b| b.title.clone()).unwrap_or_default());

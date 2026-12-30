@@ -28375,8 +28375,14 @@ msgstr "DNS vaší domény směruje název autodiscover na {host}, ale neuvádí
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
-msgstr "Vaše dřívější odpověď na „{title}“ byla ještě v Poště k odeslání. Byla odtud odebrána a už se neodešle."
+msgid "Your earlier answer to \"{title}\" may have been sent, so the organizer may have it already. It was moved from the Outbox to Deleted Items. This can't be undone."
+msgstr "Vaše dřívější odpověď na „{title}“ už mohla být odeslána, takže ji organizátor možná už má. Byla přesunuta z Pošty k odeslání do složky „Odstraněná pošta“. Tuto akci nelze vrátit zpět."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was moved to Deleted Items and won't be sent. This can't be undone."
+msgstr "Vaše dřívější odpověď na „{title}“ byla ještě v Poště k odeslání. Byla přesunuta do složky „Odstraněná pošta“ a neodešle se. Tuto akci nelze vrátit zpět."
 
 #. what a command says
 #: crates/engine/src/cmd/dav_answers.rs
@@ -36496,6 +36502,10 @@ msgstr "−Binární"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Řádky"
+
+#, fuzzy
+#~ msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+#~ msgstr "Vaše dřívější odpověď na „{title}“ byla ještě v Poště k odeslání. Byla odtud odebrána a už se neodešle."
 
 #, fuzzy
 #~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."

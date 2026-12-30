@@ -28313,8 +28313,14 @@ msgstr "Alan adınızın DNS kayıtları otomatik keşif adını {host} sunucusu
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
-msgstr "\"{title}\" için önceki yanıtınız hâlâ Giden Kutusu'ndaydı. Oradan alındı ve artık gönderilmeyecek."
+msgid "Your earlier answer to \"{title}\" may have been sent, so the organizer may have it already. It was moved from the Outbox to Deleted Items. This can't be undone."
+msgstr "\"{title}\" için önceki yanıtınız gönderilmiş olabilir, bu nedenle düzenleyen yanıtı zaten almış olabilir. Giden Kutusu'ndan \"Silinen Öğeler\" klasörüne taşındı. Bu işlem geri alınamaz."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was moved to Deleted Items and won't be sent. This can't be undone."
+msgstr "\"{title}\" için önceki yanıtınız hâlâ Giden Kutusu'ndaydı. \"Silinen Öğeler\" klasörüne taşındı ve gönderilmeyecek. Bu işlem geri alınamaz."
 
 #. what a command says
 #: crates/engine/src/cmd/dav_answers.rs
@@ -36262,6 +36268,10 @@ msgstr "−İkili"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Satır"
+
+#, fuzzy
+#~ msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+#~ msgstr "\"{title}\" için önceki yanıtınız hâlâ Giden Kutusu'ndaydı. Oradan alındı ve artık gönderilmeyecek."
 
 #, fuzzy
 #~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."

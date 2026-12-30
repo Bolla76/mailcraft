@@ -28236,8 +28236,14 @@ msgstr "您域名的 DNS 将其 autodiscover 名称指向 {host}，但在 Exchan
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
-msgstr "您之前对“{title}”的答复仍在发件箱中。它已被取出，不会再发送。"
+msgid "Your earlier answer to \"{title}\" may have been sent, so the organizer may have it already. It was moved from the Outbox to Deleted Items. This can't be undone."
+msgstr "您之前对“{title}”的答复可能已经发送，因此组织者可能已收到。它已从发件箱移至“已删除邮件”。此操作无法撤消。"
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was moved to Deleted Items and won't be sent. This can't be undone."
+msgstr "您之前对“{title}”的答复仍在发件箱中。它已移至“已删除邮件”，不会发送。此操作无法撤消。"
 
 #. what a command says
 #: crates/engine/src/cmd/dav_answers.rs
@@ -36013,6 +36019,10 @@ msgstr "−二进制"
 #, fuzzy
 msgid "−Lines"
 msgstr "−行"
+
+#, fuzzy
+#~ msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+#~ msgstr "您之前对“{title}”的答复仍在发件箱中。它已被取出，不会再发送。"
 
 #, fuzzy
 #~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."

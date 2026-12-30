@@ -28253,8 +28253,14 @@ msgstr "Il DNS del tuo dominio fa puntare il nome autodiscover a {host}, ma non 
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
-msgstr "La risposta precedente a \"{title}\" era ancora nella Posta in uscita. È stata tolta e non partirà più."
+msgid "Your earlier answer to \"{title}\" may have been sent, so the organizer may have it already. It was moved from the Outbox to Deleted Items. This can't be undone."
+msgstr "La risposta precedente a \"{title}\" potrebbe essere già stata inviata, quindi l'organizzatore potrebbe già averla. È stata spostata dalla Posta in uscita a \"Posta eliminata\". Non è possibile annullare questa operazione."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was moved to Deleted Items and won't be sent. This can't be undone."
+msgstr "La risposta precedente a \"{title}\" era ancora nella Posta in uscita. È stata spostata in \"Posta eliminata\" e non verrà inviata. Non è possibile annullare questa operazione."
 
 #. what a command says
 #: crates/engine/src/cmd/dav_answers.rs
@@ -36195,6 +36201,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Righe"
+
+#, fuzzy
+#~ msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+#~ msgstr "La risposta precedente a \"{title}\" era ancora nella Posta in uscita. È stata tolta e non partirà più."
 
 #, fuzzy
 #~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."

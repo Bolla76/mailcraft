@@ -60,9 +60,10 @@ pub struct IcsFile {
     /// text defines otherwise than its name says. A few at most; empty when everything was
     /// taken at its word.
     pub notes: Vec<String>,
-    /// Whether the first event is one changed day of a series (it has a `RECURRENCE-ID` that was read): its
-    /// uid is then `<uid>#<day>`, which a meeting's own `UID` may read like as well.
-    pub first_is_day: bool,
+    /// The day that the first event is of its series, when it is one changed day (it has a `RECURRENCE-ID`
+    /// that was read): `20261109`, `20261109T100000` or `20261109T100000Z`, however the text spells it. Its
+    /// uid is then `<uid>#<day as spelled>`, which a meeting's own `UID` may read like as well.
+    pub first_day: Option<String>,
 }
 
 /// The version of this reader: another number each time events read before are to be read again,

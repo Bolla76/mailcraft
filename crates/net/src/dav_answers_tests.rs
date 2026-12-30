@@ -174,6 +174,37 @@ fn an_owner_the_server_hides_or_puts_elsewhere_is_nobody_to_answer_for() {
     }
 }
 
+/// What a server says of another resource is no answer about the one that was asked, also when it says
+/// nothing else; another spelling of the same address is the same one.
+#[test]
+fn an_answer_about_another_resource_is_none() {
+    struct Renamed<'a>(&'a StandIn, &'a str, &'a str, &'a str);
+    impl HttpExchange for Renamed<'_> {
+        fn exchange(&self, request: &HttpRequest) -> Result<HttpResponse, TransportError> {
+            let answer = self.0.exchange(request)?;
+            if request.field("authorization").is_none() || !String::from_utf8_lossy(request.body()).contains(self.1) {
+                return Ok(answer);
+            }
+            let body = String::from_utf8_lossy(answer.body()).replacen(self.2, self.3, 1);
+            assert!(body.contains(self.3), "{body}");
+            Ok(HttpResponse::new(207, body.into_bytes()).with_field("content-type", "application/xml"))
+        }
+    }
+    let (calendar, principal) = ("/dav/cal/owner/work/", "/dav/principals/owner/");
+    for (of, asked, says, said) in [
+        ("<d:owner/>", calendar, "/dav/cal/owner/other/", false),
+        ("<d:owner/>", calendar, "/dav/cal/owner/", false),
+        ("<d:owner/>", calendar, "/dav/cal/owner/work", true),
+        ("<d:owner/>", calendar, "/dav/cal/./owner/w%6Frk/", true),
+        ("calendar-user-address-set", principal, "/dav/principals/cy/", false),
+        ("calendar-user-address-set", principal, "/dav/principals/owner", true),
+    ] {
+        let s = server(true);
+        let out = go(&Renamed(&s, of, asked, says), &ask(true));
+        assert_eq!((schedules(&out, "Work"), out.problem), (Some(said), DavProblem::None), "{of} {says}");
+    }
+}
+
 /// A server that wants another sign-in for one of these questions says nothing of the password, which
 /// it took for all the rest: it isn't said to be refused, for the window to forget it.
 #[test]

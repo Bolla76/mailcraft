@@ -28375,8 +28375,14 @@ msgstr "DNS Twojej domeny kieruje nazwę autodiscover na {host}, ale nie wskazuj
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
-msgstr "Twoja wcześniejsza odpowiedź na „{title}” była jeszcze w Skrzynce nadawczej. Została z niej usunięta i nie zostanie już wysłana."
+msgid "Your earlier answer to \"{title}\" may have been sent, so the organizer may have it already. It was moved from the Outbox to Deleted Items. This can't be undone."
+msgstr "Twoja wcześniejsza odpowiedź na „{title}” mogła już zostać wysłana, więc organizator może już ją mieć. Została przeniesiona ze Skrzynki nadawczej do folderu „Elementy usunięte”. Tego nie można cofnąć."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was moved to Deleted Items and won't be sent. This can't be undone."
+msgstr "Twoja wcześniejsza odpowiedź na „{title}” była jeszcze w Skrzynce nadawczej. Została przeniesiona do folderu „Elementy usunięte” i nie zostanie wysłana. Tego nie można cofnąć."
 
 #. what a command says
 #: crates/engine/src/cmd/dav_answers.rs
@@ -36496,6 +36502,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Wiersze"
+
+#, fuzzy
+#~ msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+#~ msgstr "Twoja wcześniejsza odpowiedź na „{title}” była jeszcze w Skrzynce nadawczej. Została z niej usunięta i nie zostanie już wysłana."
 
 #, fuzzy
 #~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."

@@ -23477,7 +23477,12 @@ msgstr ""
 
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
-msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+msgid "Your earlier answer to \"{title}\" may have been sent, so the organizer may have it already. It was moved from the Outbox to Deleted Items. This can't be undone."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was moved to Deleted Items and won't be sent. This can't be undone."
 msgstr ""
 
 #. what a command says

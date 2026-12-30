@@ -28311,8 +28311,14 @@ msgstr "ה־DNS של הדומיין מפנה את שם ה־autodiscover אל {ho
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
-msgstr "תשובתך הקודמת ל\"{title}\" עדיין הייתה בדואר היוצא. היא הוצאה משם ולא תישלח עוד."
+msgid "Your earlier answer to \"{title}\" may have been sent, so the organizer may have it already. It was moved from the Outbox to Deleted Items. This can't be undone."
+msgstr "ייתכן שתשובתך הקודמת ל\"{title}\" כבר נשלחה, ולכן ייתכן שהיא כבר אצל המארגן. היא הועברה מהדואר היוצא אל \"פריטים שנמחקו\". לא ניתן לבטל פעולה זו."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was moved to Deleted Items and won't be sent. This can't be undone."
+msgstr "תשובתך הקודמת ל\"{title}\" עדיין הייתה בדואר היוצא. היא הועברה אל \"פריטים שנמחקו\" ולא תישלח. לא ניתן לבטל פעולה זו."
 
 #. what a command says
 #: crates/engine/src/cmd/dav_answers.rs
@@ -36260,6 +36266,10 @@ msgstr "−בינארי"
 #, fuzzy
 msgid "−Lines"
 msgstr "−שורות"
+
+#, fuzzy
+#~ msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+#~ msgstr "תשובתך הקודמת ל\"{title}\" עדיין הייתה בדואר היוצא. היא הוצאה משם ולא תישלח עוד."
 
 #, fuzzy
 #~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."

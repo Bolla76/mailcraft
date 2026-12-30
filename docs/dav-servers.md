@@ -149,7 +149,7 @@ second program on the same account to compare with (the server's own web page or
 | Change your answer to Decline here | The second address hears of it, once. The meeting stays in the calendar, declined |
 | Accept another meeting from the invitation in the mail | One answer arrives, not two, whichever way it went |
 | Go offline, answer, close MailCraft, go online, start it | One answer arrives |
-| Answer by mail while offline, and then answer the same meeting again | You are told that the earlier answer was taken out of the Outbox. Online again, only the second arrives |
+| Answer by mail while offline, and then answer the same meeting again | You are told that the earlier answer was moved from the Outbox to Deleted Items. Online again, only the second arrives |
 
 **G. Contacts**
 

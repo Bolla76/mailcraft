@@ -28371,8 +28371,14 @@ msgstr "DNS-ul domeniului dvs. indică numele autodiscover către {host}, dar nu
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
-msgstr "Răspunsul dvs. anterior la „{title}” era încă în Mesaje de trimis. A fost scos de acolo și nu va mai pleca."
+msgid "Your earlier answer to \"{title}\" may have been sent, so the organizer may have it already. It was moved from the Outbox to Deleted Items. This can't be undone."
+msgstr "Este posibil ca răspunsul dvs. anterior la „{title}” să fi fost deja trimis, deci organizatorul poate că îl are deja. A fost mutat din Mesaje de trimis în „Elemente șterse”. Această acțiune nu poate fi anulată."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was moved to Deleted Items and won't be sent. This can't be undone."
+msgstr "Răspunsul dvs. anterior la „{title}” era încă în Mesaje de trimis. A fost mutat în „Elemente șterse” și nu va fi trimis. Această acțiune nu poate fi anulată."
 
 #. what a command says
 #: crates/engine/src/cmd/dav_answers.rs
@@ -36490,6 +36496,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linii"
+
+#, fuzzy
+#~ msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+#~ msgstr "Răspunsul dvs. anterior la „{title}” era încă în Mesaje de trimis. A fost scos de acolo și nu va mai pleca."
 
 #, fuzzy
 #~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."

@@ -6,6 +6,7 @@
 use std::collections::HashMap;
 
 use mailcraft_dav::answer::Entry;
+use mailcraft_dav::href::same_resource;
 use mailcraft_dav::http::HttpRequest;
 use mailcraft_dav::request::{Endpoint, RequestError};
 use mailcraft_dav::status::{self, Verdict};
@@ -83,8 +84,8 @@ impl Run<'_> {
             _ => return Some(None),
         };
         let ms = self.multistatus(site, &response, url).ok()?;
-        let one = ms.entries.len() == 1;
-        let own = ms.entries.into_iter().find(|e| e.is_base || one);
+        // (What it says of another resource is no answer, also when it says nothing else.)
+        let own = ms.entries.into_iter().find(|e| e.is_base || same_resource(&e.href, url));
         // (The one property that is asked for, which the server couldn't tell just now.)
         if own.as_ref().is_some_and(|own| own.failed) { None } else { Some(own) }
     }

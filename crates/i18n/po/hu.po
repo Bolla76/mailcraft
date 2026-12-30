@@ -28271,8 +28271,14 @@ msgstr "A tartomány DNS-e a {host}-ra mutat, de nem adja meg a rekordot Exchang
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
-msgstr "A korábbi válasza erre: „{title}” még a Postázandó üzenetek között volt. Onnan kikerült, és már nem lesz elküldve."
+msgid "Your earlier answer to \"{title}\" may have been sent, so the organizer may have it already. It was moved from the Outbox to Deleted Items. This can't be undone."
+msgstr "A korábbi válaszát erre: „{title}” talán már elküldte a program, így lehet, hogy a szervező már megkapta. A Postázandó üzenetek közül átkerült ide: „Törölt elemek”. Ez nem vonható vissza."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was moved to Deleted Items and won't be sent. This can't be undone."
+msgstr "A korábbi válasza erre: „{title}” még a Postázandó üzenetek között volt. Átkerült ide: „Törölt elemek”, és nem lesz elküldve. Ez nem vonható vissza."
 
 #. what a command says
 #: crates/engine/src/cmd/dav_answers.rs
@@ -36220,6 +36226,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Sorok"
+
+#, fuzzy
+#~ msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+#~ msgstr "A korábbi válasza erre: „{title}” még a Postázandó üzenetek között volt. Onnan kikerült, és már nem lesz elküldve."
 
 #, fuzzy
 #~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."

@@ -28308,8 +28308,14 @@ msgstr "O DNS do seu domínio aponta o nome autodiscover para {host}, mas não o
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
-msgstr "Sua resposta anterior a \"{title}\" ainda estava na Caixa de Saída. Ela foi retirada e não será mais enviada."
+msgid "Your earlier answer to \"{title}\" may have been sent, so the organizer may have it already. It was moved from the Outbox to Deleted Items. This can't be undone."
+msgstr "Sua resposta anterior a \"{title}\" pode já ter sido enviada, então o organizador talvez já a tenha. Ela foi movida da Caixa de Saída para \"Itens Excluídos\". Isso não pode ser desfeito."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was moved to Deleted Items and won't be sent. This can't be undone."
+msgstr "Sua resposta anterior a \"{title}\" ainda estava na Caixa de Saída. Ela foi movida para \"Itens Excluídos\" e não será enviada. Isso não pode ser desfeito."
 
 #. what a command says
 #: crates/engine/src/cmd/dav_answers.rs
@@ -36257,6 +36263,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Linhas"
+
+#, fuzzy
+#~ msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+#~ msgstr "Sua resposta anterior a \"{title}\" ainda estava na Caixa de Saída. Ela foi retirada e não será mais enviada."
 
 #, fuzzy
 #~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."

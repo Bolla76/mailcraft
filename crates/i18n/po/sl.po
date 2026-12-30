@@ -28442,8 +28442,14 @@ msgstr "DNS vaše domene usmeri ime autodiscover na {host}, a ga ne navede v zap
 #. interface
 #: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
-msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
-msgstr "Vaš prejšnji odgovor na »{title}« je bil še v mapi Odpošlji. Odstranjen je bil in ne bo več poslan."
+msgid "Your earlier answer to \"{title}\" may have been sent, so the organizer may have it already. It was moved from the Outbox to Deleted Items. This can't be undone."
+msgstr "Vaš prejšnji odgovor na »{title}« je bil morda že poslan, zato ga organizator morda že ima. Iz mape Odpošlji je bil premaknjen v mapo »Izbrisano«. Tega ni mogoče razveljaviti."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was moved to Deleted Items and won't be sent. This can't be undone."
+msgstr "Vaš prejšnji odgovor na »{title}« je bil še v mapi Odpošlji. Premaknjen je bil v mapo »Izbrisano« in ne bo poslan. Tega ni mogoče razveljaviti."
 
 #. what a command says
 #: crates/engine/src/cmd/dav_answers.rs
@@ -36735,6 +36741,10 @@ msgstr "−Bin"
 #, fuzzy
 msgid "−Lines"
 msgstr "−Vrstice"
+
+#, fuzzy
+#~ msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+#~ msgstr "Vaš prejšnji odgovor na »{title}« je bil še v mapi Odpošlji. Odstranjen je bil in ne bo več poslan."
 
 #, fuzzy
 #~ msgid "Your answer to \"{title}\" wasn't sent: the calendar server's settings were changed before it could go. Answer the meeting again if you need to."
