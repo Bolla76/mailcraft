@@ -292,17 +292,10 @@ impl Session {
     }
 
     /// The owner stopped the fetch of `now`: what waited for it is called off. Whether anything did.
-    /// None of them was refused, so each is still to fetch. The open message, when it isn't here
-    /// yet, stays stopped too, also where another download had taken its place.
+    /// None of them was refused, so each is still to fetch.
     pub fn fetch_stopped(&mut self, now: &[Id]) -> bool {
-        let shown = match self.sel.messages.as_slice() {
-            [one] if self.reading().is_some() => Some(*one),
-            _ => None,
-        };
-        let waiting = shown.filter(|id| self.mailbox.message(*id).is_some_and(|m| self.mailbox.fetchable(m)));
         let fetch = &mut self.driver.fetch;
-        fetch.opened = waiting.or(fetch.opened);
-        fetch.stopped = fetch.opened.is_some_and(|m| waiting == Some(m) || now.contains(&m));
+        fetch.stopped = fetch.opened.is_some_and(|m| now.contains(&m));
         fetch.for_save.take_if(|save| now.contains(&save.message) && save.copy == super::as_received::ServerCopy::Asked);
         let opening = self.openings();
         self.driver.fetch.then.take().is_some_and(|then| then.opening == opening)

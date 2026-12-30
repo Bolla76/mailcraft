@@ -757,7 +757,7 @@ pub fn status_bar(app: &mut MailApp, ui: &mut Ui) {
                             app.session.folder_counts();
                         }
                         let shown_sync = sync_shown(app);
-                        if shown_sync != SyncShown::Nothing || app.fetching.long() {
+                        if shown_sync != SyncShown::Nothing {
                             // Waiting for the owner in the browser (or for an administrator on
                             // Microsoft's approval page) can be given up from here.
                             if (app.signing_in() || app.approving()) && ui.link(egui::RichText::new(tl!("Cancel")).size(STATUS_TEXT)).clicked() {
