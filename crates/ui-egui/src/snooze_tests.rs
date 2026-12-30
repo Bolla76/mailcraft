@@ -413,3 +413,68 @@ fn in_the_snoozed_folder_a_date_of_the_owners_format_and_the_return_time_each_sa
     assert!(hovered(&mut w, id, Column::Date, &date), "{date}");
     assert!(!hovered(&mut w, id, Column::Subject, &date));
 }
+
+#[test]
+fn a_conversation_with_mail_that_cant_be_snoozed_says_why() {
+    let (mut w, id) = window();
+    let m = w.state().session.mailbox.message(id).unwrap().clone();
+    // (An answer to it, which another computer snoozed: there is no time for that one here.)
+    let answer = mailcraft_model::Message {
+        id: 0,
+        message_id: "older@example.org".into(),
+        subject: m.subject.clone(),
+        date: m.date - 60,
+        received: m.received - 60,
+        ..m.clone()
+    };
+    let older = w.state_mut().session.mailbox.add_message(answer).unwrap();
+    let newest = w.state_mut().session.mailbox.message_mut(id).unwrap();
+    (newest.in_reply_to, newest.pinned) = ("older@example.org".into(), false);
+    w.state_mut().session.mailbox_changed();
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 3600})).unwrap();
+    let folder = snoozed_folder(&w, id);
+    w.state_mut().session.run("mail.move", &json!({"ids": [older], "folder": folder})).unwrap();
+    w.state_mut().execute("view.conversations", json!({"value": true})).unwrap();
+    w.state_mut().run("folder.select", json!({"id": folder})).unwrap();
+    w.state_mut().execute("mail.select", json!({"id": id})).unwrap();
+    w.run_steps(3);
+    assert_eq!(w.state_mut().session.rows().len(), 1);
+    assert_eq!(w.state_mut().session.acting_on().len(), 2);
+    let why = w.state_mut().run("mail.snooze", json!({})).unwrap_err();
+    assert!(why.contains("this message is in the Snoozed folder already"), "{why}");
+    assert!(w.state().dialog.is_none());
+    assert_eq!(w.state().status_msg.as_ref().map(|(said, _)| said.contains("Snoozed folder already")), Some(true));
+}
+
+#[test]
+fn a_mark_in_a_narrow_subject_column_leaves_room_for_the_subject() {
+    let (mut w, id) = window();
+    let until = testing::now() + 86_400;
+    let m = w.state_mut().session.mailbox.message_mut(id).unwrap();
+    (m.read, m.snooze) = (false, Some(Snooze { until, returned: Some(until - 7200), ..Default::default() }));
+    w.state_mut().session.mailbox_changed();
+    let few = json!([{"column": "from", "width": 120}, {"column": "subject", "width": 120}]);
+    w.state_mut().run("view.columns", json!({"enabled": true, "items": few})).unwrap();
+    w.run_steps(5);
+    let cell = w.state().hit.rect("messageColumn", id * 16 + Column::Subject as u64).unwrap();
+    let mark = w.state().hit.rect("messageSnoozed", id).unwrap();
+    assert!(mark.width() > 20.0 && cell.max.x - mark.max.x > 40.0, "{mark:?} in {cell:?}");
+}
+
+#[test]
+fn with_a_date_of_the_owners_format_a_row_is_read_out_with_its_mark() {
+    let (mut w, id) = window();
+    w.state_mut().execute("file.options", json!({"listDates": "custom", "listDateFormat": "d MMM yyyy"})).unwrap();
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 86_400})).unwrap();
+    let folder = snoozed_folder(&w, id);
+    w.state_mut().run("folder.select", json!({"id": folder})).unwrap();
+    let few = json!([{"column": "from", "width": 120}, {"column": "subject", "width": 120}]);
+    // (In columns too, where the Returns column is drawn and not read out.)
+    for columns in [false, true] {
+        w.state_mut().run("view.columns", json!({"enabled": columns, "items": few})).unwrap();
+        w.run_steps(5);
+        let m = w.state().session.mailbox.message(id).unwrap().clone();
+        let mark = super::mark(w.state(), &m, &[]).unwrap();
+        assert!(w.query_by_label_contains(&format!(", {mark}")).is_some(), "columns {columns}: {mark}");
+    }
+}

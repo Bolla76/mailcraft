@@ -3727,7 +3727,7 @@ impl MailApp {
             let asked = self.ask_in(dialog, name)?;
             // Folder Properties (Task Recurrence too) asks the engine first: when the engine refuses, there is no
             // dialog, and the command runs below so that the refusal is said as any command's is.
-            if self.dialog.is_some() || !matches!(name, "folderProperties" | "wordCount" | "print" | "senders" | "taskRecurrence") {
+            if self.dialog.is_some() || !matches!(name, "folderProperties" | "wordCount" | "print" | "senders" | "taskRecurrence" | "snooze") {
                 return Ok(asked);
             }
         }

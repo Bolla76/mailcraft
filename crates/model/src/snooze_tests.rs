@@ -413,3 +413,25 @@ fn mail_back_as_it_was_uses_up_no_time_of_other_mail_with_its_message_id() {
     mb.snoozes_found(account, &[one]);
     assert_eq!(mb.account(account).unwrap().snoozes_kept, []);
 }
+
+#[test]
+fn a_move_that_is_refused_takes_nothing_from_a_message_that_came_back() {
+    let (mut mb, account, _, id) = world();
+    let other = mb.add_account(Account { name: "Work".into(), email: "work@example.org".into(), kind: AccountKind::Imap, ..Default::default() });
+    let there = mb.folder_of_kind(other, FolderKind::Inbox).unwrap();
+    mb.account_mut(account).unwrap().kind = AccountKind::Imap;
+    let m = mb.message_mut(id).unwrap();
+    // (Only its headers are here: it can't go to another account.)
+    (m.read, m.unfetched, m.returned) = (false, true, 2);
+    m.snooze = Some(Snooze { until: T0, returned: Some(T0), ..Default::default() });
+    m.rules_waiting = Some(Box::default());
+    let was = mb.message(id).unwrap().clone();
+    assert!(mb.move_message(id, there).is_err());
+    assert_eq!(mb.message(id), Some(&was));
+    assert!(was.came_back());
+    // One that is made ends them.
+    let archive = mb.add_folder(account, None, "Projects").unwrap();
+    mb.move_message(id, archive).unwrap();
+    let m = mb.message(id).unwrap();
+    assert!(m.snooze.is_none() && m.rules_waiting.is_none() && m.returned == 0);
+}

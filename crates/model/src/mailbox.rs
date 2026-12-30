@@ -3548,8 +3548,22 @@ impl Mailbox {
     }
 
     /// [`Mailbox::move_message_anyway`]; `waits`: what waited for `id` when the command that
-    /// moves it started ([`Mailbox::move_each`]).
+    /// moves it started ([`Mailbox::move_each`]). A move that is refused ends nothing that being
+    /// moved on ends: the mark of snoozed mail that came back (#949), the rules that wait.
     fn move_anyway(&mut self, id: Id, folder: Id, waits: Waits) -> Result<(), ModelError> {
+        let was = self.message(id).map(|m| (m.folder, m.snooze, m.returned, m.rules_waiting.clone()));
+        let moved = self.move_now(id, folder, waits);
+        if moved.is_err()
+            && let Some((was_in, snooze, returned, rules)) = was
+            && self.message(id).is_some_and(|m| m.folder == was_in && (m.snooze, m.returned, &m.rules_waiting) != (snooze, returned, &rules))
+        {
+            let m = self.message_mut(id)?;
+            (m.snooze, m.returned, m.rules_waiting) = (snooze, returned, rules);
+        }
+        moved
+    }
+
+    fn move_now(&mut self, id: Id, folder: Id, waits: Waits) -> Result<(), ModelError> {
         let (account, remote, holds_only) = {
             let f = self.folder(folder).ok_or(not_found("folder", folder))?;
             (f.account, f.remote.clone(), f.holds_only)

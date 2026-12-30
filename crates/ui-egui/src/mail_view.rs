@@ -1340,7 +1340,9 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
             let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
             let subject = crate::people_view::one_line(subject, 512);
             let date = crate::dates::list_date(&app.session, m.account, mailcraft_engine::list::when(&m));
-            egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{}, {subject}, {date}", who(&app.session, &m, row.under.is_some())))
+            // (And when it returns, or that it came back, as the row draws it, #949.)
+            let mark = crate::snooze::mark(app, &m, &row.members).map(|mark| format!(", {mark}")).unwrap_or_default();
+            egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{}, {subject}, {date}{mark}", who(&app.session, &m, row.under.is_some())))
         });
     }
     // The strip down the left edge is a switch between read and unread. It sits on top of the
@@ -1881,6 +1883,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
     // In a single line the time comes before the marks, and the quick actions take its place
     // while the pointer is over the row.
     let mut one_date_w = 0.0;
+    let mut date_unsaid = false;
     let custom = app.session.prefs.list_dates == ListDates::Custom;
     let date_id = ui.scope_id().with(("msg_date", row.id, row.copy));
     let share = if compact { CUSTOM_DATE_SHARE_COMPACT } else { CUSTOM_DATE_SHARE };
@@ -1915,9 +1918,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         if room < CUSTOM_DATE_MIN {
             // No room to draw it: the row says it whole. (Over its text only: the pointer reaches
             // the row through the buttons on it too.)
-            if ui.input(|i| i.pointer.hover_pos()).is_some_and(|at| (left..delete_rect.min.x).contains(&at.x)) {
-                let _ = (*resp).clone().on_hover_text(&date);
-            }
+            date_unsaid = true;
         } else if p.layout_no_wrap(date.clone(), date_font.clone(), date_color).size().x > room {
             let at = paint_date(ui, pos2(x, line1), Some(room), &date, date_font.clone(), date_color, date_id);
             app.hit.add("messageTime", row.id, at);
@@ -2118,6 +2119,7 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         (false, _) => (regular(LIST_TEXT), if overdue { ink(t.overdue) } else { t.text }),
     };
     let mut subject_x = if one { who_end + 10.0 } else { left };
+    let mut cut_mark = None;
     if let Some(mark) = prefix {
         // (At most half of the line: the subject keeps the rest.)
         let room = ((subject_end - subject_x) / 2.0).max(0.0);
@@ -2126,8 +2128,17 @@ fn row_lines(app: &mut MailApp, ui: &mut Ui, m: Arc<Message>, row: &Row, rect: R
         app.hit.add("messageSnoozed", row.id, at);
         if p.layout_no_wrap(mark.clone(), regular(LIST_TEXT), t.text).size().x > room {
             crate::snooze::whole(ui, at, (row.id, row.copy), mark);
+            cut_mark = Some(at);
         }
         subject_x += w + 8.0;
+    }
+    // (Not over a cut mark, which says itself there.)
+    if date_unsaid
+        && ui
+            .input(|i| i.pointer.hover_pos())
+            .is_some_and(|at| (left..delete_rect.min.x).contains(&at.x) && !cut_mark.is_some_and(|mark| mark.contains(at)))
+    {
+        let _ = (*resp).clone().on_hover_text(&date);
     }
     // The words of the search in view, tinted in the subject and the preview (#2086).
     // Not "(no subject)": that is the window's own words, not the message's.

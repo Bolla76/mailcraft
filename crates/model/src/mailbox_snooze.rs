@@ -11,7 +11,7 @@
 //! The moves are the mailbox's own ([`Mailbox::move_each`]), so every kind of account tells its
 //! server what it tells for any move. Nothing here is I/O.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 
 use mailcraft_time::Timestamp;
@@ -428,11 +428,38 @@ impl Mailbox {
     /// to go: a snooze whose message didn't come as the same mail ([`Mailbox::resume_snoozes`]) goes
     /// to one in the Snoozed folder that has its Message-ID and no snooze. The server tells it
     /// differently now (a switch reads the headers another way than the server lists them), and
-    /// without its time it would never come back; no message is left that the time is of. How many.
+    /// without its time it would never come back. Only when it is plain whose time it is: where
+    /// different mail there has that id, or different mail was snoozed under it, nothing is handed
+    /// on, and the snooze is kept for when one of them is gone. How many took one.
     pub fn resume_snoozes_by_id(&mut self, account: Id) -> usize {
         let Some(snoozed) = self.snoozed_folder(account) else { return 0 };
-        let there = |m: &&Arc<crate::Message>| m.folder == snoozed && m.server.as_ref().is_some_and(|s| !s.gone);
-        let ids: Vec<Id> = self.messages.values().filter(there).map(|m| m.id).collect();
+        let gone = |m: &crate::Message| m.account == account && m.server.as_ref().is_some_and(|s| s.gone);
+        let of_gone: Vec<KeptSnooze> = self.messages.values().filter(|m| gone(m)).filter_map(|m| KeptSnooze::of(m, snoozed)).collect();
+        let kept = self.account(account).map(|a| a.snoozes_kept.as_slice()).unwrap_or_default();
+        // By Message-ID, the mail snoozed under it (`None`: different mail), and the first there that has it.
+        let mut by_id: HashMap<String, (Option<MailIdentity>, Option<MailIdentity>)> = HashMap::new();
+        for k in of_gone.iter().chain(kept).filter(|k| !k.message_id.is_empty()) {
+            let of = by_id.entry(k.message_id.clone()).or_insert_with(|| (Some(k.seen.clone()), None));
+            of.0.take_if(|seen| *seen != k.seen);
+        }
+        let waits = |m: &crate::Message| m.folder == snoozed && m.snooze.is_none() && !m.draft && m.server.as_ref().is_some_and(|s| !s.gone);
+        let there: Vec<&crate::Message> = self.messages.values().map(|m| &**m).filter(|m| waits(m) && by_id.contains_key(&m.message_id)).collect();
+        let mut plain: HashMap<&str, bool> = HashMap::new();
+        for m in &there {
+            let Some((snoozed, first)) = by_id.get_mut(&m.message_id) else { continue };
+            let is = MailIdentity::of(m);
+            let same = *first.get_or_insert_with(|| is.clone()) == is && snoozed.is_some();
+            *plain.entry(&m.message_id).or_insert(true) &= same;
+        }
+        let ids: Vec<Id> = there.iter().filter(|m| plain.get(m.message_id.as_str()) == Some(&true)).map(|m| m.id).collect();
+        let unsure: Vec<KeptSnooze> =
+            of_gone.iter().filter(|k| plain.get(k.message_id.as_str()) == Some(&false) && !kept.contains(k)).cloned().collect();
+        if !unsure.is_empty()
+            && let Ok(a) = self.account_mut(account)
+        {
+            a.snoozes_kept.extend(unsure);
+            trim_kept(&mut a.snoozes_kept);
+        }
         self.hand_on_snoozes(account, &ids, KeptSnooze::has_id_of)
     }
 

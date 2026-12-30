@@ -457,3 +457,57 @@ fn undated_mail_whose_snooze_has_not_gone_up_is_no_new_mail_when_the_inbox_is_nu
     assert!(waits(&s, account, "Kickoff", NOW + 600), "one, and it waits");
     assert!(matches!(&s.mailbox.pending[..], [Pending::Move { uid: 31, to, .. }] if *to == snoozed), "{:?}", s.mailbox.pending);
 }
+
+/// `graph` with its message told of as sent a second later than it was, and other mail with its
+/// Message-ID first when `with_other`: every folder is read by it.
+fn told_otherwise(s: &mut Session, account: Id, moved: bool, with_other: bool) {
+    let folder = if moved { "F-sn2" } else { "F-sn" };
+    if moved {
+        let [folders, _] = graph_new_ids(account);
+        apply_graph_mail(s, folders).unwrap();
+    }
+    let own = GraphMessage { sent: 901, ..there("M-new", folder, "Invoice 42") };
+    let all = if with_other { vec![impostor(folder), own] } else { vec![own] };
+    apply_graph_mail(s, GraphMailResult { pages: vec![afresh(folder, all)], partial: true, ..graph_piece(account) }).unwrap();
+}
+
+#[test]
+fn a_time_taken_up_at_the_runs_end_is_saved() {
+    let (mut s, account, _) = graph();
+    told_otherwise(&mut s, account, true, false);
+    let snoozed = |s: &Session| s.mailbox.messages.values().any(|m| m.snooze.is_some());
+    assert!(!snoozed(&s));
+    // (As after a switch: the old message is gone for good, and its time alone is kept.)
+    s.mailbox.forget_gone_with_folders(account);
+    s.dirty = false;
+    let rev = s.rev();
+    apply_graph_mail(&mut s, GraphMailResult { whole: true, ..graph_piece(account) }).unwrap();
+    assert!(snoozed(&s));
+    assert!(s.dirty && s.rev() != rev);
+}
+
+#[test]
+fn a_message_id_two_messages_have_hands_on_no_time_and_loses_none() {
+    for moved in [false, true] {
+        let (mut s, account, _) = graph();
+        told_otherwise(&mut s, account, moved, true);
+        apply_graph_mail(&mut s, GraphMailResult { whole: true, ..graph_piece(account) }).unwrap();
+        assert!(s.mailbox.messages.values().all(|m| m.snooze.is_none()), "moved: {moved}");
+        assert_eq!(s.mailbox.account(account).unwrap().snoozes_kept.iter().map(|k| k.snooze.until).collect::<Vec<_>>(), [NOW + 600]);
+        // The other one goes: whose time it is is plain now.
+        let folder = if moved { "F-sn2" } else { "F-sn" };
+        let own = GraphMessage { sent: 901, ..there("M-new", folder, "Invoice 42") };
+        apply_graph_mail(&mut s, GraphMailResult { pages: vec![afresh(folder, vec![own])], whole: true, ..graph_piece(account) }).unwrap();
+        assert!(waits(&s, account, "Invoice 42", NOW + 600), "moved: {moved}");
+        assert_eq!(s.mailbox.account(account).unwrap().snoozes_kept, []);
+        comes_back_once(&mut s, account, "Invoice 42", NOW + 600);
+    }
+}
+
+#[test]
+fn a_snooze_refused_for_a_message_says_why_with_no_time_given() {
+    let (mut s, _, m) = graph();
+    s.mailbox.message_mut(m).unwrap().draft = true;
+    let why = s.run("mail.snooze", &json!({"ids": [m]})).unwrap_err().to_string();
+    assert!(why.contains("a message being written"), "{why}");
+}

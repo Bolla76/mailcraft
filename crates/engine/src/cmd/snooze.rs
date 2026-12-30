@@ -132,8 +132,12 @@ fn until(s: &Session, v: &Value) -> Result<i64, crate::CmdError> {
 }
 
 fn snooze(s: &mut Session, v: &Value) -> CmdResult {
-    let at = until(s, v)?;
     let ids = targets_whole(s, v)?;
+    // (Before the time: the window runs this without one for the refusal, when it can't ask.)
+    if let Some(why) = s.mailbox.snooze_refusal(&ids) {
+        return Err(mailcraft_model::ModelError::Invalid(why.into()).into());
+    }
+    let at = until(s, v)?;
     let before = s.rows();
     let name = s.interface_language.t("Snoozed").to_string();
     // Taken whole: a refusal leaves the mailbox as it was.

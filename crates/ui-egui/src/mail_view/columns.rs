@@ -212,9 +212,7 @@ pub(super) fn paint(
                 let subject = crate::people_view::one_line(subject, 512);
                 let draft = if m.draft { tl!("[Draft]") } else { "" };
                 let count = if members > 1 { format!(" ({members})") } else { String::new() };
-                let snoozed = snoozed.map(|s| format!("[{s}]")).unwrap_or_default();
-                let text = format!("{subject}{count}");
-                let text = [draft, &snoozed, &text].into_iter().filter(|part| !part.is_empty()).collect::<Vec<_>>().join(" ");
+                let text = format!("{draft} {subject}{count}").trim_start().to_string();
                 let start = text.len().saturating_sub(subject.len().saturating_add(count.len()));
                 subject_at = own.then(|| start..start.saturating_add(subject.len()));
                 text
@@ -295,6 +293,22 @@ pub(super) fn paint(
                 left += 16.0;
             }
         }
+        // The snooze's mark (#949), in half of what is left at most: the subject keeps the rest.
+        if column == Column::Subject
+            && let Some(mark) = snoozed
+        {
+            let said = format!("[{mark}]");
+            let room = ((cell.max.x - left - 7.0) / 2.0).max(0.0);
+            let cut = p.layout_no_wrap(said.clone(), font.clone(), ink).size().x > room;
+            let w = paint_clipped(&p, pos2(left, cell.center().y), room, &said, font.clone(), ink);
+            if !server {
+                app.hit.add("messageSnoozed", m.id, Rect::from_min_max(pos2(left, cell.center().y - 7.0), pos2(left + w, cell.center().y + 7.0)));
+            }
+            if cut {
+                crate::snooze::whole(ui, cell, (m.id, copy), mark);
+            }
+            left += w + 5.0;
+        }
         let ink = if highlight && matches!(column, Column::Subject | Column::Date) { t.text_ink_on(t.accent_text, background) } else { ink };
         // A format of the owner's own that the column cuts is said whole under the pointer (#2868).
         if column == Column::Date
@@ -318,12 +332,6 @@ pub(super) fn paint(
             &marks,
             t.find_highlight,
         );
-        if column == Column::Subject
-            && let Some(mark) = snoozed
-            && left + ui.painter().layout_no_wrap(format!("[{mark}]"), font.clone(), ink).size().x > cell.max.x - 7.0
-        {
-            crate::snooze::whole(ui, cell, (m.id, copy), mark);
-        }
         if column == Column::Returns && ui.painter().layout_no_wrap(text.clone(), font.clone(), ink).size().x > cell.max.x - left - 7.0 {
             crate::snooze::whole(ui, cell, (m.id, copy, "returns"), &text);
         }
