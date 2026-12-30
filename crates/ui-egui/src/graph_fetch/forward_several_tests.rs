@@ -772,3 +772,60 @@ fn the_status_bar_says_a_download_runs() {
         assert_eq!(sync_shown(&app), was);
     }
 }
+
+/// A reply's download takes the open message's place, and Stop ends it: the open one, which was to
+/// be asked for again after it, stays stopped too, until a Send/Receive.
+#[test]
+fn stop_after_another_download_took_its_place_leaves_the_open_message_stopped() {
+    let (mut app, ids, jobs) = window();
+    let [open, answered] = [ids[0][0], ids[0][2]];
+    app.execute("mail.select", json!({"id": open})).unwrap();
+    app.drive_fetch();
+    app.run("mail.reply", json!({"id": answered})).unwrap();
+    assert_eq!((asked(&jobs).len(), app.session.sel.messages.clone()), (2, vec![open]));
+    app.run("ui.cancelSync", json!({})).unwrap();
+    app.drive_fetch();
+    app.drive_fetch();
+    assert_eq!(asked(&jobs).len(), 2, "what Stop ended started again by itself");
+    app.resume_fetch();
+    app.drive_fetch();
+    assert_eq!(asked(&jobs).len(), 3, "a Send/Receive asks for the open one again");
+}
+
+/// The Cancel of a download taking long is there also while the status bar has nothing to say.
+#[test]
+fn a_long_downloads_cancel_shows_with_nothing_else_to_say() {
+    use egui_kittest::kittest::Queryable;
+    let _language = crate::i18n::RestoreLanguage::hold();
+    let (mut app, ids, _jobs) = window();
+    app.execute("mail.select", json!({"id": ids[0][0]})).unwrap();
+    app.drive_fetch();
+    app.fetching.since -= LONG_MS;
+    // A sign-in under way, which has its own Cancel, keeps the download's line out.
+    let (_tx, rx) = mpsc::channel();
+    let account = app.session.mailbox.accounts[0].id;
+    app.signing_in = Some(crate::SigningIn {
+        refresh_refused: Default::default(),
+        graph: false,
+        favorites: false,
+        quiet: true,
+        account,
+        snapshot: None,
+        shared: None,
+        sync: false,
+        browser: false,
+        opening: app.session.openings(),
+        client: String::new(),
+        rx,
+        cancel: Arc::new(std::sync::atomic::AtomicBool::new(false)),
+    });
+    app.session.sync_status.clear();
+    assert_eq!(crate::chrome::sync_shown(&app), crate::chrome::SyncShown::Nothing);
+    let mut window = egui_kittest::Harness::builder()
+        .with_accessibility_check(false)
+        .allow_missing_glyphs()
+        .with_size(egui::vec2(1200.0, 200.0))
+        .build_ui_state(|ui, app: &mut MailApp| crate::chrome::status_bar(app, ui), app);
+    window.run_steps(2);
+    assert_eq!(window.query_all_by_label("Cancel").count(), 2);
+}
