@@ -2122,3 +2122,52 @@ fn an_answer_that_is_taken_back_leaves_the_rest_of_the_meeting() {
         assert_eq!((titled(&s, "Review").categories, answer_of(&s, "Review")), (vec!["Crew".to_string()], left), "{end}");
     }
 }
+
+/// How many times of Bo's weekly series `s1` something else takes (#2088), with `doc` on the server; and
+/// how many documents were read for it.
+fn weekly_against(doc: &str) -> (Value, usize) {
+    let (mut s, account, _kept) = with(doc);
+    let message = invitation(&mut s, account);
+    let ics = "BEGIN:VCALENDAR\r\nVERSION:2.0\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\nUID:s1\r\nDTSTART:20261102T100000Z\r\nDURATION:PT1H\r\n\
+RRULE:FREQ=WEEKLY;COUNT=4\r\nSUMMARY:Weekly\r\nORGANIZER:mailto:bo@example.org\r\nATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:ada@example.org\r\n\
+END:VEVENT\r\nEND:VCALENDAR\r\n";
+    s.mailbox.message_mut(message).unwrap().attachments = vec![Attachment::new("invite.ics", "text/calendar", ics.as_bytes().to_vec())];
+    let reads = || crate::dav_raw::READS.with(std::cell::Cell::get);
+    let before = reads();
+    let told = run(&mut s, "calendar.invitation", json!({"message": message}));
+    (told["series"].clone(), reads() - before)
+}
+
+/// Only a day of the series that was moved leaves its time. A meeting of its own whose `UID` reads like
+/// that day's name takes one.
+#[test]
+fn a_meeting_named_like_a_day_of_the_series_takes_a_time_of_it() {
+    let at = |doc: String, start: &str, end: &str| doc.replace("20261120T100000Z", start).replace("20261120T110000Z", end);
+    let own = said("NEEDS-ACTION").replace("UID:m1", "UID:s1#20261109T100000Z");
+    let own = at(own, "20261109T103000Z", "20261109T113000Z");
+    assert_eq!(weekly_against(&own).0, json!({"times": 4, "taken": 1}));
+    let day = said("NEEDS-ACTION").replace("UID:m1", "UID:s1\r\nRECURRENCE-ID:20261109T100000Z");
+    let day = at(day, "20261109T150000Z", "20261109T160000Z");
+    assert_eq!(weekly_against(&day).0, json!({"times": 3, "taken": 0}));
+}
+
+/// The server's document of a series is read as often for forty changed days as for two.
+#[test]
+fn a_series_with_many_changed_days_is_read_once_for_all_of_them() {
+    let changed = |days: u32| {
+        let days: String = (1..=days)
+            .map(|n| {
+                let date = mailcraft_time::Date::new(2026, 12, 1).unwrap().add_days(i64::from(n)).iso().replace('-', "");
+                format!(
+                    "BEGIN:VEVENT\r\nUID:s1\r\nRECURRENCE-ID:{date}T100000Z\r\nDTSTART:{date}T120000Z\r\nDURATION:PT1H\r\nSUMMARY:Day {n}\r\n\
+ORGANIZER:mailto:bo@example.org\r\nATTENDEE;PARTSTAT=NEEDS-ACTION:mailto:ada@example.org\r\nEND:VEVENT\r\n"
+                )
+            })
+            .collect();
+        weekly_against(&format!("BEGIN:VCALENDAR\r\nVERSION:2.0\r\n{days}END:VCALENDAR\r\n"))
+    };
+    let (few, many) = (changed(2), changed(40));
+    assert_eq!(few.0, json!({"times": 4, "taken": 0}));
+    assert!(few.1 > 0, "it is read");
+    assert_eq!(few, many);
+}

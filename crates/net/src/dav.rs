@@ -673,13 +673,14 @@ impl Run<'_> {
             ask.collections.iter().take(DavServer::MAX_COLLECTIONS).map(|c| (c.clone(), None)).collect()
         };
         let ended = self.read_all(&targets, out);
+        // (After the calendars, so that a server that stumbles over it has been read; and before the
+        // questions about answers, which end an origin that fails at them. This one leaves no mark.)
+        if ended.is_ok() && ask.own_addresses {
+            out.own_addresses = self.ask_own_addresses(homes, &ask.email);
+        }
         // (Also after a run that brought as much as it may: the next listing is an hour away.)
         if ask.scheduling && self.kind == Kind::Calendar && matches!(ended, Ok(()) | Err(Fail::Stop(DavProblem::Limits))) {
             self.ask_scheduling(&ask.email, out);
-        }
-        // (Last, so that a server that stumbles over it has been read.)
-        if ended.is_ok() && ask.own_addresses {
-            out.own_addresses = self.ask_own_addresses(homes, &ask.email);
         }
         ended
     }

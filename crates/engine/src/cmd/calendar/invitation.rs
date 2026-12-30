@@ -17,6 +17,8 @@
 //! What a message says is data: it is read, cut to size and shown, and nothing in it is followed
 //! or run. Nothing here sends mail unless the caller says `"send": true`.
 
+use std::cell::RefCell;
+use std::collections::HashMap;
 use std::sync::Arc;
 
 use mailcraft_ical::WriteOptions;
@@ -1004,6 +1006,15 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
         let kept = on_calendar.filter(|kept| kept.recurrence.is_some());
         let mut event = event.clone();
         event.exceptions.extend(kept.iter().flat_map(|kept| kept.exceptions.iter().copied()));
+        // Whether `other`, named like a day of the series, is known to be none. A server's document is read
+        // once: it is of one `UID`, so what it says of one such event it says of all, and it can have a
+        // thousand changed days.
+        let documents: RefCell<HashMap<(Id, String), bool>> = RefCell::default();
+        let no_day = |other: &Event| {
+            let document = (other.origin.account, super::super::dav_sync::resource_of(&other.origin.id).to_string());
+            let ask = || other_kind(s, other, true);
+            if of_dav(s, other) { *documents.borrow_mut().entry(document).or_insert_with(ask) } else { ask() }
+        };
         // The day of the series that `other` is, an event of its own. (Any other `#` is the `UID`'s
         // own: `uid-1#dentist` is another meeting, and so is one that its server's document names so.)
         let day_of = |other: &Event| {
@@ -1011,7 +1022,7 @@ fn invitation(s: &mut Session, v: &Value) -> CmdResult {
             other
                 .uid
                 .rsplit_once('#')
-                .filter(|(uid, _)| of_uid(uid) && !other_kind(s, other, true))
+                .filter(|(uid, _)| of_uid(uid) && !no_day(other))
                 .and_then(|(_, written)| instance_day(written, &remote::offset_of(s)))
         };
         let own_day = |other: &Event| {
