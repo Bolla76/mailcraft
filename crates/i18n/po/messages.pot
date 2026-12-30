@@ -18519,7 +18519,7 @@ msgid "The calendar server has more of this than MailCraft shows (a very long te
 msgstr ""
 
 #. interface
-#: crates/ui-egui/src/dialogs.rs
+#: crates/ui-egui/src/dav_answers.rs
 msgid "The calendar server has this answer already, so nothing was sent."
 msgstr ""
 
@@ -23473,6 +23473,16 @@ msgstr ""
 #. interface
 #: crates/ui-egui/src/account_setup/exchange.rs
 msgid "Your domain's DNS points its autodiscover name at {host}, but doesn't name it in the record for Exchange's automatic setup. It may be a web host rather than your organisation's mail server."
+msgstr ""
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+msgstr ""
+
+#. what a command says
+#: crates/engine/src/cmd/dav_answers.rs
+msgid "Your earlier answer to this meeting is being sent by mail right now. Let that finish, then answer again."
 msgstr ""
 
 #. interface

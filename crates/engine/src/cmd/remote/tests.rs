@@ -2470,10 +2470,10 @@ fn an_invitation_in_the_mail_is_read_and_answered_on_this_computer() {
     let reply = &waiting[0].2;
     assert!(reply.contains("METHOD:REPLY\r\n") && reply.contains("UID:uid-1\r\n"), "{reply}");
     assert!(reply.contains("PARTSTAT=TENTATIVE") && reply.contains("mailto:ada@example.org") && !reply.contains("cy@example.org"), "{reply}");
-    // Declined: out of the calendar, and the organizer told that too.
+    // Declined: out of the calendar, and the organizer told that and not the answer that still waited.
     run(&mut s, "calendar.respond", json!({"message": request, "response": "decline", "send": true}));
     assert!(s.mailbox.event(event).is_none());
-    assert_eq!(outbox(&s, account).iter().map(|m| m.1.as_str()).collect::<Vec<_>>(), ["Tentative: Design review", "Declined: Design review"]);
+    assert_eq!(outbox(&s, account).iter().map(|m| m.1.as_str()).collect::<Vec<_>>(), ["Declined: Design review"]);
 
     // The organizer calls it off: that is no invitation to answer, and takes the meeting out
     // of the calendar when the owner says so.

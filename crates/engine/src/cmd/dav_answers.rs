@@ -15,14 +15,23 @@
 //! then it is *out* ([`EventChange::out`]) and is not put again; only a read that shows the very
 //! version it was made on says that it never arrived. Anything else gives it up: the meeting shows
 //! as the server has it, and the owner is told.
+//!
+//! **One answer at a time, whichever way it goes.** For one meeting of one account, and for one day of a
+//! series, at most one answer of the owner's waits or is on its way, through the calendar server or by
+//! mail; and no step of Undo or Redo brings an older one back beside it. Both ways ask [`only_answer`]
+//! before they give one, and nowhere else is that decided.
+
+use std::sync::Arc;
 
 use mailcraft_ical::{AnswerError, Answered};
 use mailcraft_model::dav_down::{MAX_READ, strong_entity_tag};
 use mailcraft_model::remote::{EventChange, EventChangeKind, MAX_EVENT_OPS};
-use mailcraft_model::{DavAsk, DavAskCollection, DavDownload, DavProblem, DavPutOver, DavReadState, DavUpdate, Event, Id, Mailbox, Response};
+use mailcraft_model::{
+    DavAsk, DavAskCollection, DavDownload, DavProblem, DavPutOver, DavReadState, DavUpdate, Event, FolderKind, Id, Mailbox, Message, Response,
+};
 use serde_json::{Value, json};
 
-use super::calendar::Part;
+use super::calendar::{Part, answers_event};
 use super::dav_sync::{Took, raw, resource_of, within};
 use super::{bad, fail, remote};
 use crate::{CmdError, CmdResult, Session, p};
@@ -90,16 +99,6 @@ pub(super) fn is_day(s: &Session, e: &Event) -> Option<bool> {
     }
     let me = s.mailbox.account(e.origin.account)?.email.trim();
     place(document(s, e)?, me, e).ok().map(|place| place.day.is_some())
-}
-
-/// Whether what a command changed put mail into an Outbox and took back an answer that waited for a
-/// calendar server ([`give_way`]). No step brings that answer back: the mail may be on its way by then, or
-/// stay where it is, and the organizer would hear two.
-pub(crate) fn mailed_instead(before: &Mailbox, after: &Mailbox) -> bool {
-    let there = |c: &EventChange| after.event_changes.iter().any(|now| is_answer(now, c.account) && now.remote == c.remote);
-    let outbox = |m: &mailcraft_model::Message| after.folder(m.folder).is_some_and(|f| f.kind == mailcraft_model::FolderKind::Outbox);
-    before.event_changes.iter().any(|c| c.kind == EventChangeKind::Respond && !c.answered_as.is_empty() && !there(c))
-        && after.messages.iter().any(|(id, m)| outbox(m) && !before.messages.contains_key(id))
 }
 
 /// Whether days of the series `e` were changed on their own: they keep the answer they have when the
@@ -257,36 +256,29 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
         ));
     }
     let there = place.said.response == response;
-    // One that hasn't left yet may still be changed; one that has is waited for.
-    let before = match waiting(&s.mailbox, e) {
-        Some(c) if c.out.is_none() && c.event == e.id && c.remote == e.origin.id => c.base.as_deref().cloned(),
-        Some(_) => {
-            return Err(on_its_way());
-        }
-        // (With one that waits, that one is taken back first: a refusal would leave it to go.)
-        None if there && place.said.undelivered => {
-            let title: String = e.title.chars().take(160).collect();
-            return Err(failed!(
-                "The calendar server has your answer to \"{title}\", but says that it couldn't tell the organizer. Write to the organizer yourself.",
-                title
-            ));
-        }
-        None => {
-            if !there {
-                remote::room_for_change(&s.mailbox)?;
-            }
-            None
-        }
-    };
-    let before = before.unwrap_or_else(|| e.clone());
-    s.mailbox.event_changes.retain(|c| !(is_answer(c, e.origin.account) && c.remote == e.origin.id));
-    let event = s.mailbox.event_mut(e.id)?;
-    *event = Event { id: e.id, ..before.clone() };
+    // (Another part of the same document has one waiting: a series, or a day of it.)
+    if waiting(&s.mailbox, e).is_some_and(|c| c.event != e.id || c.remote != e.origin.id) {
+        return Err(on_its_way());
+    }
+    let taken = only_answer(s, e.origin.account, Route::Server, &[e.id], &|s, m| answers_event(s, m, e))?;
+    // (With one that waited, that one is taken back: a refusal would leave it to go.)
+    if there && place.said.undelivered && !taken.any {
+        let title: String = e.title.chars().take(160).collect();
+        return Err(failed!(
+            "The calendar server has your answer to \"{title}\", but says that it couldn't tell the organizer. Write to the organizer yourself.",
+            title
+        ));
+    }
+    let mails = json!(taken.mails);
     // (What the server has already is no answer to send: the organizer would hear nothing.)
     if there {
         let undelivered: Vec<&str> = if place.said.undelivered { vec![e.title.as_str()] } else { Vec::new() };
-        return Ok(json!({"id": e.id, "response": response, "sent": false, "already": true, "undelivered": undelivered}));
+        let told = json!({"id": e.id, "response": response, "sent": false, "already": true, "undelivered": undelivered});
+        return Ok(with_taken(told, &mails));
     }
+    remote::room_for_change(&s.mailbox)?;
+    let event = s.mailbox.event_mut(e.id)?;
+    let before = event.clone();
     mailcraft_ical::answer(&place.doc, &place.me, place.day.as_deref(), response).map_err(words)?;
     for who in event.attendees.iter_mut().filter(|who| who.address.email.trim().eq_ignore_ascii_case(&place.me)) {
         who.response = response;
@@ -302,20 +294,85 @@ pub(super) fn respond(s: &mut Session, v: &Value, e: &Event) -> CmdResult {
         answered_as: place.me,
         ..Default::default()
     });
-    Ok(json!({"id": e.id, "response": response, "sent": true}))
+    Ok(with_taken(json!({"id": e.id, "response": response, "sent": true}), &mails))
 }
 
-/// The owner answers by mail the meeting that `events` are the calendar server's copies of: an
-/// answer to it that waits here to go to the server isn't sent as well. Refused while one is on
-/// its way, since the organizer may have it already.
-pub(super) fn give_way(s: &mut Session, events: &[Id]) -> Result<(), CmdError> {
-    let of_it = |c: &EventChange| c.kind == EventChangeKind::Respond && events.contains(&c.event);
-    let waits: Vec<EventChange> = s.mailbox.event_changes.iter().filter(|c| of_it(c)).cloned().collect();
+/// The way an answer goes: through the calendar server, or by mail from the Outbox.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Route {
+    Server,
+    Mail,
+}
+
+/// What a new answer took the place of ([`only_answer`]).
+pub(super) struct TakenBack {
+    pub any: bool,
+    /// The titles of the meetings of answers by mail, for the owner to be told.
+    pub mails: Vec<String>,
+}
+
+/// What a command answers, with the mails it took back (`"takenBack"`) when there are any.
+pub(super) fn with_taken(mut told: Value, mails: &Value) -> Value {
+    if mails.as_array().is_some_and(|mails| !mails.is_empty()) {
+        told["takenBack"] = mails.clone();
+    }
+    told
+}
+
+/// Makes room for a new answer that goes by `route`: the one place that keeps to one answer at a time (see
+/// the top of this file). The meeting is told by `events`, its copies on the calendar server of `account`,
+/// and by `answers`, the title when a message is an answer by mail to it.
+///
+/// An answer that waits is taken back, a mail to Deleted Items; while one is on its way (or that can't be
+/// read) this is refused. And when a mail is among the answers, the new one or an old one, no step from
+/// before can be undone or redone: a mail that is on its way stays where it is whatever a step says, and
+/// the step would put the other answer beside it. (Two answers through the server share one place, and
+/// their steps go when one is handed out: [`handed_out`].)
+pub(super) fn only_answer(
+    s: &mut Session,
+    account: Id,
+    route: Route,
+    events: &[Id],
+    answers: &dyn Fn(&Session, &Arc<Message>) -> Result<Option<String>, CmdError>,
+) -> Result<TakenBack, CmdError> {
+    let to_server = |mailbox: &Mailbox| -> Vec<EventChange> {
+        let of_it = |c: &&EventChange| c.kind == EventChangeKind::Respond && events.contains(&c.event);
+        mailbox.event_changes.iter().filter(of_it).cloned().collect()
+    };
+    let queued = |mailbox: &Mailbox, m: &Message| {
+        m.account == account && mailbox.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox) && !super::graph_send::from_server(m)
+    };
+    let waits = to_server(&s.mailbox);
     if waits.iter().any(|c| c.out.is_some()) {
         return Err(on_its_way());
     }
+    let (mut ids, mut mails) = (Vec::new(), Vec::new());
+    for m in s.mailbox.messages.values().filter(|m| queued(&s.mailbox, m)) {
+        let Some(title) = answers(s, m)? else { continue };
+        if m.sending {
+            return Err(fail("Your earlier answer to this meeting is being sent by mail right now. Let that finish, then answer again."));
+        }
+        ids.push(m.id);
+        mails.push(title);
+    }
+    // (One that can't be read in a step counts as an answer: a step less is no harm.)
+    let mailed = |step: &Mailbox| {
+        let other = step.messages.changes(&s.mailbox.messages).into_iter().filter_map(|(_, _, m)| m);
+        other.filter(|m| queued(step, m)).any(|m| !matches!(answers(s, m), Ok(None)))
+    };
+    let older = |step: &Mailbox| mailed(step) || (route == Route::Mail && !to_server(step).is_empty());
+    let ends = !ids.is_empty() || (route == Route::Mail && !waits.is_empty()) || s.history.iter().any(|step| older(&step.mailbox));
     waits.iter().for_each(|c| take_back(s, c));
-    Ok(())
+    if !ids.is_empty() {
+        let registry = s.registry.clone();
+        // (As the owner deletes one: what the list shows and has selected follows.)
+        match registry.get("mail.delete") {
+            Some(delete) => (delete.run)(s, &json!({"ids": ids})).map(|_| ())?,
+            None => s.mailbox.delete_messages(&ids).map(|_| ())?,
+        }
+    }
+    s.ends_steps |= ends;
+    Ok(TakenBack { any: !waits.is_empty() || !mails.is_empty(), mails })
 }
 
 /// The answer `c`, which never left, goes, and the meeting shows what the server has.
@@ -331,14 +388,21 @@ fn take_back(s: &mut Session, c: &EventChange) {
 /// The owner's yes to changes in the account's calendars is gone (taken back, or it was for another server
 /// or sign-in): the answers that wait under it end with it, or they would go under a later one, weeks
 /// after they were given. Their titles, for the owner to be told; none while the yes stands. One that is
-/// out is still looked for, and not given again.
+/// out is still looked for, and not given again. No step brings either back as it was, to go under a later
+/// yes.
 pub(super) fn without_yes(s: &mut Session, account: Id) -> Vec<String> {
     if s.mailbox.account(account).and_then(|a| a.dav.as_ref()).is_none_or(|d| d.send_calendars == Some(true)) {
         return Vec::new();
     }
     let waits: Vec<EventChange> = s.mailbox.event_changes.iter().filter(|c| is_answer(c, account) && c.out.is_none()).cloned().collect();
     waits.iter().for_each(|c| take_back(s, c));
-    s.mailbox.event_changes.iter_mut().filter(|c| is_answer(c, account)).for_each(|c| c.withdrawn = true);
+    let mut marked = false;
+    for c in s.mailbox.event_changes.iter_mut().filter(|c| is_answer(c, account) && !c.withdrawn) {
+        (c.withdrawn, marked) = (true, true);
+    }
+    if marked || !waits.is_empty() {
+        s.forget_history();
+    }
     waits.into_iter().map(|c| c.base.map(|b| b.title).unwrap_or_default()).collect()
 }
 

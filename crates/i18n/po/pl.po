@@ -22378,7 +22378,7 @@ msgid "The calendar server has more of this than MailCraft shows (a very long te
 msgstr "Serwer kalendarza ma więcej, niż pokazuje MailCraft (bardzo długi tekst lub bardzo wiele kategorii), a zmiana tutaj spowodowałaby utratę reszty: zmień to na serwerze."
 
 #. interface
-#: crates/ui-egui/src/dialogs.rs
+#: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
 msgid "The calendar server has this answer already, so nothing was sent."
 msgstr "Serwer kalendarza ma już tę odpowiedź, więc nic nie wysłano."
@@ -28371,6 +28371,18 @@ msgstr "DNS Twojej domeny nie wskazuje serwera do automatycznej konfiguracji. Ma
 #, fuzzy
 msgid "Your domain's DNS points its autodiscover name at {host}, but doesn't name it in the record for Exchange's automatic setup. It may be a web host rather than your organisation's mail server."
 msgstr "DNS Twojej domeny kieruje nazwę autodiscover na {host}, ale nie wskazuje go w rekordzie automatycznej konfiguracji Exchange. Może to być host WWW, a nie serwer poczty Twojej organizacji."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+msgstr "Twoja wcześniejsza odpowiedź na „{title}” była jeszcze w Skrzynce nadawczej. Została z niej usunięta i nie zostanie już wysłana."
+
+#. what a command says
+#: crates/engine/src/cmd/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to this meeting is being sent by mail right now. Let that finish, then answer again."
+msgstr "Twoja wcześniejsza odpowiedź na to spotkanie jest właśnie wysyłana pocztą. Poczekaj, aż to się zakończy, i odpowiedz ponownie."
 
 #. interface
 #: crates/ui-egui/src/opening.rs

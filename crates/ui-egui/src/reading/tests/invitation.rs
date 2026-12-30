@@ -374,11 +374,12 @@ fn a_click_on_an_answer_asks_before_anything_is_sent() {
 
 /// Where the calendar server tells the organizer there is one way to answer, with its question: no
 /// menu beside the buttons that goes past it.
-#[test]
-fn where_the_server_tells_the_organizer_an_answer_has_no_menu() {
+/// A window whose account has the meeting of its first message on a calendar server that tells organizers,
+/// and the folder its mailbox is in.
+fn on_a_calendar_server(name: &str) -> (MailApp, u64, Vec<u64>, std::path::PathBuf) {
     let meeting = Meeting::default();
     let (mut app, account, ids) = mail_app(vec![meeting.mail()]);
-    let dir = std::env::temp_dir().join(format!("mc-ui-invitation-dav-{}", std::process::id()));
+    let dir = std::env::temp_dir().join(format!("mc-ui-invitation-dav-{name}-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     app.session.path = Some(dir.join("mailbox.mailcraft"));
     app.session.switch_dav(Some("1"));
@@ -404,6 +405,12 @@ fn where_the_server_tells_the_organizer_an_answer_has_no_menu() {
         }],
     });
     app.execute("sync.applyDav", json!({"result": download})).unwrap();
+    (app, account, ids, dir)
+}
+
+#[test]
+fn where_the_server_tells_the_organizer_an_answer_has_no_menu() {
+    let (app, _, ids, dir) = on_a_calendar_server("menu");
     let mut harness = window(app, (1280.0, 900.0));
     select(&mut harness, ids[0]);
     for kind in ["invitationAcceptMenu", "invitationTentativeMenu", "invitationDeclineMenu"] {
@@ -414,6 +421,33 @@ fn where_the_server_tells_the_organizer_an_answer_has_no_menu() {
     let asked = matches!(&harness.state().dialog, Some(Dialog::Confirm { ask, .. }) if ask.text.contains("the server tells the organizer"));
     assert!(asked && harness.state().session.mailbox.event_changes.is_empty());
     let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// While an answer is on its way to the server, another one is refused in words, before any question.
+#[test]
+fn an_answer_on_its_way_is_said_before_the_invitation_asks() {
+    let (mut app, account, ids, dir) = on_a_calendar_server("out");
+    let answer = |more: Value| {
+        let mut params = json!({"message": ids[0], "response": "accept"});
+        params.as_object_mut().unwrap().extend(more.as_object().unwrap().clone());
+        params
+    };
+    app.run("calendar.respond", answer(json!({"send": true}))).unwrap();
+    app.execute("sync.davRequest", json!({"account": account})).unwrap();
+    let said = app.run("calendar.respond", answer(json!({"response": "decline"}))).unwrap_err();
+    assert!(said.contains("still on its way") && app.dialog.is_none(), "{said}");
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// Another answer while the first still lies in the Outbox: one goes, and the owner is told.
+#[test]
+fn an_answer_taken_back_from_the_outbox_is_said() {
+    let (mut app, account, ids) = mail_app(vec![Meeting::default().mail()]);
+    for response in ["tentative", "accept"] {
+        app.run("calendar.respond", json!({"message": ids[0], "response": response, "send": true})).unwrap();
+    }
+    assert_eq!(outbox(&app, account).iter().map(|m| m.1.as_str()).collect::<Vec<_>>(), ["Accepted: Design review"]);
+    assert!(app.said_text().contains("Your earlier answer to \"Design review\" was still in the Outbox"), "{}", app.said_text());
 }
 
 #[test]
@@ -1003,19 +1037,27 @@ fn hostile_invitations_never_panic_and_never_offer_a_button_that_cannot_work() {
             // What is offered works: each answer, sent or not. Where the organizer can't be
             // written to, no question about that is asked, and nothing is sent.
             let can_send = meeting.is_ok_and(|m| m["canSend"] == true);
-            let sent = outbox(harness.state(), account).len();
+            let queued = |app: &MailApp| -> Vec<u64> {
+                let outbox = app.session.mailbox.folder_of_kind(account, FolderKind::Outbox);
+                app.session.mailbox.messages.values().filter(|m| Some(m.folder) == outbox).map(|m| m.id).collect()
+            };
+            let sent = queued(harness.state());
             for (kind, send) in [("invitationTentative", false), ("invitationAccept", true), ("invitationDecline", true)] {
+                harness.state_mut().status_msg = None;
                 press(&mut harness, kind, *id);
                 assert_eq!(asked(&harness).is_some(), can_send, "{name}: {kind}");
                 if can_send {
                     answer(&mut harness, if send { "Send the Response Now" } else { "Don't Send a Response" });
                 }
                 let status = harness.state().status_msg.as_ref().map(|(text, _)| text.clone());
-                assert!(harness.state().dialog.is_none() && status.is_none(), "{name}: {kind} said {status:?}");
+                // (An earlier answer to the same meeting gives way, and only that is said.)
+                let fine = status.as_ref().is_none_or(|said| send && said.starts_with("Your earlier answer to"));
+                assert!(harness.state().dialog.is_none() && fine, "{name}: {kind} said {status:?}");
                 assert!(harness.state().session.mailbox.message(*id).is_some_and(|m| m.answered), "{name}: {kind} did nothing");
                 harness.run_steps(2);
             }
-            assert_eq!(outbox(harness.state(), account).len(), sent + if can_send { 2 } else { 0 }, "{name}");
+            let new = queued(harness.state()).iter().filter(|id| !sent.contains(id)).count();
+            assert_eq!(new, usize::from(can_send), "{name}");
             // The Calendar button too, and back to the mail.
             if hit(&harness, "invitationCalendar", *id).is_some() {
                 press(&mut harness, "invitationCalendar", *id);

@@ -18,6 +18,19 @@ pub(crate) fn under_way(mailbox: &Mailbox, account: Id) -> Option<String> {
     })
 }
 
+/// What is said after an answer to a meeting (`calendar.respond`) besides that it was given: an earlier one
+/// was taken back from the Outbox, or the calendar server has it already and nothing was sent.
+pub(crate) fn answered(told: &Value) -> Option<String> {
+    let text = tl!("Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more.");
+    let mails = told.get("takenBack").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_str);
+    let mut said: Vec<String> = mails.map(|title| crate::i18n::fmt(text, &[("title", &crate::people_view::one_line(title, 160))])).collect();
+    if told.get("already").and_then(Value::as_bool) == Some(true) {
+        let undelivered = given_up(told, false).pop();
+        said.push(undelivered.unwrap_or_else(|| tl!("The calendar server has this answer already, so nothing was sent.").to_string()));
+    }
+    (!said.is_empty()).then(|| said.join(" "))
+}
+
 /// The answers a command gave up (`unanswered`, by title), a line each: not shown by the server, or gone
 /// with the server's settings (`settings`); those that never left (`unsent`); and those the server has and
 /// couldn't pass on (`undelivered`).

@@ -492,6 +492,39 @@ fn the_meetings_a_server_change_leaves_unanswered_are_framed() {
     }
 }
 
+/// So is the title of the meeting whose earlier answer is taken back from the Outbox.
+#[test]
+fn the_meeting_of_an_answer_taken_back_is_framed() {
+    use mailcraft_engine::model::{Address, Attachment, FolderKind, Message};
+    let mut f = fixture();
+    f.session.mailbox.account_mut(f.account).unwrap().kind = mailcraft_engine::model::AccountKind::Imap;
+    let inbox = f.session.mailbox.folder_of_kind(f.account, FolderKind::Inbox).unwrap();
+    let ics = format!(
+        "BEGIN:VCALENDAR\r\nMETHOD:REQUEST\r\nBEGIN:VEVENT\r\nUID:taken\r\nDTSTART:20991120T100000Z\r\nDURATION:PT1H\r\nSUMMARY:{}\r\n\
+ORGANIZER:mailto:bo@example.org\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n",
+        marked("title")
+    );
+    let invitation = Message {
+        folder: inbox,
+        from: Address::new("Bo", "bo@example.org"),
+        attachments: vec![Attachment::new("invite.ics", "text/calendar", ics.into_bytes())],
+        ..Default::default()
+    };
+    let message = f.session.mailbox.add_message(invitation).unwrap();
+    f.session.run("calendar.respond", &json!({"message": message, "response": "decline", "send": true})).unwrap();
+    let mut h = Headless::new(f.session, mailcraft_engine::agent::Class::ALL.to_vec());
+    let params = json!({"message": message, "response": "accept", "send": true});
+    let r = call_tool(&mut h, &Policy::default(), "execute", &json!({"command": "calendar.respond", "params": params}));
+    let text = r.content[0]["text"].as_str().unwrap();
+    assert!(!r.is_error, "{text}");
+    let said: Value = serde_json::from_str(text).unwrap();
+    let title = said["takenBack"][0].as_str().unwrap();
+    assert!(title.starts_with(UNTRUSTED_OPEN) && title.ends_with(UNTRUSTED_CLOSE), "{title}");
+    let mut bare = Vec::new();
+    bare_marks(&said, "", &mut bare);
+    assert!(bare.is_empty() && said["untrusted"] == json!(true), "{bare:?}");
+}
+
 /// A host that answers every method with `answer`, a window and all.
 struct Answering(Value);
 

@@ -22301,7 +22301,7 @@ msgid "The calendar server has more of this than MailCraft shows (a very long te
 msgstr "日历服务器上的内容多于 MailCraft 所显示的内容（文本很长或类别很多），在此处更改会丢失其余内容：请在服务器上更改。"
 
 #. interface
-#: crates/ui-egui/src/dialogs.rs
+#: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
 msgid "The calendar server has this answer already, so nothing was sent."
 msgstr "日历服务器上已有此答复，因此未发送任何内容。"
@@ -28232,6 +28232,18 @@ msgstr "您域名的 DNS 没有指定自动设置所用的服务器。MailCraft 
 #, fuzzy
 msgid "Your domain's DNS points its autodiscover name at {host}, but doesn't name it in the record for Exchange's automatic setup. It may be a web host rather than your organisation's mail server."
 msgstr "您域名的 DNS 将其 autodiscover 名称指向 {host}，但在 Exchange 自动设置的记录中没有指定它。它可能是一台网站主机，而不是您组织的邮件服务器。"
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+msgstr "您之前对“{title}”的答复仍在发件箱中。它已被取出，不会再发送。"
+
+#. what a command says
+#: crates/engine/src/cmd/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to this meeting is being sent by mail right now. Let that finish, then answer again."
+msgstr "您之前对此会议的答复正在通过邮件发送。请等待发送完成，然后重新答复。"
 
 #. interface
 #: crates/ui-egui/src/opening.rs

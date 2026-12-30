@@ -22313,7 +22313,7 @@ msgid "The calendar server has more of this than MailCraft shows (a very long te
 msgstr "A naptárkiszolgálón ebből több van, mint amennyit a MailCraft megjelenít (nagyon hosszú szöveg vagy nagyon sok kategória), és az itteni módosítással a többi elveszne: módosítsa a kiszolgálón."
 
 #. interface
-#: crates/ui-egui/src/dialogs.rs
+#: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
 msgid "The calendar server has this answer already, so nothing was sent."
 msgstr "A naptárkiszolgálón már megvan ez a válasz, ezért nem történt küldés."
@@ -28267,6 +28267,18 @@ msgstr "A domain DNS nevei nem szerver automatikus beállítás. MailCraft még 
 #, fuzzy
 msgid "Your domain's DNS points its autodiscover name at {host}, but doesn't name it in the record for Exchange's automatic setup. It may be a web host rather than your organisation's mail server."
 msgstr "A tartomány DNS-e a {host}-ra mutat, de nem adja meg a rekordot Exchange automatikus beállításához. Lehet, hogy webes fogadó, nem pedig a szervezet e-mail szervere."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+msgstr "A korábbi válasza erre: „{title}” még a Postázandó üzenetek között volt. Onnan kikerült, és már nem lesz elküldve."
+
+#. what a command says
+#: crates/engine/src/cmd/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to this meeting is being sent by mail right now. Let that finish, then answer again."
+msgstr "Az erre a találkozóra adott korábbi válasza éppen most megy el e-mailben. Várja meg, amíg befejeződik, majd válaszoljon újra."
 
 #. interface
 #: crates/ui-egui/src/opening.rs

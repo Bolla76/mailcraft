@@ -1649,3 +1649,259 @@ fn what_never_left_is_told_apart_from_what_may_be_there() {
         assert_eq!((took["unsent"].clone(), took["unanswered"].clone()), (named(!left), named(left)));
     }
 }
+
+/// The mails of answers in the Outbox.
+fn replies(s: &Session) -> Vec<Id> {
+    let outbox = |m: &Message| s.mailbox.folder(m.folder).is_some_and(|f| f.kind == FolderKind::Outbox);
+    s.mailbox.messages.values().filter(|m| outbox(m)).map(|m| m.id).collect()
+}
+
+/// How many answers wait or are on their way, by either route.
+fn live(s: &Session) -> usize {
+    replies(s).len() + s.mailbox.event_changes.len()
+}
+
+/// Ada's mailbox where the meeting is on the server and here as well: answered in the calendar it goes
+/// through the server, answered from the invitation (the third) by mail.
+fn both_ways(kind: mailcraft_model::AccountKind, doc: &str) -> (Session, Id, Id, Kept) {
+    let (mut s, account, kept) = with(doc);
+    s.mailbox.account_mut(account).unwrap().kind = kind;
+    let here = crate::cmd::calendar::own_calendar_or_new(&mut s).unwrap();
+    let copy = Event { id: 0, calendar: here, origin: Default::default(), title: "Here".into(), ..titled(&s, "Review") };
+    s.mailbox.add_event(copy).unwrap();
+    let message = invitation(&mut s, account);
+    (s, account, message, kept)
+}
+
+/// The server's copy of the meeting.
+fn theirs(s: &Session) -> Id {
+    s.mailbox.events.values().find(|e| !e.origin.id.is_empty()).unwrap().id
+}
+
+/// What is asked of `calendar.respond` for `response` by mail or through the server.
+fn by(s: &Session, mail: bool, message: Id, response: &str) -> Value {
+    let (key, id) = if mail { ("message", message) } else { ("id", theirs(s)) };
+    json!({key: id, "response": response, "send": true})
+}
+
+/// Moves the one answer there is on to `state`: `going`, `gone` or `failed`; `waiting` is as it is.
+fn becomes(s: &mut Session, account: Id, mail: bool, state: &str, word: &str) {
+    if state == "waiting" {
+        return;
+    }
+    if mail {
+        let reply = replies(s)[0];
+        s.send_marking(account, &[reply]);
+        match state {
+            "gone" => {
+                let sent = s.mailbox.folder_of_kind(account, FolderKind::Sent).unwrap();
+                s.mailbox.move_message(reply, sent).unwrap();
+                s.sending_answered(account);
+            }
+            "failed" => {
+                crate::cmd::graph_send::hold_in_outbox(&mut s.mailbox, account, &[(reply, "No such address".into())], false);
+            }
+            _ => {}
+        }
+        s.mailbox_changed();
+    } else {
+        assert_eq!(ask(s, account).answers.len(), 1);
+        match state {
+            "gone" => apply(s, account, None, Some(DavPutOver::Done), vec![change("\"2\"", &said(word))]),
+            "failed" => apply(s, account, None, Some(DavPutOver::Refused), vec![change("\"1\"", &said("NEEDS-ACTION"))]),
+            _ => Value::Null,
+        };
+    }
+}
+
+/// The rule itself, over everything it is about: whichever way the first answer went and whatever became of
+/// it, whichever way the second goes, and whatever is undone and redone after, at most one waits or goes,
+/// and it is never the older one while the newer is there.
+#[test]
+fn at_most_one_answer_waits_or_goes_whichever_way_they_go() {
+    use mailcraft_model::AccountKind::{Imap, Jmap};
+    let mut wrong = Vec::new();
+    for kind in [Imap, Jmap] {
+        for (first, second) in [(false, false), (false, true), (true, false), (true, true)] {
+            for state in ["waiting", "going", "gone", "failed"] {
+                for (then, agent) in [("waiting", false), ("waiting", true), ("going", false), ("going", true), ("gone", false)] {
+                    let case = format!("{kind:?}, by mail: {first} then {second}, first {state}, second {then}, agent: {agent}");
+                    let (mut s, account, message, _kept) = both_ways(kind, &said("NEEDS-ACTION"));
+                    let params = by(&s, first, message, "tentative");
+                    run(&mut s, "calendar.respond", params);
+                    becomes(&mut s, account, first, state, "TENTATIVE");
+                    let (params, older) = (by(&s, second, message, "accept"), replies(&s));
+                    if state == "going" {
+                        let was = s.mailbox.clone();
+                        match s.run("calendar.respond", &params) {
+                            Ok(_) => wrong.push(format!("{case}: given beside one on its way")),
+                            Err(e) => {
+                                assert!(e.to_string().contains(if first { "being sent by mail" } else { "still on its way" }), "{case}: {e}");
+                                assert!(s.mailbox == was, "{case}: a refusal changes nothing");
+                            }
+                        }
+                        continue;
+                    }
+                    let told = run(&mut s, "calendar.respond", params);
+                    let named = if older.is_empty() { Value::Null } else { json!(["Review"]) };
+                    if told["takenBack"] != named {
+                        wrong.push(format!("{case}: said {}", told["takenBack"]));
+                    }
+                    let newer = replies(&s).into_iter().find(|m| !older.contains(m));
+                    if live(&s) != 1 || newer.is_some() != second {
+                        wrong.push(format!("{case}: {} after the second", live(&s)));
+                        continue;
+                    }
+                    becomes(&mut s, account, second, then, "ACCEPTED");
+                    s.agent = agent.then(|| crate::agent::Class::ALL.to_vec());
+                    for (n, step) in ["edit.undo", "edit.undo", "edit.undo", "edit.redo", "edit.redo", "edit.redo"].into_iter().enumerate() {
+                        let _ = s.run(step, &json!({}));
+                        let old = older.iter().any(|m| replies(&s).contains(m));
+                        let there = newer.is_some_and(|m| s.mailbox.message(m).is_some());
+                        if live(&s) > 1 || (there && (old || !s.mailbox.event_changes.is_empty())) || (then == "gone" && live(&s) > 0) {
+                            wrong.push(format!("{case}: {} after step {n}, {step}", live(&s)));
+                        }
+                    }
+                }
+            }
+        }
+    }
+    assert!(wrong.is_empty(), "{}:\n{}", wrong.len(), wrong.join("\n"));
+}
+
+/// The one that took the last one's place may have been given up in between, or be the answer the server
+/// has: no step from further back holds one that comes again.
+#[test]
+fn no_step_from_further_back_puts_an_older_answer_beside_a_newer_one() {
+    use mailcraft_model::AccountKind::{Imap, Jmap};
+    for kind in [Imap, Jmap] {
+        // Through the server, taken back for what it has already, and then by mail.
+        let (mut s, account, message, _kept) = both_ways(kind, &said("TENTATIVE"));
+        for (mail, response) in [(false, "accept"), (false, "tentative"), (true, "decline")] {
+            let params = by(&s, mail, message, response);
+            run(&mut s, "calendar.respond", params);
+        }
+        becomes(&mut s, account, true, "going", "");
+        for step in ["edit.undo", "edit.undo", "edit.redo", "edit.redo"] {
+            let _ = s.run(step, &json!({}));
+            assert_eq!((live(&s), replies(&s).len()), (1, 1), "{kind:?} {step}");
+        }
+        // By mail, deleted from the Outbox by hand, and then through the server.
+        let (mut s, account, message, _kept) = both_ways(kind, &said("NEEDS-ACTION"));
+        let params = by(&s, true, message, "tentative");
+        run(&mut s, "calendar.respond", params);
+        let first = replies(&s)[0];
+        run(&mut s, "mail.delete", json!({"id": first}));
+        let params = by(&s, false, message, "accept");
+        assert!(run(&mut s, "calendar.respond", params).get("takenBack").is_none());
+        for step in ["edit.undo", "edit.undo"] {
+            let _ = s.run(step, &json!({}));
+        }
+        assert!(replies(&s).is_empty() && s.mailbox.event_changes.len() == 1, "{kind:?}");
+        s.send_marking(account, &[first]);
+        assert_eq!(live(&s), 1);
+    }
+}
+
+/// Declined by mail, which is stuck in the Outbox, and then given the answer the server has already:
+/// nothing is sent, and the mail doesn't go either.
+#[test]
+fn a_mail_that_is_stuck_doesnt_go_after_the_answer_the_server_has() {
+    for doc in [said("ACCEPTED"), said("ACCEPTED").replace("ORGANIZER:", "ORGANIZER;SCHEDULE-STATUS=\"5.1\":")] {
+        let (mut s, account, message, _kept) = both_ways(mailcraft_model::AccountKind::Imap, &doc);
+        let params = by(&s, true, message, "decline");
+        run(&mut s, "calendar.respond", params);
+        let mail = replies(&s)[0];
+        let params = by(&s, false, message, "accept");
+        // (Whoever gives it: an agent's command does the same.)
+        s.agent = Some(crate::agent::Class::ALL.to_vec());
+        let told = run(&mut s, "calendar.respond", params);
+        assert_eq!((told["already"].clone(), told["takenBack"].clone(), live(&s)), (json!(true), json!(["Review"]), 0));
+        // Kept where a deleted message is, not dropped.
+        assert_eq!(s.mailbox.message(mail).map(|m| m.folder), s.mailbox.folder_of_kind(account, FolderKind::Deleted));
+    }
+}
+
+/// Only an answer to that very meeting gives way: not one to the series for one of its days, to another
+/// organizer's meeting with the same `UID`, of another account, nor what only looks like an answer.
+#[test]
+fn a_mail_that_answers_something_else_stays() {
+    // To the series and to its changed day, by mail each: the server has neither.
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+    s.switch_dav(None);
+    let day = "20261109T100000Z";
+    for (uid, day, response, left) in
+        [("s1", "", "accept", 1), ("s1", day, "decline", 2), ("s1", day, "tentative", 2), ("S1", "", "decline", 2), ("s2", "", "accept", 3)]
+    {
+        let message = invite_to(&mut s, account, uid, day);
+        run(&mut s, "calendar.respond", json!({"message": message, "response": response, "send": true}));
+        assert_eq!(replies(&s).len(), left, "{uid} {day} {response}");
+    }
+    // A mail that isn't an answer of Ada's to Bo's meeting, for each reason one.
+    let (mut s, _, message, _kept) = both_ways(mailcraft_model::AccountKind::Imap, &said("NEEDS-ACTION"));
+    let params = by(&s, true, message, "tentative");
+    run(&mut s, "calendar.respond", params);
+    let mail = replies(&s)[0];
+    let was = Message::clone(s.mailbox.message(mail).unwrap());
+    let ics = String::from_utf8(was.attachments[0].data.to_vec()).unwrap();
+    for (from, to) in [
+        ("bo@example.org", "eve@example.org"),
+        ("ada@example.org", "cy@example.org"),
+        ("METHOD:REPLY", "METHOD:PUBLISH"),
+        ("BEGIN:VEVENT", "BEGIN:VNOTHING"),
+    ] {
+        let before = s.mailbox.clone();
+        s.mailbox.message_mut(mail).unwrap().attachments[0].data = ics.replace(from, to).into_bytes().into();
+        let params = by(&s, false, message, "accept");
+        assert!(run(&mut s, "calendar.respond", params).get("takenBack").is_none(), "{to}");
+        assert_eq!(live(&s), 2, "{to}");
+        s.mailbox = before;
+    }
+}
+
+/// An answer that was out when the yes ended is given up for good: Undo of something that touched the
+/// meeting doesn't take that word away.
+#[test]
+fn undo_doesnt_let_an_answer_go_again_under_a_later_yes() {
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION").replace("SUMMARY:", "CATEGORIES:Team\r\nSUMMARY:"));
+    accept(&mut s, "Review");
+    assert_eq!(ask(&mut s, account).answers.len(), 1);
+    // (A step while it is out that touches the meeting, and so holds the answer without the mark.)
+    run(&mut s, "category.set", json!({"name": "Team", "color": "#C04040"}));
+    run(&mut s, "category.rename", json!({"from": "Team", "to": "Crew"}));
+    assert_eq!(titled(&s, "Review").categories, ["Crew"]);
+    sends(&mut s, account, false);
+    sends(&mut s, account, true);
+    for step in ["edit.undo", "edit.redo"] {
+        let _ = s.run(step, &json!({}));
+        assert!(s.mailbox.event_changes.iter().all(|c| c.withdrawn), "{step}");
+    }
+    apply(&mut s, account, None, Some(DavPutOver::NotNow), vec![change("\"1\"", &said("NEEDS-ACTION"))]);
+    s.clock.now = s.clock.now.map(|now| now + 90_000);
+    assert!(ask(&mut s, account).answers.is_empty() && s.mailbox.event_changes.is_empty());
+}
+
+/// A series whose own `UID` reads like a day of another, with a day of its own changed in the same mail: the
+/// mail is about that series, however its day is written.
+#[test]
+fn a_series_with_a_uid_like_a_days_name_and_a_changed_day_is_that_series() {
+    for zone in ["Z", ""] {
+        let (mut s, account, _kept) = with(&series("NEEDS-ACTION", "NEEDS-ACTION"));
+        let message = invite_to(&mut s, account, "s1#20261109T100000Z", "");
+        let part = String::from_utf8(s.mailbox.message(message).unwrap().attachments[0].data.to_vec()).unwrap();
+        let event = part.split_once("BEGIN:VEVENT").unwrap().1.split_once("END:VCALENDAR").unwrap().0;
+        let day = format!("BEGIN:VEVENT{}", event.replace("DTSTART:20261109", &format!("RECURRENCE-ID:20261116T100000{zone}\r\nDTSTART:20261117")));
+        let both = part.replace("DURATION", "RRULE:FREQ=WEEKLY;COUNT=6\r\nDURATION").replace("END:VCALENDAR", &format!("{day}END:VCALENDAR"));
+        s.mailbox.message_mut(message).unwrap().attachments[0].data = both.into_bytes().into();
+        run(&mut s, "calendar.respond", json!({"message": message, "response": "decline", "send": true}));
+        assert_eq!(answer_of(&s, "Moved"), Response::None);
+        let reply = s.mailbox.message(replies(&s)[0]).unwrap();
+        let ics = String::from_utf8_lossy(&reply.attachments[0].data).to_string();
+        assert!(ics.contains("\r\nUID:s1#20261109T100000Z\r\n") && !ics.contains("RECURRENCE-ID"), "{ics}");
+    }
+    // And a day alone that is named by a time without a zone is still a day.
+    let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
+    let message = invite_to(&mut s, account, "s9", "20261109T100000");
+    let about = run(&mut s, "calendar.invitation", json!({"message": message}));
+    assert_eq!((about["uid"].clone(), about["occurrence"].clone()), (json!("s9"), json!("2026-11-09")));
+}

@@ -1918,6 +1918,9 @@ pub struct Session {
     pub(crate) redo: Vec<Undo>,
     /// Counts every change to the steps to undo and redo ([`Session::undo_steps_moved`]).
     steps_moved: u64,
+    /// The command under way gave an answer to a meeting that no step may bring another one back beside
+    /// ([`crate::cmd::dav_answers::only_answer`]): nothing before it can be undone. Never saved.
+    pub(crate) ends_steps: bool,
     /// The steps, and the message Undo Send waits on, of the mailbox the command under way has put
     /// another in place of: they come back with it should the command fail (#3417). Never saved.
     steps_aside: Option<Box<StepsAside>>,
@@ -2346,6 +2349,7 @@ impl Session {
             history: Vec::new(),
             redo: Vec::new(),
             steps_moved: 0,
+            ends_steps: false,
             steps_aside: None,
             undo_said: Vec::new(),
             rev: 0,
@@ -3863,11 +3867,16 @@ impl Session {
     /// writes a message out (MIME to send or export, a forward).
     pub fn loaded_message_where(&self, id: Id, pick: impl Fn(&Attachment) -> bool) -> Result<Arc<Message>, CmdError> {
         let m = self.mailbox.messages.get(&id).ok_or_else(|| failed!("no message with id {id}", id))?;
+        self.loaded_where(m, pick)
+    }
+
+    /// The same of `m`, a message of the mailbox or of a step of Undo.
+    pub(crate) fn loaded_where(&self, m: &Arc<Message>, pick: impl Fn(&Attachment) -> bool) -> Result<Arc<Message>, CmdError> {
         if !m.body_is_kept() && m.attachments.iter().all(|a| a.is_loaded() || !pick(a)) {
             return Ok(m.clone());
         }
         let mut copy = Message::clone(m);
-        loaded_into(&mut copy, |part| self.content(id, part), &pick)?;
+        loaded_into(&mut copy, |part| self.content(m.id, part), &pick)?;
         Ok(Arc::new(copy))
     }
 
@@ -6862,6 +6871,7 @@ impl Session {
                 Err(failed!("{command} failed unexpectedly; nothing was changed", command = mailcraft_i18n::Arg::words(spec.label)))
             }
         };
+        let ends_steps = std::mem::take(&mut self.ends_steps);
         // The message a selection opened is marked read now that the command is done; one that
         // failed marks nothing.
         let opened = self.opened.take().filter(|_| result.is_ok());
@@ -6985,12 +6995,11 @@ impl Session {
                         drop(counts_before);
                     }
                     self.counts_through(&changes, (rev_before, messages_at_run), stood, counts_aside);
-                    let mailed = || crate::cmd::dav_answers::mailed_instead(&before.mailbox, &self.mailbox);
-                    if history && (wipes_history(id) || dav_changed(&before.mailbox, &self.mailbox) || mailed()) {
+                    if history && (wipes_history(id) || ends_steps || dav_changed(&before.mailbox, &self.mailbox)) {
                         // The mail is gone from this computer (#177): no step brings it back,
                         // and none holds its content on disk. (Or a server's calendars and
-                        // contacts came or went, [`dav_changed`], or a mail took the place of an answer
-                        // to a meeting that waited for one.)
+                        // contacts came or went, [`dav_changed`], or an answer to a meeting took the
+                        // place of another.)
                         self.dirty = true;
                         self.history.clear();
                         self.redo.clear();

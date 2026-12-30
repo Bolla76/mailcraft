@@ -24,6 +24,7 @@ use mailcraft_model::{Address, Attachment, Attendee, Body, Calendar, Event, Fold
 use mailcraft_time::{Date, DateTime, Timestamp};
 use serde_json::{Value, json};
 
+use super::super::dav_answers::{Route, with_taken};
 use super::super::{bad, calendar_settings, fail, remote};
 use crate::{CmdError, CmdResult, CommandSpec, Module, Session, p};
 
@@ -202,25 +203,22 @@ pub(crate) fn tidy_imported(event: Event, offset_at: &dyn Fn(Timestamp) -> i32) 
     event
 }
 
-/// Whether a calendar part has the property `name`, however it is written and folded.
-fn mentions(text: &str, name: &str) -> bool {
-    let whole = text.replace("\r\n", "\n").replace("\n ", "").replace("\n\t", "");
-    whole.lines().any(|line| line.get(..name.len()).is_some_and(|start| start.eq_ignore_ascii_case(name)))
-}
-
 /// The meeting the message named in `v` (or the selected one) carries.
 fn read(s: &Session, v: &Value) -> Result<Invitation, CmdError> {
     let id = p::id_strict(v, "message")?.or(s.reading()).ok_or_else(|| fail("select a message first"))?;
-    if s.mailbox.message(id).is_none() {
-        return Err(failed!("no message with id {id}", id));
-    }
+    let message = s.mailbox.messages.get(&id).ok_or_else(|| failed!("no message with id {id}", id))?;
+    read_in(s, id, message)
+}
+
+/// The meeting that `message` carries, the mailbox's `id` as it is or as a step of Undo has it.
+fn read_in(s: &Session, id: Id, message: &Arc<Message>) -> Result<Invitation, CmdError> {
     let is_calendar = |part: &Attachment| {
         let kind = part.mime.trim().to_ascii_lowercase();
         kind.starts_with("text/calendar") || kind.starts_with("application/ics") || part.name.to_ascii_lowercase().ends_with(".ics")
     };
     // With its calendar parts in memory, fetched from where the mailbox keeps them if need be:
     // those small enough to be read, by their size before they are fetched.
-    let message = s.loaded_message_where(id, |part| is_calendar(part) && part.size() <= MAX_ICS)?;
+    let message = s.loaded_where(message, |part| is_calendar(part) && part.size() <= MAX_ICS)?;
     let calendar = |part: &(usize, &Attachment)| is_calendar(part.1);
     let offset_at = remote::offset_of(s);
     for (index, part) in message.attachments.iter().enumerate().filter(calendar).take(MAX_PARTS).filter(|(_, part)| part.data.len() <= MAX_ICS) {
@@ -231,10 +229,8 @@ fn read(s: &Session, v: &Value) -> Result<Invitation, CmdError> {
         let notes = file.notes;
         // The meeting itself comes first; changed days of a series follow it.
         if let Some(event) = file.events.into_iter().next() {
-            // (A meeting's own `UID` may read like an occurrence's name: one that names no occurrence is
-            // a meeting of its own.)
-            let day = event.uid.contains('#') && mentions(&text, "RECURRENCE-ID");
-            let (event, instance) = tidy(event, day, &offset_at);
+            // (A meeting's own `UID` may read like an occurrence's name: the reader knows which it is.)
+            let (event, instance) = tidy(event, file.first_is_day, &offset_at);
             return Ok(Invitation {
                 message: id,
                 account: message.account,
@@ -252,6 +248,45 @@ fn read(s: &Session, v: &Value) -> Result<Invitation, CmdError> {
         return Err(fail("this message isn't downloaded yet: open it once you're online, then try again"));
     }
     Err(fail("This message carries no invitation."))
+}
+
+/// The attachment an answer by mail carries ([`reply_message`]).
+const REPLY_FILE: &str = "response.ics";
+
+/// What the message `m` answers, when it is an answer by mail that was written here.
+fn answer_in(s: &Session, m: &Arc<Message>) -> Result<Option<Invitation>, CmdError> {
+    if !m.attachments.iter().any(|part| part.name == REPLY_FILE) {
+        return Ok(None);
+    }
+    // (What can't be read now is an error; a file of the owner's with that name that is no answer isn't.)
+    let whole = s.loaded_where(m, |part| part.name == REPLY_FILE && part.size() <= MAX_ICS)?;
+    let ours = |answer: &Invitation| {
+        let who = &answer.event.attendees;
+        matches!(answer.method.as_str(), "REPLY" | "COUNTER") && who.iter().all(|who| who.address.email.eq_ignore_ascii_case(m.from.email.trim()))
+    };
+    Ok(read_in(s, m.id, &whole).ok().filter(ours))
+}
+
+/// The title of the meeting when `m` is an answer by mail to just the calendar server's meeting `e`.
+pub(in crate::cmd) fn answers_event(s: &Session, m: &Arc<Message>, e: &Event) -> Result<Option<String>, CmdError> {
+    let to_it = |answer: &Invitation| same_organizer(e, &answer.event) && servers_copies(s, answer).iter().any(|copy| copy.id == e.id);
+    Ok(answer_in(s, m)?.filter(to_it).map(|answer| answer.event.title))
+}
+
+/// The same for what `invitation` invites to: the meeting, or the one day of a series.
+fn answers_invitation(s: &Session, m: &Arc<Message>, invitation: &Invitation) -> Result<Option<String>, CmdError> {
+    let here = remote::offset_of(s);
+    let instant =
+        |of: &Invitation| of.instance.as_ref().and_then(|(day, _)| of.event.origin.original.or_else(|| recurrence_instant(day, &of.event, &here)));
+    let same_day = |answer: &Invitation| match (&answer.instance, &invitation.instance) {
+        (None, None) => true,
+        (Some((a, _)), Some((b, _))) => a == b || (instant(answer).is_some() && instant(answer) == instant(invitation)),
+        _ => false,
+    };
+    let to_it = |answer: &Invitation| {
+        answer.event.uid.eq_ignore_ascii_case(&invitation.event.uid) && same_organizer(&answer.event, &invitation.event) && same_day(answer)
+    };
+    Ok(answer_in(s, m)?.filter(to_it).map(|answer| answer.event.title))
 }
 
 /// What on the calendar a message is about.
@@ -1171,15 +1206,19 @@ pub(super) fn respond(s: &mut Session, v: &Value) -> CmdResult {
             if s.mailbox.message(invitation.message).is_some_and(|message| noted_answer(s, message).is_some()) {
                 note_answer(s, invitation.message, response);
             }
-            return Ok(json!({
-                "message": invitation.message, "event": id, "response": response, "sent": false, "already": true, "undelivered": done["undelivered"], "onServer": true, "deleted": false
-            }));
+            return Ok(with_taken(
+                json!({
+                    "message": invitation.message, "event": id, "response": response, "sent": false, "already": true, "undelivered": done["undelivered"], "onServer": true, "deleted": false
+                }),
+                &done["takenBack"],
+            ));
         }
         note_answer(s, invitation.message, response);
         let deleted = file_away(s, invitation.message);
-        return Ok(
+        return Ok(with_taken(
             json!({"message": invitation.message, "event": id, "response": response, "sent": done["sent"], "onServer": true, "deleted": deleted}),
-        );
+            &done["takenBack"],
+        ));
     }
     // An account whose server keeps its calendar gets its meetings from there: one that hasn't
     // come down yet is not made up here beside it, to be there twice later.
@@ -1203,11 +1242,13 @@ pub(super) fn respond(s: &mut Session, v: &Value) -> CmdResult {
     let proposal = super::meeting::proposed(s, v, invitation.event.response_options.allow_proposals, send, response)?;
     let proposal = proposal.map(|(start, end, _)| (start, end));
     let reply = if send { Some(reply_message(s, &invitation, &owner, response, &note, proposal)?) } else { None };
-    // (The organizer hears it once: an answer still waiting to go to a calendar server gives way.)
+    // (The organizer hears it once: an answer given before that still waits gives way.)
+    let mut taken = Value::Null;
     if send {
         let same = |have: &&Event| have.origin.account == invitation.account && same_organizer(have, &invitation.event);
         let there: Vec<Id> = servers_copies(s, &invitation).into_iter().filter(same).map(|have| have.id).collect();
-        super::super::dav_answers::give_way(s, &there)?;
+        let answers = |s: &Session, m: &Arc<Message>| answers_invitation(s, m, &invitation);
+        taken = json!(super::super::dav_answers::only_answer(s, owner.id, Route::Mail, &there, &answers)?.mails);
     }
     // Shown from a calendar that is only read here (a JMAP account's, #1072, a calendar server's,
     // #209): the answer is mailed, and the meeting is not changed, taken off or put a second time
@@ -1218,7 +1259,10 @@ pub(super) fn respond(s: &mut Session, v: &Value) -> CmdResult {
         }
         note_answer(s, invitation.message, response);
         let deleted = file_away(s, invitation.message);
-        return Ok(json!({"message": invitation.message, "event": id, "response": response, "sent": send, "onServer": false, "deleted": deleted}));
+        return Ok(with_taken(
+            json!({"message": invitation.message, "event": id, "response": response, "sent": send, "onServer": false, "deleted": deleted}),
+            &taken,
+        ));
     }
     let skip_day = |s: &mut Session, series: Id, day: Date| -> Result<(), CmdError> {
         let series = s.mailbox.event_mut(series)?;
@@ -1292,7 +1336,10 @@ pub(super) fn respond(s: &mut Session, v: &Value) -> CmdResult {
     }
     note_answer(s, invitation.message, response);
     let deleted = file_away(s, invitation.message);
-    Ok(json!({"message": invitation.message, "event": event, "response": response, "sent": send, "onServer": false, "deleted": deleted}))
+    Ok(with_taken(
+        json!({"message": invitation.message, "event": event, "response": response, "sent": send, "onServer": false, "deleted": deleted}),
+        &taken,
+    ))
 }
 
 /// Where the iCalendar line that begins at `from` ends: the line break that no folded
@@ -1404,7 +1451,7 @@ fn reply_message(
         body: Body { text, html: None },
         // The answer is the message in another form: it goes beside the text, where the
         // organizer's program looks for it (`mailcraft-mime` writes it `text/calendar; method=REPLY`).
-        attachments: vec![Attachment { inline: true, ..Attachment::new("response.ics", "text/calendar", ics.into_bytes()) }],
+        attachments: vec![Attachment { inline: true, ..Attachment::new(REPLY_FILE, "text/calendar", ics.into_bytes()) }],
         read: true,
         ..Default::default()
     })

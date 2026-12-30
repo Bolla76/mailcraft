@@ -22346,7 +22346,7 @@ msgid "The calendar server has more of this than MailCraft shows (a very long te
 msgstr "კალენდრის სერვერზე ამაზე მეტია, ვიდრე MailCraft აჩვენებს (ძალიან გრძელი ტექსტი ან ძალიან ბევრი კატეგორია), და აქ შეცვლით დანარჩენი დაიკარგებოდა: შეცვალეთ სერვერზე."
 
 #. interface
-#: crates/ui-egui/src/dialogs.rs
+#: crates/ui-egui/src/dav_answers.rs
 #, fuzzy
 msgid "The calendar server has this answer already, so nothing was sent."
 msgstr "კალენდრის სერვერს ეს პასუხი უკვე აქვს, ამიტომ არაფერი გაგზავნილა."
@@ -28307,6 +28307,18 @@ msgstr "თქვენი დომენის DNS ავტომატურ
 #, fuzzy
 msgid "Your domain's DNS points its autodiscover name at {host}, but doesn't name it in the record for Exchange's automatic setup. It may be a web host rather than your organisation's mail server."
 msgstr "თქვენი დომენის DNS autodiscover სახელს სერვერზე {host} მიმართავს, მაგრამ მას Exchange-ის ავტომატური დაყენების ჩანაწერში არ ასახელებს. შესაძლოა, ეს ვებჰოსტია და არა თქვენი ორგანიზაციის საფოსტო სერვერი."
+
+#. interface
+#: crates/ui-egui/src/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to \"{title}\" was still in the Outbox. It was taken out and won't go any more."
+msgstr "თქვენი წინა პასუხი შეხვედრაზე „{title}“ ჯერ კიდევ გასაგზავნებში იყო. ის იქიდან ამოღებულია და აღარ გაიგზავნება."
+
+#. what a command says
+#: crates/engine/src/cmd/dav_answers.rs
+#, fuzzy
+msgid "Your earlier answer to this meeting is being sent by mail right now. Let that finish, then answer again."
+msgstr "თქვენი წინა პასუხი ამ შეხვედრაზე ახლა იგზავნება ფოსტით. დაელოდეთ დასრულებას და შემდეგ ხელახლა უპასუხეთ."
 
 #. interface
 #: crates/ui-egui/src/opening.rs

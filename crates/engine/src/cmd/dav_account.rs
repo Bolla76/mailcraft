@@ -199,10 +199,6 @@ pub fn answer_sending(s: &mut Session, id: Id, calendars: Option<bool>, contacts
         s.mailbox_changed();
     }
     ended.extend(super::dav_answers::without_yes(s, id));
-    // (Or Undo would bring back one that was replaced, to go under a later yes.)
-    if !ended.is_empty() {
-        s.forget_history();
-    }
     Ok(ended)
 }
 

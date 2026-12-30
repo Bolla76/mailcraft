@@ -237,6 +237,7 @@ impl Reader<'_> {
                 let mut notes = Vec::new();
                 if let Some((event, changed)) = event.finish(self.offset_at, &mut notes) {
                     if let Some((series, at)) = changed {
+                        self.file.first_is_day |= self.file.events.is_empty();
                         self.changed.push((self.file.events.len(), series, at));
                     }
                     self.file.events.push(event);
