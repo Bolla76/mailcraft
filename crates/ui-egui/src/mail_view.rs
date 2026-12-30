@@ -1384,13 +1384,17 @@ fn message_row_content(app: &mut MailApp, ui: &mut Ui, row: &Row, rect: Rect, lo
     app.hit.add("message", row.id, rect);
     let unread = row.unread > 0;
     // A date in a format of the owner's own can be cut in the row: its accessible text has it
-    // whole (#2868).
+    // whole (#2868), and the snooze's mark, which the row's text would else leave out (#949).
     if app.session.prefs.list_dates == ListDates::Custom {
         resp.widget_info(|| {
             let subject = if m.subject.trim().is_empty() { tl!("(no subject)") } else { m.subject.as_str() };
             let subject = crate::people_view::one_line(subject, 512);
             let date = crate::dates::list_date(&app.session, m.account, mailcraft_engine::list::when(&m));
-            egui::WidgetInfo::labeled(egui::Role::Button, true, format!("{}, {subject}, {date}", who(&app.session, &m, row.under.is_some())))
+            let mut said = format!("{}, {subject}, {date}", who(&app.session, &m, row.under.is_some()));
+            if let Some(mark) = crate::snooze::mark(app, &m, &row.members) {
+                said = format!("{said}, {mark}");
+            }
+            egui::WidgetInfo::labeled(egui::Role::Button, true, said)
         });
     }
     // The strip down the left edge is a switch between read and unread. It sits on top of the

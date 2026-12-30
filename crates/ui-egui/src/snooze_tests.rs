@@ -413,3 +413,55 @@ fn in_the_snoozed_folder_a_date_of_the_owners_format_and_the_return_time_each_sa
     assert!(hovered(&mut w, id, Column::Date, &date), "{date}");
     assert!(!hovered(&mut w, id, Column::Subject, &date));
 }
+
+/// A row's accessible text, which a date of the owner's own format gives it, says the snooze too.
+#[test]
+fn a_rows_accessible_text_says_the_snooze() {
+    let (mut w, id) = window();
+    w.state_mut().execute("file.options", json!({"listDates": "custom", "listDateFormat": "d MMMM yyyy"})).unwrap();
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 86_400})).unwrap();
+    w.state_mut().run("mail.unsnooze", json!({"ids": [id]})).unwrap();
+    w.run_steps(3);
+    let m = w.state().session.mailbox.message(id).unwrap().clone();
+    let mark = super::mark(w.state(), &m, &[]).unwrap();
+    assert!(w.query_by_label_contains(&mark).is_some(), "{mark}");
+}
+
+/// In a single line too narrow for the date, the pointer over a cut snooze mark is told the mark
+/// alone, not the row's date on top of it (the row isn't the widget under the pointer there).
+#[test]
+fn over_a_cut_snooze_mark_the_date_is_not_said_too() {
+    let (mut w, id) = window();
+    w.state_mut().execute("file.options", json!({"listDates": "custom", "listDateFormat": "dddd, d MMMM yyyy HH:mm"})).unwrap();
+    w.state_mut().run("mail.snooze", json!({"ids": [id], "until": testing::now() + 86_400})).unwrap();
+    w.state_mut().run("mail.unsnooze", json!({"ids": [id]})).unwrap();
+    w.state_mut().execute("view.readingPane", json!({"value": "right"})).unwrap();
+    w.state_mut().execute("view.oneLine", json!({"value": true})).unwrap();
+    let m = w.state_mut().session.mailbox.message_mut(id).unwrap();
+    (m.importance, m.answered, m.pinned) = (mailcraft_model::Importance::High, true, true);
+    m.attachments.push(mailcraft_model::Attachment::new("a.pdf", "application/pdf", vec![1]));
+    w.state_mut().session.mailbox_changed();
+    let m = w.state().session.mailbox.message(id).unwrap().clone();
+    let date = crate::dates::list_date(&w.state().session, m.account, mailcraft_engine::list::when(&m));
+    let mark = super::mark(w.state(), &m, &[]).unwrap();
+    // Every width at which the row has a piece of the mark to point at and no room for its date.
+    let mut tried = 0;
+    for width in (240..=600).step_by(8) {
+        w.state_mut().ui.list_width = width as f32;
+        w.hover_at(egui::Pos2::ZERO);
+        w.run_steps(5);
+        let Some(snoozed) = w.state().hit.rect("messageSnoozed", id) else { continue };
+        if snoozed.width() < 8.0 {
+            continue;
+        }
+        w.hover_at(snoozed.center());
+        w.run_steps(60);
+        if w.state().hit.rect("messageTime", id).is_some() {
+            continue;
+        }
+        tried += 1;
+        assert!(w.query_by_label(&mark).is_some(), "{width}: {mark}");
+        assert!(w.query_by_label(&date).is_none(), "{width}: {date}");
+    }
+    assert!(tried > 0, "no width cut the mark and left the date out");
+}
