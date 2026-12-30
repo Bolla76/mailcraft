@@ -75,11 +75,12 @@ fn a_quota_answer_that_breaks_the_connection_leaves_the_folders_read() {
     assert_eq!((result.errors.len(), result.quota), (1, None), "{:?}", result.errors);
 }
 
-/// A run that only tells the server what changed can be called off while the server is silent
-/// about the quota, and what it deleted is still said.
+/// A run that only tells the server what changed can be called off while the server is slow to
+/// finish about the quota, and what it deleted is still said. (A server that says nothing at all
+/// is noticed at the socket's own timeout, as anywhere in a run.)
 #[test]
-fn a_silent_quota_after_a_deletion_can_be_called_off() {
-    let (_server, ask) = request("950 1000", "STALL", vec![RemoteOp::Delete { from: "INBOX".into(), uid: 1 }]);
+fn a_slow_quota_after_a_deletion_can_be_called_off() {
+    let (_server, ask) = request("950 1000", "TRICKLE", vec![RemoteOp::Delete { from: "INBOX".into(), uid: 1 }]);
     let ask = SyncRequest { push_only: true, ..ask };
     let cancel = std::sync::atomic::AtomicBool::new(false);
     let started = std::time::Instant::now();
