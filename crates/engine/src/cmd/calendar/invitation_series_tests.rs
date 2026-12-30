@@ -57,6 +57,23 @@ fn a_series_says_how_many_of_its_times_are_taken() {
     assert_eq!(run(&mut s, "calendar.invitation", json!({"message": single}))["series"], Value::Null);
 }
 
+/// A day answered on its own, the series not on the calendar: moved, its first time is none of the
+/// series' any more; at its own time it is one still.
+#[test]
+fn a_day_moved_without_its_series_leaves_its_time() {
+    for (starts, said) in [("20261030T140000Z", json!({"times": 3, "taken": 0})), ("20261029T140000Z", json!({"times": 4, "taken": 1}))] {
+        let (mut s, account) = session();
+        s.mailbox.events.clear();
+        let ends = starts.replace("T14", "T15");
+        let day = mail(&mut s, account, "REQUEST", "uid-1", &format!("RECURRENCE-ID:20261029T140000Z\r\nDTSTART:{starts}\r\nDTEND:{ends}\r\n"));
+        run(&mut s, "calendar.respond", json!({"message": day, "response": "accept"}));
+        assert!(s.mailbox.events.len() == 1 && s.mailbox.events.values().all(|e| e.uid.starts_with("uid-1#")), "the day alone");
+        run(&mut s, "calendar.new", json!({"title": "Dentist", "start": "2026-10-29T14:00", "end": "2026-10-29T15:00"}));
+        let request = mail(&mut s, account, "REQUEST", "uid-1", "RRULE:FREQ=WEEKLY;COUNT=4\r\n");
+        assert_eq!(run(&mut s, "calendar.invitation", json!({"message": request}))["series"], said, "{starts}");
+    }
+}
+
 /// Twelve months are up to the same day and time a year on, and a time that begins in them counts
 /// to its end.
 #[test]
