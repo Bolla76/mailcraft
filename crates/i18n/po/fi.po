@@ -29604,7 +29604,7 @@ msgstr "palvelimeen {host} ei saatu yhteyttä: {reason}"
 #: crates/ui-egui/src/backstage.rs
 #, fuzzy
 msgid "d, dd: day · ddd, dddd: the day's name · M, MM: month · MMM, MMMM: the month's name · yy, yyyy: year · h, hh: hour (1–12) · H, HH: hour (0–23) · mm: minutes · tt: AM or PM"
-msgstr "d, dd: päivä · ddd, dddd: päivän nimi · M, MM: kuukausi · MMM, MMMM: kuukauden nimi · yy, yyyy: vuosi · h, hh: tunti (1–12) · H, HH: tunti (0–23) · mm: minuutit · tt: AM tai PM"
+msgstr "d, dd: päivä · ddd, dddd: päivän nimi · M, MM: kuukausi · MMM, MMMM: kuukauden nimi · yy, yyyy: vuosi · h, hh: tunti (1–12) · H, HH: tunti (0–23) · mm: minuutit · tt: ap. tai ip."
 
 #. name
 #: crates/model/src/calendar.rs
