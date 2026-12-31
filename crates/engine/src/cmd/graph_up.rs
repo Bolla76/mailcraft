@@ -447,6 +447,23 @@ pub(super) fn mine<'m>(mb: &'m mut Mailbox, account: Id, message: Id, id: &str) 
     (m.account == account && m.server.as_ref().is_some_and(|s| s.id == id)).then_some(m)
 }
 
+/// Whether `done` is a delete for good that the server has carried out, now or before.
+pub(super) fn delete_is_done(done: &MessageChangeDone) -> bool {
+    matches!((&done.change, &done.outcome), (MessageChange::Delete { .. }, MessageOutcome::Done { .. } | MessageOutcome::Gone))
+}
+
+/// Take in every delete for good of `done` that was carried out ([`delete_is_done`]), in one pass
+/// over what waits: Empty Folder leaves tens of thousands of them (#3700). How many there were.
+pub(super) fn deletes_done(mb: &mut Mailbox, account: Id, done: &[MessageChangeDone]) -> usize {
+    let ids: HashSet<&str> = done.iter().filter(|d| delete_is_done(d)).map(|d| d.change.id()).collect();
+    if !ids.is_empty() {
+        mb.queued.retain(|q| !matches!(q, Queued::DeleteMessage { account: a, id, .. } if *a == account && ids.contains(id.as_str())));
+        // (The draft of a message that went, which is gone now: nothing to know it by any more.)
+        mb.sent_drafts_left.retain(|(a, _, left)| !(*a == account && ids.contains(left.as_str())));
+    }
+    ids.len()
+}
+
 /// Take in what became of one change of a message. Whether anything changed here.
 pub fn message_done(mb: &mut Mailbox, account: Id, done: &MessageChangeDone, refusals: &mut Refusals) -> bool {
     let why = Why::of(&done.outcome);

@@ -773,3 +773,36 @@ fn a_failed_move_here_keeps_the_refusal() {
     assert_eq!(s.mailbox.message(m).unwrap().server.as_ref().unwrap().refused_move, Some(archive));
     assert_eq!(changes(&s, account), [], "still not asked again");
 }
+
+/// #3700: Empty Folder on a large folder leaves tens of thousands of deletes waiting. Those the
+/// server has done are taken in together, without a look through the queue for each.
+#[test]
+fn many_deletes_answered_leave_the_queue_together_and_the_rest_wait_in_their_order() {
+    let (mut s, account, _, _) = setup();
+    let id = |n: usize| format!("AAkALgAAAAAAHYQDEapmEc2byACqAC-EWg0A{n:010}AAA=");
+    s.mailbox.queued = (0..31_577).map(|n| Queued::DeleteMessage { account, id: id(n), kept: None }).collect();
+    let done = |n: usize| MessageChangeDone {
+        change: MessageChange::Delete { id: id(n) },
+        outcome: if n.is_multiple_of(2) {
+            MessageOutcome::Gone
+        } else {
+            MessageOutcome::Done { categories: None, flag: None, folder: String::new(), id: String::new() }
+        },
+        there: None,
+    };
+    let started = std::time::Instant::now();
+    let taken = apply_graph_mail(&mut s, result(account, (0..3_000).map(done).collect())).unwrap();
+    println!("3,000 answers with 31,577 waiting: {:?}", started.elapsed());
+    assert_eq!(taken["errors"], json!([]), "a delete already done isn't reported as refused");
+    let left: Vec<&str> = s
+        .mailbox
+        .queued
+        .iter()
+        .filter_map(|q| match q {
+            Queued::DeleteMessage { id, .. } => Some(id.as_str()),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(left.len(), 28_577);
+    assert_eq!((left[0], left[28_576]), (id(3_000).as_str(), id(31_576).as_str()));
+}
