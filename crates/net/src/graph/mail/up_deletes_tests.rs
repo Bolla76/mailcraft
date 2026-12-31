@@ -98,8 +98,9 @@ fn a_run_the_server_cuts_short_still_settles_what_it_refused_before() {
     // Every one was deleted before; the server has had enough at the 151st.
     let ids = mail(&server, 250, 250);
     server.state().mailbox.faults.insert(ids[150].clone(), Fault::Throttled(1_000));
-    let all = run(&server, Retry { longest_wait: Duration::ZERO, ..QUICK }, None, deletes(&ids));
-    assert!(all.messages.len() >= 100, "{} settled", all.messages.len());
+    server.state().retry_after = Some(300);
+    let all = run(&server, QUICK, None, deletes(&ids));
+    assert_eq!(all.messages.len(), 100, "the first lot, whole");
     assert!(all.messages.iter().all(|done| done.outcome == MessageOutcome::Gone), "{:?}", all.messages.first());
     assert!(all.busy_for.is_some(), "the owner is told: {:?}", all.errors);
 }
@@ -125,4 +126,51 @@ fn one_run_leaves_room_in_what_the_server_allows() {
     let all = run(&server, QUICK, None, deletes(&ids));
     assert_eq!(all.messages.len(), super::MAX_DELETES);
     assert!(all.errors.is_empty(), "{:?}", all.errors);
+}
+
+#[test]
+fn a_server_that_wont_say_which_folder_is_recoverable_items_holds_up_nothing_else() {
+    let server = StandIn::start().unwrap();
+    let ids = mail(&server, 150, 1);
+    let lookup = format!("GET /v1.0/me/mailFolders/{}", super::RECOVERABLE);
+    // (The folder listing before it asks twice.)
+    for _ in 0..3 {
+        server.state().fail_next.push((lookup.clone(), 500, "ErrorInternalServerError".into()));
+    }
+    let all = run(&server, QUICK, None, deletes(&ids));
+    assert_eq!(all.messages.len(), 149, "the refused one waits, the others are done: {:?}", all.errors);
+    assert!(all.messages.iter().all(|done| done.change.id() != ids[0]));
+    assert!(all.busy_for.is_none() && all.listing.is_some(), "the run goes on: {:?}", all.errors);
+}
+
+#[test]
+fn deletes_told_to_come_back_later_again_and_again_dont_keep_a_run_going() {
+    let server = StandIn::start().unwrap();
+    // One in each lot is never done, each lot waiting a second three times for it.
+    let ids = mail(&server, 800, 0);
+    for lot in ids.chunks(super::DELETES_AT_ONCE) {
+        server.state().mailbox.faults.insert(lot[0].clone(), Fault::Throttled(1_000));
+    }
+    let all = run(&server, Retry { longest_wait: Duration::from_secs(1), ..QUICK }, None, deletes(&ids));
+    // 5 times the longest wait: the lot that passes it is the last.
+    assert_eq!(all.messages.len(), 198, "two lots of eight, but for the one in each: {:?}", all.errors);
+}
+
+#[test]
+fn deletes_that_wait_in_a_shared_mailbox_dont_keep_the_ones_after_them_waiting() {
+    let server = StandIn::start().unwrap();
+    server.state().add_other(SHARED, true);
+    let ids = {
+        let mut state = server.state();
+        let other = state.other(SHARED).unwrap();
+        let deleted = other.folders.iter().find(|f| f.well_known == "deleteditems").map(|f| f.id.clone()).unwrap();
+        let ids = other.mailbox.generate(&deleted, super::MAX_DELETES + 100, NOW);
+        for id in &ids[..super::MAX_DELETES] {
+            other.mailbox.faults.insert(id.clone(), Fault::OverQuota);
+        }
+        ids
+    };
+    // (Where a run begins is by chance, so that one alone may miss them all.)
+    let done = (0..3).any(|_| !run(&server, QUICK, Some(SHARED), deletes(&ids)).messages.is_empty());
+    assert!(done, "the first ones wait for good, and nothing after them is asked for");
 }

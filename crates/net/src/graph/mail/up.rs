@@ -41,7 +41,7 @@
 //! subject, address, id or name of a message goes into a log line or an error.
 
 use std::collections::HashMap;
-use std::time::Duration;
+use std::time::{Duration, Instant, SystemTime};
 
 use mailcraft_model::sync::{FlagUp, MessageChange, MessageChangeDone, MessageOutcome, SharedRefusal, merge_categories};
 use mailcraft_model::{FlagStatus, Importance};
@@ -67,6 +67,9 @@ const MAX_CATEGORY: usize = 255;
 const MAX_DELETES: usize = 3_000;
 /// Deletes sent before the refused ones among them are read and settled.
 const DELETES_AT_ONCE: usize = 100;
+/// How many times the longest wait of a run ([`super::super::pace::Retry::longest_wait`]) its
+/// deletes may take before no more of them are sent.
+const LONGEST_WAITS: u32 = 5;
 /// Graph's code for a delete of what is among the recoverable items already (and of other things).
 const CANNOT_DELETE: &str = "ErrorCannotDeleteObject";
 /// The well-known name of the folder a message deleted for good is kept in for the retention period.
@@ -674,12 +677,24 @@ impl Up<'_, '_, '_> {
             }
         }
         if subs.len() > MAX_DELETES {
+            // Begun anywhere among them: ones that wait here for good (a shared mailbox's, held)
+            // don't keep those after them from ever being asked for.
+            let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.subsec_micros());
+            let start = usize::try_from(now).unwrap_or(0) % subs.len();
+            subs.rotate_left(start);
             log::info!("graph changes: {} of {} deletes of messages go in this run", MAX_DELETES, subs.len());
             subs.truncate(MAX_DELETES);
         }
+        // Each lot may wait for the server a few times: together no longer than this.
+        let patience = self.graph.pace.as_ref().map(|pace| pace.retry.longest_wait.saturating_mul(LONGEST_WAITS));
+        let begun = Instant::now();
         for lot in subs.chunks(DELETES_AT_ONCE) {
             self.deletes_of(lot)?;
             self.denied()?;
+            if patience.is_some_and(|patience| begun.elapsed() > patience) {
+                log::info!("graph changes: the deletes of messages took long; what is left of them waits for the next run");
+                break;
+            }
         }
         Ok(())
     }
@@ -719,7 +734,8 @@ impl Up<'_, '_, '_> {
     /// Settle the refused deletes by where the server has their messages now (`looks`). What
     /// stopped it, when something did: the ones not answered wait.
     fn looked_at(&mut self, looks: Vec<Sub>, refused: &HashMap<usize, (u16, Value)>) -> Result<Option<NetError>, NetError> {
-        let recoverable = self.recoverable()?;
+        // Not said just now: whether they were deleted before can't be told, and they wait.
+        let Some(recoverable) = self.recoverable()? else { return Ok(None) };
         let (answers, stopped) = self.repeatable(Kind::Read, looks);
         for (look, status, body) in answers {
             let Some((was, why)) = refused.get(&look.at) else { continue };
@@ -749,24 +765,22 @@ impl Up<'_, '_, '_> {
         Ok(stopped)
     }
 
-    /// The id of the folder of recoverable items, asked for once a run; `None` when the server
-    /// says it has none to show. No answer is an error: what depends on it waits.
-    fn recoverable(&mut self) -> Result<Option<String>, NetError> {
-        if let Some(known) = &self.recoverable {
-            return Ok(known.clone());
-        }
-        let url = self.graph.batch_path(&format!("/mailFolders/{RECOVERABLE}?{}", http::form(&[("$select", "id")])));
-        let (answers, stopped) = self.repeatable(Kind::Read, vec![Sub { at: 0, method: "GET", url, body: None }]);
-        let id = match answers.first() {
-            Some((_, 200, body)) => id_of(text(body, "id")),
-            Some((_, 400 | 403 | 404, _)) => None,
-            _ => {
-                let busy = || NetError::Busy { text: "Microsoft Graph is busy; try again later".into(), retry_after: None };
-                return Err(stopped.unwrap_or_else(busy));
+    /// The id of the folder of recoverable items, asked for until the server says it, or says
+    /// that it has none to show (`Some(None)`). `None` when it said neither this time.
+    fn recoverable(&mut self) -> Result<Option<Option<String>>, NetError> {
+        if self.recoverable.is_none() {
+            let url = self.graph.batch_path(&format!("/mailFolders/{RECOVERABLE}?{}", http::form(&[("$select", "id")])));
+            let (answers, stopped) = self.repeatable(Kind::Read, vec![Sub { at: 0, method: "GET", url, body: None }]);
+            if let Some(e) = stopped {
+                return Err(e);
             }
-        };
-        self.recoverable = Some(id.clone());
-        Ok(id)
+            match answers.first() {
+                Some((_, 200, body)) => self.recoverable = Some(id_of(text(body, "id"))),
+                Some((_, 400 | 403 | 404, _)) => self.recoverable = Some(None),
+                _ => log::info!("graph changes: the server didn't say which folder holds the recoverable items; refused deletes wait"),
+            }
+        }
+        Ok(self.recoverable.clone())
     }
 }
 
