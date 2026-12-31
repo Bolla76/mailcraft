@@ -346,18 +346,20 @@ impl Up<'_, '_, '_> {
                 }
             }
             let (Some(retry), Some(pace)) = (retry, self.graph.pace.as_ref()) else { break };
-            if again.is_empty() || tried >= tries {
-                if !again.is_empty() {
-                    log::info!("graph changes: {} changes were not taken yet; they wait for the next run", again.len());
-                }
+            if again.is_empty() {
+                break;
+            }
+            // (Whatever the try: after the last one too the mailbox is left alone that long.)
+            if let (true, Some(asked)) = (self.too_long(wait), wait) {
+                log::info!("graph changes: the server asked for a wait of {asked} s; {} changes wait for the next run", again.len());
+                pace.gate.pause(Duration::from_secs(u64::from(asked)));
+                break;
+            }
+            if tried >= tries {
+                log::info!("graph changes: {} changes were not taken yet; they wait for the next run", again.len());
                 break;
             }
             let wait = retry.wait_before(tried.saturating_add(1), wait);
-            if wait > retry.longest_wait {
-                log::info!("graph changes: the server asked for a wait of {} s; {} changes wait for the next run", wait.as_secs(), again.len());
-                pace.gate.pause(wait);
-                break;
-            }
             log::debug!("graph changes: {} changes told to come back later; asked again in {} s", again.len(), wait.as_secs());
             // Everybody asking this mailbox waits, and these are asked again after.
             pace.gate.pause(wait);
@@ -676,12 +678,14 @@ impl Up<'_, '_, '_> {
                 None => self.settle(at, MessageOutcome::Refused { status: 400 }),
             }
         }
-        if subs.len() > MAX_DELETES {
-            // Begun anywhere among them: ones that wait here for good (a shared mailbox's, held)
-            // don't keep those after them from ever being asked for.
+        if subs.len() > DELETES_AT_ONCE {
+            // Begun anywhere among them: ones that wait here for good (a shared mailbox's, held),
+            // or that use up the time below, don't keep those after them from ever being asked for.
             let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).map_or(0, |d| d.subsec_micros());
             let start = usize::try_from(now).unwrap_or(0) % subs.len();
             subs.rotate_left(start);
+        }
+        if subs.len() > MAX_DELETES {
             log::info!("graph changes: {} of {} deletes of messages go in this run", MAX_DELETES, subs.len());
             subs.truncate(MAX_DELETES);
         }

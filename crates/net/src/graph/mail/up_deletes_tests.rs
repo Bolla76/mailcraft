@@ -95,14 +95,42 @@ fn a_delete_carried_out_before_doesnt_wait_forever_in_a_shared_mailbox() {
 #[test]
 fn a_run_the_server_cuts_short_still_settles_what_it_refused_before() {
     let server = StandIn::start().unwrap();
-    // Every one was deleted before; the server has had enough at the 151st.
+    // Every one was deleted before; the server has had enough at one of them.
     let ids = mail(&server, 250, 250);
     server.state().mailbox.faults.insert(ids[150].clone(), Fault::Throttled(1_000));
     server.state().retry_after = Some(300);
-    let all = run(&server, QUICK, None, deletes(&ids));
-    assert_eq!(all.messages.len(), 100, "the first lot, whole");
+    // (Where a run begins is by chance: that one may be in the first lot, and nothing before it.)
+    let all = (0..30).map(|_| run(&server, QUICK, None, deletes(&ids))).find(|all| !all.messages.is_empty()).unwrap();
+    assert!(matches!(all.messages.len(), 100 | 200), "the lots before it, whole: {}", all.messages.len());
     assert!(all.messages.iter().all(|done| done.outcome == MessageOutcome::Gone), "{:?}", all.messages.first());
     assert!(all.busy_for.is_some(), "the owner is told: {:?}", all.errors);
+}
+
+#[test]
+fn a_long_wait_asked_for_at_the_last_try_stops_the_lots_after_it() {
+    let server = StandIn::start().unwrap();
+    let ids = mail(&server, 200, 0);
+    // One in each lot, wherever the run begins.
+    for lot in ids.chunks(super::DELETES_AT_ONCE) {
+        server.state().mailbox.faults.insert(lot[0].clone(), Fault::Throttled(1_000));
+    }
+    server.state().retry_after = Some(300);
+    let all = run(&server, Retry { tries: 1, ..QUICK }, None, deletes(&ids));
+    assert!(all.messages.len() < super::DELETES_AT_ONCE, "the second lot isn't sent: {}", all.messages.len());
+    assert!(all.busy_for.is_some(), "the mailbox is left alone: {:?}", all.errors);
+}
+
+#[test]
+fn deletes_told_to_come_back_later_dont_keep_the_few_after_them_waiting() {
+    let server = StandIn::start().unwrap();
+    // The first two lots, as they are queued, take all the time a run has.
+    let ids = mail(&server, 300, 0);
+    for id in &ids[..200] {
+        server.state().mailbox.faults.insert(id.clone(), Fault::Throttled(1_000));
+    }
+    let retry = Retry { longest_wait: Duration::from_secs(1), ..QUICK };
+    let done = (0..3).any(|_| !run(&server, retry, None, deletes(&ids)).messages.is_empty());
+    assert!(done, "the last hundred are never asked for");
 }
 
 #[test]

@@ -117,6 +117,7 @@ fn walk(s: &Session, account: Id, limit: usize) -> (Vec<MessageChange>, usize, u
         found.push((*key, Arc::downgrade(chunk), here));
     }
     s.walk_memo.note(account, found);
+    let mut deletes: Vec<&str> = Vec::new();
     for queued in mb.queued.iter().filter(|q| q.account() == account) {
         match queued {
             Queued::CopyMessage { id, to, copy, marker, .. } => {
@@ -129,10 +130,21 @@ fn walk(s: &Session, account: Id, limit: usize) -> (Vec<MessageChange>, usize, u
                 };
                 noted.note(|| Some(MessageChange::Copy { copy: *copy, id: id.clone(), to: to.clone(), to_folder, marker: marker.clone() }));
             }
-            Queued::DeleteMessage { id, .. } => noted.note(|| Some(MessageChange::Delete { id: id.clone() })),
+            Queued::DeleteMessage { id, .. } => deletes.push(id),
             // (Made by the run with the whole message: `graph_place`.)
             Queued::DeleteFolder { .. } | Queued::PlaceMessage { .. } => {}
         }
+    }
+    // After every copy: a message deleted before it is copied leaves nothing to copy. When they
+    // don't all fit, begun at another one as time goes by: the first ones may wait for good (held
+    // in a shared mailbox), and those after them are to have their turn (#3700).
+    let room = limit.saturating_sub(noted.changes.len());
+    if room > 0 && deletes.len() > room {
+        let start = usize::try_from(now.unsigned_abs()).unwrap_or(0) % deletes.len();
+        deletes.rotate_left(start);
+    }
+    for id in deletes {
+        noted.note(|| Some(MessageChange::Delete { id: id.to_string() }));
     }
     // Moved out of the account, whole, and saved so: the server's copy goes. Moved into another
     // mailbox of the same owner's (#70): once the copy is on that mailbox's server. (Only the
