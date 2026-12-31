@@ -573,7 +573,8 @@ impl Dialog {
             "testers" => Dialog::About(AboutTab::Testers),
             // An item that repeats is asked about before it opens: just this one, or the series?
             "editEvent" if opening_question(app, params).is_some() => {
-                Dialog::Confirm { command: "calendar.edit".to_string(), params: json!({}), ask: Box::new(opening_question(app, params)?) }
+                let id = params.get("id").and_then(Value::as_u64).or(app.session.sel.event)?;
+                Dialog::Confirm { command: "calendar.edit".to_string(), params: json!({"id": id}), ask: Box::new(opening_question(app, params)?) }
             }
             other => Dialog::Form(Form::open(other, app, params)?),
         })
@@ -1215,7 +1216,7 @@ fn pinned(mb: &mailcraft_model::Mailbox, ids: &[Id], said: &str) -> Value {
 
 /// The message list's rows as the window shows them, or, when they are of another list, as they
 /// would be built now (a search within its budget, `list::rows`).
-fn list_rows(s: &mailcraft_engine::Session) -> std::sync::Arc<Vec<mailcraft_engine::list::Row>> {
+pub(crate) fn list_rows(s: &mailcraft_engine::Session) -> std::sync::Arc<Vec<mailcraft_engine::list::Row>> {
     s.rows_in_view().unwrap_or_else(|| std::sync::Arc::new(mailcraft_engine::list::rows(s)))
 }
 
@@ -1261,11 +1262,19 @@ pub(crate) fn pin_targets(app: &MailApp, id: &str, mut params: Value) -> Value {
         // The message the question was about, not whatever is selected when the owner says yes
         // (#1207); `null` reads as the selection there too.
         // (Never a collapsed group's row, which stands for no message, #929.)
-        "ui.unsubscribe" if params.get("message").is_none_or(Value::is_null) => app.session.reading().map(|m| ("message", json!(m))),
+        "ui.unsubscribe" | "ui.downloadPicturesUnencrypted" if params.get("message").is_none_or(Value::is_null) => {
+            app.session.reading().map(|m| ("message", json!(m)))
+        }
         // The message whose file the question was about, not whatever is selected when the owner
         // says yes.
         "mail.openAttachment" | "mail.openAttachmentWith" | crate::attachment_open::OPEN_PICTURE if !named("id") && !named("ids") => {
             app.session.reading().map(|m| ("id", json!(m)))
+        }
+        // The meeting the question was about: the yes writes to its people, not to another's.
+        "calendar.respond" | "calendar.private" | "calendar.importance" | "calendar.responseOptions" | "calendar.teamsMeeting"
+            if !named("id") && !named("message") =>
+        {
+            sel.event.map(|e| ("id", json!(e)))
         }
         "ui.unsubscribeMany" if params.get("ids").is_none_or(Value::is_null) => Some(("ids", json!(app.session.selected_alone_now()))),
         _ => counted_set,
@@ -2443,7 +2452,11 @@ pub fn input_dialog(id: &str, params: &Value) -> Option<&'static str> {
         "calendar.new" if !has("title") => Some("event"),
         "calendar.newMeeting" | "people.meeting" if !has("title") => Some("meeting"),
         // (Which of a series is meant says nothing of what to change: the form is still to come.)
-        "calendar.edit" if empty || params.as_object().is_some_and(|m| m.keys().all(|key| matches!(key.as_str(), "scope" | "occurrence"))) => {
+        "calendar.edit"
+            if empty
+                || (has("scope") || has("occurrence") || params.get("id").is_none())
+                    && params.as_object().is_some_and(|m| m.keys().all(|key| matches!(key.as_str(), "id" | "scope" | "occurrence"))) =>
+        {
             Some("editEvent")
         }
         // What writes to other people asks who and what in a dialog of its own, and sends from

@@ -3484,7 +3484,15 @@ fn what_it_does(s: &Session, id: &str, params: &Value) -> String {
         }
         "calendar.forward" => format!("forward {} to {}", event_title(s, id, params), some(&addresses(params.get("to")), 12)),
         "calendar.propose" => format!("propose another time for {} to its organizer", event_title(s, id, params)),
-        "calendar.respond" => format!("answer {} ({}) and tell its organizer", event_title(s, id, params), clip(st("response"), 20)),
+        "calendar.respond" => {
+            // (Through a calendar server it is for all of a series, as the window's own question says.)
+            let series = match crate::cmd::dav_answers::series_asked_about(s, params) {
+                Some((true, false)) => ", for the entire series",
+                Some((true, true)) => ", for the series but not for the days of it that were changed on their own (they are answered separately)",
+                _ => "",
+            };
+            format!("answer {} ({}) and tell its organizer{series}", event_title(s, id, params), clip(st("response"), 20))
+        }
         "mail.unsubscribe" | "ui.unsubscribe" => {
             // Each by the key its command reads: what is approved is what is done.
             let key = if id == "ui.unsubscribe" { "message" } else { "id" };

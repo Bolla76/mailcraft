@@ -474,7 +474,7 @@ fn a_forged_invitation_with_the_meetings_id_answers_nothing() {
 fn an_answer_that_goes_with_the_servers_settings_is_named() {
     let elsewhere = json!(["https://other.example.org/cal/ada/"]);
     for left in [false, true] {
-        for command in ["account.davSet", "account.davOff"] {
+        for command in ["account.davSet", "account.davOff", "account.edit"] {
             let (mut s, account, _kept) = with(&said("NEEDS-ACTION"));
             accept(&mut s, "Review");
             if left {
@@ -486,6 +486,10 @@ fn an_answer_that_goes_with_the_servers_settings_is_named() {
             let mut params = json!({"id": account});
             if command == "account.davSet" {
                 params["calendarHomes"] = elsewhere.clone();
+            }
+            // (Of a kind that has no such server.)
+            if command == "account.edit" {
+                params["kind"] = json!("microsoft");
             }
             let told = run(&mut s, command, params);
             let named = |yes: bool| if yes { json!(["Review"]) } else { json!([]) };
@@ -2212,4 +2216,42 @@ fn a_clock_that_was_ahead_keeps_no_answer_waiting() {
     assert!(ask(&mut s, account).answers.is_empty(), "it has its wait");
     s.clock.now = now.map(|now| now + 60);
     assert_eq!(ask(&mut s, account).answers.len(), 1);
+}
+
+/// An agent's question says what the answer is for, as the window's own does.
+#[test]
+fn an_agents_question_says_that_the_answer_is_for_the_series() {
+    let whole = said("NEEDS-ACTION").replace("SUMMARY:", "RRULE:FREQ=WEEKLY;COUNT=4\r\nSUMMARY:");
+    let changed = series("NEEDS-ACTION", "NEEDS-ACTION");
+    for (doc, title, says) in [
+        (&said("NEEDS-ACTION"), "Review", None),
+        (&whole, "Review", Some("for the entire series")),
+        (&changed, "Weekly", Some("not for the days of it that were changed on their own")),
+        (&changed, "Moved", None),
+    ] {
+        let (s, _, _kept) = with(doc);
+        let params = json!({"id": titled(&s, title).id, "response": "accept", "send": true});
+        let told = crate::agent::describe(&s, "calendar.respond", &params);
+        assert_eq!(told.contains("series"), says.is_some(), "{told}");
+        assert!(says.is_none_or(|says| told.contains(says)), "{told}");
+    }
+}
+
+/// A day of a whole-day series that was given a time, named by a zone's midnight: the reader has midnight UTC
+/// for it where it sees the series, and that zone's in the mail, which has the day alone. It is one day.
+#[test]
+fn a_whole_day_given_a_time_is_known_by_its_zones_midnight() {
+    let zone = "RECURRENCE-ID;TZID=America/New_York:20261109T000000";
+    let doc = series("NEEDS-ACTION", "NEEDS-ACTION")
+        .replace("DTSTART:20261102T100000Z", "DTSTART;VALUE=DATE:20261102")
+        .replacen("DURATION:PT1H", "DURATION:P1D", 1)
+        .replace("RECURRENCE-ID:20261109T100000Z", zone)
+        .replace("DTSTART:20261110T100000Z", "DTSTART:20261109T100000Z");
+    let (mut s, account, _kept) = with(&doc);
+    let message = invite_to(&mut s, account, "s1", "20261109T000000");
+    let part = &mut s.mailbox.message_mut(message).unwrap().attachments[0];
+    let ics = String::from_utf8_lossy(&part.data).replace("RECURRENCE-ID:20261109T000000", zone);
+    *part = Attachment::new("invite.ics", "text/calendar", ics.into_bytes());
+    let told = run(&mut s, "calendar.respond", json!({"message": message, "response": "accept", "send": true}));
+    assert_eq!((told["onServer"].clone(), outbox(&s), answer_of(&s, "Moved")), (json!(true), 0, Response::Accepted));
 }

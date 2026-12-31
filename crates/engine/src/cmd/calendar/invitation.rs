@@ -427,10 +427,13 @@ pub(in crate::cmd) fn other_copies(s: &Session, e: &Event) -> Vec<Id> {
     copies.into_iter().filter(same).map(|have| have.id).chain([e.id]).collect()
 }
 
-/// Whether two days of a series are known to be two, though they may be written alike: by the clocks of
-/// two zones. (A whole day is its date, whatever zone's midnight names it.)
-fn other_instant(a: &Event, b: &Event) -> bool {
-    !(a.all_day && b.all_day) && matches!((a.origin.original, b.origin.original), (Some(a), Some(b)) if a != b)
+/// Whether two days of a series, both named `written`, are two all the same: by the clocks of two zones. (A
+/// whole day is its date, whatever zone's midnight names it. Given a time it is no whole day any more, and
+/// the reader still has midnight UTC for it where it saw the series.)
+fn other_instant(a: &Event, b: &Event, written: &str) -> bool {
+    let whole = instance_day(written, &|_| 0).filter(|_| written.contains("T000000")).map(|day| DateTime::at_midnight(day).to_timestamp(0));
+    let of = |e: &Event| e.origin.original.filter(|at| Some(*at) != whole);
+    !(a.all_day && b.all_day) && matches!((of(a), of(b)), (Some(a), Some(b)) if a != b)
 }
 
 /// Those of the meeting that `named` says by its `UID`, organizer apart, or of its day `written`.
@@ -447,7 +450,7 @@ fn copies_there<'a>(s: &'a Session, named: &Event, written: Option<&str>, accoun
     let is_day = |event: &&Event| {
         event.uid.trim().rsplit_once('#').is_some_and(|(uid, day)| {
             uid.trim().eq_ignore_ascii_case(named.uid.trim())
-                && ((day == written && !other_instant(named, event)) || (at.is_some() && instant(day, event) == at))
+                && ((day == written && !other_instant(named, event, written)) || (at.is_some() && instant(day, event) == at))
         })
     };
     s.mailbox.events.values().map(Arc::as_ref).filter(is_day).filter(|event| of_dav(s, event) && !other_kind(s, event, true)).collect()
@@ -459,10 +462,13 @@ fn copies_there<'a>(s: &'a Session, named: &Event, written: Option<&str>, accoun
 /// mail says ([`as_invited`]). Otherwise the invitation is
 /// answered as if the copy weren't there, and the meeting may be there twice.
 fn about(s: &Session, invitation: &Invitation) -> About {
+    let written = invitation.instance.as_ref().map(|(written, _)| written.as_str());
     let copies = |dav: bool| {
         let uid = |uid: &str, day: bool| {
             let mut found = with_uid(s, uid, invitation.account, dav);
-            found.retain(|event| !other_kind(s, event, day) && !(dav && day && other_instant(&invitation.event, event)));
+            found.retain(|event| {
+                !other_kind(s, event, day) && !(dav && written.is_some_and(|written| day && other_instant(&invitation.event, event, written)))
+            });
             found
         };
         (uid(&invitation.event.uid, false), uid(&invitation.own_uid(), invitation.instance.is_some()))

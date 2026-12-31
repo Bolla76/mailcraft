@@ -205,6 +205,35 @@ fn an_answer_about_another_resource_is_none() {
     }
 }
 
+/// The same where the principal's address has a query: a slash more at its end is another query, and what is
+/// said there of the owner's address is not said of the calendar's owner.
+#[test]
+fn an_answer_about_another_query_is_none() {
+    struct Queried<'a>(&'a StandIn, &'a str);
+    impl HttpExchange for Queried<'_> {
+        fn exchange(&self, request: &HttpRequest) -> Result<HttpResponse, TransportError> {
+            let asked = String::from_utf8_lossy(request.body()).into_owned();
+            let (href, prop) = if request.field("authorization").is_some() && asked.contains("<d:owner/>") {
+                (request.url().trim_start_matches(ORIGIN), "<d:owner><d:href>/dav/p?id=a</d:href></d:owner>".to_string())
+            } else if asked.contains("calendar-user-address-set") && request.url().ends_with("/dav/p?id=a") {
+                let mine = format!("<c:calendar-user-address-set><d:href>mailto:{USER}</d:href></c:calendar-user-address-set>");
+                (self.1, mine)
+            } else {
+                return self.0.exchange(request);
+            };
+            let body = format!(
+                "<d:multistatus xmlns:d=\"DAV:\" xmlns:c=\"urn:ietf:params:xml:ns:caldav\"><d:response><d:href>{href}</d:href><d:propstat><d:prop>{prop}</d:prop><d:status>HTTP/1.1 200 OK</d:status></d:propstat></d:response></d:multistatus>"
+            );
+            Ok(HttpResponse::new(207, body.into_bytes()).with_field("content-type", "application/xml"))
+        }
+    }
+    for (says, said) in [("/dav/p?id=a", true), ("/dav/p/?id=a", true), ("/dav/p?id=a/", false), ("/dav/p?id=b", false)] {
+        let s = server(true);
+        let out = go(&Queried(&s, says), &ask(true));
+        assert_eq!((schedules(&out, "Work"), out.problem), (Some(said), DavProblem::None), "{says}");
+    }
+}
+
 /// A server that wants another sign-in for one of these questions says nothing of the password, which
 /// it took for all the rest: it isn't said to be refused, for the window to forget it.
 #[test]

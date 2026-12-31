@@ -481,3 +481,30 @@ fn the_question_is_about_what_the_server_has_not_what_the_mail_says() {
     let (_, _, question) = asked(&mut a).unwrap();
     assert!(question.text.contains("the server tells the organizer") && !question.text.contains("series"), "{}", question.text);
 }
+
+/// The same for a meeting on a calendar server: another one selected while the question is open changes
+/// nothing of whom the yes is for.
+#[test]
+fn a_yes_stays_with_its_meeting_when_another_is_selected() {
+    let (mut a, event, _folder) = app("selected", true, "");
+    a.execute("calendar.select", json!({"id": event})).unwrap();
+    a.run("calendar.respond", json!({"response": "accept"})).unwrap();
+    let (command, params, question) = asked(&mut a).unwrap();
+    let other = a.session.mailbox.events.values().find(|e| e.id != event).unwrap().id;
+    a.execute("calendar.select", json!({"id": other})).unwrap();
+    assert!(question.calendar.as_ref().is_some_and(|shown| shown.check(&a.session, &command, &params).is_ok()));
+    crate::dialogs::go_ahead(&mut a, &command, crate::dialogs::answered(&params, &question.with, None));
+    assert_eq!(a.session.mailbox.event_changes.iter().map(|c| c.event).collect::<Vec<_>>(), [event]);
+}
+
+/// The question that asks which of a series to open is about that series, whatever is selected by then.
+#[test]
+fn opening_one_of_a_series_opens_the_one_asked_about() {
+    let (mut a, event, _folder) = app("opens", true, "RRULE:FREQ=WEEKLY;COUNT=4\r\n");
+    a.execute("calendar.select", json!({"id": event, "day": "2026-12-08"})).unwrap();
+    let dialog = crate::dialogs::open_dialog(&mut a, "editEvent", &json!({}));
+    let Some(Dialog::Confirm { command, params, ask }) = dialog else { panic!("no question") };
+    let params = crate::dialogs::answered(&params, &ask.with, None);
+    assert_eq!((params["id"].as_u64(), crate::dialogs::input_dialog(&command, &params)), (Some(event), Some("editEvent")));
+    assert_eq!(crate::dialogs::input_dialog("calendar.edit", &json!({"id": event})), None, "a change of nothing, as before");
+}

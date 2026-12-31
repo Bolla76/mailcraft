@@ -456,6 +456,7 @@ fn the_meetings_a_server_change_leaves_unanswered_are_framed() {
         ("account.davSet", elsewhere, None, "unsent"),
         ("account.davOff", None, Some(model::DavPutOver::NotNow), "unanswered"),
         ("account.davSet", elsewhere, Some(model::DavPutOver::NotNow), "unanswered"),
+        ("account.edit", None, None, "unsent"),
     ] {
         let mut f = fixture();
         let home = "https://dav.example.org/cal/ada/";
@@ -478,6 +479,9 @@ fn the_meetings_a_server_change_leaves_unanswered_are_framed() {
         let mut params = json!({"id": f.account});
         if let Some(home) = homes {
             params["calendarHomes"] = json!([home]);
+        }
+        if command == "account.edit" {
+            params["kind"] = json!("microsoft");
         }
         let mut h = Headless::new(f.session, mailcraft_engine::agent::Class::ALL.to_vec());
         let r = call_tool(&mut h, &Policy::default(), "execute", &json!({"command": command, "params": params}));

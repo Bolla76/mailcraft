@@ -220,10 +220,18 @@ fn one_day() -> CmdError {
 /// server: which meeting, in which version there, and whether it is a series; `None` when it goes any other
 /// way. A yes is one to this and to nothing else ([`crate::agent::bind`]).
 pub(crate) fn asked_about(s: &Session, v: &Value) -> Option<Value> {
+    let e = answers_to(s, v)?;
+    Some(json!([e.id, e.origin, e.title, e.organizer, e.start, e.end, e.recurrence, series_asked_about(s, v)]))
+}
+
+/// Of the same: whether the answer is for a series, and whether days of that were changed on their own.
+pub(crate) fn series_asked_about(s: &Session, v: &Value) -> Option<(bool, bool)> {
+    answers_to(s, v).map(|e| (repeats(s, e), changed_days(&s.mailbox, e)))
+}
+
+fn answers_to<'a>(s: &'a Session, v: &Value) -> Option<&'a Event> {
     let id = if v.get("message").is_some() { super::calendar::answered_on(s, v)? } else { p::id_strict(v, "id").ok()?.or(s.sel.event)? };
-    let e = s.mailbox.event(id).filter(|e| takes(s, e))?;
-    let series = (repeats(s, e), changed_days(&s.mailbox, e));
-    Some(json!([e.id, e.origin, e.title, e.organizer, e.start, e.end, e.recurrence, series]))
+    s.mailbox.event(id).filter(|e| takes(s, e))
 }
 
 /// `calendar.respond` for a meeting on a calendar server; `None` for any other event.
