@@ -30,6 +30,7 @@ internal val LANGUAGES: List<LanguageOption> = listOf(
     LanguageOption("pt-PT", "Português (Portugal)"),
     LanguageOption("tr", "Türkçe"),
     LanguageOption("no", "Norsk bokmål"),
+    LanguageOption("fi", "Suomi"),
 )
 
 private fun normalizeTagPrimary(raw: String): String =

@@ -35,6 +35,7 @@ class LanguagesTest {
         assertEquals("no", coreLanguage("no_NO"))
         assertEquals("en", coreLanguage("nn"))
         assertEquals("en", coreLanguage("nn-NO"))
+        assertEquals("fi", coreLanguage("fi-FI"))
         assertEquals("en", coreLanguage("ja"))
         assertEquals("en", coreLanguage(""))
         assertEquals("en", coreLanguage(null))
